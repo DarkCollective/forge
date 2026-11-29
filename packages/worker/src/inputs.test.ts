@@ -20,8 +20,8 @@
  * the client over the Node host, and (for the message rules) on the port.
  */
 import { loadBundleNode } from "@forge/ops/node";
-import { inputNames, recipeUsesV12 } from "@forge/recipe";
-import type { Recipe } from "@forge/recipe";
+import { compileRecipe, inputNames, recipeUsesV12 } from "@forge/recipe";
+import type { CatalogueView, Recipe } from "@forge/recipe";
 import { afterAll, describe, expect, test } from "vitest";
 import { createBakerClient } from "./client.js";
 import { createBakerCore, implicitOf } from "./core.js";
@@ -422,5 +422,76 @@ describe("CR266 StepReport.implicit", () => {
     expect(implicitOf([line("/steps/2", [{ line: 2, op: "relix:run" }])], {} as never).size).toBe(
       0,
     );
+  });
+});
+
+/*
+ * CR266 (fixture), the compiler's half reaching the report: the lines `compileRecipe` gives for the recipe
+ * `relix:input`, `relix:select`, `table:to-json` carry the inserted `relix:run`, and `implicitOf` turns them into
+ * the `StepReport.implicit` of `/steps/2`. The catalogue is the section 15 fixture, written out here because the
+ * recipe package's test helpers are not exported; the bake path itself reads the catalogue the runtime builds, which
+ * declares no conversions yet, so this is the closest the baker's tests can come to a compiled conversion.
+ */
+describe("CR266 compiled conversions reach StepReport.implicit", () => {
+  const fxOp = (
+    qname: string,
+    input: string,
+    output: string,
+    params: { name: string; type: string; kind?: string; default?: unknown }[],
+    extra: Record<string, unknown> = {},
+  ) => ({
+    qname,
+    aliases: [],
+    input,
+    output,
+    params: params.map((p, i) => ({ required: p.default === undefined, ...p, index: i + 1 })),
+    hash: qname.length.toString(16).padStart(2, "0").repeat(32),
+    needsHardKill: false,
+    ...extra,
+  });
+  const expr = { type: "ext", kind: "relix-expr" };
+  const ops = [
+    fxOp("relix:input", "any", "ext", [{ name: "tab", type: "str" }], { outputKind: "relation" }),
+    fxOp("relix:select", "ext", "ext", [{ name: "cond", ...expr }], {
+      inputKind: "relation",
+      outputKind: "relation",
+    }),
+    fxOp("relix:run", "ext", "ext", [{ name: "limit", type: "int", default: 0 }], {
+      inputKind: "relation",
+      outputKind: "table",
+    }),
+    fxOp("table:to-json", "ext", "str", [], { inputKind: "table" }),
+  ];
+  const conversions = [{ from: "relation", to: "table", op: "relix:run", atEnd: true as const }];
+  const cat = (withConversions: boolean) =>
+    ({
+      version: "00000000000000cc",
+      ops,
+      ...(withConversions ? { conversions } : {}),
+    }) as unknown as CatalogueView;
+  const recipe = {
+    forge: 1,
+    steps: [
+      { kind: "op", op: "relix:input", params: { tab: "a.csv" } },
+      { kind: "op", op: "relix:select", params: { cond: "x > 1" } },
+      { kind: "op", op: "table:to-json" },
+    ],
+  } as unknown as Recipe;
+
+  test("the compiled run is reported on /steps/2 with the kinds the catalogue converts", () => {
+    const compiled = compileRecipe(recipe, cat(true));
+    expect(compiled.ok).toBe(true);
+    if (!compiled.ok) return;
+    const found = implicitOf(compiled.lines, cat(true) as never);
+    expect([...found]).toEqual([
+      ["/steps/2", [{ op: "relix:run", from: "relation", to: "table" }]],
+    ]);
+  });
+
+  test("the same recipe with no conversions compiles to nothing inserted and reports none", () => {
+    const compiled = compileRecipe(recipe, cat(false));
+    expect(compiled.ok).toBe(true);
+    if (!compiled.ok) return;
+    expect(implicitOf(compiled.lines, cat(false) as never).size).toBe(0);
   });
 });

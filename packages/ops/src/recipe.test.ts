@@ -23,6 +23,7 @@ import type { ForgeRuntime, RunResult, Value } from "@forge/lang";
 import { describe, expect, test } from "vitest";
 import { assembleRuntime } from "./bundle.js";
 import { buildCatalogue } from "./catalogue.js";
+import { provideInputHost } from "./input-host.js";
 import { loadBundleNode } from "./sources-node.js";
 
 const { bytes } = valueHelpers;
@@ -569,5 +570,68 @@ describe("RECIPES-1.2 CR232 to CR235 and CR260 (run): slot steps", () => {
     const r = await bakeFixture(text, "Ab");
     expect(top(r)).toEqual({ tag: "str", v: "baBA" });
     expect(r.stack).toHaveLength(1);
+  });
+});
+
+/*
+ * RECIPES-1.2.md section 15.8, CR242 (fixture): a `relix:input` lane joined with the data above. `relix:input` is a
+ * fixture over `input:tab` in its own vocabulary, as the engine's is FL over it (input.fth). The named inputs come from
+ * a host installed for the call's signal, exactly as the baker installs one for a bake.
+ */
+async function bakeWithTabs(
+  text: string,
+  input: Uint8Array,
+  tabs: Record<string, Uint8Array>,
+): Promise<RunResult> {
+  const rt = assembleRuntime(await loadBundleNode("all"));
+  rt.setCurrentVocab("fx");
+  rt.load(": cat ( str right:str -- str ) right core:cat ;\n", {
+    unit: "fixture",
+    scope: { current: "fx", using: [] },
+  });
+  rt.setCurrentVocab("relix");
+  rt.load(": input ( any tab:str -- bytes ) tab input:tab ;\n", {
+    unit: "fixture",
+    scope: { current: "relix", using: [] },
+  });
+  loadUnit(rt, text);
+  const controller = new AbortController();
+  // The fixture is over input:tab with the tab name as its parameter, as input.fth writes its own words.
+  const withdraw = provideInputHost(controller.signal, {
+    read: (name) => tabs[name],
+    names: () => Object.keys(tabs),
+  });
+  try {
+    return await rt.call("bake:main", [bytes(input)], { signal: controller.signal });
+  } finally {
+    withdraw();
+  }
+}
+
+describe("RECIPES-1.2 CR242 (run): a relix:input lane joined with the data above", () => {
+  const TABS = {
+    orders: ascii("id,total\n1,5\n2,7\n"),
+    customers: ascii("ID,NAME\n1,ANN\n"),
+  };
+  const JOIN = SLOT_UNIT(
+    [
+      '  "orders" input:tab text:lower',
+      "  [",
+      '    "customers" relix:input text:lower',
+      "  ] recipe:peek",
+      "  fx:cat",
+    ].join("\n"),
+  );
+
+  test("the lane reads customers through relix:input and fx:cat puts it after the orders", async () => {
+    const r = await bakeWithTabs(JOIN, ascii("ignored"), TABS);
+    expect(top(r)).toEqual({ tag: "str", v: "id,total\n1,5\n2,7\nid,name\n1,ann\n" });
+    expect(r.stack).toHaveLength(1);
+  });
+
+  test("a tab the bake does not have fails in the lane, naming the tab", async () => {
+    const r = await bakeWithTabs(JOIN, ascii("ignored"), { orders: TABS.orders });
+    expect(r.ok).toBe(false);
+    expect(r.ok ? "" : r.error.message).toContain("no input tab named 'customers'");
   });
 });
