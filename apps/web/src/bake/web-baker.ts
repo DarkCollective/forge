@@ -16,7 +16,7 @@
 // The production baker: a Web Worker client (UI.md WP 3.6, CSP rule 4: always `?worker`, never inline).
 import { createBakerClient, createWebWorkerHost } from "@forge/worker";
 import type { Baker } from "@forge/worker";
-import WebWorker from "@forge/worker/worker-web?worker";
+import WebWorker from "./worker.ts?worker";
 
 export function createWebBaker(): Baker {
   return createBakerClient({

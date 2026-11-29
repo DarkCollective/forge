@@ -38,3 +38,6 @@ export type {
   PackManifest,
 } from "./types.js";
 export { catalogueVersionOf, mergeCatalogues } from "./merge.js";
+export { createPackLoader } from "./loader.js";
+export type { PackBundle, PackLoader, PackLoaderOptions, WorkerPackEntry } from "./loader.js";
+export type { BakeContext, WorkerPack, WorkerPackHost } from "@forge/ops";

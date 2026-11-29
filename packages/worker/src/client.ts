@@ -21,7 +21,12 @@
 import { checkBakeInputs } from "./inputs.js";
 import { effectiveLimits } from "./limits.js";
 import { isWorkerMessage } from "./protocol.js";
-import { PROTOCOL_VERSION, WATCHDOG_DEFAULTS } from "./types.js";
+import {
+  DEFAULT_INIT_TIMEOUT_MS,
+  InitError,
+  PROTOCOL_VERSION,
+  WATCHDOG_DEFAULTS,
+} from "./types.js";
 import type {
   BakeError,
   BakeErrorCode,
@@ -44,6 +49,7 @@ const MAX_TIMER = 2 ** 31 - 1;
 interface PendingInit {
   readonly resolve: (info: InitInfo) => void;
   readonly reject: (error: Error) => void;
+  timer: unknown;
 }
 
 interface ActiveBake {
@@ -97,6 +103,7 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
   const cancelGraceMs = options.cancelGraceMs ?? WATCHDOG_DEFAULTS.cancelGraceMs;
   const deadlineGraceMs = options.deadlineGraceMs ?? WATCHDOG_DEFAULTS.deadlineGraceMs;
   const sharedAllowed = options.sharedAbort !== false;
+  const initTimeoutMs = options.initTimeoutMs ?? DEFAULT_INIT_TIMEOUT_MS;
 
   let host: WorkerHost | null = null;
   let lastInit: BakerInit | null = null;
@@ -125,8 +132,19 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     const old = host;
     host = null;
     old?.terminate();
-    for (const p of pendingInits.values()) p.reject(new Error("the worker was terminated"));
+    for (const p of pendingInits.values()) {
+      clearTimeout(p.timer as ReturnType<typeof setTimeout>);
+      p.reject(new Error("the worker was terminated"));
+    }
     pendingInits.clear();
+  }
+
+  /** Takes the pending `init` of `reqId` out of the table, with its deadline, and returns it. */
+  function takeInit(reqId: number): PendingInit | undefined {
+    const p = pendingInits.get(reqId);
+    pendingInits.delete(reqId);
+    if (p !== undefined) clearTimeout(p.timer as ReturnType<typeof setTimeout>);
+    return p;
   }
 
   function kill(code: BakeErrorCode, message: string): void {
@@ -140,12 +158,12 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     if (h !== host) return;
     switch (message.type) {
       case "ready":
-        pendingInits.get(message.reqId)?.resolve(message.info);
-        pendingInits.delete(message.reqId);
+        takeInit(message.reqId)?.resolve(message.info);
         return;
       case "init-error":
-        pendingInits.get(message.reqId)?.reject(new Error(message.error.message));
-        pendingInits.delete(message.reqId);
+        takeInit(message.reqId)?.reject(
+          new InitError(message.error.code, message.error.message, message.error.detail),
+        );
         return;
       case "event": {
         const a = active;
@@ -217,7 +235,27 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
   function sendInit(h: WorkerHost, init: BakerInit): Promise<InitInfo> {
     return new Promise<InitInfo>((resolve, reject) => {
       const reqId = nextReq++;
-      pendingInits.set(reqId, { resolve, reject });
+      const pending: PendingInit = { resolve, reject, timer: undefined };
+      pendingInits.set(reqId, pending);
+      // The deadline of PACKS.md section 4.2 (PK21): an init that does not answer ends the worker, so that a pack that
+      // never finishes loading cannot hold the page.
+      if (Number.isFinite(initTimeoutMs) && initTimeoutMs > 0) {
+        pending.timer = setTimeout(
+          () => {
+            if (takeInit(reqId) === undefined) return;
+            if (h === host) lastInit = null; // never replay an init that did not finish
+            reject(
+              new InitError(
+                "E_LIMIT_TIME",
+                `the worker did not answer init within ${String(initTimeoutMs)} ms and was terminated`,
+                { reason: "init-timeout" },
+              ),
+            );
+            if (h === host) dropHost();
+          },
+          Math.min(initTimeoutMs, MAX_TIMER),
+        );
+      }
       h.postMessage({ type: "init", reqId, protocol: PROTOCOL_VERSION, init });
     });
   }

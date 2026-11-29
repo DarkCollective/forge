@@ -18,7 +18,7 @@
  * The worker side of the message protocol (RECIPES.md section 8.4): `attachBakerCore(port, core)`.
  */
 import { isClientMessage } from "./protocol.js";
-import { PROTOCOL_VERSION } from "./types.js";
+import { InitError, PROTOCOL_VERSION } from "./types.js";
 import type {
   AttachBakerCoreFn,
   BakeError,
@@ -89,11 +89,11 @@ export const attachBakerCore: AttachBakerCoreFn = (port, core) => {
         type: "init-error",
         reqId: msg.reqId,
         error: {
-          code: "E_INTERNAL",
+          code: e instanceof InitError ? e.code : "E_INTERNAL",
           message: e instanceof Error ? e.message : String(e),
           path: null,
           word: null,
-          detail: {},
+          detail: e instanceof InitError ? { ...e.detail } : {},
         },
       });
     }

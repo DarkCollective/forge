@@ -15,11 +15,15 @@
  */
 // The console worker entry (UI.md section 5.2). Import it with `?worker`, never `?worker&inline`.
 // All logic lives in console-core.ts; this file only connects it to `postMessage`.
-import { loadBundleVite } from "@forge/ops/vite";
+import { createViteProvider } from "@forge/ops/vite";
+import { createPackLoader } from "@forge/packs";
+import { WORKER_PACKS } from "../bake/worker-packs.generated.js";
 import { createConsoleCore } from "./console-core.js";
 import { parseClientMessage, type WorkerMessage } from "./protocol.js";
 
-const core = createConsoleCore({ loadBundle: loadBundleVite });
+const core = createConsoleCore({
+  packLoader: createPackLoader({ core: createViteProvider(), packs: WORKER_PACKS }),
+});
 const post = (message: WorkerMessage): void => self.postMessage(message);
 
 self.addEventListener("message", (event: MessageEvent<unknown>) => {

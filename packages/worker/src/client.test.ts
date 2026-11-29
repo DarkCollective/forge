@@ -26,7 +26,12 @@ import type {
   WorkerMessage,
 } from "./types.js";
 
-const INFO = { protocol: 2 as const, catalogueVersion: "0123456789abcdef", vocabs: ["hex"] };
+const INFO = {
+  protocol: 2 as const,
+  catalogueVersion: "0123456789abcdef",
+  vocabs: ["hex"],
+  packs: [],
+};
 
 class FakeHost implements WorkerHost {
   readonly sent: ClientMessage[] = [];

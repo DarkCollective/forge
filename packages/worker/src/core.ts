@@ -37,7 +37,8 @@ import {
   provideInputHost,
   provideMagicHost,
 } from "@forge/ops";
-import type { Catalogue } from "@forge/ops";
+import { PackInitError } from "@forge/ops";
+import type { BakeContext, Catalogue, VocabBundle, WorkerPackHost } from "@forge/ops";
 import {
   attributeError,
   compileRecipe,
@@ -55,7 +56,7 @@ import { effectiveLimits } from "./limits.js";
 import { createRunMagicHost } from "./magic/host.js";
 import type { MagicEnvironment } from "./magic/host.js";
 import { outputInfo, renderValue } from "./render.js";
-import { PROGRESS_INTERVAL_MS, PROTOCOL_VERSION } from "./types.js";
+import { InitError, PROGRESS_INTERVAL_MS, PROTOCOL_VERSION } from "./types.js";
 import type {
   Baker,
   BakeCoercion,
@@ -66,6 +67,7 @@ import type {
   BakeResult,
   BakerCoreOptions,
   BakerInit,
+  BakerPackBundle,
   InitInfo,
   OutputValue,
   RegisterView,
@@ -74,10 +76,20 @@ import type {
   StepReport,
 } from "./types.js";
 
+/** A bundle with the packs it loaded; `activate` only a pack loader provides. */
+type Loaded = VocabBundle & {
+  readonly packs: readonly string[];
+  readonly activate?: BakerPackBundle["activate"];
+};
+
+type BakeHook = (bake: BakeContext) => (() => void) | void;
+
 interface Ready {
   readonly runtime: ForgeRuntime;
   readonly catalogue: Catalogue;
   readonly info: InitInfo;
+  /** What the packs registered with `WorkerPackHost.onBake` (PACKS.md section 4.5). */
+  readonly hooks: readonly BakeHook[];
 }
 
 type Resume = "step" | "continue" | "cancel";
@@ -330,7 +342,8 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     if (nested === null) {
       const made = (async () => {
         const baker = createBakerCore({
-          loadBundle: options.loadBundle,
+          ...(options.loadBundle === undefined ? {} : { loadBundle: options.loadBundle }),
+          ...(options.packLoader === undefined ? {} : { packLoader: options.packLoader }),
           hardKill,
         });
         await baker.init(lastInit);
@@ -365,28 +378,68 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     return active.done;
   }
 
+  /** The bundle for an `init`: through the pack loader when there is one, else the plain loader (core only). */
+  async function bundleFor(
+    names: readonly string[] | "all",
+    packs: readonly string[],
+  ): Promise<Loaded> {
+    if (options.packLoader !== undefined) return options.packLoader.loadBundle(names, packs);
+    const first = packs[0];
+    if (first !== undefined) {
+      throw new PackInitError("unknown-pack", `unknown pack '${first}': this baker has no packs`, {
+        pack: first,
+      });
+    }
+    if (options.loadBundle === undefined) {
+      throw new Error("the baker was created with neither loadBundle nor packLoader");
+    }
+    return { ...(await options.loadBundle(names)), packs: [] };
+  }
+
   async function init(request: BakerInit = {}): Promise<InitInfo> {
     await cancelActive();
     ready = null;
     dropNested();
     try {
       const vocabs = request.vocabs ?? "all";
+      const packs = request.packs ?? [];
       const names = vocabs === "all" ? "all" : [...new Set([...vocabs, "recipe"])];
-      const bundle = await options.loadBundle(names);
+      const bundle = await bundleFor(names, packs);
       const runtime = assembleRuntime(
         bundle,
         request.units === undefined ? {} : { units: request.units },
       );
       const catalogue = buildCatalogue(runtime, { bundleVocabs: bundle.vocabs });
+      const hooks: BakeHook[] = [];
+      if (bundle.activate !== undefined) {
+        const host: WorkerPackHost = {
+          runtime,
+          catalogue,
+          enabledPacks: [...packs],
+          onBake: (start) => void hooks.push(start),
+        };
+        await bundle.activate(host);
+      }
       const info: InitInfo = {
         protocol: PROTOCOL_VERSION,
         catalogueVersion: catalogue.version,
         vocabs: bundle.vocabs,
+        packs: bundle.packs,
       };
-      ready = { runtime, catalogue, info };
+      ready = { runtime, catalogue, info, hooks };
       lastInit = request;
       return info;
     } catch (e) {
+      if (e instanceof InitError) throw e;
+      // A refused pack list is a protocol error with a reason (PACKS.md section 4.2); anything else is internal.
+      if (e instanceof PackInitError) {
+        throw new InitError(
+          "E_PROTOCOL",
+          e.message,
+          { reason: e.reason, ...e.detail },
+          { cause: e },
+        );
+      }
       throw new Error(errorMessage(e), { cause: e });
     }
   }
@@ -427,7 +480,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
 
     if (myEpoch !== epoch) return failed("E_ABORTED", "superseded by a newer bake");
     if (ready === null) return failed("E_NOT_READY", "the baker has not been initialised");
-    const { runtime, catalogue } = ready;
+    const { runtime, catalogue, hooks } = ready;
 
     // A bad request: no step runs and the recipe is not looked at (RECIPES-1.2.md section 7.2).
     const badInputs = checkBakeInputs(opts.inputs, input.length, limits.maxTotalBytes);
@@ -474,6 +527,22 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
       resume: null,
     };
     active = act;
+    // The packs' per-bake hooks (PACKS.md section 4.5): started before the first step, ended after the last. A hook that
+    // throws is the pack's fault and does not fail the bake.
+    const ends: (() => void)[] = [];
+    for (const start of hooks) {
+      try {
+        const end = start({
+          signal: controller.signal,
+          abortFlag: opts.abortFlag ?? null,
+          limits,
+          deadlineAt: Number.isFinite(limits.maxMillis) ? Date.now() + limits.maxMillis : null,
+        });
+        if (typeof end === "function") ends.push(end);
+      } catch {
+        // Ignored, as a faulty listener is.
+      }
+    }
     try {
       let map: StepIpMap;
       try {
@@ -507,6 +576,13 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         limits,
       );
     } finally {
+      for (const end of ends.reverse()) {
+        try {
+          end();
+        } catch {
+          // Ignored, as above.
+        }
+      }
       active = null;
       resolveDone();
     }

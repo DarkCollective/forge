@@ -1,0 +1,140 @@
+/*
+ * Copyright 2026 Darkcollective, LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * Pack support in the vocabulary layer (PACKS.md sections 4.2 and 4.3): the error that a refused pack
+ * list or a failed pack load is reported with, the provider a pack's worker entry builds from its own
+ * globs, and the types that a pack's worker entry and the baker share.
+ *
+ * Nothing here touches the file system: the Node provider of a pack is `createNodePackProvider` in
+ * `@forge/ops/node`. `createCompositeProvider` is in bundle.ts.
+ */
+import type { ExtKind, ForgeRuntime, Limits } from "@forge/lang";
+import type { Catalogue, PrimitiveModule, SourceFile, VocabSourceProvider } from "./types.js";
+
+/** The `detail.reason` values of an `init` that fails because of packs (PACKS.md section 4.2). */
+export type PackInitReason =
+  "unknown-pack" | "pack-closure" | "unknown-vocab" | "pack-load" | "pack-kinds" | "pack-conflict";
+
+/**
+ * A pack list or a pack that the baker refuses. The worker turns it into an `init-error` with code
+ * `E_PROTOCOL`, `detail.reason` = `reason` and the rest of `detail` (PACKS.md section 4.2).
+ */
+export class PackInitError extends Error {
+  readonly reason: PackInitReason;
+  readonly detail: Readonly<Record<string, unknown>>;
+
+  constructor(
+    reason: PackInitReason,
+    message: string,
+    detail: Readonly<Record<string, unknown>> = {},
+    options?: { readonly cause?: unknown },
+  ) {
+    super(message, options);
+    this.name = "PackInitError";
+    this.reason = reason;
+    this.detail = Object.freeze({ ...detail });
+  }
+}
+
+/** Two providers claim one vocabulary file or one primitive module, or two packs one kind. Reason `pack-conflict`. */
+export class PackConflictError extends PackInitError {
+  constructor(message: string, detail: Readonly<Record<string, unknown>>) {
+    super("pack-conflict", message, detail);
+    this.name = "PackConflictError";
+  }
+}
+
+/** What a bake gives a pack's hook (PACKS.md section 4.5; R13 refines it). */
+export interface BakeContext {
+  readonly signal: AbortSignal;
+  /** The per-bake shared flag of RECIPES.md section 8.5 layer 2, or null. */
+  readonly abortFlag: Int32Array | null;
+  /** The effective limits (RECIPES.md section 8.6). */
+  readonly limits: Limits;
+  /** Epoch milliseconds, or null when the bake has no time limit. */
+  readonly deadlineAt: number | null;
+}
+
+/** What `WorkerPack.activate` receives once the runtime is assembled and the catalogue is built. */
+export interface WorkerPackHost {
+  readonly runtime: ForgeRuntime;
+  /** The baker's catalogue: loaded core plus the enabled packs. */
+  readonly catalogue: Catalogue;
+  readonly enabledPacks: readonly string[];
+  /** Called at the start of every bake. Returns a function that runs at its end. */
+  onBake(start: (bake: BakeContext) => (() => void) | void): void;
+}
+
+/** What a pack's worker entry default-exports (PACKS.md section 4.5). */
+export interface WorkerPack {
+  readonly packApi: number;
+  /** The pack's vocabulary sources: `createPackProvider({ fth, prims })`. */
+  readonly provider: VocabSourceProvider;
+  /** Register every kind in the manifest, once, through `register`. Idempotent. */
+  registerKinds(register: (kind: ExtKind<unknown>) => void): void;
+  /** Optional. Runs after the runtime is assembled and the catalogue is built. */
+  activate?(host: WorkerPackHost): void | Promise<void>;
+}
+
+function baseName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+/**
+ * The provider of a pack, from the pack's own globs (PACKS.md section 4.3). The worker entry of the pack calls it with
+ * `import.meta.glob("../vocab/*.fth", { query: "?raw", import: "default", eager: true })` and
+ * `import.meta.glob("./prims/*.ts")`, so the globs live in the pack and Vite transforms them there. A primitive
+ * module is named by its file name without the extension; declaration files and tests are skipped. Two files that
+ * name one vocabulary throw `PackConflictError`.
+ */
+export function createPackProvider(globs: {
+  readonly fth: Readonly<Record<string, string>>;
+  readonly prims: Readonly<Record<string, () => Promise<PrimitiveModule>>>;
+}): VocabSourceProvider {
+  const files = new Map<string, SourceFile>();
+  for (const [path, text] of Object.entries(globs.fth)) {
+    const name = baseName(path);
+    if (files.has(name)) {
+      throw new PackConflictError(`two vocabulary files named '${name}'`, {
+        vocab: name.replace(/\.fth$/, ""),
+      });
+    }
+    files.set(name, { name, text });
+  }
+  const sorted = [...files.values()].sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+  );
+  const loaders = new Map<string, () => Promise<PrimitiveModule>>();
+  for (const [path, load] of Object.entries(globs.prims)) {
+    const file = baseName(path);
+    if (file.endsWith(".d.ts") || file.includes(".test.")) continue;
+    const dot = file.lastIndexOf(".");
+    const vocab = dot < 0 ? file : file.slice(0, dot);
+    if (loaders.has(vocab)) {
+      throw new PackConflictError(`two primitive modules for vocabulary '${vocab}'`, { vocab });
+    }
+    loaders.set(vocab, load);
+  }
+  return {
+    fthFiles(): Promise<readonly SourceFile[]> {
+      return Promise.resolve(sorted);
+    },
+    primitiveLoaders(): Readonly<Record<string, () => Promise<PrimitiveModule>>> {
+      return Object.fromEntries(loaders);
+    },
+  };
+}

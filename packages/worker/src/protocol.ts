@@ -21,6 +21,7 @@
  * our own code).
  */
 import { DEFAULT_LIMITS } from "@forge/lang";
+import { MAX_PACKS, MAX_PACK_ID_CHARS } from "./types.js";
 import type { ClientMessage, WorkerMessage } from "./types.js";
 
 /** Largest source text of one user unit, and the most units and vocabulary names in an `init`. */
@@ -84,8 +85,23 @@ function isWireInputs(value: unknown): boolean {
   );
 }
 
+const PACK_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
+/** `packs` of an `init`: at most `MAX_PACKS` ids of the pack id pattern, no duplicates. Which ids exist is the worker's check. */
+function isPackList(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!Array.isArray(value) || value.length > MAX_PACKS) return false;
+  const seen = new Set<string>();
+  for (const id of value as unknown[]) {
+    if (!isString(id, MAX_PACK_ID_CHARS) || !PACK_ID.test(id) || seen.has(id)) return false;
+    seen.add(id);
+  }
+  return true;
+}
+
 function isInit(value: unknown): boolean {
-  if (!isObject(value) || !onlyKeys(value, ["vocabs", "units"])) return false;
+  if (!isObject(value) || !onlyKeys(value, ["vocabs", "units", "packs"])) return false;
+  if (!isPackList(ownData(value, "packs"))) return false;
   const vocabs = ownData(value, "vocabs");
   if (vocabs !== undefined && vocabs !== "all") {
     if (!Array.isArray(vocabs) || vocabs.length > MAX_VOCABS) return false;
@@ -239,7 +255,8 @@ export function isWorkerMessage(value: unknown): value is WorkerMessage {
         isId(ownData(value, "reqId")) &&
         isObject(info) &&
         typeof ownData(info, "catalogueVersion") === "string" &&
-        Array.isArray(ownData(info, "vocabs"))
+        Array.isArray(ownData(info, "vocabs")) &&
+        Array.isArray(ownData(info, "packs"))
       );
     }
     case "init-error":

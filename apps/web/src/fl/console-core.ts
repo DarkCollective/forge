@@ -25,7 +25,15 @@ import {
   type Value,
   type WordMeta,
 } from "@forge/lang";
-import { assembleRuntime, buildCatalogue, type Catalogue, type LoadBundleFn } from "@forge/ops";
+import {
+  PackInitError,
+  assembleRuntime,
+  buildCatalogue,
+  type Catalogue,
+  type LoadBundleFn,
+  type VocabBundle,
+} from "@forge/ops";
+import type { BakerPackBundle, BakerPackLoader } from "@forge/worker";
 import type { ForgeRuntime } from "@forge/lang";
 import type { ClientMessage, UserUnit, WorkerMessage } from "./protocol.js";
 
@@ -35,8 +43,17 @@ export const CONSOLE_LIMITS: Readonly<Partial<Limits>> = Object.freeze({
   maxMillis: 8_000,
 });
 
+/** A bundle and the packs it loaded; `activate` only a pack loader provides. */
+type Loaded = VocabBundle & {
+  readonly packs: readonly string[];
+  readonly activate?: BakerPackBundle["activate"];
+};
+
 export interface ConsoleCoreOptions {
-  readonly loadBundle: LoadBundleFn;
+  /** The loader of a console without packs. Required unless `packLoader` is given. */
+  readonly loadBundle?: LoadBundleFn;
+  /** The pack loader (PACKS.md section 4.3); when present it serves every `init`. Without it, a pack id is refused. */
+  readonly packLoader?: BakerPackLoader;
   readonly limits?: Partial<Limits>;
 }
 
@@ -70,7 +87,9 @@ export function formatMeta(meta: WordMeta): string {
 
 export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
   const limits = { ...CONSOLE_LIMITS, ...options.limits };
-  let bundlePromise: ReturnType<LoadBundleFn> | undefined;
+  let bundlePromise: Promise<Loaded> | undefined;
+  let bundleKey = "";
+  let packs: readonly string[] = [];
   let units: readonly UserUnit[] = [];
   /** Set when the user unit failed to load: the session then runs without it. */
   let userFailed = false;
@@ -79,12 +98,56 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
   let vars = new Map<string, Value>();
   let chain: Promise<void> = Promise.resolve();
 
-  const bundle = (): ReturnType<LoadBundleFn> => (bundlePromise ??= options.loadBundle("all"));
+  /** The console loads core and every enabled pack, at first open (PACKS.md section 4.6, PQ8). */
+  async function load(): Promise<Loaded> {
+    if (options.packLoader !== undefined) return options.packLoader.loadBundle("all", packs);
+    const first = packs[0];
+    if (first !== undefined) {
+      throw new PackInitError(
+        "unknown-pack",
+        `unknown pack '${first}': this console has no packs`,
+        {
+          pack: first,
+        },
+      );
+    }
+    if (options.loadBundle === undefined) {
+      throw new Error("the console was created with neither loadBundle nor packLoader");
+    }
+    return { ...(await options.loadBundle("all")), packs: [] };
+  }
+
+  /** The bundle of the current pack list; a new pack list loads a new bundle, a refused one is not cached. */
+  const bundle = (): Promise<Loaded> => {
+    const key = packs.join(",");
+    if (bundlePromise === undefined || bundleKey !== key) {
+      const made = load();
+      bundlePromise = made;
+      bundleKey = key;
+      made.catch(() => {
+        if (bundlePromise === made) bundlePromise = undefined;
+      });
+    }
+    return bundlePromise;
+  };
 
   const vocabsOf = (rt: ForgeRuntime): string[] => [...rt.dictionary.vocabs()].sort();
 
   async function assemble(withUnits: boolean): Promise<ForgeRuntime> {
-    return assembleRuntime(await bundle(), withUnits ? { units } : {});
+    const b = await bundle();
+    const rt = assembleRuntime(b, withUnits ? { units } : {});
+    // The packs' `activate` installs into a runtime, so every new runtime (a reset too) gets it. The console has no
+    // bake, so `onBake` registers nothing.
+    if (b.activate !== undefined && b.packs.length > 0) {
+      const catalogue = buildCatalogue(rt, { bundleVocabs: b.vocabs });
+      await b.activate({
+        runtime: rt,
+        catalogue,
+        enabledPacks: [...packs],
+        onBake: () => undefined,
+      });
+    }
+    return rt;
   }
 
   async function renderStack(rt: ForgeRuntime): Promise<string[]> {
@@ -120,6 +183,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       warnings,
       vocab: rt.currentVocab(),
       vocabs: vocabsOf(rt),
+      packs: b.packs,
     });
   }
 
@@ -203,6 +267,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
           switch (message.type) {
             case "init":
               units = message.units;
+              packs = message.packs;
               await doInit(message.id, post);
               break;
             case "run":
@@ -216,7 +281,9 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
               break;
           }
         } catch (e) {
-          post({ type: "fatal", message: errorText(e) });
+          // A refused pack list has no console to fall back to: the page and the worker are two builds that disagree.
+          const text = e instanceof PackInitError ? `${e.reason}: ${e.message}` : errorText(e);
+          post({ type: "fatal", message: text });
         }
       };
       chain = chain.then(step);
