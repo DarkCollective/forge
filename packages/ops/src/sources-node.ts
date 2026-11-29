@@ -84,6 +84,14 @@ export function createNodeProvider(root: string = DEFAULT_ROOT): VocabSourceProv
   };
 }
 
+/**
+ * The provider of a pack directory (`packs/<id>`), for Node and tests (PACKS.md section 4.3): the same layout as the
+ * package root of core, `<root>/vocab/*.fth` and `<root>/src/prims` (or `<root>/dist/prims`), read with `node:fs`.
+ */
+export function createNodePackProvider(root: string): VocabSourceProvider {
+  return createNodeProvider(root);
+}
+
 let defaultLoader: LoadBundleFn | undefined;
 
 /** `loadBundle` over the package's own sources; the provider is created on first use. */

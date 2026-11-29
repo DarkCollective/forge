@@ -17,6 +17,7 @@
 // to text inside the worker, no `Value` crosses the boundary. Both sides validate the shape of every
 // message they receive (a worker message is data, never trusted to be well formed).
 import type { Catalogue } from "@forge/ops";
+import { MAX_PACKS, MAX_PACK_ID_CHARS } from "@forge/worker";
 
 export interface UserUnit {
   readonly name: string;
@@ -25,7 +26,13 @@ export interface UserUnit {
 
 /** Client to worker. Every request carries an `id` that the answer repeats. */
 export type ClientMessage =
-  | { readonly type: "init"; readonly id: number; readonly units: readonly UserUnit[] }
+  | {
+      readonly type: "init";
+      readonly id: number;
+      readonly units: readonly UserUnit[];
+      /** Enabled pack ids, closed under `requires`; the same meaning and guard as `BakerInit.packs` (PACKS.md section 4.6). */
+      readonly packs: readonly string[];
+    }
   | { readonly type: "run"; readonly id: number; readonly source: string }
   | { readonly type: "reset"; readonly id: number }
   | { readonly type: "inspect"; readonly id: number; readonly qname: string }
@@ -46,6 +53,8 @@ export type WorkerMessage =
       readonly warnings: readonly string[];
       readonly vocab: string;
       readonly vocabs: readonly string[];
+      /** The packs whose worker entry was loaded. */
+      readonly packs: readonly string[];
     }
   | { readonly type: "init-error"; readonly id: number; readonly message: string }
   | {
@@ -96,6 +105,20 @@ export function isCatalogueShape(v: unknown): v is Catalogue {
   );
 }
 
+const PACK_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
+/** The `packs` of an `init`: at most `MAX_PACKS` ids of the pack id pattern, no duplicates; absent means none. */
+function parsePacks(v: unknown): string[] | null {
+  if (v === undefined) return [];
+  if (!isStringArray(v) || v.length > MAX_PACKS) return null;
+  const seen = new Set<string>();
+  for (const id of v) {
+    if (id.length > MAX_PACK_ID_CHARS || !PACK_ID.test(id) || seen.has(id)) return null;
+    seen.add(id);
+  }
+  return v;
+}
+
 function parseUnits(v: unknown): UserUnit[] | null {
   if (!Array.isArray(v)) return null;
   const units: UserUnit[] = [];
@@ -114,7 +137,10 @@ export function parseClientMessage(data: unknown): ClientMessage | null {
   switch (data["type"]) {
     case "init": {
       const units = parseUnits(data["units"]);
-      return isId(id) && units !== null ? { type: "init", id, units } : null;
+      const packs = parsePacks(data["packs"]);
+      return isId(id) && units !== null && packs !== null
+        ? { type: "init", id, units, packs }
+        : null;
     }
     case "run":
       return isId(id) && typeof data["source"] === "string"
@@ -150,7 +176,8 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
         isCatalogueShape(data["catalogue"]) &&
         isStringArray(data["warnings"]) &&
         typeof data["vocab"] === "string" &&
-        isStringArray(data["vocabs"])
+        isStringArray(data["vocabs"]) &&
+        isStringArray(data["packs"])
         ? {
             type: "ready",
             id,
@@ -158,6 +185,7 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
             warnings: data["warnings"],
             vocab: data["vocab"],
             vocabs: data["vocabs"],
+            packs: data["packs"],
           }
         : null;
     case "init-error":

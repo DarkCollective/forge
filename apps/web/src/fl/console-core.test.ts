@@ -16,14 +16,14 @@
 import { loadBundleNode } from "@forge/ops/node";
 import { describe, expect, it } from "vitest";
 import { createConsoleCore } from "./console-core.js";
-import type { WorkerMessage } from "./protocol.js";
+import type { ClientMessage, WorkerMessage } from "./protocol.js";
 
 const USER = `IN: user
 : sq ( n:int -- int ) "square" doc "Mine" category n n * ;
 `;
 
 type Req =
-  | { type: "init"; units: { name: string; source: string }[] }
+  | { type: "init"; units: { name: string; source: string }[]; packs?: string[] }
   | { type: "run"; source: string }
   | { type: "reset" }
   | { type: "inspect"; qname: string };
@@ -37,7 +37,7 @@ function harness() {
     type: T,
   ): Promise<Extract<WorkerMessage, { type: T }>> => {
     const before = out.length;
-    await core.handle({ ...message, id: ++id }, (m) => out.push(m));
+    await core.handle({ packs: [], ...message, id: ++id } as ClientMessage, (m) => out.push(m));
     const found = out.slice(before).find((m) => m.type === type);
     if (!found) throw new Error(`no ${type} in ${JSON.stringify(out.slice(before))}`);
     return found as Extract<WorkerMessage, { type: T }>;
@@ -90,7 +90,7 @@ describe("console core", () => {
     const core = createConsoleCore({ loadBundle: loadBundleNode, limits: { maxSteps: 100_000 } });
     const out: WorkerMessage[] = [];
     const post = (m: WorkerMessage): void => void out.push(m);
-    await core.handle({ type: "init", id: 1, units: [] }, post);
+    await core.handle({ type: "init", id: 1, units: [], packs: [] }, post);
     await core.handle({ type: "run", id: 2, source: "[ true ] [ ] while" }, post);
     const looped = out.find((m) => m.type === "result");
     expect(looped).toMatchObject({ ok: false, error: { code: "E_LIMIT_STEPS" } });

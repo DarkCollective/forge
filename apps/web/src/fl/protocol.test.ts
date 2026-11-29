@@ -33,6 +33,31 @@ describe("parseClientMessage", () => {
     expect(parseClientMessage({ type: "dispose" })).toEqual({ type: "dispose" });
   });
 
+  it("reads the pack list of an init: absent is none, and it has the baker's guard", () => {
+    const init = (extra: object) => ({ type: "init", id: 1, units: [], ...extra });
+    expect(parseClientMessage(init({}))).toMatchObject({ packs: [] });
+    expect(parseClientMessage(init({ packs: ["relix", "media-2"] }))).toMatchObject({
+      packs: ["relix", "media-2"],
+    });
+    for (const packs of [
+      "relix",
+      [1],
+      [""],
+      ["Relix"],
+      ["a/b"],
+      ["a".repeat(33)],
+      ["a", "a"],
+      Array.from({ length: 65 }, (_, i) => `p${String(i)}`),
+    ]) {
+      expect(parseClientMessage(init({ packs }))).toBeNull();
+    }
+    const most = Array.from(
+      { length: 64 },
+      (_, i) => `${"a".repeat(30)}${String(i).padStart(2, "0")}`,
+    );
+    expect(parseClientMessage(init({ packs: most }))).not.toBeNull();
+  });
+
   it("rejects bad shapes", () => {
     for (const bad of [
       null,
@@ -52,6 +77,20 @@ describe("parseClientMessage", () => {
 });
 
 describe("parseWorkerMessage", () => {
+  it("requires a ready message to echo the packs", () => {
+    const ready = {
+      type: "ready",
+      id: 1,
+      catalogue,
+      warnings: [],
+      vocab: "user",
+      vocabs: ["core"],
+    };
+    expect(parseWorkerMessage(ready)).toBeNull();
+    expect(parseWorkerMessage({ ...ready, packs: [1] })).toBeNull();
+    expect(parseWorkerMessage({ ...ready, packs: ["demo"] })).toMatchObject({ packs: ["demo"] });
+  });
+
   it("accepts well formed answers", () => {
     expect(
       parseWorkerMessage({
@@ -61,6 +100,7 @@ describe("parseWorkerMessage", () => {
         warnings: [],
         vocab: "user",
         vocabs: ["core"],
+        packs: [],
       }),
     ).not.toBeNull();
     expect(parseWorkerMessage({ type: "init-error", id: 1, message: "x" })).not.toBeNull();

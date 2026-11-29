@@ -19,6 +19,10 @@
 export type * from "./types.js";
 export {
   BAKE_INPUT_LIMITS,
+  DEFAULT_INIT_TIMEOUT_MS,
+  InitError,
+  MAX_PACKS,
+  MAX_PACK_ID_CHARS,
   PROGRESS_INTERVAL_MS,
   PROTOCOL_VERSION,
   RENDER_LIMITS,
