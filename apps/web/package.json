@@ -15,6 +15,7 @@
   "dependencies": {
     "@forge/lang": "*",
     "@forge/ops": "*",
+    "@forge/packs": "*",
     "@forge/recipe": "*",
     "@forge/worker": "*",
     "lit": "^3.3.3"

@@ -142,7 +142,10 @@ async function main() {
   );
   let browser;
   try {
-    browser = await chromium.launch();
+    // FORGE_E2E_CHROMIUM names a Chromium to launch instead of the browser Playwright installed (as in
+    // apps/web/playwright.config.ts). Unset, the launch is the default one.
+    const executablePath = process.env.FORGE_E2E_CHROMIUM;
+    browser = await chromium.launch(executablePath ? { executablePath } : undefined);
   } catch (e) {
     console.error(`cannot start Chromium: ${e.message}\nRun: npx playwright install chromium`);
     process.exit(2);
