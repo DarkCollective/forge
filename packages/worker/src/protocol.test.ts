@@ -162,7 +162,7 @@ describe("isClientMessage rejects hostile messages", () => {
   });
 });
 
-const info = { protocol: 2, catalogueVersion: "0123456789abcdef", vocabs: [] };
+const info = { protocol: 2, catalogueVersion: "0123456789abcdef", vocabs: [], packs: [] };
 const error = { code: "E_PROTOCOL", message: "m", path: null, word: null, detail: {} };
 const result = (over: Record<string, unknown> = {}) => ({
   id: 1,

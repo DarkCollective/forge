@@ -33,7 +33,7 @@
  *   vectors.ts                9     runOpVectors                                   WP 2.5
  */
 import type { EffectLabel, EncodingName, ErrorCode, Limits, Tag, Value } from "@forge/lang";
-import type { LoadBundleFn } from "@forge/ops";
+import type { LoadBundleFn, VocabBundle, WorkerPackHost } from "@forge/ops";
 import type { PinPolicy, RecipeIssue } from "@forge/recipe";
 
 // ---------------------------------------------------------------------------------------------
@@ -42,6 +42,13 @@ import type { PinPolicy, RecipeIssue } from "@forge/recipe";
 
 /** Version of the message protocol. */
 export const PROTOCOL_VERSION = 2 as const;
+
+/** Most pack ids in an `init`, and the longest id (PACKS.md section 4.2; the manifest's `packId` has the same bounds). */
+export const MAX_PACKS = 64;
+export const MAX_PACK_ID_CHARS = 32;
+
+/** The wait for an `init` answer that `BakerClientOptions.initTimeoutMs` defaults to (PACKS.md section 4.2, PK21). */
+export const DEFAULT_INIT_TIMEOUT_MS = 20_000;
 
 /**
  * Bounds on the named inputs of one bake (RECIPES-1.2.md sections 7.2 and 14.2). The total size is bounded by
@@ -363,6 +370,11 @@ export interface BakerInit {
   /** Built-in vocabularies to load (their dependencies come with them). Default `"all"`. The baker always adds `recipe` and its dependencies. */
   readonly vocabs?: readonly string[] | "all";
   readonly units?: readonly UnitSource[];
+  /**
+   * Enabled pack ids, closed under `requires` (PACKS.md section 4.2). Default none. `"all"` for `vocabs` then means core plus
+   * these packs. The worker refuses an id it does not know and a list that is not closed (`E_PROTOCOL`).
+   */
+  readonly packs?: readonly string[];
 }
 
 export interface InitInfo {
@@ -371,6 +383,30 @@ export interface InitInfo {
   readonly catalogueVersion: string;
   /** The full set loaded, including `recipe` and the dependencies pulled in. */
   readonly vocabs: readonly string[];
+  /** The packs whose worker entry was loaded (PACKS.md section 4.2). Empty for a baker without packs. */
+  readonly packs: readonly string[];
+}
+
+/**
+ * An `init` that failed with a code and detail (PACKS.md section 4.2). `core.init` throws it, `attachBakerCore` sends it as
+ * `init-error`, and the rejected promise of `BakerClient.init` is one too. A pack refusal has `code: "E_PROTOCOL"` and
+ * `detail.reason`.
+ */
+export class InitError extends Error {
+  readonly code: BakeErrorCode;
+  readonly detail: Readonly<Record<string, unknown>>;
+
+  constructor(
+    code: BakeErrorCode,
+    message: string,
+    detail: Readonly<Record<string, unknown>> = {},
+    options?: { readonly cause?: unknown },
+  ) {
+    super(message, options);
+    this.name = "InitError";
+    this.code = code;
+    this.detail = detail;
+  }
 }
 
 /** One bake at a time; a new `bake` first cancels the active one. */
@@ -389,12 +425,36 @@ export interface Baker {
   dispose(): Promise<void>;
 }
 
+/** A bundle that a `BakerPackLoader` returns: the loaded packs, and the hook that runs their `activate`. */
+export interface BakerPackBundle extends VocabBundle {
+  readonly packs: readonly string[];
+  activate(host: WorkerPackHost): Promise<void>;
+}
+
+/**
+ * What the baker needs of a pack loader (`PackLoader` of `@forge/packs` has this shape). The worker has no pack
+ * knowledge of its own: the app's worker entries create the loader and inject it (PACKS.md section 4.3).
+ * It throws `PackInitError` (`@forge/ops`) for a refused list.
+ */
+export interface BakerPackLoader {
+  loadBundle(
+    names: readonly string[] | "all" | undefined,
+    packs: readonly string[],
+  ): Promise<BakerPackBundle>;
+}
+
 export interface BakerCoreOptions {
   /**
-   * REQUIRED: the vocabulary loader. `worker-web.ts` passes `loadBundleVite` (`@forge/ops/vite`), `worker-node.ts` and
-   * Node tests pass `loadBundleNode` (`@forge/ops/node`); tests may wrap either to add fixture vocabularies.
+   * The vocabulary loader of a baker without packs. `worker-web.ts` passes `loadBundleVite` (`@forge/ops/vite`),
+   * `worker-node.ts` and Node tests pass `loadBundleNode` (`@forge/ops/node`); tests may wrap either to add fixture
+   * vocabularies. Required unless `packLoader` is given.
    */
-  readonly loadBundle: LoadBundleFn;
+  readonly loadBundle?: LoadBundleFn;
+  /**
+   * The pack loader (PACKS.md section 4.3). When present it serves every `init`, with or without packs, and `loadBundle`
+   * is not used. Without it, an `init` that names a pack fails with `unknown-pack`.
+   */
+  readonly packLoader?: BakerPackLoader;
   /**
    * True when whatever runs this core can terminate it, so that an untrusted bake of a recipe that needs a hard
    * kill may proceed (`E_UNSAFE_HOST` otherwise, RECIPES.md section 8.2 step 3). Default false. The worker
@@ -479,6 +539,11 @@ export interface BakerClientOptions {
   readonly cancelGraceMs?: number;
   /** Default `WATCHDOG_DEFAULTS.deadlineGraceMs`. */
   readonly deadlineGraceMs?: number;
+  /**
+   * How long an `init` may take before the client terminates the worker and rejects it (PACKS.md section 4.2, PK21).
+   * Default `DEFAULT_INIT_TIMEOUT_MS` (20,000). `Infinity` or 0 turns the deadline off.
+   */
+  readonly initTimeoutMs?: number;
   /** Use a `SharedArrayBuffer` abort flag when available. Default true. */
   readonly sharedAbort?: boolean;
 }

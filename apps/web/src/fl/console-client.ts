@@ -43,6 +43,8 @@ export interface InitResult {
   readonly userError: string | null;
   readonly vocab: string;
   readonly vocabs: readonly string[];
+  /** The packs whose worker entry the console worker loaded. */
+  readonly packs: readonly string[];
 }
 
 export type KillReason = "timeout" | "stopped" | "crashed";
@@ -77,8 +79,11 @@ export interface ConsoleClientOptions {
 }
 
 export interface ConsoleClient {
-  /** (Re)load the user units; resets the session. Starts the worker if it is not running. */
-  init(units: readonly UserUnit[]): Promise<InitResult>;
+  /**
+   * (Re)load the user units and the enabled packs; resets the session. Starts the worker if it is not running.
+   * `packs` is the enabled set, closed under `requires` (PACKS.md section 4.6); omitted, the last list stays.
+   */
+  init(units: readonly UserUnit[], packs?: readonly string[]): Promise<InitResult>;
   run(source: string): Promise<RunOutcome>;
   /** Fresh session (empty stack and variables, current vocabulary `user`); resolves with the vocabulary. */
   reset(): Promise<string>;
@@ -101,6 +106,7 @@ interface Pending {
 export function createConsoleClient(options: ConsoleClientOptions): ConsoleClient {
   const timeoutMs = options.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS;
   let units: readonly UserUnit[] = [];
+  let packs: readonly string[] = [];
   let transport: ConsoleTransport | undefined;
   let ready: Promise<InitResult> | undefined;
   let nextId = 1;
@@ -171,6 +177,7 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
           userError: p.userError ?? null,
           vocab: message.vocab,
           vocabs: message.vocabs,
+          packs: message.packs,
         });
         return;
       case "result": {
@@ -217,7 +224,7 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
       if (transport === t)
         kill("crashed", `the console worker failed (${message}) and was restarted`, false);
     });
-    const loaded = request<InitResult>("init", (id) => ({ type: "init", id, units }), t);
+    const loaded = request<InitResult>("init", (id) => ({ type: "init", id, units, packs }), t);
     ready = loaded;
     loaded.catch(() => undefined); // observed by whoever awaits it; never an unhandled rejection
     return loaded;
@@ -234,11 +241,16 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
   }
 
   return {
-    init(next) {
+    init(next, nextPacks) {
       units = next;
+      if (nextPacks !== undefined) packs = nextPacks;
       if (disposed) return Promise.reject(new Error("the console client is disposed"));
       if (transport === undefined) return spawn();
-      const loaded = request<InitResult>("init", (id) => ({ type: "init", id, units }), transport);
+      const loaded = request<InitResult>(
+        "init",
+        (id) => ({ type: "init", id, units, packs }),
+        transport,
+      );
       ready = loaded;
       loaded.catch(() => undefined);
       return loaded;

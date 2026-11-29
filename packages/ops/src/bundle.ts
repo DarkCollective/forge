@@ -19,6 +19,7 @@
  */
 import { CORE_VOCAB, ForgeError, cpCompare, createRuntime, read } from "@forge/lang";
 import type { ForgeRuntime, PrimitiveDef } from "@forge/lang";
+import { PackConflictError } from "./packs.js";
 import { scanVocab } from "./scan.js";
 import { INTERNAL_VOCABS } from "./types.js";
 import type {
@@ -26,8 +27,51 @@ import type {
   CreateBundleLoaderFn,
   PrimitiveModule,
   ScanResult,
+  SourceFile,
   VocabBundle,
+  VocabSourceProvider,
 } from "./types.js";
+
+/**
+ * One provider over several (PACKS.md section 4.3): core and the enabled packs. `fthFiles()` and `primitiveLoaders()`
+ * merge the parts; a file name or a primitive module name that two parts both have throws `PackConflictError`
+ * (reason `pack-conflict`, `detail.vocab`).
+ */
+export function createCompositeProvider(
+  parts: readonly VocabSourceProvider[],
+): VocabSourceProvider {
+  return {
+    async fthFiles(): Promise<readonly SourceFile[]> {
+      const lists = await Promise.all(parts.map((p) => p.fthFiles()));
+      const seen = new Map<string, SourceFile>();
+      for (const file of lists.flat()) {
+        if (seen.has(file.name)) {
+          throw new PackConflictError(
+            `the vocabulary file '${file.name}' is provided by more than one source`,
+            { vocab: file.name.replace(/\.fth$/, "") },
+          );
+        }
+        seen.set(file.name, file);
+      }
+      return [...seen.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    },
+    primitiveLoaders(): Readonly<Record<string, () => Promise<PrimitiveModule>>> {
+      const merged = new Map<string, () => Promise<PrimitiveModule>>();
+      for (const part of parts) {
+        for (const [vocab, load] of Object.entries(part.primitiveLoaders())) {
+          if (merged.has(vocab)) {
+            throw new PackConflictError(
+              `the primitive module '${vocab}' is provided by more than one source`,
+              { vocab },
+            );
+          }
+          merged.set(vocab, load);
+        }
+      }
+      return Object.fromEntries(merged);
+    },
+  };
+}
 
 /**
  * `loadBundle` over a provider. The first call lists the sources, scans and checks them (a failure
