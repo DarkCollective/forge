@@ -46,7 +46,14 @@ export {
   registersInScope,
 } from "./registers.js";
 export type { RegisterInfo } from "./registers.js";
-export { dataSourcePath, inputNames, recipeUsesSlots, recipeUsesV12 } from "./uses.js";
+export {
+  dataSourcePath,
+  inputNames,
+  opVocabs,
+  packsUsed,
+  recipeUsesSlots,
+  recipeUsesV12,
+} from "./uses.js";
 export type { InputName, UsesV12Options } from "./uses.js";
 export { escapePointer, unescapePointer } from "./pointer.js";
 export { decodeEncoded, encodeBytes } from "./encoding.js";

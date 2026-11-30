@@ -22,7 +22,7 @@ import { childLists } from "./children.js";
 import { opIndex } from "./opindex.js";
 import { unescapePointer } from "./pointer.js";
 import { NAMED_INPUT_OPS, NAMED_INPUT_PARAM, SLOT_NAMES } from "./types.js";
-import type { CatalogueView, Recipe, Step } from "./types.js";
+import type { CatalogueView, PackIndex, PackUse, Recipe, Step } from "./types.js";
 
 const SLOT_KEYS: readonly string[] = ["pipe", ...SLOT_NAMES];
 
@@ -175,4 +175,62 @@ export function dataSourcePath(recipe: Recipe, path: string): string | null {
     at = at.owner === null ? null : locate(recipe, at.owner);
   }
   return null;
+}
+
+/** The op names of a step: the op of an op step, or of the test of an `if`, with the path that names it. */
+function stepOps(step: Step, path: string): { op: string; path: string }[] {
+  if (step.kind === "op") return [{ op: step.op, path }];
+  if (step.kind === "if" && step.test.kind === "op")
+    return [{ op: step.test.op, path: `${path}/test` }];
+  return [];
+}
+
+/** The vocabulary of a qualified op name, or undefined for a name with no colon. */
+function vocabOf(op: string): string | undefined {
+  const at = op.indexOf(":");
+  return at <= 0 ? undefined : op.slice(0, at);
+}
+
+/**
+ * The vocabulary of every op step and op test of the recipe, enabled steps or not, lanes included
+ * (RECIPES-1.2.md section 8.2). Pure and catalogue-free, so it needs no pack to be loaded: P3 uses it to load the
+ * dependency closure.
+ */
+export function opVocabs(recipe: Recipe): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const { step, path } of walk(recipe.steps)) {
+    for (const { op } of stepOps(step, path)) {
+      const vocab = vocabOf(op);
+      if (vocab !== undefined) out.add(vocab);
+    }
+  }
+  return out;
+}
+
+/**
+ * The packs that the recipe's ops belong to, in order of first use, with whether each is enabled
+ * (RECIPES-1.2.md section 8.2). An op counts when its vocabulary is in `index.vocabs`.
+ */
+export function packsUsed(recipe: Recipe, index: PackIndex): readonly PackUse[] {
+  const order: string[] = [];
+  const found = new Map<string, { vocabs: string[]; paths: string[] }>();
+  for (const { step, path } of walk(recipe.steps)) {
+    for (const op of stepOps(step, path)) {
+      const vocab = vocabOf(op.op);
+      const pack = vocab === undefined ? undefined : index.vocabs.get(vocab);
+      if (vocab === undefined || pack === undefined) continue;
+      let use = found.get(pack);
+      if (use === undefined) {
+        use = { vocabs: [], paths: [] };
+        found.set(pack, use);
+        order.push(pack);
+      }
+      if (!use.vocabs.includes(vocab)) use.vocabs.push(vocab);
+      use.paths.push(op.path);
+    }
+  }
+  return order.map((pack) => {
+    const use = found.get(pack) as { vocabs: string[]; paths: string[] };
+    return { pack, vocabs: use.vocabs, paths: use.paths, enabled: index.enabled.has(pack) };
+  });
 }

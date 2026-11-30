@@ -1271,6 +1271,12 @@ describe("validateRecipe: issue codes", () => {
       ],
     ];
     for (const [doc, cat] of docs) for (const i of run(doc, cat).issues) seen.add(i.code);
+    // pack-not-enabled needs a PackIndex (RECIPES-1.2.md section 8.2)
+    const packs = { vocabs: new Map([["relix", "relix"]]), enabled: new Set<string>() };
+    const off = validateRecipe({ forge: 1, steps: [{ kind: "op", op: "relix:x" }] }, seed, {
+      packs,
+    });
+    for (const i of off.issues) seen.add(i.code);
     expect([...seen].sort()).toEqual([...fromValidator].sort());
   });
 });
