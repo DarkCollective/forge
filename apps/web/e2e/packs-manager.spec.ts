@@ -1,0 +1,139 @@
+/*
+ * Copyright 2026 Darkcollective, LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import type { Page } from "@playwright/test";
+import { audit } from "./audit";
+import { test, expect, openApp } from "./fixtures";
+
+// The pack manager (PACKS.md section 7.2; UI-TOOLKIT.md section 6.2). The production build has no packs (the demo is
+// internal), so the manager's own rows are tested in unit tests; here the dialog is opened in the real app under the
+// production headers, once with nothing in the store and once with a record of a pack this build does not have.
+
+const THEMES = [
+  ["Light", "light"],
+  ["Dark", "dark"],
+  ["High contrast", "contrast"],
+] as const;
+
+async function setTheme(page: Page, label: string, id: string): Promise<void> {
+  await page.getByRole("button", { name: /^Theme/ }).click();
+  await page.getByRole("menuitemradio", { name: label }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", id);
+}
+
+async function openPacks(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Packs..." }).click();
+  await expect(page.locator("forge-packs-dialog dialog[open]")).toBeVisible();
+}
+
+/** Writes the stored enabled set the way the app does (PACKS.md section 7.1). */
+async function storePacks(page: Page, doc: unknown): Promise<void> {
+  await page.evaluate(
+    (value) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("forge");
+        open.onerror = () => reject(new Error("open failed"));
+        open.onsuccess = () => {
+          const tx = open.result.transaction("kv", "readwrite");
+          tx.objectStore("kv").put({ key: "packs", value });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(new Error("write failed"));
+        };
+      }),
+    doc,
+  );
+}
+
+async function storedPacks(page: Page): Promise<unknown> {
+  return page.evaluate(
+    () =>
+      new Promise<unknown>((resolve) => {
+        const open = indexedDB.open("forge");
+        open.onsuccess = () => {
+          const req = open.result.transaction("kv").objectStore("kv").get("packs");
+          req.onsuccess = () => resolve(req.result?.value ?? null);
+          req.onerror = () => resolve(null);
+        };
+        open.onerror = () => resolve(null);
+      }),
+  );
+}
+
+const GHOST = {
+  v: 1,
+  packs: {
+    ghost: { enabled: true, version: "9.9.9", granted: { effects: [], csp: {} }, at: 1 },
+  },
+  pending: null,
+};
+
+test("the manager opens from the More menu and says this build has no packs", async ({ page }) => {
+  await openApp(page);
+  await openPacks(page);
+  const dialog = page.locator("forge-packs-dialog");
+  await expect(dialog.getByRole("heading", { name: "Packs", level: 2 })).toBeVisible();
+  await expect(dialog).toContainText("This version of Forge has no packs.");
+  await expect(dialog).toContainText("cannot reach any other site");
+  await expect(dialog.getByRole("switch")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("forge-packs-dialog dialog[open]")).toHaveCount(0);
+});
+
+test("with no packs and an empty store, the app writes nothing to the store and behaves as before", async ({
+  page,
+}) => {
+  await openApp(page);
+  await expect(page.getByText(/\d+ operations/)).toBeVisible();
+  expect(await storedPacks(page)).toBeNull();
+});
+
+for (const [label, id] of THEMES) {
+  test(`a stored pack that this build lacks is unavailable, and axe is clean, ${id} theme`, async ({
+    page,
+  }) => {
+    await openApp(page);
+    await storePacks(page, GHOST);
+    await page.reload();
+    await expect(page.getByText(/\d+ operations/)).toBeVisible();
+    await setTheme(page, label, id);
+    await openPacks(page);
+    const row = page.locator("forge-packs-dialog li[data-pack=ghost]");
+    await expect(row).toHaveAttribute("data-status", "unavailable");
+    await expect(row).toContainText("This pack is not part of this version of Forge.");
+    await expect(row.getByRole("switch")).toHaveCount(0);
+    await audit(page, `${id} pack manager`);
+    // The record is kept: an id the build does not have is ignored and kept in the store.
+    expect(await storedPacks(page)).toMatchObject({ packs: { ghost: { enabled: true } } });
+  });
+
+  test(`the empty manager passes axe, ${id} theme`, async ({ page }) => {
+    await openApp(page);
+    await setTheme(page, label, id);
+    await openPacks(page);
+    await audit(page, `${id} empty pack manager`);
+  });
+}
+
+test("a damaged store is dropped without a message and the app still starts", async ({ page }) => {
+  await openApp(page);
+  await storePacks(page, { v: 1, packs: { "Bad Id": 3, ghost: { enabled: "yes" } } });
+  await page.reload();
+  await expect(page.getByText(/\d+ operations/)).toBeVisible();
+  await openPacks(page);
+  await expect(page.locator("forge-packs-dialog")).toContainText(
+    "This version of Forge has no packs.",
+  );
+});

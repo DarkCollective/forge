@@ -46,9 +46,6 @@ const spec = (id: string, sub: string): string => `@forge/pack-${id}/${sub}`;
 
 const lit = (v: unknown): string => JSON.stringify(v);
 
-/** A JS identifier from a pack id: `my-pack` becomes `my_pack`. Ids are lower-kebab-case, so this is injective enough: `a-b` and `a_b` cannot both be ids. */
-const ident = (id: string): string => id.replaceAll("-", "_");
-
 /** The fragments the page imports as URLs (PACKS.md section 5.1). */
 const FRAGMENTS = ["catalogue", "help", "checks"] as const;
 
@@ -67,7 +64,8 @@ function pageEntry(m: PackManifest): string {
     `    kinds: ${lit((m.kinds ?? []).map((k) => ({ name: k.name, label: k.label, viewer: k.viewer, paramHelper: k.paramHelper })))},`,
     `    conversions: ${lit(m.conversions ?? [])},`,
     `    capabilities: ${lit({ effects: m.capabilities.effects, csp: m.capabilities.csp ?? {} })},`,
-    `    fragments: { ${FRAGMENTS.map((f) => `${f}: ${f}_${ident(id)}`).join(", ")} },`,
+    `    fragments: () =>`,
+    `      Promise.all([${FRAGMENTS.map((f) => `import(${lit(`${spec(id, `${f}.json`)}?url`)})`).join(", ")}]).then(([${FRAGMENTS.map((f) => f).join(", ")}]) => ({ ${FRAGMENTS.map((f) => `${f}: ${f}.default`).join(", ")} })),`,
     m.entries.page === undefined
       ? `    loadPage: undefined,`
       : `    loadPage: () => import(${lit(spec(id, "page"))}),`,
@@ -77,14 +75,8 @@ function pageEntry(m: PackManifest): string {
 
 /** The text of `registry.generated.ts` for the selected packs, in the order given. */
 export function renderPageRegistry(packs: readonly PackManifest[]): string {
-  const imports = packs.flatMap((m) =>
-    FRAGMENTS.map(
-      (f) => `import ${f}_${ident(m.id)} from ${lit(`${spec(m.id, `${f}.json`)}?url`)};`,
-    ),
-  );
-  const importBlock = imports.length === 0 ? "" : `\n${imports.join("\n")}\n`;
   const body = packs.length === 0 ? "" : `\n${packs.map(pageEntry).join("\n")}\n`;
-  return `${HEADER}${importBlock}
+  return `${HEADER}
 export interface PackVocabularyInfo {
   readonly name: string;
   readonly internal: boolean;
@@ -121,12 +113,15 @@ export interface PackInfo {
     readonly effects: readonly string[];
     readonly csp: Readonly<Record<string, readonly string[]>>;
   };
-  /** The URLs of the pack's catalogue, help and checks fragments. */
-  readonly fragments: {
+  /**
+   * The URLs of the pack's catalogue, help and checks fragments. Dynamic imports, so that no module of a pack is in the
+   * chunk of a static import of this registry (\`core-imports-pack\`).
+   */
+  readonly fragments: () => Promise<{
     readonly catalogue: string;
     readonly help: string;
     readonly checks: string;
-  };
+  }>;
   /** Imports the pack's page entry; \`undefined\` for a pack without one. */
   readonly loadPage: (() => Promise<unknown>) | undefined;
 }

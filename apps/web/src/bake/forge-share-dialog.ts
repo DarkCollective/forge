@@ -17,6 +17,7 @@ import { encodeShare, recipeUsesV11, registerInfo } from "@forge/recipe";
 import type { EncodeShareResult } from "@forge/recipe";
 import { css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { packOptions, recipeCatalogue } from "../packs/view.js";
 import { ForgeDialog } from "../shell/forge-dialog.js";
 import { actions, store } from "../state/app.js";
 import type { DialogId } from "../state/types.js";
@@ -114,7 +115,7 @@ export class ForgeShareDialog extends ForgeDialog {
     const mine = ++this.generation;
     const s = store.get();
     const tab = s.inputs.find((t) => t.id === s.activeInputId);
-    const catalogue = s.catalogue.status === "ready" ? s.catalogue.catalogue : undefined;
+    const catalogue = recipeCatalogue(s);
     const result = await encodeShare(
       {
         recipe: s.recipe,
@@ -122,7 +123,7 @@ export class ForgeShareDialog extends ForgeDialog {
           ? { input: tab.bytes, inputEncoding: tab.encoding }
           : {}),
       },
-      catalogue === undefined ? {} : { catalogue },
+      { ...(catalogue === undefined ? {} : { catalogue }), ...packOptions(s) },
     );
     if (mine !== this.generation) return;
     this.result = result;

@@ -41,6 +41,9 @@ export async function loadCatalogue(
   if (store.get().catalogue.status !== "ready") actions.setCatalogueLoading();
   try {
     const catalogue = await fetcher();
+    // The core version is what a recipe's `catalogue` stamp means once packs are on (PACKS.md section 5.4), whatever
+    // catalogue (the console's, with user ops and packs) ends up shown.
+    actions.setPacks({ coreVersion: catalogue.version });
     if (store.get().catalogue.status !== "ready") actions.setCatalogue(catalogue);
   } catch (e) {
     if (store.get().catalogue.status !== "ready") {
