@@ -1,0 +1,115 @@
+[
+  {
+    "name": "tally of foobar",
+    "ref": "worked by hand: f=66 o=6f o=6f b=62 a=61 r=72",
+    "op": "demo:tally",
+    "params": {},
+    "input": { "value": "foobar", "enc": "utf8" },
+    "expect": { "json": { "$ext": "demo-tally", "text": "61=1,62=1,66=1,6f=2,72=1" } },
+    "example": {
+      "title": "Count the letters of a word",
+      "note": "The result is a byte tally: each byte that occurs, as two hex digits, and how often."
+    }
+  },
+  {
+    "name": "tally of empty input",
+    "ref": "the empty tally",
+    "op": "demo:tally",
+    "params": {},
+    "input": { "value": "", "enc": "utf8" },
+    "expect": { "json": { "$ext": "demo-tally", "text": "" } }
+  },
+  {
+    "name": "tally of repeated letters",
+    "ref": "worked by hand: A=41 three times, B=42 twice, C=43 once",
+    "op": "demo:tally",
+    "params": {},
+    "input": { "value": "AAABBC", "enc": "utf8" },
+    "expect": { "json": { "$ext": "demo-tally", "text": "41=3,42=2,43=1" } },
+    "example": { "title": "Count repeated letters" }
+  },
+  {
+    "name": "tally of non-text bytes in ascending order",
+    "ref": "worked by hand: 00 twice, ff once",
+    "op": "demo:tally",
+    "params": {},
+    "input": { "value": "ff0000", "enc": "hex" },
+    "expect": { "json": { "$ext": "demo-tally", "text": "00=2,ff=1" } }
+  },
+  {
+    "name": "merge without an extra tally counts the data",
+    "ref": "the default of extra is the empty tally",
+    "op": "demo:merge",
+    "params": {},
+    "input": { "value": "AAB", "enc": "utf8" },
+    "expect": { "json": { "$ext": "demo-tally", "text": "41=2,42=1" } }
+  },
+  {
+    "name": "merge adds the counts of the extra tally",
+    "ref": "worked by hand: 41=3,42=1 plus A=1 and B=1",
+    "op": "demo:merge",
+    "params": { "extra": "41=3,42=1" },
+    "input": { "value": "AB", "enc": "utf8" },
+    "expect": { "json": { "$ext": "demo-tally", "text": "41=4,42=2" } },
+    "example": {
+      "title": "Add a tally you counted before",
+      "note": "The extra tally is written as BB=N entries separated by commas."
+    }
+  },
+  {
+    "name": "merge keeps bytes that only the extra tally has, in order",
+    "ref": "worked by hand: 7a=2 from extra, 61=1 from the data",
+    "op": "demo:merge",
+    "params": { "extra": "7a=2" },
+    "input": { "value": "a", "enc": "utf8" },
+    "expect": { "json": { "$ext": "demo-tally", "text": "61=1,7a=2" } }
+  },
+  {
+    "name": "merge reads upper-case hex digits and writes lower case",
+    "ref": "the text form: either case is read, lower case is written",
+    "op": "demo:merge",
+    "params": { "extra": "4A=2" },
+    "input": { "value": "J", "enc": "utf8" },
+    "expect": { "json": { "$ext": "demo-tally", "text": "4a=3" } }
+  },
+  {
+    "name": "merge of empty data returns the extra tally",
+    "ref": "adding nothing",
+    "op": "demo:merge",
+    "params": { "extra": "41=3,42=1" },
+    "input": { "value": "", "enc": "utf8" },
+    "expect": { "json": { "$ext": "demo-tally", "text": "41=3,42=1" } }
+  },
+  {
+    "name": "a space after the comma is E_COERCE",
+    "ref": "the text form has no spaces",
+    "op": "demo:merge",
+    "params": { "extra": "41=3, 42=1" },
+    "input": { "value": "A", "enc": "utf8" },
+    "expect": { "error": "E_COERCE" }
+  },
+  {
+    "name": "a byte that is not hex is E_COERCE",
+    "ref": "the text form: two hex digits",
+    "op": "demo:merge",
+    "params": { "extra": "zz=1" },
+    "input": { "value": "A", "enc": "utf8" },
+    "expect": { "error": "E_COERCE" }
+  },
+  {
+    "name": "a zero count is E_COERCE",
+    "ref": "the text form: a count is at least 1",
+    "op": "demo:merge",
+    "params": { "extra": "41=0" },
+    "input": { "value": "A", "enc": "utf8" },
+    "expect": { "error": "E_COERCE" }
+  },
+  {
+    "name": "bytes out of order are E_COERCE",
+    "ref": "the text form: ascending byte order",
+    "op": "demo:merge",
+    "params": { "extra": "42=1,41=1" },
+    "input": { "value": "A", "enc": "utf8" },
+    "expect": { "error": "E_COERCE" }
+  }
+]
