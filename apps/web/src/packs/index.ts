@@ -18,8 +18,9 @@ import type { Feature } from "../state/feature.js";
 import { getServices } from "../persist/services.js";
 import { createPacksManager } from "./manager.js";
 import { PACKS } from "./registry.generated.js";
-import { setPacksManager } from "./service.js";
+import { markPacksStarted, setPacksManager } from "./service.js";
 import "./forge-packs-dialog.js";
+import "./offer/index.js";
 
 /**
  * Entry of the "packs" work package (PACKS.md section 4.1). It starts after `persist`: it reads the enabled set, loads
@@ -29,9 +30,13 @@ import "./forge-packs-dialog.js";
 export const feature: Feature = {
   name: "packs",
   async start({ store, actions }) {
-    const services = await getServices();
-    const manager = createPacksManager({ store, actions, db: services.db, packs: PACKS });
-    setPacksManager(manager);
-    await manager.start();
+    try {
+      const services = await getServices();
+      const manager = createPacksManager({ store, actions, db: services.db, packs: PACKS });
+      setPacksManager(manager);
+      await manager.start();
+    } finally {
+      markPacksStarted();
+    }
   },
 };

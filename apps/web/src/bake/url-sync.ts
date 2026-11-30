@@ -15,7 +15,7 @@
  */
 // The only router (UI.md WP 3.6): load the recipe (and input) from a `#` share fragment, and keep the
 // fragment in step with the recipe. The window and the codec are injected so this is testable.
-import type { DecodeShareFn, EncodeShareFn } from "@forge/recipe";
+import type { DecodeShareFn, EncodeShareFn, Recipe } from "@forge/recipe";
 import { packOptions, recipeCatalogue } from "../packs/view.js";
 import type { Actions, AppStore } from "../state/actions.js";
 import { createDebouncer, realTimers } from "./debounce.js";
@@ -46,6 +46,19 @@ export interface UrlSyncDeps {
   readonly encode: EncodeShareFn;
   readonly decode: DecodeShareFn;
   readonly ui?: BakeUiStore;
+  /**
+   * Settles when the pack manager has published the `PackIndex` (or failed to start). The first link is decoded after it:
+   * the features start together, and a link decoded before the index exists would take an op of a pack for an unknown op.
+   */
+  readonly ready?: Promise<void>;
+  /**
+   * Where a link that needs packs goes (PACKS.md section 7.4): `present` asks the person, `dismiss` drops an offer that a
+   * newer link replaces. Neither enables a pack. Without it, such a link is reported as the notice of any other error.
+   */
+  readonly offer?: {
+    present(offer: { readonly recipe: Recipe; readonly open: () => void }): void;
+    dismiss(): void;
+  };
   readonly timers?: Timers;
   readonly debounceMs?: number;
 }
@@ -85,7 +98,33 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
       ...(catalogue === undefined ? {} : { catalogue }),
       ...packOptions(store.get()),
     });
+    // A link that is not another offer ends an offer that is still waiting. (A link that is one replaces it: the dialog is
+    // never closed and opened again, because a native dialog's late `close` event would close the new one.)
+    if (result.ok || result.error.code !== "packs-needed") deps.offer?.dismiss();
     if (!result.ok) {
+      const { error } = result;
+      if (error.code === "packs-needed" && error.recipe !== undefined && deps.offer !== undefined) {
+        // The link is sound and names ops of packs that are off. Ask; enable nothing (PK15). What the link carried is
+        // held until the person decides, and `open` installs it the way a link without packs is installed.
+        const recipe = error.recipe;
+        ui.set({ notice: null });
+        deps.offer.present({
+          recipe,
+          open: () => {
+            loadedRecipe = recipe;
+            actions.loadDocument({
+              recipe,
+              ...(error.input === undefined ? {} : { input: error.input }),
+              ...(error.inputEncoding === undefined ? {} : { inputEncoding: error.inputEncoding }),
+            });
+            actions.announce("Opened the recipe from the link.");
+          },
+        });
+        actions.announce(
+          "This link needs a pack that is turned off. Choose whether to turn it on.",
+        );
+        return;
+      }
       ui.set({ notice: describeShareError(result.error) });
       actions.announce(`This link could not be opened: ${result.error.message}`);
       return;
@@ -145,13 +184,20 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
       started = true;
       // Wait for the catalogue (decoding validates against it), then apply the initial hash once.
       let initial = false;
+      let armed = false;
+      const gate = deps.ready ?? Promise.resolve();
       unsubs.push(
         store.select(
           (s) => s.catalogue.status,
           (status) => {
-            if (initial || status === "loading") return;
-            initial = true;
-            track(applyHash());
+            if (armed || status === "loading") return;
+            armed = true;
+            track(
+              gate.then(() => {
+                initial = true;
+                return applyHash();
+              }),
+            );
           },
           { immediate: true },
         ),

@@ -1582,6 +1582,7 @@ export class ForgeRecipe extends LitElement {
           </forge-menu>
         </div>
       </header>
+      <forge-pack-banner></forge-pack-banner>
       <div class="pane-body" @keydown=${this.onPaneKey}>
         ${
           empty

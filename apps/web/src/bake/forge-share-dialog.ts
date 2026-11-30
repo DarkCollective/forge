@@ -13,10 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { encodeShare, recipeUsesV11, registerInfo } from "@forge/recipe";
+import { encodeShare, recipeUsesV11, recipeUsesV12, registerInfo } from "@forge/recipe";
 import type { EncodeShareResult } from "@forge/recipe";
 import { css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { usedPackNames } from "../packs/offer/plan.js";
+import { shareNote } from "../packs/offer/wording.js";
+import { PACKS } from "../packs/registry.generated.js";
 import { packOptions, recipeCatalogue } from "../packs/view.js";
 import { ForgeDialog } from "../shell/forge-dialog.js";
 import { actions, store } from "../state/app.js";
@@ -218,21 +221,40 @@ export class ForgeShareDialog extends ForgeDialog {
     </div>`;
   }
 
-  /** One line each, plain text (RECIPES-1.1.md sections 1.3 and 4.9, Q18). */
+  /**
+   * One line each, plain text (RECIPES-1.1.md sections 1.3 and 4.9, Q18; RECIPES-1.2.md section 11.5). The v1.2 sentence
+   * replaces the v1.1 one, v1.2 containing v1.1's features. The pack note names the packs from the build's registry
+   * (UI-TOOLKIT.md section 5.6, item 2); the dialog does not mention the catalogue.
+   */
   private renderV11Notes() {
     const s = store.get();
-    if (!recipeUsesV11(s.recipe)) return nothing;
+    const index = s.packs.index;
+    const catalogue = recipeCatalogue(s);
+    const v12 = recipeUsesV12(s.recipe, {
+      ...(catalogue === undefined ? {} : { catalogue }),
+      ...(index === null ? {} : { packs: index }),
+    });
+    const packNames = usedPackNames(s.recipe, index, PACKS);
+    const packNote =
+      packNames.length === 0
+        ? nothing
+        : html`<p class="notice packs" role="note">${shareNote(packNames)}</p>`;
+    if (!v12 && !recipeUsesV11(s.recipe)) return packNote;
     const secret =
       s.catalogue.status === "ready" &&
       registerInfo(s.recipe, s.catalogue.catalogue).some((r) => r.secret);
     return html`<p class="notice v11" role="note">
-      This recipe needs Forge 1.1 or later; older versions show an
-      error.${
-        secret
-          ? " A register takes its key from the input, so a link that includes the input includes the key."
-          : ""
-      }
-    </p>`;
+        ${
+          v12
+            ? "This recipe needs Forge 1.2 or later; older versions show an error."
+            : "This recipe needs Forge 1.1 or later; older versions show an error."
+        }${
+          secret
+            ? " A register takes its key from the input, so a link that includes the input includes the key."
+            : ""
+        }
+      </p>
+      ${packNote}`;
   }
 
   protected override renderBody() {

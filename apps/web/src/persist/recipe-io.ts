@@ -14,15 +14,23 @@
  * limitations under the License.
  */
 // Import and export of recipe JSON files. Imported text is untrusted: size-capped, parsed, validated.
-import { RECIPE_LIMITS, validateRecipe } from "@forge/recipe";
-import type { CatalogueView, Recipe } from "@forge/recipe";
+import { RECIPE_LIMITS } from "@forge/recipe";
+import type { CatalogueView, PackIndex, Recipe } from "@forge/recipe";
+import { checkRecipeForOpen } from "../packs/offer/validate.js";
 
 export type ImportResult =
   | { readonly ok: true; readonly recipe: Recipe; readonly warnings: readonly string[] }
   | { readonly ok: false; readonly error: string };
 
-/** Parse and validate the text of a recipe JSON file. `catalogue` may be absent (structure only). */
-export function parseRecipeFile(text: string, catalogue?: CatalogueView): ImportResult {
+/**
+ * Parse and validate the text of a recipe JSON file. `catalogue` may be absent (structure only). With `packs`, a recipe
+ * whose only errors are ops of packs that are off is accepted: it waits for the pack (PACKS.md section 7.4).
+ */
+export function parseRecipeFile(
+  text: string,
+  catalogue?: CatalogueView,
+  packs?: PackIndex | null,
+): ImportResult {
   if (text.length > RECIPE_LIMITS.maxJsonBytes) {
     return { ok: false, error: "That file is too large to be a recipe." };
   }
@@ -32,7 +40,7 @@ export function parseRecipeFile(text: string, catalogue?: CatalogueView): Import
   } catch {
     return { ok: false, error: "That file is not valid JSON." };
   }
-  const result = validateRecipe(json, catalogue);
+  const result = checkRecipeForOpen(json, catalogue, packs);
   if (!result.ok) {
     const first = result.issues.find((i) => i.severity === "error") ?? result.issues[0];
     return {

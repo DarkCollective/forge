@@ -16,8 +16,10 @@
 import { css, html } from "lit";
 import type { CSSResultGroup, PropertyValues } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { RECIPE_LIMITS, validateRecipe } from "@forge/recipe";
+import { RECIPE_LIMITS } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
+import { checkRecipeForOpen } from "../packs/offer/validate.js";
+import { recipeCatalogue } from "../packs/view.js";
 import { ForgeDialog } from "../shell/forge-dialog.js";
 import { actions, store } from "../state/app.js";
 import { StoreController } from "../state/store-controller.js";
@@ -174,10 +176,10 @@ export class ForgeOpenDialog extends ForgeDialog {
       const services = await getServices();
       this.memoryOnly = services.unavailable !== null;
       const records = await services.recipes.list();
-      const cs = store.get().catalogue;
-      const catalogue = cs.status === "ready" ? cs.catalogue : undefined;
+      const catalogue = recipeCatalogue(store.get());
+      const packs = store.get().packs.index;
       this.rows = records.map((record): Row => {
-        const r = validateRecipe(record.recipe, catalogue);
+        const r = checkRecipeForOpen(record.recipe, catalogue, packs);
         if (r.ok) return { record, recipe: r.recipe, problem: "" };
         const first = r.issues.find((i) => i.severity === "error") ?? r.issues[0];
         return { record, recipe: null, problem: first?.message ?? "Not a valid recipe." };
@@ -283,10 +285,10 @@ export class ForgeOpenDialog extends ForgeDialog {
       return;
     }
     try {
-      const cs = store.get().catalogue;
       const parsed = parseRecipeFile(
         await file.text(),
-        cs.status === "ready" ? cs.catalogue : undefined,
+        recipeCatalogue(store.get()),
+        store.get().packs.index,
       );
       if (!parsed.ok) {
         this.error = parsed.error;

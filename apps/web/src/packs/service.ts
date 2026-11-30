@@ -30,3 +30,21 @@ export function setPacksManager(manager: PacksManager | null): void {
 export function getPacksManager(): PacksManager | null {
   return current;
 }
+
+let markStarted: () => void = () => undefined;
+const started = new Promise<void>((resolve) => {
+  markStarted = resolve;
+});
+
+/** Called by the `packs` feature when its start has finished, whether it worked or not. */
+export function markPacksStarted(): void {
+  markStarted();
+}
+
+/**
+ * Settles when the `packs` feature has started. The features start together (`boot`), so what needs the page's
+ * `PackIndex` (the first share link) waits for this rather than for the order of the feature list.
+ */
+export function whenPacksStarted(): Promise<void> {
+  return started;
+}

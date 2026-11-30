@@ -16,7 +16,8 @@
 import { decodeShare, encodeShare } from "@forge/recipe";
 import type { Feature } from "../state/feature.js";
 import { packView } from "../packs/view.js";
-import { getPacksManager } from "../packs/service.js";
+import { getOfferController } from "../packs/offer/service.js";
+import { getPacksManager, whenPacksStarted } from "../packs/service.js";
 import { createBakeController } from "./controller.js";
 import { shortcutAction } from "./format.js";
 import { setBakeController } from "./service.js";
@@ -50,6 +51,11 @@ export const feature: Feature = {
       env: window,
       encode: encodeShare,
       decode: decodeShare,
+      ready: whenPacksStarted(),
+      offer: {
+        present: (offer) => getOfferController().present(offer),
+        dismiss: () => getOfferController().cancel(),
+      },
     });
     urlSync.start();
     const controller = createBakeController({
