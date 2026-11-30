@@ -19,6 +19,7 @@
 export type * from "./types.js";
 export {
   CATALOGUE_FORMAT,
+  CATALOGUE_WIDE_VOCABS,
   CHECKS_FORMAT,
   CHECKS_MAX_BYTES,
   HELP_FORMAT,
@@ -28,7 +29,7 @@ export {
   SLOT_KINDS,
   UI_PARAM_TYPES,
 } from "./types.js";
-export { scanVocab } from "./scan.js";
+export { scanVocab, sourceVocabs } from "./scan.js";
 export { assembleRuntime, createBundleLoader, createCompositeProvider } from "./bundle.js";
 export { PackConflictError, PackInitError, createPackProvider } from "./packs.js";
 export type { BakeContext, PackInitReason, WorkerPack, WorkerPackHost } from "./packs.js";
