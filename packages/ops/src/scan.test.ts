@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { describe, expect, test } from "vitest";
-import { scanVocab } from "./scan.js";
+import { scanVocab, sourceVocabs } from "./scan.js";
 import type { SourceFile } from "./types.js";
 
 const file = (name: string, text: string): SourceFile => ({ name, text });
@@ -242,5 +242,30 @@ describe("scanVocab: failures name the file", () => {
     expect(() => scanVocab([file("a.fth", "IN: a\n" + " ".repeat(1_048_577))], [])).toThrow(
       /^a.fth: /,
     );
+  });
+});
+
+describe("sourceVocabs", () => {
+  const names = (source: string): string[] => [...sourceVocabs(source)].sort();
+
+  test("qualified words, USING: forms and choice references, without core", () => {
+    expect(names("IN: user\n: f ( x:str -- str ) x text:upper ;\n")).toEqual(["text"]);
+    expect(names("IN: user\nUSING: core base64 hex ;\n: f ( x:str -- str ) x ;\n")).toEqual([
+      "base64",
+      "hex",
+    ]);
+    expect(names("IN: user\n: f ( x:bytes p:choice<util:padding> -- bytes ) x ;\n")).toEqual([
+      "util",
+    ]);
+    expect(names("IN: user\n: f ( x:str -- str ) x core:dup ;\n")).toEqual([]);
+    expect(names("IN: user\n: g ( x:str -- str ) x ;\n: f ( x:str -- str ) x user:g ;\n")).toEqual(
+      [],
+    );
+  });
+
+  test("a string that mentions a vocabulary is not a mention, and unreadable text gives none", () => {
+    expect(names('IN: user\n: f ( -- str ) "text:upper" ;\n')).toEqual([]);
+    expect(names('IN: user\n"unterminated')).toEqual([]);
+    expect(names("")).toEqual([]);
   });
 });

@@ -490,7 +490,9 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     if (!validation.ok) {
       return failed("E_RECIPE_INVALID", "the recipe is not valid", { issues: validation.issues });
     }
-    warnings = validation.issues;
+    // The baker's catalogue is partial under closure loading (PACKS.md section 5.4), so its version is no one's stamp:
+    // the page validated the recipe against the full catalogue and owns this warning.
+    warnings = validation.issues.filter((i) => i.code !== "catalogue-mismatch");
     // The early tab check (section 7.4, layer 2): the first literal tab name that the bake does not have fails it
     // before any step runs, with the error that the primitive would give.
     if (options.earlyInputCheck !== false) {

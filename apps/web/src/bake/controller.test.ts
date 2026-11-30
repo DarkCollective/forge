@@ -267,11 +267,11 @@ describe("user words", () => {
   it("initialises the baker with the user unit and re-initialises when it changes", async () => {
     const { store, actions, controller, inits } = setup({ autoBake: false });
     await controller.start();
-    expect(inits[0]).toEqual({ vocabs: "all", units: [] });
+    expect(inits[0]).toEqual({ vocabs: [], units: [] });
     const source = "IN: user\n";
     actions.setUserSource(source);
     await controller.idle();
-    expect(inits.at(-1)).toEqual({ vocabs: "all", units: [{ name: "user", source }] });
+    expect(inits.at(-1)).toEqual({ vocabs: [], units: [{ name: "user", source }] });
     expect(store.get().user.error).toBeNull();
     await controller.dispose();
   });
@@ -284,10 +284,79 @@ describe("user words", () => {
     actions.setUserSource("IN: user\n: broken ( -- \n");
     await controller.idle();
     expect(store.get().user.error).not.toBeNull();
-    expect(inits.at(-1)).toEqual({ vocabs: "all" });
+    expect(inits.at(-1)).toEqual({ vocabs: ["hex"] });
     controller.bakeNow();
     await controller.idle();
     expect(textOf(store.get().bake.result)).toBe("4869");
+    await controller.dispose();
+  });
+});
+
+describe("closure loading (PACKS.md section 4.4)", () => {
+  const UPPER: Recipe = { forge: 1, steps: [{ kind: "op", op: "text:upper" }] };
+  const MAGIC: Recipe = { forge: 1, steps: [{ kind: "op", op: "magic:identify" }] };
+
+  it("starts with the vocabularies of the recipe, not all of them", async () => {
+    const { actions, controller, inits } = setup({ autoBake: false });
+    actions.loadDocument({ recipe: HEX });
+    await controller.start();
+    expect(inits).toEqual([{ vocabs: ["hex"], units: [] }]);
+    await controller.dispose();
+  });
+
+  it("grows the set when a recipe needs a new vocabulary, and only grows", async () => {
+    const { store, actions, controller, inits } = setup({ autoBake: false });
+    actions.loadDocument({ recipe: HEX });
+    actions.setInputBytes(store.get().activeInputId, enc("Hi"));
+    await controller.start();
+    controller.bakeNow();
+    await controller.idle();
+    expect(inits).toHaveLength(1); // covered: no re-init
+    actions.loadDocument({ recipe: UPPER });
+    controller.bakeNow();
+    await controller.idle();
+    expect(inits).toHaveLength(2);
+    expect(inits[1]?.vocabs).toEqual(["base64", "hex", "recipe", "regex", "text"]); // loaded, plus new
+    expect(textOf(store.get().bake.result)).toBe("HI");
+    // going back to the first recipe needs nothing, and the set stays
+    actions.loadDocument({ recipe: HEX });
+    controller.bakeNow();
+    await controller.idle();
+    expect(inits).toHaveLength(2);
+    expect(textOf(store.get().bake.result)).toBe("4869");
+    await controller.dispose();
+  });
+
+  it("a user unit that names a vocabulary adds it, and a change of the unit resets the set", async () => {
+    const { store, actions, controller, inits } = setup({ autoBake: false });
+    actions.loadDocument({ recipe: HEX });
+    await controller.start();
+    actions.loadDocument({ recipe: UPPER });
+    controller.bakeNow();
+    await controller.idle();
+    expect(inits.at(-1)?.vocabs).toEqual(["base64", "hex", "recipe", "regex", "text"]);
+    const source = "IN: user\n: f ( x:str -- str ) x 13 classical:rot ;\n";
+    actions.setUserSource(source);
+    await controller.idle();
+    expect(inits.at(-1)).toEqual({
+      vocabs: ["classical", "text"],
+      units: [{ name: "user", source }],
+    });
+    expect(store.get().user.error).toBeNull();
+    await controller.dispose();
+  });
+
+  it("a catalogue-wide vocabulary loads all of core", async () => {
+    const { actions, controller, inits } = setup({ autoBake: false });
+    actions.loadDocument({ recipe: MAGIC });
+    await controller.start();
+    expect(inits).toEqual([{ vocabs: "all", units: [] }]);
+    controller.bakeNow();
+    await controller.idle();
+    actions.loadDocument({ recipe: UPPER });
+    controller.bakeNow();
+    await controller.idle();
+    expect(inits).toHaveLength(1); // everything is loaded already
     await controller.dispose();
   });
 });

@@ -165,6 +165,14 @@ describe("bake basics", () => {
     expect(ignore.warnings).toEqual([]);
   });
 
+  test("the baker never reports catalogue-mismatch: its catalogue is partial (PACKS.md section 5.4)", async () => {
+    const baker = await make();
+    const stamped = { forge: 1, catalogue: "0".repeat(16), steps: [op("text:upper")] };
+    const r = await baker.bake(stamped, utf8("a"), T);
+    expect(out(r)).toMatchObject({ kind: "str", text: "A" });
+    expect(r.warnings.map((w) => w.code)).toEqual([]);
+  });
+
   test("an alias is accepted with a warning", async () => {
     const baker = await make();
     const r = await baker.bake(rec(op("classical:rot13")), utf8("Hello"), T);
