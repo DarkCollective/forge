@@ -68,6 +68,9 @@ test("the package exports exactly what RECIPES.md section 11.5 lists", () => {
     "inputNames",
     "dataSourcePath",
     "planConversions",
+    // RECIPES-1.2.md section 8.2 (RW6)
+    "opVocabs",
+    "packsUsed",
   ];
   expect(Object.keys(recipe).sort()).toEqual([...consts, ...functions].sort());
   for (const name of functions)
