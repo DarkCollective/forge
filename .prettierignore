@@ -10,3 +10,4 @@ package-lock.json
 packages/recipe/test/goldens
 infra/.terraform
 packs/relix/engine/*.mjs
+apps/web/internal

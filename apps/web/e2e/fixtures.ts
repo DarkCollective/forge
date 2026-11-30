@@ -53,8 +53,17 @@ function isAbortedFavicon(requestUrl: string, pageUrl: string, errorText: string
  * The shared fixture: every test fails on any console error or warning, uncaught page error, failed request or
  * `securitypolicyviolation` event, and the page must be cross-origin isolated (the production headers).
  */
-export const test = base.extend<{ problems: string[]; ignoredProblems: RegExp[] }>({
+export const test = base.extend<{
+  problems: string[];
+  ignoredProblems: RegExp[];
+  /** True in the project that runs against the build with the internal packs (playwright.config.ts, PACKS.md section 3.6). */
+  internalBuild: boolean;
+}>({
   ignoredProblems: [[], { option: true }],
+  // eslint-disable-next-line no-empty-pattern
+  internalBuild: async ({}, use, testInfo) => {
+    await use(testInfo.project.name === "packs");
+  },
   problems: [
     async ({ page, ignoredProblems }, use) => {
       const problems: string[] = [];

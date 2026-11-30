@@ -32,7 +32,11 @@ import { gzipSync } from "node:zlib";
 
 const BUDGET_BYTES = 250_000;
 
-const distDir = fileURLToPath(new URL("../dist/", import.meta.url));
+// `--dist <dir>` (relative to apps/web) checks another build, the one with internal packs (`npm run size:internal`).
+const distAt = process.argv.indexOf("--dist");
+const distDir = fileURLToPath(
+  new URL(`../${distAt >= 0 ? process.argv[distAt + 1] : "dist"}/`, import.meta.url),
+);
 const indexPath = join(distDir, "index.html");
 
 if (!existsSync(indexPath)) {

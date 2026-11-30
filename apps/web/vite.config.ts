@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { forgePacks } from "@forge/packs/vite";
 import { defineConfig, type Plugin } from "vite";
 import { pageInputs, referenceTemplateInput } from "./vite.pages.js";
+import { packRegistryOverride } from "./vite.pack-registry.js";
 import { referencePagesDev, writeReferencePages } from "./vite.reference.js";
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
@@ -57,6 +58,24 @@ function flattenPages(outDir: string): Plugin {
 // the worker build.
 const packsDir = here("../../packs");
 
+// The second build (PACKS.md section 3.6): `FORGE_PACKS_INTERNAL=1` selects the internal packs, `FORGE_WEB_OUT` names an
+// output directory other than `dist`, and `FORGE_PACKS_REGISTRY_DIR` names the directory that `packs:gen --out-dir`
+// wrote the two registries into, which then stand in for the committed ones. `npm run build:internal -w @forge/web`
+// sets all three. The committed registries stay the production selection.
+const INTERNAL = process.env["FORGE_PACKS_INTERNAL"] === "1";
+const OUT_DIR = process.env["FORGE_WEB_OUT"] ?? "dist";
+const REGISTRY_DIR =
+  process.env["FORGE_PACKS_REGISTRY_DIR"] === undefined
+    ? undefined
+    : resolve(process.env["FORGE_PACKS_REGISTRY_DIR"]);
+
+// The catalogue, help and checks fragments of a pack are fetched at run time, so each must be an emitted file: Vite
+// inlines a small `?url` asset as a `data:` URL, which `connect-src 'self'` refuses. Nothing else is changed.
+const PACK_FRAGMENT = /\/packs\/[^/]+\/dist\/(?:catalogue|help|checks)\.json$/;
+function assetsInlineLimit(file: string): boolean | undefined {
+  return PACK_FRAGMENT.test(file.replaceAll("\\", "/")) ? false : undefined;
+}
+
 const ISOLATION_HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Embedder-Policy": "require-corp",
@@ -67,8 +86,9 @@ const ISOLATION_HEADERS = {
 export default defineConfig({
   base: "/",
   build: {
-    outDir: "dist",
+    outDir: OUT_DIR,
     emptyOutDir: true,
+    assetsInlineLimit,
     target: "es2022",
     rollupOptions: {
       input: {
@@ -83,11 +103,18 @@ export default defineConfig({
     },
   },
   // Primitive modules are lazy chunks, which a module worker can only load as ES modules.
-  worker: { format: "es", plugins: () => [forgePacks({ packsDir, side: "worker" })] },
+  worker: {
+    format: "es",
+    plugins: () => [packRegistryOverride(REGISTRY_DIR), forgePacks({ packsDir, side: "worker" })],
+  },
   plugins: [
-    flattenPages(here("./dist")),
+    packRegistryOverride(REGISTRY_DIR),
+    flattenPages(here(`./${OUT_DIR}`)),
     referencePagesDev(),
-    forgePacks({ packsDir, reportPath: here("./reports/packs.json") }),
+    forgePacks({
+      packsDir,
+      reportPath: here(INTERNAL ? "./reports/packs-internal.json" : "./reports/packs.json"),
+    }),
   ],
   // The same isolation headers as production, so SharedArrayBuffer cancellation works in `npm run dev`.
   server: { headers: ISOLATION_HEADERS },

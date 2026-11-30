@@ -21,11 +21,9 @@ import { cards, expect, openApp, test } from "./fixtures";
 
 // The enable offer and the pack notice (PACKS.md section 7.4, UI-TOOLKIT.md section 6.5; PK15).
 //
-// The production build has no packs, so the first test runs everywhere: a link that names a pack op there is an unknown op,
-// no offer, and the store is not touched. The others need a build that contains the internal demo pack
-// (`FORGE_PACKS_INTERNAL=1`, as PACKS.md section 10.4 describes for the suite of P8b) and are skipped without it. Set
-// FORGE_E2E_PACKS_INTERNAL=1 when serving such a build.
-const INTERNAL = process.env.FORGE_E2E_PACKS_INTERNAL === "1";
+// The production build has no packs, so the first test runs in the production project: a link that names a pack op there
+// is an unknown op, no offer, and the store is not touched. The others need the build that contains the internal demo pack
+// (`npm run build:internal`, PACKS.md section 3.6) and run in the project `packs`, which serves it (playwright.config.ts).
 
 const THEMES = [
   ["Light", "light"],
@@ -73,8 +71,9 @@ const banner = (page: Page) => page.locator("forge-pack-banner");
 
 test("in a build with no packs a link that names a pack op is an unknown op: no offer, nothing stored", async ({
   page,
+  internalBuild,
 }) => {
-  test.skip(INTERNAL, "this build has packs");
+  test.skip(internalBuild, "this build has packs");
   await openApp(page, await demoHash());
   await expect(page.locator(".notice").first()).toBeVisible();
   await expect(openOffer(page)).toHaveCount(0);
@@ -84,7 +83,7 @@ test("in a build with no packs a link that names a pack op is an unknown op: no 
 });
 
 test.describe("with the demo pack in the build", () => {
-  test.skip(!INTERNAL, "needs a build with FORGE_PACKS_INTERNAL=1");
+  test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
   test("the offer names the pack from the build; no link enables it; Turn on and open does", async ({
     page,

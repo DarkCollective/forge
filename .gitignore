@@ -13,3 +13,6 @@ playwright-report
 
 # the pack size report (PACKS.md section 3.5), not deployed
 apps/web/reports
+
+# the second build, with internal packs (PACKS.md section 3.6): its output and its registries
+apps/web/internal
