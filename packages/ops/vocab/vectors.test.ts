@@ -81,14 +81,41 @@ describe("the fields of RECIPES-1.2.md section 10.2", () => {
         example: { title: "Join" },
       }),
     ).toBe(true);
-    expect(ok({ base: { steps: [opStep("a:b")] }, step: { steps: [] }, left: { steps: [] } })).toBe(
-      true,
-    );
+    expect(ok({ base: { steps: [opStep("a:b")] }, step: { steps: [] } })).toBe(true);
+    expect(ok({ left: { steps: [] }, right: { steps: [] } })).toBe(true);
+  });
+
+  test("pipe base takes a step lane and no base lane (RECIPES-1.2.md section 4.2, CR253)", () => {
+    expect(ok({ pipe: "base", step: { steps: [opStep("a:b")] } })).toBe(true);
+    expect(ok({ pipe: "base", step: { steps: [] } })).toBe(true);
+    // The piped slot is absent; the other is required.
+    expect(ok({ pipe: "base" })).toBe(false);
+    expect(ok({ pipe: "base", base: { steps: [] }, step: { steps: [] } })).toBe(false);
+    expect(ok({ pipe: "base", base: { steps: [] } })).toBe(false);
+    // A base-and-step vector has no left or right lanes.
+    expect(ok({ pipe: "base", step: { steps: [] }, left: { steps: [] } })).toBe(false);
+    expect(ok({ pipe: "base", step: { steps: [] }, right: { steps: [] } })).toBe(false);
+  });
+
+  test("pipe left and pipe right need the other lane and not the piped one", () => {
+    expect(ok({ pipe: "left" })).toBe(false);
+    expect(ok({ pipe: "left", right: { steps: [] }, left: { steps: [] } })).toBe(false);
+    expect(ok({ pipe: "right", left: { steps: [] } })).toBe(true);
+    expect(ok({ pipe: "right", left: { steps: [] }, right: { steps: [] } })).toBe(false);
+  });
+
+  test("lanes without a pipe need both lanes of one family, and not both families", () => {
+    expect(ok({ left: { steps: [] } })).toBe(false);
+    expect(ok({ base: { steps: [] } })).toBe(false);
+    expect(ok({ base: { steps: [] }, step: { steps: [] }, left: { steps: [] } })).toBe(false);
+    expect(ok({ base: { steps: [] }, step: { steps: [] }, right: { steps: [] } })).toBe(false);
   });
 
   test("at most 8 steps in setup, finish and a lane, and 8 inputs", () => {
     const steps = (n: number) => Array.from({ length: n }, () => opStep("csv:parse"));
-    expect(ok({ setup: steps(8), finish: steps(8), right: { steps: steps(8) } })).toBe(true);
+    expect(
+      ok({ setup: steps(8), finish: steps(8), pipe: "left", right: { steps: steps(8) } }),
+    ).toBe(true);
     expect(ok({ setup: steps(9) })).toBe(false);
     expect(ok({ finish: steps(9) })).toBe(false);
     expect(ok({ right: { steps: steps(9) } })).toBe(false);
@@ -107,7 +134,7 @@ describe("the fields of RECIPES-1.2.md section 10.2", () => {
     expect(ok({ left: { steps: [], other: 1 } })).toBe(false);
   });
 
-  test("an input needs a name, a value and an encoding; pipe is left or right", () => {
+  test("an input needs a name, a value and an encoding; pipe is left, right or base", () => {
     expect(ok({ inputs: [{ name: "", value: "", enc: "utf8" }] })).toBe(false);
     expect(ok({ inputs: [{ name: "t", value: "" }] })).toBe(false);
     expect(ok({ inputs: [{ name: "t", value: "", enc: "ascii" }] })).toBe(false);

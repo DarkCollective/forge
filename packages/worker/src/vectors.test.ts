@@ -308,6 +308,27 @@ describe("vectors with setup, finish, inputs and slots (RECIPES-1.2.md section 1
     ]);
   });
 
+  test("a base-and-step vector sends pipe base and its step lane as written, around setup and finish", async () => {
+    const seen: unknown[] = [];
+    const v = vec({
+      op: "a:two",
+      setup: [step("a:one")],
+      pipe: "base",
+      step: { steps: [step("a:one", { n: 2 })] },
+      finish: [step("a:one")],
+    });
+    expect((await run(json("y"), [v], seen)).passed).toBe(1);
+    const sent = seen[0] as { recipe: { steps: Record<string, unknown>[] } };
+    expect(sent.recipe.steps[1]).toEqual({
+      kind: "op",
+      op: "a:two",
+      params: {},
+      pipe: "base",
+      step: { steps: [{ kind: "op", op: "a:one", params: { n: 2 } }] },
+    });
+    expect(sent.recipe.steps).toHaveLength(3);
+  });
+
   test("a left, base or step lane is passed on as written", async () => {
     for (const slot of ["left", "base", "step"] as const) {
       const seen: unknown[] = [];

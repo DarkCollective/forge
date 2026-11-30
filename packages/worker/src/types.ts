@@ -612,8 +612,8 @@ export interface OpTestVector {
   readonly finish?: readonly VectorStep[];
   /** Named tabs for the bake. */
   readonly inputs?: readonly VectorInput[];
-  /** The slots of the op under test when it is a slot op (RECIPES-1.2.md section 4). */
-  readonly pipe?: "left" | "right";
+  /** The slots of the op under test when it is a slot op (RECIPES-1.2.md section 4). `base` is for base-and-step ops. */
+  readonly pipe?: "left" | "right" | "base";
   readonly left?: VectorLane;
   readonly right?: VectorLane;
   readonly base?: VectorLane;

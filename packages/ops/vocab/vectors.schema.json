@@ -74,7 +74,7 @@
             "additionalProperties": false
           }
         },
-        "pipe": { "enum": ["left", "right"] },
+        "pipe": { "enum": ["left", "right", "base"] },
         "left": { "$ref": "#/$defs/lane" },
         "right": { "$ref": "#/$defs/lane" },
         "base": { "$ref": "#/$defs/lane" },
@@ -108,7 +108,109 @@
         }
       },
       "required": ["op", "params", "input", "expect"],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              { "properties": { "pipe": true }, "required": ["pipe"] },
+              { "properties": { "left": true }, "required": ["left"] },
+              { "properties": { "right": true }, "required": ["right"] },
+              { "properties": { "base": true }, "required": ["base"] },
+              { "properties": { "step": true }, "required": ["step"] }
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "properties": {
+                  "pipe": { "const": "left" },
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": ["pipe", "right"],
+                "not": {
+                  "anyOf": [
+                    { "required": ["left"] },
+                    { "required": ["base"] },
+                    { "required": ["step"] }
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "pipe": { "const": "right" },
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": ["pipe", "left"],
+                "not": {
+                  "anyOf": [
+                    { "required": ["right"] },
+                    { "required": ["base"] },
+                    { "required": ["step"] }
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "pipe": true,
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": ["left", "right"],
+                "not": {
+                  "anyOf": [
+                    { "required": ["pipe"] },
+                    { "required": ["base"] },
+                    { "required": ["step"] }
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "pipe": { "const": "base" },
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": ["pipe", "step"],
+                "not": {
+                  "anyOf": [
+                    { "required": ["base"] },
+                    { "required": ["left"] },
+                    { "required": ["right"] }
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "pipe": true,
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": ["base", "step"],
+                "not": {
+                  "anyOf": [
+                    { "required": ["pipe"] },
+                    { "required": ["left"] },
+                    { "required": ["right"] }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   }
 }
