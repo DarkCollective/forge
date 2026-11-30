@@ -1134,5 +1134,133 @@
       "value": "[]",
       "enc": "utf8"
     }
+  },
+  {
+    "name": "implicit run: a recipe that ends in a relation ends in a table",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:from",
+    "params": {
+      "name": "Pets"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "species,legs\ncat,4\nbird,2\nant,6\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"species\",\"type\":\"str\"},{\"name\":\"legs\",\"type\":\"int\"}],\"rows\":[[\"cat\",4],[\"bird\",2],[\"ant\",6]]}"
+      }
+    }
+  },
+  {
+    "name": "implicit run before a table word, and nothing at the end",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:inline",
+    "params": {
+      "table": "| name | age |\n|---|---|\n| Ann | 30 |"
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "implicit lift: a table into a relation word",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "species,legs\ncat,4\nbird,2\nant,6\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"species\":\"cat\",\"legs\":4},{\"species\":\"bird\",\"legs\":2},{\"species\":\"ant\",\"legs\":6}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "implicit lift gives the table a generated name",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:>text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "species,legs\ncat,4\nbird,2\nant,6\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "T1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a result keeps its dates, times and durations as typed text and nulls apart",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:project",
+    "params": {
+      "columns": "name, age, DATE '2026-01-02' → d, TIME '13:40:00' → t, TIMESTAMP '2026-01-02T10:00:00Z' → ts, DURATION 'P1Y2M' → dur"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"name\",\"type\":\"str\"},{\"name\":\"age\",\"type\":\"int\"},{\"name\":\"d\",\"type\":\"str\",\"origin\":\"DATE\"},{\"name\":\"t\",\"type\":\"str\",\"origin\":\"TIME\"},{\"name\":\"ts\",\"type\":\"str\",\"origin\":\"TIMESTAMP\"},{\"name\":\"dur\",\"type\":\"str\",\"origin\":\"DURATION\"}],\"rows\":[[\"Ann\",30,\"2026-01-02\",\"13:40:00\",\"2026-01-02T10:00:00Z\",\"P1Y2M\"],[\"Bob\",null,\"2026-01-02\",\"13:40:00\",\"2026-01-02T10:00:00Z\",\"P1Y2M\"]]}"
+      }
+    }
   }
 ]

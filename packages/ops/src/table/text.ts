@@ -21,6 +21,10 @@
  *
  *   {"columns":[{"name":"id","type":"int"},{"name":"s","type":"str"}],"rows":[[1,"a"],[null,""]]}
  *
+ * A column may carry two more things (RELIX.md section 2.1): `"origin"`, the producer's opaque annotation, as a third
+ * key of its header (`{"name":"d","type":"str","origin":"DATE"}`), and the type `json`, a `str` column whose cells are
+ * canonical JSON text (`{"name":"s","type":"json","origin":"STRUCT"}`). A header with neither is as before.
+ *
  * It tells a null from the empty string and an int from a num, and it keeps every cell exactly:
  * an `int` beyond 2^53 is written as a string of digits (a JSON number would lose it in a reader that
  * uses doubles) and read back as an int; a `num` is finite, and -0 is written `-0`. Only this text is read
@@ -30,7 +34,14 @@
  * because building a list of records first would cost far more than the table it came from (X0 section 4.3).
  */
 import { ForgeError } from "@forge/lang";
-import { COLUMN_TYPES, INT64_MAX, INT64_MIN, buildPayload, cellAt } from "./payload.js";
+import {
+  COLUMN_TYPES,
+  INT64_MAX,
+  INT64_MIN,
+  buildPayload,
+  cellAt,
+  columnTypeName,
+} from "./payload.js";
 import type { Cell, ColumnInput, ColumnType, TableColumn, TablePayload } from "./payload.js";
 
 function coerceError(reason: string, offset: number): ForgeError {
@@ -82,7 +93,12 @@ export function cellDisplay(cell: Cell): string | null {
 /** The faithful text, stopping once it is longer than `max` code units (`Infinity` writes it all). */
 export function writeFaithful(p: TablePayload, max: number): string {
   const head = `{"columns":[${p.columns
-    .map((c) => `{"name":${JSON.stringify(c.name)},"type":"${c.type}"}`)
+    .map(
+      (c) =>
+        `{"name":${JSON.stringify(c.name)},"type":"${columnTypeName(c)}"${
+          c.origin === undefined ? "" : `,"origin":${JSON.stringify(c.origin)}`
+        }}`,
+    )
     .join(",")}],"rows":[`;
   const parts: string[] = [head];
   let length = head.length;
@@ -262,21 +278,38 @@ export function readFaithful(text: string): TablePayload {
   if (!Array.isArray(body)) throw coerceError('"rows" is not a list', 0);
   const names = new Set<string>();
   const types: ColumnType[] = [];
+  const jsons: boolean[] = [];
+  const origins: (string | undefined)[] = [];
   const cols: string[] = [];
   header.forEach((h: unknown, k) => {
-    if (!isObject(h) || Object.keys(h).length !== 2) {
-      throw coerceError(`column ${k + 1} is not an object with "name" and "type"`, 0);
+    const keys = isObject(h) ? Object.keys(h) : [];
+    if (
+      !isObject(h) ||
+      !keys.includes("name") ||
+      !keys.includes("type") ||
+      keys.length !== (keys.includes("origin") ? 3 : 2)
+    ) {
+      throw coerceError(
+        `column ${k + 1} is not an object with "name" and "type" (and perhaps "origin")`,
+        0,
+      );
     }
-    const { name, type } = h as { name?: unknown; type?: unknown };
+    const { name, type, origin } = h as { name?: unknown; type?: unknown; origin?: unknown };
     if (typeof name !== "string")
       throw coerceError(`the name of column ${k + 1} is not a string`, 0);
-    if (!COLUMN_TYPES.includes(type as ColumnType)) {
+    const isJson = type === "json";
+    if (!isJson && !COLUMN_TYPES.includes(type as ColumnType)) {
       throw coerceError(`column '${name}' has an unknown type`, 0);
     }
+    if (origin !== undefined && typeof origin !== "string") {
+      throw coerceError(`the origin of column '${name}' is not a string`, 0);
+    }
+    jsons.push(isJson);
+    origins.push(origin);
     if (names.has(name)) throw coerceError(`the column name '${name}' is repeated`, 0);
     names.add(name);
     cols.push(name);
-    types.push(type as ColumnType);
+    types.push(isJson ? "str" : (type as ColumnType));
   });
   const cells: Cell[][] = cols.map(() => new Array<Cell>(body.length));
   body.forEach((row: unknown, i) => {
@@ -284,17 +317,24 @@ export function readFaithful(text: string): TablePayload {
       throw coerceError(`row ${i + 1} is not a list of ${cols.length} cells`, 0);
     }
     for (let k = 0; k < cols.length; k++) {
-      (cells[k] as Cell[])[i] = readCell(
-        row[k],
-        types[k] as ColumnType,
-        `cell ${k + 1} of row ${i + 1}`,
-      );
+      const where = `cell ${k + 1} of row ${i + 1}`;
+      const cell = readCell(row[k], types[k] as ColumnType, where);
+      if (jsons[k] === true && typeof cell === "string") {
+        try {
+          JSON.parse(cell);
+        } catch {
+          throw coerceError(`${where} is not JSON text`, 0);
+        }
+      }
+      (cells[k] as Cell[])[i] = cell;
     }
   });
   const inputs: ColumnInput[] = cols.map((name, k) => ({
     name,
     type: types[k] as ColumnType,
     cells: cells[k] as Cell[],
+    ...(jsons[k] === true ? { json: true } : {}),
+    ...(origins[k] === undefined ? {} : { origin: origins[k] as string }),
   }));
   return buildPayload(body.length, inputs);
 }
@@ -323,7 +363,13 @@ export function writeJson(p: TablePayload, indent: number): string {
   for (let i = 0; i < p.rows; i++) {
     const fields: string[] = [];
     for (let k = 0; k < p.columns.length; k++) {
-      const value = jsonCell(cellAt(p.columns[k] as TableColumn, i));
+      const column = p.columns[k] as TableColumn;
+      const cell = cellAt(column, i);
+      // a `json` column holds canonical JSON text: the value is embedded, not written as a string
+      const value =
+        column.type === "str" && column.json === true && cell !== null
+          ? (cell as string)
+          : jsonCell(cell);
       fields.push(pretty ? `${pad2}${keys[k]}: ${value}` : `${keys[k]}:${value}`);
     }
     objects.push(

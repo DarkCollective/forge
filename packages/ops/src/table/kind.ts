@@ -21,7 +21,7 @@
  */
 import { registerExtKind } from "@forge/lang";
 import type { ExtKind } from "@forge/lang";
-import { cellAt, equalPayloads } from "./payload.js";
+import { cellAt, columnTypeName, equalPayloads } from "./payload.js";
 import type { TableColumn, TablePayload } from "./payload.js";
 import { cellDisplay, readFaithful, writeFaithful } from "./text.js";
 
@@ -57,7 +57,7 @@ export const tableKind: ExtKind<TablePayload> = {
       rows.push(p.columns.map((c: TableColumn) => cellDisplay(cellAt(c, i))));
     }
     return {
-      columns: p.columns.map((c) => ({ name: c.name, type: c.type })),
+      columns: p.columns.map((c) => ({ name: c.name, type: columnTypeName(c) })),
       rows,
       total: p.rows,
     };

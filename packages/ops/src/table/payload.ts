@@ -31,6 +31,11 @@
  * null has `nulls: null`. The data under a null cell is the zero of its type (0, false, the empty string), so
  * two columns that hold the same cells hold the same bytes and `equals` can compare them directly. A null is
  * never the empty string: they differ in the mask.
+ *
+ * Two annotations are additive (RELIX.md section 2.1, the D2 amendment). `origin` is an optional opaque string on a
+ * column, set by the producer and ignored by core (the Relix pack writes the Relix scalar type name); it is part of the
+ * column's identity, so two columns that differ in `origin` are not equal. A `json` column is a `str` column that has the
+ * flag `json`: each non-null cell is canonical JSON text. The text form and the viewer call it type `json`.
  */
 
 export type ColumnType = "str" | "int" | "num" | "bool";
@@ -42,6 +47,8 @@ export type Cell = string | bigint | number | boolean | null;
 
 interface ColumnBase {
   readonly name: string;
+  /** The producer's annotation of the column (an opaque string), or absent. Core copies it and does not read it. */
+  readonly origin?: string;
   /** Bit-packed null mask (bit i = row i is null), or null when the column has no null. */
   readonly nulls: Uint8Array | null;
 }
@@ -49,6 +56,8 @@ export interface StrColumn extends ColumnBase {
   readonly type: "str";
   readonly text: string;
   readonly ends: Uint32Array;
+  /** Every non-null cell is canonical JSON text (a `json` column). */
+  readonly json?: true;
 }
 export interface IntColumn extends ColumnBase {
   readonly type: "int";
@@ -77,6 +86,15 @@ export interface ColumnInput {
   readonly name: string;
   readonly type: ColumnType;
   readonly cells: readonly Cell[];
+  /** The producer's annotation of the column. */
+  readonly origin?: string;
+  /** A `str` column of canonical JSON text (a `json` column). */
+  readonly json?: boolean;
+}
+
+/** The name of a column's type as the text form and the viewer give it: `json` for a `json` column, else the storage type. */
+export function columnTypeName(col: TableColumn): string {
+  return col.type === "str" && col.json === true ? "json" : col.type;
 }
 
 export const INT64_MIN = -(1n << 63n);
@@ -99,7 +117,7 @@ function sizeOfColumns(rows: number, columns: readonly TableColumn[]): number {
   let total = 16;
   const maskBytes = Math.ceil(rows / 8);
   for (const c of columns) {
-    total += 16 + 2 * c.name.length;
+    total += 16 + 2 * c.name.length + (c.origin === undefined ? 0 : 2 * c.origin.length);
     switch (c.type) {
       case "str":
         total += 4 * rows + 2 * c.text.length;
@@ -115,6 +133,10 @@ function sizeOfColumns(rows: number, columns: readonly TableColumn[]): number {
     if (c.nulls !== null) total += maskBytes;
   }
   return total;
+}
+
+function annotation(input: ColumnInput): { origin?: string } {
+  return input.origin === undefined ? {} : { origin: input.origin };
 }
 
 /**
@@ -146,7 +168,15 @@ export function buildPayload(rows: number, inputs: readonly ColumnInput[]): Tabl
           }
           ends[i] = at;
         }
-        return { name, type, text: parts.join(""), ends, nulls };
+        return {
+          name,
+          type,
+          text: parts.join(""),
+          ends,
+          nulls,
+          ...(input.json === true ? { json: true as const } : {}),
+          ...annotation(input),
+        };
       }
       case "int": {
         const data = new BigInt64Array(rows);
@@ -157,7 +187,7 @@ export function buildPayload(rows: number, inputs: readonly ColumnInput[]): Tabl
             throw new TypeError(`column '${name}': not an int64 cell`);
           } else data[i] = x;
         }
-        return { name, type, data, nulls };
+        return { name, type, data, nulls, ...annotation(input) };
       }
       case "num": {
         const data = new Float64Array(rows);
@@ -168,7 +198,7 @@ export function buildPayload(rows: number, inputs: readonly ColumnInput[]): Tabl
             throw new TypeError(`column '${name}': not a finite num cell`);
           } else data[i] = x;
         }
-        return { name, type, data, nulls };
+        return { name, type, data, nulls, ...annotation(input) };
       }
       case "bool": {
         const data = new Uint8Array(Math.ceil(rows / 8));
@@ -178,7 +208,7 @@ export function buildPayload(rows: number, inputs: readonly ColumnInput[]): Tabl
           else if (typeof x !== "boolean") throw new TypeError(`column '${name}': not a bool cell`);
           else if (x) setBit(data, i);
         }
-        return { name, type, data, nulls };
+        return { name, type, data, nulls, ...annotation(input) };
       }
     }
   });
@@ -218,6 +248,7 @@ export function equalPayloads(a: TablePayload, b: TablePayload): boolean {
     const x = a.columns[k] as TableColumn;
     const y = b.columns[k] as TableColumn;
     if (x.name !== y.name || x.type !== y.type || !sameMask(x.nulls, y.nulls)) return false;
+    if (x.origin !== y.origin || columnTypeName(x) !== columnTypeName(y)) return false;
     switch (x.type) {
       case "str":
         if (x.text !== (y as StrColumn).text || !sameBytes(x.ends, (y as StrColumn).ends))
