@@ -20,6 +20,7 @@ import type { Catalogue } from "@forge/ops";
 import { validateRecipe } from "@forge/recipe";
 import type { EncodingName } from "@forge/lang";
 import { inferEol } from "../io/codec.js";
+import { INITIAL_PACKS, packOptions, recipeCatalogue } from "../packs/view.js";
 import type { Recipe, Step } from "@forge/recipe";
 import { DEFAULT_LAYOUT, clamp, loadLayout, saveLayout } from "./layout.js";
 import type { LayoutState } from "./layout.js";
@@ -35,6 +36,7 @@ import type {
   EolName,
   InputTab,
   PaneId,
+  PacksState,
   Settings,
   ThemePreference,
 } from "./types.js";
@@ -77,6 +79,7 @@ export function createAppStore(options: CreateAppStoreOptions = {}): AppStore {
   const theme = options.theme ?? loadThemePreference();
   return createStore<AppState>({
     catalogue: { status: "loading" },
+    packs: INITIAL_PACKS,
     recipe: EMPTY_RECIPE,
     issues: [],
     history: { past: [], future: [] },
@@ -109,9 +112,10 @@ export function defaultOpStep(op: string): Step {
 export function createActions(store: AppStore, persist = true) {
   const get = store.get;
 
-  function issuesFor(recipe: Recipe, catalogue = get().catalogue) {
-    return validateRecipe(recipe, catalogue.status === "ready" ? catalogue.catalogue : undefined)
-      .issues;
+  function issuesFor(recipe: Recipe, catalogue = get().catalogue, packs: PacksState = get().packs) {
+    // The recipe view and the PackIndex of PACKS.md section 5.3 and 5.4; with packs off both are as before packs.
+    const view = recipeCatalogue({ ...get(), catalogue, packs });
+    return validateRecipe(recipe, view, packOptions({ ...get(), packs })).issues;
   }
 
   /** Replace the recipe through the one door that revalidates, records history and marks dirty. */
@@ -160,6 +164,13 @@ export function createActions(store: AppStore, persist = true) {
     },
     setCatalogueError(message: string): void {
       store.set({ catalogue: { status: "error", message } });
+    },
+
+    // ---- packs (written by the packs feature only) ---------------------------------------------
+    /** Replace parts of the pack state; the issues are recomputed because the PackIndex may have changed. */
+    setPacks(patch: Partial<PacksState>): void {
+      const packs = { ...get().packs, ...patch };
+      store.set({ packs, issues: issuesFor(get().recipe, get().catalogue, packs) });
     },
 
     // ---- recipe -------------------------------------------------------------------------------

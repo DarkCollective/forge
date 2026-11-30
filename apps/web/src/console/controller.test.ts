@@ -167,3 +167,32 @@ describe("userUnits", () => {
     expect(userUnits("IN: user")).toEqual([{ name: "user", source: "IN: user" }]);
   });
 });
+
+describe("console controller and packs", () => {
+  it("sends the enabled packs with its init and reloads a running console when they change", async () => {
+    const store = createAppStore({ layout: { ...DEFAULT_LAYOUT }, theme: "system" });
+    const actions = createActions(store, false);
+    const init = vi.fn(async () => ({
+      catalogue: { format: 1, version: "v", vocabs: [], ops: [] },
+      vocab: "user",
+      vocabs: [],
+      userError: null,
+      warnings: [],
+      packs: [],
+    }));
+    const client = { init, dispose: () => undefined } as unknown as ReturnType<
+      typeof createConsoleClient
+    >;
+    const controller = createConsoleController({ client, store, actions, debounceMs: 5 });
+    const off = controller.attach();
+    actions.setPacks({ enabled: [] });
+    controller.start();
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+    expect(init).toHaveBeenLastCalledWith([], []);
+    actions.setPacks({ enabled: ["a"] });
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(2));
+    expect(init).toHaveBeenLastCalledWith([], ["a"]);
+    off();
+    controller.dispose();
+  });
+});

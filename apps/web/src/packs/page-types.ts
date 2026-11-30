@@ -1,0 +1,79 @@
+/*
+ * Copyright 2026 Darkcollective, LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * The page-side contracts of a pack's page entry (PACKS.md section 4.5), defined here because the page owns them. The
+ * viewer is `io/viewers.ts`'s `Viewer`; a helper is the tier-1 check of an ext parameter (UI-TOOLKIT.md section 3.2).
+ * A pack never imports the app, so a pack's own copies of these types agree with them structurally.
+ */
+import type { Viewer } from "../io/viewers.js";
+
+/** The page API a pack must have been built for (`PACK_API` of `@forge/packs`). */
+export const PAGE_PACK_API = 1;
+
+/** Makes the viewer of a kind, on first use. */
+export type ViewerFactory = () => Viewer;
+
+export interface HelperContext {
+  readonly op: string;
+  readonly param: string;
+}
+
+export type CheckResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly message: string;
+      /** 1-based, in code points. */
+      readonly line?: number;
+      readonly column?: number;
+    };
+
+/** The tier-1 helper of an ext parameter. */
+export interface ParamHelper {
+  readonly kind: string;
+  check(text: string, ctx: HelperContext): CheckResult;
+  tidy?(text: string, ctx: HelperContext): string;
+}
+
+export type ParamHelperFactory = () => ParamHelper;
+
+/** What a pack's page entry default-exports. */
+export interface PagePack {
+  readonly packApi: number;
+  readonly viewers: Readonly<Record<string, ViewerFactory>>;
+  readonly helpers: Readonly<Record<string, ParamHelperFactory>>;
+}
+
+function isFactoryMap(x: unknown): x is Readonly<Record<string, () => unknown>> {
+  return (
+    typeof x === "object" &&
+    x !== null &&
+    Object.values(x as Record<string, unknown>).every((f) => typeof f === "function")
+  );
+}
+
+/** The default export of an imported page entry, or an error text. A module is code the build made, but it is checked. */
+export function readPagePack(module: unknown): PagePack | string {
+  const pack = (module as { default?: unknown } | null)?.default;
+  if (typeof pack !== "object" || pack === null) return "the page entry has no default export";
+  const p = pack as Record<string, unknown>;
+  if (p.packApi !== PAGE_PACK_API) return `the page entry is for pack API ${String(p.packApi)}`;
+  if (!isFactoryMap(p.viewers) || !isFactoryMap(p.helpers)) {
+    return "the page entry's viewers and helpers must be maps of functions";
+  }
+  return pack as PagePack;
+}

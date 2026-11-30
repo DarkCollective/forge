@@ -139,6 +139,7 @@ export class ForgeTopbar extends LitElement {
 
   private onMoreSelect = (e: CustomEvent<MenuSelectDetail>): void => {
     if (e.detail.id === "shortcuts") actions.openDialog("shortcuts");
+    else if (e.detail.id === "packs") actions.openDialog("packs");
     else if (e.detail.id === "fl") actions.openDialog("fl");
     else if (e.detail.id === "console") actions.setConsoleOpen(!store.get().ui.consoleOpen);
   };
@@ -161,6 +162,7 @@ export class ForgeTopbar extends LitElement {
     const moreItems: MenuItem[] = [
       { id: "fl", label: "View recipe as FL" },
       { id: "console", label: this.consoleOpen.value ? "Hide console" : "Show console" },
+      { id: "packs", label: "Packs..." },
       { id: "shortcuts", label: "Keyboard shortcuts" },
       ...SITE_LINKS.map((l, i) => (i === 0 ? { ...l, separator: true } : l)),
     ];

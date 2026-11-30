@@ -17,7 +17,7 @@
 // needs the orchestrator's agreement, because every pane reads it.
 import type { Catalogue } from "@forge/ops";
 import type { EncodingName } from "@forge/lang";
-import type { Recipe, RecipeIssue } from "@forge/recipe";
+import type { PackIndex, Recipe, RecipeIssue } from "@forge/recipe";
 import type { BakeResult, OutputValue } from "@forge/worker";
 import type { LayoutState } from "./layout.js";
 
@@ -25,7 +25,8 @@ export type ThemePreference = "system" | "light" | "dark" | "contrast";
 export type ResolvedTheme = "light" | "dark" | "contrast";
 
 export type PaneId = "ops" | "recipe" | "input" | "output" | "console";
-export type DialogId = "share" | "save" | "open" | "fl" | "shortcuts" | "op-help" | "magic";
+export type DialogId =
+  "share" | "save" | "open" | "fl" | "shortcuts" | "op-help" | "magic" | "packs";
 
 /** Line ending shown and produced by the text editor of an input tab. */
 export type EolName = "lf" | "crlf" | "cr";
@@ -109,8 +110,31 @@ export interface UiState {
   readonly announcement: { readonly id: number; readonly text: string };
 }
 
+/** The states of PACKS.md section 7.3, plus the transient `loading` (UI-TOOLKIT.md section 6.4). */
+export type PackStatus =
+  "off" | "loading" | "on" | "failed" | "needs-review" | "unavailable" | "blocked";
+
+export interface PacksState {
+  /** True once the store has been read and the enabled packs' fragments loaded (or failed). */
+  readonly ready: boolean;
+  /** By pack id: every pack of the build, and every id the store holds a record of. */
+  readonly status: Readonly<Record<string, PackStatus>>;
+  /** The failure text of a `failed` pack, by id. Data: shown as text only. */
+  readonly message: Readonly<Record<string, string>>;
+  /** The enabled set: packs in state `on`, closed under `requires` (PACKS.md section 4.1). */
+  readonly enabled: readonly string[];
+  /** The index the validator reads (PACKS.md section 5.3), or null when this build has no packs. */
+  readonly index: PackIndex | null;
+  /** The core catalogue's version, which a recipe's `catalogue` stamp means (PACKS.md section 5.4), or null until known. */
+  readonly coreVersion: string | null;
+  /** False when browser storage is unavailable, so the enabled set lasts for this session only (section 7.1). */
+  readonly persistent: boolean;
+}
+
 export interface AppState {
   readonly catalogue: CatalogueState;
+  /** The pack manager's state (PACKS.md section 7). All packs are off by default. */
+  readonly packs: PacksState;
   readonly recipe: Recipe;
   /** `validateRecipe(recipe, catalogue)` issues, recomputed on every recipe or catalogue change. */
   readonly issues: readonly RecipeIssue[];

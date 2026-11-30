@@ -16,6 +16,7 @@
 // The only router (UI.md WP 3.6): load the recipe (and input) from a `#` share fragment, and keep the
 // fragment in step with the recipe. The window and the codec are injected so this is testable.
 import type { DecodeShareFn, EncodeShareFn } from "@forge/recipe";
+import { packOptions, recipeCatalogue } from "../packs/view.js";
 import type { Actions, AppStore } from "../state/actions.js";
 import { createDebouncer, realTimers } from "./debounce.js";
 import type { Timers } from "./debounce.js";
@@ -70,9 +71,9 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
     work = work.then(() => p).catch(() => undefined);
   };
 
+  /** The recipe view of the catalogue (PACKS.md section 5.4): the core version stamp whatever packs are on. */
   function catalogueView() {
-    const c = store.get().catalogue;
-    return c.status === "ready" ? c.catalogue : undefined;
+    return recipeCatalogue(store.get());
   }
 
   async function applyHash(): Promise<void> {
@@ -80,7 +81,10 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
     if (action !== "decode") return;
     const fragment = fragmentOf(env.location.hash);
     const catalogue = catalogueView();
-    const result = await decode(fragment, catalogue === undefined ? {} : { catalogue });
+    const result = await decode(fragment, {
+      ...(catalogue === undefined ? {} : { catalogue }),
+      ...packOptions(store.get()),
+    });
     if (!result.ok) {
       ui.set({ notice: describeShareError(result.error) });
       actions.announce(`This link could not be opened: ${result.error.message}`);
@@ -105,7 +109,10 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
     const snapshot = store.get();
     const catalogue = catalogueView();
     if (catalogue === undefined) return;
-    const result = await encode({ recipe: snapshot.recipe }, { catalogue });
+    const result = await encode(
+      { recipe: snapshot.recipe },
+      { catalogue, ...packOptions(snapshot) },
+    );
     if (store.get().recipe !== snapshot.recipe) return; // a newer edit will write
     const decision = autoFragmentFor(result);
     if (decision.action === "set") {

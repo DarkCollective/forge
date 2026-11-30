@@ -18,6 +18,7 @@
 import type { Feature } from "./state/feature.js";
 import { feature as persist } from "./persist/index.js";
 import { feature as ops } from "./ops/index.js";
+import { feature as packs } from "./packs/index.js";
 import { feature as params } from "./params/index.js";
 import { feature as recipe } from "./recipe/index.js";
 import { feature as io } from "./io/index.js";
@@ -25,9 +26,11 @@ import { feature as bake } from "./bake/index.js";
 import { feature as consolePane } from "./console/index.js";
 import { feature as magic } from "./magic/index.js";
 
-// persist first: it loads favourites, options and user words before the bake controller reads them.
+// persist first: it loads favourites, options and user words before the bake controller reads them. packs comes right
+// after it and before bake: the controller needs the enabled set and the merged catalogue (PACKS.md section 4.1).
 export const features: readonly Feature[] = [
   persist,
+  packs,
   ops,
   params,
   recipe,

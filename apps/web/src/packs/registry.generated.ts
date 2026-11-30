@@ -53,12 +53,15 @@ export interface PackInfo {
     readonly effects: readonly string[];
     readonly csp: Readonly<Record<string, readonly string[]>>;
   };
-  /** The URLs of the pack's catalogue, help and checks fragments. */
-  readonly fragments: {
+  /**
+   * The URLs of the pack's catalogue, help and checks fragments. Dynamic imports, so that no module of a pack is in the
+   * chunk of a static import of this registry (`core-imports-pack`).
+   */
+  readonly fragments: () => Promise<{
     readonly catalogue: string;
     readonly help: string;
     readonly checks: string;
-  };
+  }>;
   /** Imports the pack's page entry; `undefined` for a pack without one. */
   readonly loadPage: (() => Promise<unknown>) | undefined;
 }
