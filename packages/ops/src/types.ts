@@ -67,6 +67,13 @@ export const INTERNAL_VOCABS: readonly string[] = Object.freeze([
 ]);
 
 /**
+ * The vocabularies that search the catalogue (PACKS.md section 4.4, decision PK8). `magic` runs a nested baker over
+ * "the same vocabularies" (RECIPES.md section 8.6), so a recipe that names one of them needs all of core loaded,
+ * whatever else the closure of its ops holds. Magic does not search packs in v1 (question PQ5).
+ */
+export const CATALOGUE_WIDE_VOCABS: readonly string[] = Object.freeze(["magic"]);
+
+/**
  * Parameter types a UI form can edit and a recipe can carry as JSON. An exported word is a catalogue
  * op only if every one of its parameters has one of these types. `ext` is in the list with a clause
  * (RECIPES-1.2.md section 3.1): a parameter of type `ext` counts only when its kind is registered with a

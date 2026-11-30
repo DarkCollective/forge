@@ -20,6 +20,7 @@ describe("the main entry (RECIPES 11.5)", () => {
   test("exports exactly the documented values", () => {
     expect(Object.keys(ops).sort()).toEqual([
       "CATALOGUE_FORMAT",
+      "CATALOGUE_WIDE_VOCABS",
       "CHECKS_FORMAT",
       "CHECKS_MAX_BYTES",
       "HELP_FORMAT",
@@ -52,6 +53,7 @@ describe("the main entry (RECIPES 11.5)", () => {
       "provideInputHost",
       "provideMagicHost",
       "scanVocab",
+      "sourceVocabs",
     ]);
   });
 

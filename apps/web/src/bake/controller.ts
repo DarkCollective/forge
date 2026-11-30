@@ -16,9 +16,12 @@
 // The bake controller (UI.md WP 3.6): turns store changes into bakes and bake events into store
 // writes. The baker is injected through `createBaker`, so tests use the in-process baker and the
 // app uses the Web Worker client (see `web-baker.ts`).
+import { catalogueVersionOf } from "@forge/ops";
 import type { RecipeIssue } from "@forge/recipe";
 import type { Baker, BakeEvent, BakeResult, DebugOptions } from "@forge/worker";
 import type { Actions, AppStore } from "../state/actions.js";
+import { grownRequest, isCovered, neededVocabs } from "./closure.js";
+import type { LoadedSet, PackView } from "./closure.js";
 import type { AppState } from "../state/types.js";
 import { createDebouncer, realTimers } from "./debounce.js";
 import type { Timers } from "./debounce.js";
@@ -31,6 +34,8 @@ export interface BakeControllerDeps {
   readonly actions: Actions;
   readonly createBaker: () => Baker;
   readonly ui?: BakeUiStore;
+  /** The enabled packs and the vocabulary map of the build (PACKS.md section 5.3); absent while no pack is wired. */
+  readonly packs?: () => PackView;
   readonly timers?: Timers;
   readonly warn?: (message: string) => void;
 }
@@ -142,6 +147,8 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
   let seq = 0;
   let inFlight: Promise<void> = Promise.resolve();
   let restStatus: AppState["bake"]["status"] = "idle";
+  /** What the baker has loaded (PACKS.md section 4.4), or null when it has no runtime. It only grows until a reset. */
+  let loaded: LoadedSet | null = null;
   let unsubs: (() => void)[] = [];
 
   const debouncer = createDebouncer(
@@ -162,6 +169,52 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
 
   // ---- baker (re)initialisation ------------------------------------------------------------------
 
+  function closureFor(withoutSource = false) {
+    const s = store.get();
+    return neededVocabs({
+      recipe: s.recipe,
+      userSource: s.user.source,
+      catalogue: s.catalogue.status === "ready" ? s.catalogue.catalogue : null,
+      ...(deps.packs === undefined ? {} : { packs: deps.packs() }),
+      withoutSource,
+    });
+  }
+
+  /** Init the baker with a vocabulary request and remember what it loaded; resets `loaded` while it runs. */
+  async function loadInto(
+    b: Baker,
+    request: readonly string[] | "all",
+    units: { name: string; source: string }[],
+  ): Promise<void> {
+    loaded = null;
+    const enabled = deps.packs?.().enabled ?? [];
+    const init = { vocabs: request, ...(enabled.length === 0 ? {} : { packs: enabled }) };
+    let info;
+    let used = request;
+    try {
+      info = await b.init({ ...init, units });
+    } catch (e) {
+      if (units.length === 0) throw e;
+      // A user unit that does not compile must not stop the bundled words (as before closure loading).
+      actions.setUserError(errorMessage(e));
+      used = request === "all" ? "all" : closureFor(true);
+      info = await b.init({ ...init, vocabs: used });
+    }
+    loaded = { all: used === "all", vocabs: new Set(info.vocabs) };
+    const cat = store.get().catalogue;
+    // The baker's catalogue holds only what it loaded, so it is compared per op (PACKS.md section 5.4).
+    if (cat.status === "ready" && units.length === 0) {
+      const mine = catalogueVersionOf(
+        cat.catalogue.ops.filter((op) => loaded?.vocabs.has(op.vocab) === true),
+      );
+      if (mine !== info.catalogueVersion) {
+        warn(
+          `bake: the baker's catalogue version (${info.catalogueVersion}) differs from the loaded catalogue's ops of its vocabularies (${mine})`,
+        );
+      }
+    }
+  }
+
   async function initBaker(source: string): Promise<void> {
     const b = baker;
     if (b === null) return;
@@ -171,32 +224,34 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
     await b.cancel();
     if (s0 === "baking" || s0 === "paused") actions.setBake({ ...clearRun(), status: "cancelled" });
     const units = source === "" ? [] : [{ name: "user", source }];
-    let info;
     try {
-      info = await b.init({ vocabs: "all", units });
+      // A new init is a reset: the set starts from what the current recipe and user unit need.
+      await loadInto(b, closureFor(), units);
     } catch (e) {
-      const message = errorMessage(e);
-      if (units.length === 0) {
-        warn(`bake: the baker could not start: ${message}`);
-        return;
-      }
-      actions.setUserError(message);
-      try {
-        info = await b.init({ vocabs: "all" });
-      } catch (e2) {
-        warn(`bake: the baker could not start: ${errorMessage(e2)}`);
-        return;
-      }
+      warn(`bake: the baker could not start: ${errorMessage(e)}`);
     }
-    const cat = store.get().catalogue;
-    if (
-      cat.status === "ready" &&
-      cat.catalogue.version !== info.catalogueVersion &&
-      source === ""
-    ) {
-      warn(
-        `bake: the baker's catalogue version (${info.catalogueVersion}) differs from the loaded catalogue (${cat.catalogue.version})`,
-      );
+  }
+
+  /**
+   * Before a bake: grow the loaded set to cover the recipe (PACKS.md section 4.4). Returns the failure message, or null.
+   * Serialised with `reinit` through `ready`.
+   */
+  async function ensureLoaded(): Promise<string | null> {
+    const step = ready.then(async () => {
+      const b = baker;
+      if (b === null) return;
+      const needed = closureFor();
+      if (loaded !== null && isCovered(needed, loaded)) return;
+      const source = store.get().user.source;
+      const units = source === "" ? [] : [{ name: "user", source }];
+      await loadInto(b, grownRequest(needed, loaded), units);
+    });
+    ready = step.catch((e) => warn(`bake: init failed: ${errorMessage(e)}`));
+    try {
+      await step;
+      return null;
+    } catch (e) {
+      return errorMessage(e);
     }
   }
 
@@ -294,6 +349,9 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       const input = snapshot.bytes ?? new Uint8Array(0);
       let result: BakeResult;
       try {
+        const failure = await ensureLoaded();
+        if (mySeq !== seq) return;
+        if (failure !== null) throw new Error(failure);
         result = await b.bake(s.recipe, input, {
           trust: "untrusted",
           onEvent: (e) => onEvent(mySeq, e),

@@ -176,3 +176,36 @@ export const scanVocab: ScanVocabFn = (files, primitiveVocabs) => {
   });
   return { units, vocabs: sorted(known) };
 };
+
+/**
+ * The vocabularies that a user unit's text names (PACKS.md section 4.4): the `USING:` forms, the `vocab:word` tokens and
+ * the `choice<vocab:name>` references of headers, by the extraction `scanVocab` makes for rule 2 of RECIPES.md
+ * section 2.4. `core` and `user` are left out: the first is always loaded and the second is the user unit itself. Pure; text that does not read gives the empty set, since
+ * `init` reports that error itself.
+ */
+export function sourceVocabs(source: string): ReadonlySet<string> {
+  const out = new Set<string>();
+  let tokens: Token[];
+  try {
+    tokens = read(source);
+  } catch {
+    return out;
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i] as Token;
+    if (t.kind === "qword") {
+      out.add(t.vocab);
+    } else if (t.kind === "header") {
+      for (const v of choiceVocabs(t.headerText)) out.add(v);
+    } else if (t.kind === "word" && t.text === "USING:") {
+      for (let j = i + 1; j < tokens.length; j++) {
+        const u = tokens[j] as Token;
+        if (u.kind !== "word" || u.text === ";") break;
+        out.add(u.text);
+      }
+    }
+  }
+  out.delete(CORE_VOCAB);
+  out.delete(USER_VOCAB);
+  return out;
+}
