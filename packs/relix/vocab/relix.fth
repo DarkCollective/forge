@@ -348,7 +348,7 @@ META: trace
   see-also path closure ;
 ;
 
-: sample ( r:ext{relation} probability:num[0..1] seed:int -- ext{relation} )
+: sample ( r:ext{relation} probability:num[0..1] seed:str[/[0-9]*/]="" -- ext{relation} )
   "Keep each row with a given chance." doc
   "Relix: sampling and solving" category
   { r probability seed } "sample" relix:_node ;
@@ -360,7 +360,7 @@ META: sample
   see-also sample-rows shuffle ;
 ;
 
-: sample-rows ( r:ext{relation} count:int[0..] seed:int -- ext{relation} )
+: sample-rows ( r:ext{relation} count:int[0..] seed:str[/[0-9]*/]="" -- ext{relation} )
   "Keep a fixed number of rows chosen at random." doc
   "Relix: sampling and solving" category
   { r count seed } "sample-rows" relix:_node ;
@@ -372,7 +372,7 @@ META: sample-rows
   see-also sample shuffle ;
 ;
 
-: shuffle ( r:ext{relation} seed:int -- ext{relation} )
+: shuffle ( r:ext{relation} seed:str[/[0-9]*/]="" -- ext{relation} )
   "Put the rows in a random order." doc
   "Relix: sampling and solving" category
   { r seed } "shuffle" relix:_node ;
@@ -383,7 +383,7 @@ META: shuffle
   see-also sample-rows sort ;
 ;
 
-: roll ( r:ext{relation} weight:ext{relix-expr} seed:int -- ext{relation} )
+: roll ( r:ext{relation} weight:str="" seed:str[/[0-9]*/]="" -- ext{relation} )
   "Draw rows at random for ever, like rolling a die." doc
   "Relix: sampling and solving" category
   { r weight seed } "roll" relix:_node ;
@@ -395,7 +395,7 @@ META: roll
   see-also sample-rows limit ;
 ;
 
-: solve ( r:ext{relation} equations:ext{relix-expr} per:ext{relix-expr} within:num max-rounds:int[1..] start:ext{relix-expr} -- ext{relation} )
+: solve ( r:ext{relation} equations:ext{relix-expr} per:str="" within:str[/[0-9.]*/]="" max-rounds:str[/[0-9]*/]="" start:str="" -- ext{relation} )
   "Fill in the missing value in an equation." doc
   "Relix: sampling and solving" category
   { r equations per within max-rounds start } "solve" relix:_node ;
@@ -421,7 +421,7 @@ META: optimize
   see-also solve cover ;
 ;
 
-: top ( r:ext{relation} count:int[0..] offset:int[0..]=0 ties:bool=false keys:ext{relix-expr} per:ext{relix-expr} -- ext{relation} )
+: top ( r:ext{relation} count:int[0..] offset:int[0..]=0 ties:bool=false keys:ext{relix-expr} per:str="" -- ext{relation} )
   "Keep the best few rows, for each group if you want." doc
   "Relix: groups" category
   { r count offset ties keys per } "top" relix:_node ;
@@ -448,7 +448,7 @@ META: cover
   see-also distinct sample-rows ;
 ;
 
-: downsample ( r:ext{relation} timestamp:str interval:str function:choice{avg|sum|min|max|count} per:ext{relix-expr} rows:int[1..] -- ext{relation} )
+: downsample ( r:ext{relation} timestamp:str interval:str function:choice{avg|sum|min|max|count} per:str="" rows:str[/[0-9]*/]="" -- ext{relation} )
   "Reduce a time series to one value per time interval." doc
   "Relix: windows" category
   { r timestamp interval function per rows } "downsample" relix:_node ;
@@ -463,7 +463,7 @@ META: downsample
   see-also group rolling ;
 ;
 
-: rolling ( r:ext{relation} aggregate:ext{relix-expr} frame:ext{relix-expr} sort:ext{relix-expr} per:ext{relix-expr} as:str -- ext{relation} )
+: rolling ( r:ext{relation} aggregate:ext{relix-expr} frame:ext{relix-expr} sort:str="" per:str="" as:str -- ext{relation} )
   "Add a running or moving total, average or count." doc
   "Relix: windows" category
   { r aggregate frame sort per as } "rolling" relix:_node ;
@@ -478,7 +478,7 @@ META: rolling
   see-also window group ;
 ;
 
-: window ( r:ext{relation} function:ext{relix-expr} frame:ext{relix-expr} sort:ext{relix-expr} per:ext{relix-expr} as:str -- ext{relation} )
+: window ( r:ext{relation} function:ext{relix-expr} frame:str="" sort:ext{relix-expr} per:str="" as:str -- ext{relation} )
   "Add a rank, row number, or a value from a nearby row." doc
   "Relix: windows" category
   { r function frame sort per as } "window" relix:_node ;
@@ -493,7 +493,7 @@ META: window
   see-also rolling top ;
 ;
 
-: sessionize ( r:ext{relation} order:str gap:ext{relix-expr} per:ext{relix-expr} as:str -- ext{relation} )
+: sessionize ( r:ext{relation} order:str gap:ext{relix-expr} per:str="" as:str -- ext{relation} )
   "Number the bursts of activity, starting a new one after a long enough pause." doc
   "Relix: windows" category
   { r order gap per as } "sessionize" relix:_node ;
@@ -507,7 +507,7 @@ META: sessionize
   see-also window downsample ;
 ;
 
-: pivot ( r:ext{relation} value:str by:str per:ext{relix-expr} -- ext{relation} )
+: pivot ( r:ext{relation} value:str by:str per:str="" -- ext{relation} )
   "Turn the values of one column into columns." doc
   "Relix: columns" category
   { r value by per } "pivot" relix:_node ;
@@ -533,7 +533,7 @@ META: unpivot
   see-also pivot unnest ;
 ;
 
-: tree ( r:ext{relation} key:str parent:str order:ext{relix-expr} children:str -- ext{relation} )
+: tree ( r:ext{relation} key:str parent:str order:str="" children:str -- ext{relation} )
   "Nest rows under their parents to make a tree." doc
   "Relix: groups" category
   { r key parent order children } "tree" relix:_node ;
@@ -558,7 +558,7 @@ META: fix
   see-also iterate closure ;
 ;
 
-: iterate ( base:ext{relation} step:ext{relation} name:str rounds:int[0..] until:choice{rounds|stable|converged}=rounds max:int[1..] within:num columns:ext{relix-expr} per:ext{relix-expr} -- ext{relation} )
+: iterate ( base:ext{relation} step:ext{relation} name:str rounds:str[/[0-9]*/]="" until:choice{rounds|stable|converged}=rounds max:str[/[0-9]*/]="" within:str[/[0-9.]*/]="" columns:str="" per:str="" -- ext{relation} )
   "Repeat a step a set number of times, or until the values settle." doc
   "Relix: recursion" category
   { base step name rounds until max within columns per } "iterate" relix:_node ;
@@ -674,7 +674,7 @@ META: universal-semi-join
   see-also semi-join forall divide ;
 ;
 
-: asof-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} inner:bool=false within:ext{relix-expr} ties:choice{first|last}=last -- ext{relation} )
+: asof-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} inner:bool=false within:str="" ties:choice{first|last}=last -- ext{relation} )
   "Match each left row with the closest earlier right row in time." doc
   "Relix: joins" category
   { left right on inner within ties } "asof-join" relix:_node ;

@@ -58,8 +58,37 @@ const cpLength = (s) => [...s].length;
 const jstr = (s) => JSON.stringify(s);
 const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
+/**
+ * An optional parameter without a declared default is written as text whose empty value means "absent": `_node` leaves
+ * the parameter out of the node and the printer writes no clause for it (RELIX.md 3.1). Only `expr`, `int`, `num` and
+ * `str` parameters can be optional.
+ */
+export function isTextOptional(p) {
+  if (!p.optional || "default" in p) return false;
+  if (!["expr", "int", "num", "str"].includes(p.type))
+    throw new Error(
+      `optional parameter '${p.name}' has the type '${p.type}', which has no absent value`,
+    );
+  return true;
+}
+
 /** The FL type of an operator parameter (RELIX.md 3.1, 5.x); `expr` is `ext{relix-expr}` whatever its shape. */
 function paramType(p) {
+  // An optional parameter with no default has no value of its own type that means "absent" (a seed of -1 is a seed), so
+  // its header says `str` with the empty text as the default, which the FL header grammar allows (LANGUAGE.md 5.4: a
+  // default is pushed by the recipe compiler and the UI, never by the VM). A number is text that matches a pattern, and
+  // `_node` reads the text back as that number. See `isTextOptional`.
+  if (isTextOptional(p)) {
+    switch (p.type) {
+      case "int":
+        // The text is a whole number; a lower bound of 0 or more rules out the sign.
+        return p.min !== undefined && p.min >= 0 ? "str[/[0-9]*/]" : "str[/-?[0-9]*/]";
+      case "num":
+        return "str[/[0-9.]*/]";
+      default:
+        return "str";
+    }
+  }
   switch (p.type) {
     case "expr":
       return "ext{relix-expr}";
@@ -84,6 +113,7 @@ function paramType(p) {
 
 /** The FL default literal of a parameter, or undefined when it has none. */
 function defaultLiteral(p) {
+  if (isTextOptional(p)) return '""';
   if (!("default" in p)) return undefined;
   switch (p.type) {
     case "bool":
@@ -272,7 +302,10 @@ export function renderOperatorsModule(rows) {
       type: p.type,
       ...(p.shape ? { shape: p.shape } : {}),
       ...(p.choices ? { choices: p.choices } : {}),
-      ...(p.optional ? { optional: true } : {}),
+      ...(p.min !== undefined ? { min: p.min } : {}),
+      ...(p.max !== undefined ? { max: p.max } : {}),
+      ...(p.minExclusive ? { minExclusive: true } : {}),
+      ...(isTextOptional(p) ? { optional: true } : {}),
       ...("default" in p ? { default: p.default } : {}),
     })),
   }));
@@ -300,6 +333,9 @@ export function renderOperatorsModule(rows) {
     "  readonly type: string;",
     "  readonly shape?: string;",
     "  readonly choices?: readonly string[];",
+    "  readonly min?: number;",
+    "  readonly max?: number;",
+    "  readonly minExclusive?: boolean;",
     "  readonly optional?: boolean;",
     "  readonly default?: string | number | boolean;",
     "}",

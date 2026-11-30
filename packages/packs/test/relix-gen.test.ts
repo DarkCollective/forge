@@ -32,6 +32,7 @@ import {
   OUTPUTS,
   generate,
   handWrittenWords,
+  isTextOptional,
   loadInputs,
   renderHelp,
   renderPrinter,
@@ -182,6 +183,22 @@ describe("packs/relix: the round trip (RELIX.md 12.2)", () => {
       const effect = parseHeader(def.header, { offset: 0, line: 1, col: 1 }, "strict");
       expect(effect.inputs.length, def.name).toBeGreaterThanOrEqual(1);
       expect(effect.outputs.length, def.name).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  test("an optional parameter without a default is text whose default is empty, which means absent", () => {
+    const optional = rows.flatMap((r) =>
+      r.params.filter((p) => isTextOptional(p)).map((p) => ({ row: r.word, p })),
+    );
+    expect(optional).toHaveLength(25);
+    for (const { row, p } of optional) {
+      const def = defs.find((d) => d.name === row)!;
+      const effect = parseHeader(def.header, { offset: 0, line: 1, col: 1 }, "strict");
+      const slot = effect.inputs.find(
+        (i) => i.name === p.name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+      );
+      expect(slot?.type, `${row}.${p.name}`).toBe("str");
+      expect(slot?.default, `${row}.${p.name}`).toBe("");
     }
   });
 
