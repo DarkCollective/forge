@@ -26,6 +26,8 @@
 //   packs/relix/vocab/relix.fth       one FL word per operator row, plus the words.fth body
 //   packs/relix/gen/printer-table.json how each row prints as Relix text (keyword, glyph, parameter order)
 //   packs/relix/gen/help-source.json  the index of doc keys to words (the text comes from relix-docs later, RELIX.md 10)
+//   packs/relix/src/operators.generated.ts  the rows as a typed table, for the primitives (`_node` reads each row's
+//                                       children and parameters from it, the printer its spelling)
 //
 // This is a plain .mjs file rather than .ts because the CI runs Node 20, which does not strip types, and no TypeScript
 // runner is a dependency of the repository. `generate.d.mts` declares its exports for the type checker.
@@ -44,6 +46,7 @@ export const OUTPUTS = Object.freeze({
   vocab: "packs/relix/vocab/relix.fth",
   printer: "packs/relix/gen/printer-table.json",
   help: "packs/relix/gen/help-source.json",
+  table: "packs/relix/src/operators.generated.ts",
 });
 
 const LICENCE =
@@ -140,7 +143,9 @@ function operatorWord(row, wordSet) {
   lines.push(`: ${row.word} ${operatorEffect(row)}`);
   lines.push(`  ${jstr(row.help)} doc`);
   lines.push(`  ${jstr(row.category)} category`);
-  lines.push(`  ${[...effectLocals(row), jstr(row.word), "_node"].join(" ")} ;`);
+  // A primitive has a fixed arity and the words do not, so the values travel in one list and the primitive takes the list
+  // and the row (words.fth explains the design).
+  lines.push(`  { ${effectLocals(row).join(" ")} } ${jstr(row.word)} relix:_node ;`);
   lines.push("");
   lines.push(`META: ${row.word}`);
   lines.push(`  use-when ${jstr(row.useWhen)} ;`);
@@ -250,6 +255,69 @@ export function renderPrinter(rows) {
   };
 }
 
+/**
+ * The operator table as TypeScript, for `src/prims/relix.ts` and the printer: per row the word, its spellings, its arity and
+ * its parameters in header order. The pack's code reads this and not the JSON files, which are outside `src/` and so
+ * outside the compiled package.
+ */
+export function renderOperatorsModule(rows) {
+  const spec = rows.map((r) => ({
+    word: r.word,
+    keyword: r.keyword,
+    glyph: r.glyph,
+    arity: r.arity,
+    browser: r.browser?.state ?? "yes",
+    params: r.params.map((p) => ({
+      name: kebab(p.name),
+      type: p.type,
+      ...(p.shape ? { shape: p.shape } : {}),
+      ...(p.choices ? { choices: p.choices } : {}),
+      ...(p.optional ? { optional: true } : {}),
+      ...("default" in p ? { default: p.default } : {}),
+    })),
+  }));
+  return [
+    "/*",
+    " * Copyright 2026 Darkcollective, LLC",
+    " *",
+    ' * Licensed under the Apache License, Version 2.0 (the "License");',
+    " * you may not use this file except in compliance with the License.",
+    " * You may obtain a copy of the License at",
+    " *",
+    " *     http://www.apache.org/licenses/LICENSE-2.0",
+    " *",
+    " * Unless required by applicable law or agreed to in writing, software",
+    ' * distributed under the License is distributed on an "AS IS" BASIS,',
+    " * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.",
+    " * See the License for the specific language governing permissions and",
+    " * limitations under the License.",
+    " */",
+    "",
+    "// GENERATED from packs/relix/gen/operators.json by `npm run gen:relix`. Do not edit.",
+    "",
+    "export interface OperatorParamSpec {",
+    "  readonly name: string;",
+    "  readonly type: string;",
+    "  readonly shape?: string;",
+    "  readonly choices?: readonly string[];",
+    "  readonly optional?: boolean;",
+    "  readonly default?: string | number | boolean;",
+    "}",
+    "",
+    "export interface OperatorSpec {",
+    "  readonly word: string;",
+    "  readonly keyword: string;",
+    "  readonly glyph: string | null;",
+    '  readonly arity: "unary" | "base-step" | "binary";',
+    "  readonly browser: string;",
+    "  readonly params: readonly OperatorParamSpec[];",
+    "}",
+    "",
+    `export const OPERATORS: readonly OperatorSpec[] = ${JSON.stringify(spec)};`,
+    "",
+  ].join("\n");
+}
+
 /** The help index: doc key to the words that cite it, and each word to its doc keys (RELIX.md 10). */
 export function renderHelp(rows) {
   const byDocKey = {};
@@ -282,6 +350,11 @@ export function loadInputs(genDir = GEN_DIR) {
   return { rows: table.rows, fth };
 }
 
+async function formatTs(text, file) {
+  const config = (await prettier.resolveConfig(join(REPO_ROOT, file))) ?? {};
+  return prettier.format(text, { ...config, parser: "typescript" });
+}
+
 async function formatJson(value, file) {
   const config = (await prettier.resolveConfig(join(REPO_ROOT, file))) ?? {};
   return prettier.format(`${JSON.stringify(value, null, 2)}\n`, { ...config, parser: "json" });
@@ -294,6 +367,7 @@ export async function generate(genDir = GEN_DIR) {
     [OUTPUTS.vocab, renderVocab(rows, fth)],
     [OUTPUTS.printer, await formatJson(renderPrinter(rows), OUTPUTS.printer)],
     [OUTPUTS.help, await formatJson(renderHelp(rows), OUTPUTS.help)],
+    [OUTPUTS.table, await formatTs(renderOperatorsModule(rows), OUTPUTS.table)],
   ]);
 }
 
