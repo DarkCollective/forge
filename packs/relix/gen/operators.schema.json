@@ -1,0 +1,572 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forge.darkcollective.com/schemas/relix-operators.schema.json",
+  "title": "Relix operator table",
+  "description": "The operator table of the relix pack (docs/RELIX.md section 4): one row per operator word. Strict: unknown properties are errors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rows"],
+  "properties": {
+    "rows": {
+      "type": "array",
+      "minItems": 52,
+      "maxItems": 52,
+      "items": {
+        "$ref": "#/$defs/row"
+      }
+    }
+  },
+  "$defs": {
+    "word": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "word",
+        "glyph",
+        "keyword",
+        "aliases",
+        "form",
+        "astClass",
+        "arity",
+        "slots",
+        "category",
+        "browser",
+        "docKey",
+        "docKeys",
+        "help",
+        "useWhen",
+        "seeAlso",
+        "params"
+      ],
+      "properties": {
+        "word": {
+          "$ref": "#/$defs/word"
+        },
+        "glyph": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 1
+        },
+        "glyphNote": {
+          "$ref": "#/$defs/text"
+        },
+        "keyword": {
+          "$ref": "#/$defs/text"
+        },
+        "aliases": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]+$"
+          }
+        },
+        "phrases": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "form": {
+          "$ref": "#/$defs/text"
+        },
+        "astClass": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z]*Node$"
+        },
+        "arity": {
+          "enum": ["unary", "base-step", "binary"]
+        },
+        "slots": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["input", "base", "step", "left", "right"]
+          }
+        },
+        "category": {
+          "enum": [
+            "Relix: rows",
+            "Relix: columns",
+            "Relix: groups",
+            "Relix: joins",
+            "Relix: sets",
+            "Relix: graphs",
+            "Relix: windows",
+            "Relix: sampling and solving",
+            "Relix: recursion",
+            "Relix: results"
+          ]
+        },
+        "browser": {
+          "$ref": "#/$defs/browser"
+        },
+        "docKey": {
+          "$ref": "#/$defs/docKey"
+        },
+        "docKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/docKey"
+          }
+        },
+        "sides": {
+          "enum": ["symmetric", "ordered", "mirror", "mixed"]
+        },
+        "mirror": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/word"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "help": {
+          "$ref": "#/$defs/text"
+        },
+        "useWhen": {
+          "$ref": "#/$defs/text"
+        },
+        "seeAlso": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/word"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/param"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "arity": {
+                "const": "unary"
+              }
+            },
+            "required": ["arity"]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "const": ["input"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "arity": {
+                "const": "base-step"
+              }
+            },
+            "required": ["arity"]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "const": ["base", "step"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "arity": {
+                "const": "binary"
+              }
+            },
+            "required": ["arity"]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "const": ["left", "right"]
+              },
+              "sides": true,
+              "mirror": true
+            },
+            "required": ["sides", "mirror"]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["sides"],
+                  "properties": {
+                    "sides": true
+                  }
+                },
+                {
+                  "required": ["mirror"],
+                  "properties": {
+                    "mirror": true
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "sides": {
+                "const": "mirror"
+              }
+            },
+            "required": ["sides"]
+          },
+          "then": {
+            "properties": {
+              "mirror": {
+                "$ref": "#/$defs/word"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "mirror": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "docKey": {
+      "type": "string",
+      "pattern": "^(operators|advanced|joins|set-operations)/[a-z][a-z-]*\\.md$"
+    },
+    "browser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": {
+          "enum": ["yes", "yes-seed", "partial", "no"]
+        },
+        "note": {
+          "$ref": "#/$defs/text"
+        },
+        "refused": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["param", "value", "code"],
+            "properties": {
+              "param": {
+                "type": "string"
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^E_[A-Z_]+$"
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "yes"
+              }
+            },
+            "required": ["state"]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["note"],
+                  "properties": {
+                    "note": true
+                  }
+                },
+                {
+                  "required": ["refused"],
+                  "properties": {
+                    "refused": true
+                  }
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": ["note"],
+            "properties": {
+              "note": true
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "partial"
+              }
+            },
+            "required": ["state"]
+          },
+          "then": {
+            "required": ["refused"],
+            "properties": {
+              "refused": true
+            }
+          },
+          "else": {
+            "not": {
+              "required": ["refused"],
+              "properties": {
+                "refused": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "param": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type", "help"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        "type": {
+          "enum": ["int", "num", "str", "bool", "choice", "expr"]
+        },
+        "shape": {
+          "enum": [
+            "cond",
+            "proj",
+            "group",
+            "sort",
+            "cols",
+            "operand",
+            "rename",
+            "equations",
+            "starts",
+            "window-fn",
+            "agg-call",
+            "frame",
+            "optimize"
+          ]
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          }
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "minExclusive": {
+          "type": "boolean"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "allowEmpty": {
+          "type": "boolean"
+        },
+        "default": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "help": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "expr"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["shape"],
+            "properties": {
+              "shape": true
+            }
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["shape"],
+                  "properties": {
+                    "shape": true
+                  }
+                },
+                {
+                  "required": ["allowEmpty"],
+                  "properties": {
+                    "allowEmpty": true
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "choice"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["choices"],
+            "properties": {
+              "choices": true
+            }
+          },
+          "else": {
+            "not": {
+              "required": ["choices"],
+              "properties": {
+                "choices": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["int", "num"]
+              }
+            },
+            "required": ["type"]
+          },
+          "then": true,
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["min"],
+                  "properties": {
+                    "min": true
+                  }
+                },
+                {
+                  "required": ["max"],
+                  "properties": {
+                    "max": true
+                  }
+                },
+                {
+                  "required": ["minExclusive"],
+                  "properties": {
+                    "minExclusive": true
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["default"],
+            "properties": {
+              "default": true
+            }
+          },
+          "then": {
+            "not": {
+              "required": ["optional"],
+              "properties": {
+                "optional": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["minExclusive"],
+            "properties": {
+              "minExclusive": true
+            }
+          },
+          "then": {
+            "required": ["min"],
+            "properties": {
+              "min": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}
