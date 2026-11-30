@@ -6,21 +6,45 @@ IN: relix
 \ The hand-written sources and terminals of the relix vocabulary (RELIX.md 3.2, 3.6 and 4.8; TOOLKIT T54).
 \ gen/generate.mjs copies this file into vocab/relix.fth after the generated header and IN: relix. It names no vocabulary.
 \
-\ Every source starts with the data input `any`, which it ignores (RELIX.md 3.2). Every terminal takes a relation.
-\ The bodies hand their values to two private primitives that R3 supplies in packs/relix/prims/relix.ts:
+\ Every source starts with the data input `any`, which it ignores (RELIX.md 3.2). A bare `any` in a header is an anonymous
+\ input (LANGUAGE.md 5.4, 7): it stays on the stack, so a source whose body does not read it starts with `drop`, and a body
+\ never writes `any` as a word. Every terminal takes a relation.
 \
-\   _source   ( .. name:str -- ext{relation} )   a source: the values above, then the word's name, builds the leaf
-\   _terminal ( .. name:str -- .. )              a terminal: the values above, then the word's name, runs the call
+\ Fixed arity. A primitive has a fixed arity (LANGUAGE.md 5.4) and the operator words take different numbers of values, so
+\ the words reach the engine side through primitives of the vocabulary `relix` (packs/relix/src/prims/relix.ts), each with
+\ the arity of its word:
 \
-\ Until R3 lands, those two primitives are not defined, so the file parses and its headers and META clauses are
-\ checked (packages/packs/test/relix-gen.test.ts), but the words do not run. The sources and terminals are not
-\ operator rows, so they are not in operators.json. `input:tab` is the core word in vocabulary `input`, not part of
-\ this file (RELIX.md 3.2.1).
+\   relix:_node ( args:list name:str -- ext{relation} )   an operator: the relations, then the parameters in header order,
+\                                                         packed in one list (the generator writes the call), and the row
+\   relix:_from _inline _generate _unit _empty _recur     the sources, one primitive each
+\   relix:_run _explain _optimized _schema _text _parse   the terminals, one primitive each
+\
+\ The sources and terminals are not operator rows, so they are not in operators.json. `input:tab` is the core word in the
+\ vocabulary `input`, not part of this file (RELIX.md 3.2.1); `input` below is FL over it. `from` comes first because
+\ `input` calls it.
+
+: from ( t:ext{table} name:str="" -- ext{relation} )
+  "Lift a table to a relation, so that the relation words can work on it. The name is the Relix name of the table; an empty name means a generated one. Two different tables with the same name in one relation are an error." doc
+  "Relix: sources" category
+  t name relix:_from ;
+
+META: from
+  use-when "You have a table from another words pack or from a parser and want to start a relation from it." ;
+  param name "The Relix name of the table. Empty means a generated name." ;
+  see-also input inline ;
+;
 
 : input ( any tab:str format:choice{csv|tsv|json|ndjson}=csv header:bool=true -- ext{relation} )
   "Read a named input tab and parse it with the core parser that the format names. The result is a relation named after the tab. Use it for a plain CSV, TSV, JSON or NDJSON tab. A tab that needs byte steps first, such as Base64 or compression, starts with input:tab instead. The data input above it is ignored." doc
   "Relix: sources" category
-  any tab format header "input" _source ;
+  tab input:tab
+  format {
+    "csv" [ "," "\\r\\n" "\"" header csv:parse ]
+    "tsv" [ header csv:parse-tsv ]
+    "json" [ header table:from-json ]
+    [ header table:from-ndjson ]
+  } case
+  tab relix:from ;
 
 META: input
   use-when "Your data is a tab of the bake as CSV, TSV, JSON or NDJSON and needs no byte steps first." ;
@@ -30,21 +54,10 @@ META: input
   see-also from inline ;
 ;
 
-: from ( t:ext{table} name:str="" -- ext{relation} )
-  "Lift a table to a relation, so that the relation words can work on it. The name is the Relix name of the table; an empty name means a generated one. Two different tables with the same name in one relation are an error." doc
-  "Relix: sources" category
-  t name "from" _source ;
-
-META: from
-  use-when "You have a table from another words pack or from a parser and want to start a relation from it." ;
-  param name "The Relix name of the table. Empty means a generated name." ;
-  see-also input inline ;
-;
-
 : inline ( any table:ext{relix-expr} -- ext{relation} )
   "Build a relation from an inline table written in Relix syntax, such as a Markdown or CSV table. Used for small fixtures and for an example that must run on its own. The text is limited in length." doc
   "Relix: sources" category
-  any table "inline" _source ;
+  drop table relix:_inline ;
 
 META: inline
   use-when "The rows are few and written in the recipe itself, such as a fixture for a test or a small reference table." ;
@@ -55,7 +68,7 @@ META: inline
 : generate ( any generator:choice{Range|Naturals|Primes} lo:int hi:int step:int=1 -- ext{relation} )
   "Build a relation from a built-in generator. Range gives the integers from lo to hi by step. Naturals and Primes never end, so a blocking operator needs a bound above them." doc
   "Relix: sources" category
-  any generator lo hi step "generate" _source ;
+  drop generator lo hi step relix:_generate ;
 
 META: generate
   use-when "You need numbers or primes instead of a stored table, such as the integers of a range." ;
@@ -69,7 +82,7 @@ META: generate
 : unit ( any -- ext{relation} )
   "The relation with one row and no columns, which joins with anything and keeps its rows. In Relix it is written UNIT, or DEE." doc
   "Relix: sources" category
-  any "unit" _source ;
+  drop relix:_unit ;
 
 META: unit
   use-when "You need a single empty row to start a query from, for example to join nothing onto a fixed value." ;
@@ -79,7 +92,7 @@ META: unit
 : empty ( any -- ext{relation} )
   "The relation with no rows and no columns. In Relix it is written EMPTY, or DUM." doc
   "Relix: sources" category
-  any "empty" _source ;
+  drop relix:_empty ;
 
 META: empty
   use-when "You need a relation that is known to have no rows, such as the start of a union with nothing in it." ;
@@ -89,7 +102,7 @@ META: empty
 : recur ( any name:str -- ext{relation} )
   "The accumulator of the enclosing FIX or ITERATE. It is valid only in the step of one of those. Its name must match the name of the enclosing FIX or ITERATE." doc
   "Relix: sources" category
-  any name "recur" _source ;
+  drop name relix:_recur ;
 
 META: recur
   use-when "You are writing the step of a recursion and need the rows the step has so far." ;
@@ -100,7 +113,7 @@ META: recur
 : run ( r:ext{relation} limit:int[0..]=0 -- ext{table} )
   "Execute the query. The engine parses, analyses, optimises, plans and runs it. A limit of 0 means the row limit of the pack; a larger limit is cut to that row limit." doc
   "Relix: results" category
-  r limit "run" _terminal ;
+  r limit relix:_run ;
 
 META: run
   use-when "You want the rows of the query as a table." ;
@@ -111,7 +124,7 @@ META: run
 : explain ( r:ext{relation} format:choice{text|json}=text as-written:bool=false -- str )
   "The physical plan of the query, with row estimates. It plans the rewritten tree, which is what runs, unless as-written is set. It reads no data." doc
   "Relix: results" category
-  r format as-written "explain" _terminal ;
+  r format as-written relix:_explain ;
 
 META: explain
   use-when "You want to see how the engine will run the query before running it." ;
@@ -123,7 +136,7 @@ META: explain
 : optimized ( r:ext{relation} rewrites:bool=false -- str )
   "The rewritten logical tree of the query, as Relix text. With rewrites set, a second section lists the rules that changed it." doc
   "Relix: results" category
-  r rewrites "optimized" _terminal ;
+  r rewrites relix:_optimized ;
 
 META: optimized
   use-when "You want to see what the engine changes in the query before it runs." ;
@@ -134,7 +147,7 @@ META: optimized
 : schema ( r:ext{relation} -- ext{table} )
   "One row per output column of the query, with its name, type and position. It needs analysis only, not data." doc
   "Relix: results" category
-  r "schema" _terminal ;
+  r relix:_schema ;
 
 META: schema
   use-when "You want the column names and types a query would return, without running it." ;
@@ -144,7 +157,7 @@ META: schema
 : >text ( r:ext{relation} spelling:choice{keywords|glyphs}=keywords -- str )
   "The Relix text that would run, normalised through the engine's printer. Keywords are the default spelling; glyphs write the operators as symbols." doc
   "Relix: results" category
-  r spelling ">text" _terminal ;
+  r spelling relix:_text ;
 
 META: >text
   use-when "You want the Relix text of a relation, for a script, a page or a message." ;
@@ -155,11 +168,11 @@ META: >text
 : parse ( text:str -- ext{relation} )
   "Parse a Relix expression into a relation. Free names become tables that are bound to input tabs when the query runs. A script of statements is not accepted." doc
   "Relix: sources" category
-  text "parse" _terminal ;
+  text relix:_parse ;
 
 META: parse
   use-when "You have Relix text for one expression and want it as a relation to work on." ;
-  param text "A Relix expression, not a script." ;
+  expects "Relix text of one expression, not a script" ;
   see-also >text input ;
 ;
 
@@ -168,7 +181,7 @@ META: parse
 : select ( r:ext{relation} cond:ext{relix-expr} -- ext{relation} )
   "Keep the rows for which a condition holds." doc
   "Relix: rows" category
-  r cond "select" _node ;
+  { r cond } "select" relix:_node ;
 
 META: select
   use-when "You want only the rows that meet a condition." ;
@@ -179,7 +192,7 @@ META: select
 : project ( r:ext{relation} columns:ext{relix-expr} -- ext{relation} )
   "Keep some columns, or compute new ones." doc
   "Relix: columns" category
-  r columns "project" _node ;
+  { r columns } "project" relix:_node ;
 
 META: project
   use-when "You want fewer columns, or a column worked out from others." ;
@@ -190,7 +203,7 @@ META: project
 : rename ( r:ext{relation} spec:ext{relix-expr} -- ext{relation} )
   "Change the names of columns, or of the relation." doc
   "Relix: columns" category
-  r spec "rename" _node ;
+  { r spec } "rename" relix:_node ;
 
 META: rename
   use-when "A column has the wrong name, or two inputs use different names for the same thing." ;
@@ -201,7 +214,7 @@ META: rename
 : group ( r:ext{relation} spec:ext{relix-expr} -- ext{relation} )
   "Group rows by some columns and summarise each group." doc
   "Relix: groups" category
-  r spec "group" _node ;
+  { r spec } "group" relix:_node ;
 
 META: group
   use-when "You want totals, counts or averages per group." ;
@@ -212,7 +225,7 @@ META: group
 : sort ( r:ext{relation} keys:ext{relix-expr} -- ext{relation} )
   "Put the rows in order." doc
   "Relix: rows" category
-  r keys "sort" _node ;
+  { r keys } "sort" relix:_node ;
 
 META: sort
   use-when "You want the rows in a given order, or need an order for LIMIT or a window." ;
@@ -223,7 +236,7 @@ META: sort
 : limit ( r:ext{relation} count:int[0..] offset:int[0..]=0 ties:bool=false -- ext{relation} )
   "Keep only the first rows, optionally skipping some." doc
   "Relix: rows" category
-  r count offset ties "limit" _node ;
+  { r count offset ties } "limit" relix:_node ;
 
 META: limit
   use-when "You want a page of rows or the first few rows." ;
@@ -236,7 +249,7 @@ META: limit
 : distinct ( r:ext{relation} -- ext{relation} )
   "Remove duplicate rows." doc
   "Relix: rows" category
-  r "distinct" _node ;
+  { r } "distinct" relix:_node ;
 
 META: distinct
   use-when "The same row appears more than once and you want it once." ;
@@ -246,7 +259,7 @@ META: distinct
 : unnest ( r:ext{relation} column:str ordinality:str="" -- ext{relation} )
   "Turn a column that holds a list into one row per item." doc
   "Relix: columns" category
-  r column ordinality "unnest" _node ;
+  { r column ordinality } "unnest" relix:_node ;
 
 META: unnest
   use-when "A column holds several values and you want a row for each." ;
@@ -258,7 +271,7 @@ META: unnest
 : why ( r:ext{relation} -- ext{relation} )
   "Add a column that says where each row came from." doc
   "Relix: results" category
-  r "why" _node ;
+  { r } "why" relix:_node ;
 
 META: why
   use-when "You want to see which source rows produced each result row." ;
@@ -267,7 +280,7 @@ META: why
 : forall ( r:ext{relation} keys:ext{relix-expr} cond:ext{relix-expr} -- ext{relation} )
   "Keep the groups in which every row meets a condition." doc
   "Relix: groups" category
-  r keys cond "forall" _node ;
+  { r keys cond } "forall" relix:_node ;
 
 META: forall
   use-when "You want groups where all rows pass, such as customers with only completed orders." ;
@@ -279,7 +292,7 @@ META: forall
 : closure ( r:ext{relation} from:str to:str reflexive:bool=false undirected:bool=false -- ext{relation} )
   "Find every pair of nodes connected by one or more edges." doc
   "Relix: graphs" category
-  r from to reflexive undirected "closure" _node ;
+  { r from to reflexive undirected } "closure" relix:_node ;
 
 META: closure
   use-when "You have edges and want everything reachable from everything else." ;
@@ -293,7 +306,7 @@ META: closure
 : cluster ( r:ext{relation} from:str to:str label:str -- ext{relation} )
   "Label each node with the connected group it belongs to." doc
   "Relix: graphs" category
-  r from to label "cluster" _node ;
+  { r from to label } "cluster" relix:_node ;
 
 META: cluster
   use-when "You want to find islands of connected nodes." ;
@@ -306,7 +319,7 @@ META: cluster
 : path ( r:ext{relation} from:str to:str undirected:bool=false min-hops:int[1..]=1 max-hops:int[1..] depth:str -- ext{relation} )
   "Find pairs of nodes that are a limited number of edges apart, and how far apart." doc
   "Relix: graphs" category
-  r from to undirected min-hops max-hops depth "path" _node ;
+  { r from to undirected min-hops max-hops depth } "path" relix:_node ;
 
 META: path
   use-when "You want who is within a few steps of whom, with the shortest distance." ;
@@ -322,7 +335,7 @@ META: path
 : trace ( r:ext{relation} from:str to:str undirected:bool=false weight:str sense:choice{minimize|maximize} path:str -- ext{relation} )
   "Find the cheapest or best route between nodes, with the route itself." doc
   "Relix: graphs" category
-  r from to undirected weight sense path "trace" _node ;
+  { r from to undirected weight sense path } "trace" relix:_node ;
 
 META: trace
   use-when "Edges have a cost and you want the lowest-cost or highest-value route." ;
@@ -338,7 +351,7 @@ META: trace
 : sample ( r:ext{relation} probability:num[0..1] seed:int -- ext{relation} )
   "Keep each row with a given chance." doc
   "Relix: sampling and solving" category
-  r probability seed "sample" _node ;
+  { r probability seed } "sample" relix:_node ;
 
 META: sample
   use-when "You want roughly a fraction of the rows, such as a tenth." ;
@@ -350,7 +363,7 @@ META: sample
 : sample-rows ( r:ext{relation} count:int[0..] seed:int -- ext{relation} )
   "Keep a fixed number of rows chosen at random." doc
   "Relix: sampling and solving" category
-  r count seed "sample-rows" _node ;
+  { r count seed } "sample-rows" relix:_node ;
 
 META: sample-rows
   use-when "You want exactly this many random rows." ;
@@ -362,7 +375,7 @@ META: sample-rows
 : shuffle ( r:ext{relation} seed:int -- ext{relation} )
   "Put the rows in a random order." doc
   "Relix: sampling and solving" category
-  r seed "shuffle" _node ;
+  { r seed } "shuffle" relix:_node ;
 
 META: shuffle
   use-when "You want the rows in random order." ;
@@ -373,7 +386,7 @@ META: shuffle
 : roll ( r:ext{relation} weight:ext{relix-expr} seed:int -- ext{relation} )
   "Draw rows at random for ever, like rolling a die." doc
   "Relix: sampling and solving" category
-  r weight seed "roll" _node ;
+  { r weight seed } "roll" relix:_node ;
 
 META: roll
   use-when "You want an endless stream of random rows, optionally favouring some." ;
@@ -385,7 +398,7 @@ META: roll
 : solve ( r:ext{relation} equations:ext{relix-expr} per:ext{relix-expr} within:num max-rounds:int[1..] start:ext{relix-expr} -- ext{relation} )
   "Fill in the missing value in an equation." doc
   "Relix: sampling and solving" category
-  r equations per within max-rounds start "solve" _node ;
+  { r equations per within max-rounds start } "solve" relix:_node ;
 
 META: solve
   use-when "A column is empty and an equation over the other columns defines it." ;
@@ -400,7 +413,7 @@ META: solve
 : optimize ( r:ext{relation} spec:ext{relix-expr} -- ext{relation} )
   "Pick the rows or amounts that give the best total within limits." doc
   "Relix: sampling and solving" category
-  r spec "optimize" _node ;
+  { r spec } "optimize" relix:_node ;
 
 META: optimize
   use-when "You must choose among rows or split an amount to get the best result under constraints." ;
@@ -411,7 +424,7 @@ META: optimize
 : top ( r:ext{relation} count:int[0..] offset:int[0..]=0 ties:bool=false keys:ext{relix-expr} per:ext{relix-expr} -- ext{relation} )
   "Keep the best few rows, for each group if you want." doc
   "Relix: groups" category
-  r count offset ties keys per "top" _node ;
+  { r count offset ties keys per } "top" relix:_node ;
 
 META: top
   use-when "You want the top rows overall or the top rows per group." ;
@@ -426,7 +439,7 @@ META: top
 : cover ( r:ext{relation} strength:int[1..] exact:bool=false -- ext{relation} )
   "Pick a small set of rows that still shows every combination of values up to a given size." doc
   "Relix: sampling and solving" category
-  r strength exact "cover" _node ;
+  { r strength exact } "cover" relix:_node ;
 
 META: cover
   use-when "You want a short test list that still covers every pair of settings." ;
@@ -438,7 +451,7 @@ META: cover
 : downsample ( r:ext{relation} timestamp:str interval:str function:choice{avg|sum|min|max|count} per:ext{relix-expr} rows:int[1..] -- ext{relation} )
   "Reduce a time series to one value per time interval." doc
   "Relix: windows" category
-  r timestamp interval function per rows "downsample" _node ;
+  { r timestamp interval function per rows } "downsample" relix:_node ;
 
 META: downsample
   use-when "You have readings over time and want one per hour, day or minute." ;
@@ -453,7 +466,7 @@ META: downsample
 : rolling ( r:ext{relation} aggregate:ext{relix-expr} frame:ext{relix-expr} sort:ext{relix-expr} per:ext{relix-expr} as:str -- ext{relation} )
   "Add a running or moving total, average or count." doc
   "Relix: windows" category
-  r aggregate frame sort per as "rolling" _node ;
+  { r aggregate frame sort per as } "rolling" relix:_node ;
 
 META: rolling
   use-when "You want a running total, or an average of the last few rows." ;
@@ -468,7 +481,7 @@ META: rolling
 : window ( r:ext{relation} function:ext{relix-expr} frame:ext{relix-expr} sort:ext{relix-expr} per:ext{relix-expr} as:str -- ext{relation} )
   "Add a rank, row number, or a value from a nearby row." doc
   "Relix: windows" category
-  r function frame sort per as "window" _node ;
+  { r function frame sort per as } "window" relix:_node ;
 
 META: window
   use-when "You want a ranking, the previous row's value or the first value in a group." ;
@@ -483,7 +496,7 @@ META: window
 : sessionize ( r:ext{relation} order:str gap:ext{relix-expr} per:ext{relix-expr} as:str -- ext{relation} )
   "Number the bursts of activity, starting a new one after a long enough pause." doc
   "Relix: windows" category
-  r order gap per as "sessionize" _node ;
+  { r order gap per as } "sessionize" relix:_node ;
 
 META: sessionize
   use-when "You have events over time and want to group them into visits or sessions." ;
@@ -497,7 +510,7 @@ META: sessionize
 : pivot ( r:ext{relation} value:str by:str per:ext{relix-expr} -- ext{relation} )
   "Turn the values of one column into columns." doc
   "Relix: columns" category
-  r value by per "pivot" _node ;
+  { r value by per } "pivot" relix:_node ;
 
 META: pivot
   use-when "You want quarters or categories side by side as columns." ;
@@ -510,7 +523,7 @@ META: pivot
 : unpivot ( r:ext{relation} columns:ext{relix-expr} name:str value:str -- ext{relation} )
   "Turn several columns into rows." doc
   "Relix: columns" category
-  r columns name value "unpivot" _node ;
+  { r columns name value } "unpivot" relix:_node ;
 
 META: unpivot
   use-when "You have a column per quarter or month and want one row for each." ;
@@ -523,7 +536,7 @@ META: unpivot
 : tree ( r:ext{relation} key:str parent:str order:ext{relix-expr} children:str -- ext{relation} )
   "Nest rows under their parents to make a tree." doc
   "Relix: groups" category
-  r key parent order children "tree" _node ;
+  { r key parent order children } "tree" relix:_node ;
 
 META: tree
   use-when "Each row names its parent and you want the whole family as nested rows." ;
@@ -537,7 +550,7 @@ META: tree
 : fix ( base:ext{relation} step:ext{relation} name:str -- ext{relation} )
   "Repeat a step on its own result until nothing new appears." doc
   "Relix: recursion" category
-  base step name "fix" _node ;
+  { base step name } "fix" relix:_node ;
 
 META: fix
   use-when "You want everything reachable by following a rule again and again." ;
@@ -548,7 +561,7 @@ META: fix
 : iterate ( base:ext{relation} step:ext{relation} name:str rounds:int[0..] until:choice{rounds|stable|converged}=rounds max:int[1..] within:num columns:ext{relix-expr} per:ext{relix-expr} -- ext{relation} )
   "Repeat a step a set number of times, or until the values settle." doc
   "Relix: recursion" category
-  base step name rounds until max within columns per "iterate" _node ;
+  { base step name rounds until max within columns per } "iterate" relix:_node ;
 
 META: iterate
   use-when "You want a repeating calculation, such as a game of life or a score that settles." ;
@@ -565,7 +578,7 @@ META: iterate
 : join ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Combine two relations on the columns they share." doc
   "Relix: joins" category
-  left right "join" _node ;
+  { left right } "join" relix:_node ;
 
 META: join
   use-when "Two relations have columns with the same name and you want matching rows together." ;
@@ -575,7 +588,7 @@ META: join
 : join-using ( left:ext{relation} right:ext{relation} kind:choice{inner|left|right|full}=inner columns:ext{relix-expr} -- ext{relation} )
   "Join on named columns, keeping all rows from one or both sides if you want." doc
   "Relix: joins" category
-  left right kind columns "join-using" _node ;
+  { left right kind columns } "join-using" relix:_node ;
 
 META: join-using
   use-when "You want to join on specific columns and keep unmatched rows." ;
@@ -587,7 +600,7 @@ META: join-using
 : theta-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
   "Join on any condition." doc
   "Relix: joins" category
-  left right on "theta-join" _node ;
+  { left right on } "theta-join" relix:_node ;
 
 META: theta-join
   use-when "You need to match rows by something other than equal column names." ;
@@ -598,7 +611,7 @@ META: theta-join
 : left-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
   "Keep every left row, with the matching right row if there is one." doc
   "Relix: joins" category
-  left right on "left-join" _node ;
+  { left right on } "left-join" relix:_node ;
 
 META: left-join
   use-when "You want all rows on the left even when nothing matches on the right." ;
@@ -609,7 +622,7 @@ META: left-join
 : right-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
   "Keep every right row, with the matching left row if there is one." doc
   "Relix: joins" category
-  left right on "right-join" _node ;
+  { left right on } "right-join" relix:_node ;
 
 META: right-join
   use-when "You want all rows on the right even when nothing matches on the left." ;
@@ -620,7 +633,7 @@ META: right-join
 : full-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
   "Keep every row from both sides, matched where possible." doc
   "Relix: joins" category
-  left right on "full-join" _node ;
+  { left right on } "full-join" relix:_node ;
 
 META: full-join
   use-when "You want everything from both sides, even rows with no match." ;
@@ -631,7 +644,7 @@ META: full-join
 : semi-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
   "Keep the left rows that have a match on the right." doc
   "Relix: joins" category
-  left right on "semi-join" _node ;
+  { left right on } "semi-join" relix:_node ;
 
 META: semi-join
   use-when "You want rows that appear in another relation, without its columns." ;
@@ -642,7 +655,7 @@ META: semi-join
 : anti-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
   "Keep the left rows that have no match on the right." doc
   "Relix: joins" category
-  left right on "anti-join" _node ;
+  { left right on } "anti-join" relix:_node ;
 
 META: anti-join
   use-when "You want rows that do not appear in another relation." ;
@@ -653,7 +666,7 @@ META: anti-join
 : universal-semi-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
   "Keep the left rows for which every right row meets a condition." doc
   "Relix: joins" category
-  left right on "universal-semi-join" _node ;
+  { left right on } "universal-semi-join" relix:_node ;
 
 META: universal-semi-join
   use-when "You want left rows that satisfy a test against all rows on the right." ;
@@ -664,7 +677,7 @@ META: universal-semi-join
 : asof-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} inner:bool=false within:ext{relix-expr} ties:choice{first|last}=last -- ext{relation} )
   "Match each left row with the closest earlier right row in time." doc
   "Relix: joins" category
-  left right on inner within ties "asof-join" _node ;
+  { left right on inner within ties } "asof-join" relix:_node ;
 
 META: asof-join
   use-when "You want the latest quote before each trade." ;
@@ -678,7 +691,7 @@ META: asof-join
 : interval-join ( left:ext{relation} right:ext{relation} relation:choice{precedes|preceded_by|meets|met_by|overlaps|overlapped_by|starts|started_by|during|contains|finishes|finished_by|equals|intersects} left-start:str left-end:str right-start:str right-end:str -- ext{relation} )
   "Join rows whose time spans relate in a chosen way, such as overlapping." doc
   "Relix: joins" category
-  left right relation left-start left-end right-start right-end "interval-join" _node ;
+  { left right relation left-start left-end right-start right-end } "interval-join" relix:_node ;
 
 META: interval-join
   use-when "You want stays that overlap bookings, or events that fall inside a window." ;
@@ -693,7 +706,7 @@ META: interval-join
 : lateral ( left:ext{relation} right:ext{relation} outer:bool=false -- ext{relation} )
   "For each left row, run a query that can read that row." doc
   "Relix: joins" category
-  left right outer "lateral" _node ;
+  { left right outer } "lateral" relix:_node ;
 
 META: lateral
   use-when "You want, for each customer, their top three orders." ;
@@ -704,7 +717,7 @@ META: lateral
 : cross ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Pair every left row with every right row." doc
   "Relix: sets" category
-  left right "cross" _node ;
+  { left right } "cross" relix:_node ;
 
 META: cross
   use-when "You want all combinations of two lists." ;
@@ -714,7 +727,7 @@ META: cross
 : union ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Combine the rows of two relations, without duplicates." doc
   "Relix: sets" category
-  left right "union" _node ;
+  { left right } "union" relix:_node ;
 
 META: union
   use-when "You want everything from two lists, each row once." ;
@@ -724,7 +737,7 @@ META: union
 : union-all ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Combine the rows of two relations, keeping duplicates." doc
   "Relix: sets" category
-  left right "union-all" _node ;
+  { left right } "union-all" relix:_node ;
 
 META: union-all
   use-when "You want to stack two lists and keep every row." ;
@@ -734,7 +747,7 @@ META: union-all
 : outer-union ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Combine two relations that have different columns, filling gaps with empty values." doc
   "Relix: sets" category
-  left right "outer-union" _node ;
+  { left right } "outer-union" relix:_node ;
 
 META: outer-union
   use-when "You want to stack two lists whose columns only partly match." ;
@@ -744,7 +757,7 @@ META: outer-union
 : difference ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Keep the rows of the first relation that are not in the second." doc
   "Relix: sets" category
-  left right "difference" _node ;
+  { left right } "difference" relix:_node ;
 
 META: difference
   use-when "You want what is in one list but not the other." ;
@@ -754,7 +767,7 @@ META: difference
 : intersect ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Keep the rows that appear in both relations." doc
   "Relix: sets" category
-  left right "intersect" _node ;
+  { left right } "intersect" relix:_node ;
 
 META: intersect
   use-when "You want what two lists have in common." ;
@@ -764,7 +777,7 @@ META: intersect
 : divide ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Keep the values of R that go with every row of S." doc
   "Relix: sets" category
-  left right "divide" _node ;
+  { left right } "divide" relix:_node ;
 
 META: divide
   use-when "You want students who took every course, or suppliers who supply every part." ;
@@ -774,7 +787,7 @@ META: divide
 : symmetric-difference ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Keep the rows that are in one relation but not both." doc
   "Relix: sets" category
-  left right "symmetric-difference" _node ;
+  { left right } "symmetric-difference" relix:_node ;
 
 META: symmetric-difference
   use-when "You want to see what changed between two lists." ;
@@ -784,7 +797,7 @@ META: symmetric-difference
 : compose ( left:ext{relation} right:ext{relation} -- ext{relation} )
   "Join two relations on their shared columns and drop those columns." doc
   "Relix: sets" category
-  left right "compose" _node ;
+  { left right } "compose" relix:_node ;
 
 META: compose
   use-when "You want to chain two links, such as person to team and team to site." ;

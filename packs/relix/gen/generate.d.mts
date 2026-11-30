@@ -55,6 +55,7 @@ export const OUTPUTS: {
   readonly vocab: string;
   readonly printer: string;
   readonly help: string;
+  readonly table: string;
 };
 
 /** The operator rows of operators.json, after the schema check, and the words.fth body. */
@@ -68,6 +69,9 @@ export function renderVocab(rows: readonly OperatorRow[], fthBody: string): stri
 
 /** The printer table as a JSON value. */
 export function renderPrinter(rows: readonly OperatorRow[]): unknown;
+
+/** The operator table as the source of `src/operators.generated.ts`. */
+export function renderOperatorsModule(rows: readonly OperatorRow[]): string;
 
 /** The help index as a JSON value. */
 export function renderHelp(rows: readonly OperatorRow[]): unknown;

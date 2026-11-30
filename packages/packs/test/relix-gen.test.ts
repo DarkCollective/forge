@@ -149,10 +149,10 @@ describe("packs/relix: the round trip (RELIX.md 12.2)", () => {
   });
 
   test("each operator row maps to exactly one word, and each word back to one row", () => {
-    // The body of an operator word is `<locals> "<word>" _node ;`: its string is the row it builds.
+    // The body of an operator word is `{ <locals> } "<word>" relix:_node ;`: its string is the row it builds.
     const built = defs
       .filter((d) => d.body.endsWith("_node ;"))
-      .map((d) => /"([^"]+)" _node ;$/.exec(d.body)?.[1]);
+      .map((d) => /"([^"]+)" relix:_node ;$/.exec(d.body)?.[1]);
     expect(built.every((b) => b !== undefined)).toBe(true);
     expect([...built].sort()).toEqual(rows.map((r) => r.word).sort());
     // and the printer table lists the same rows, once each, in the table's order
@@ -193,9 +193,8 @@ describe("packs/relix: the round trip (RELIX.md 12.2)", () => {
     }
     for (const word of HAND_WORDS) {
       const def = defs.find((d) => d.name === word)!;
-      // A source's first input is its data input (`any`, or the table it lifts); parse takes no relation, so its text is
-      // its first parameter.
-      expect(def.metaParams, word).toEqual(def.inputs.slice(word === "parse" ? 0 : 1));
+      // A source's first input is its data input (`any`, the table it lifts, or for parse the text), which has no param help.
+      expect(def.metaParams, word).toEqual(def.inputs.slice(1));
     }
   });
 
