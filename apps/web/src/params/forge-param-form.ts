@@ -19,6 +19,8 @@ import { live } from "lit/directives/live.js";
 import type { ParamSpec } from "@forge/lang";
 import type { CatalogueOp } from "@forge/ops";
 import type { RecipeIssue } from "@forge/recipe";
+import { getHelper, hasHelper, loadHelper, onHelpersChanged } from "../packs/helpers.js";
+import type { ParamHelper } from "../packs/page-types.js";
 import { actions, store } from "../state/app.js";
 import { getStep } from "../state/recipe-ops.js";
 import { StoreController } from "../state/store-controller.js";
@@ -34,6 +36,7 @@ import {
   textToValue,
   valueToText,
 } from "./convert.js";
+import { ExtChecker, countText, inputsFor, spanOf, type ExtStatus } from "./ext-check.js";
 import { describeIssue, paramIssues } from "./issues.js";
 import {
   firstRef,
@@ -160,6 +163,33 @@ export class ForgeParamForm extends LitElement {
         min-height: 4.5rem;
         resize: vertical;
       }
+      textarea.ext {
+        min-height: 0;
+        max-height: 9rem;
+        field-sizing: content;
+        font-family: var(--font-mono);
+      }
+      .ext-status {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0;
+        font-size: var(--text-xs);
+        color: var(--text-muted);
+      }
+      .ext-status:empty {
+        display: none;
+      }
+      .ext-status .bad {
+        color: var(--danger);
+      }
+      .ext-status .count {
+        margin-inline-start: auto;
+      }
+      .ext-tools button {
+        min-height: var(--hit-min);
+      }
       .check {
         display: flex;
         align-items: center;
@@ -214,19 +244,96 @@ export class ForgeParamForm extends LitElement {
   private readonly recipe = new StoreController(this, store, (s) => s.recipe);
   private readonly issues = new StoreController(this, store, (s) => s.issues);
   private readonly catalogue = new StoreController(this, store, (s) => s.catalogue);
+  private readonly lastBake = new StoreController(this, store, (s) => s.bake.result);
 
   private drafts = new Map<string, Draft>();
   /** The value each parameter had before the user switched it to a register, restored on the way back. */
   private lastValues = new Map<string, unknown>();
   private timers = new Map<string, number>();
   @state() private revealed = new Set<string>();
+  /** The live check of each ext parameter (UI-TOOLKIT.md section 3.3), with what it last checked. */
+  private extChecks = new Map<
+    string,
+    { checker: ExtChecker; text: string; helper: ParamHelper | undefined; bake: unknown }
+  >();
+  @state() private extStatuses = new Map<string, ExtStatus>();
+  private offHelpers: (() => void) | undefined;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A helper that loads (the pack's page entry arrived) gives the field its check.
+    this.offHelpers = onHelpersChanged(() => this.requestUpdate());
+  }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.offHelpers?.();
+    this.offHelpers = undefined;
+    for (const c of this.extChecks.values()) c.checker.dispose();
+    this.extChecks.clear();
     this.flushAll();
   }
 
+  /** Resolves when no bake is running, so a tier-2 check never competes with one (UI-TOOLKIT.md section 3.5). */
+  private whenIdle(): Promise<void> {
+    if (store.get().bake.status !== "baking") return Promise.resolve();
+    return new Promise((resolve) => {
+      const off = store.subscribe((s) => {
+        if (s.bake.status === "baking") return;
+        off();
+        resolve();
+      });
+    });
+  }
+
+  /** Runs the check of each ext parameter whose text, helper or bake changed. */
+  private syncExtChecks(): void {
+    const specs = this.specs().filter((s) => s.type === "ext" && s.kind !== undefined);
+    const live = new Set(specs.map((s) => s.name));
+    for (const [name, c] of this.extChecks) {
+      if (live.has(name)) continue;
+      c.checker.dispose();
+      this.extChecks.delete(name);
+      this.extStatuses.delete(name);
+    }
+    const bake = this.lastBake.value;
+    for (const spec of specs) {
+      const kind = spec.kind as string;
+      if (getHelper(kind) === undefined && hasHelper(kind)) void loadHelper(kind);
+      // A register supplies the value, so there is nothing to check.
+      const text = modeOf(this.params()[spec.name]) === "register" ? "" : this.textOf(spec);
+      const helper = getHelper(kind);
+      let entry = this.extChecks.get(spec.name);
+      if (entry === undefined) {
+        const name = spec.name;
+        entry = {
+          checker: new ExtChecker({
+            whenIdle: () => this.whenIdle(),
+            onStatus: (status) => {
+              this.extStatuses = new Map(this.extStatuses).set(name, status);
+            },
+          }),
+          text: "\u0000unset",
+          helper: undefined,
+          bake: undefined,
+        };
+        this.extChecks.set(spec.name, entry);
+      }
+      if (entry.text === text && entry.helper === helper && entry.bake === bake) continue;
+      entry.text = text;
+      entry.helper = helper;
+      entry.bake = bake;
+      const op = this.node()?.op;
+      entry.checker.update(text, helper, {
+        op: typeof op === "string" ? op : "",
+        param: spec.name,
+        inputs: inputsFor(this.recipe.value, this.path, bake),
+      });
+    }
+  }
+
   protected override willUpdate(): void {
+    this.syncExtChecks();
     // Drop drafts whose committed value was changed by someone else (undo, reset, load).
     const params = this.params();
     for (const [name, draft] of this.drafts) {
@@ -465,6 +572,8 @@ export class ForgeParamForm extends LitElement {
       // A reference is checked when the recipe runs, so the static hints do not apply (RECIPES-1.1.md 2.4).
       helpParts.push("Reads the register when the recipe runs; its value is checked then.");
       const chosen = choices.find((c) => c.name === refName(this.params()[name]));
+      if (spec.type === "ext")
+        helpParts.push(`Supplied by register ${refName(this.params()[name])}.`);
       if (chosen?.secret === true || spec.type === "key") {
         helpParts.push("A key: its value is stored in the clear in share links and the text form.");
       }
@@ -643,6 +752,7 @@ export class ForgeParamForm extends LitElement {
         </select>
       </div>`;
     }
+    if (spec.type === "ext") return this.renderExt(spec, id, describedBy, invalidAttr, placeholder);
     const text = this.textOf(spec);
     const onInput = (e: Event) => this.onText(spec, (e.target as HTMLInputElement).value);
     const onBlur = () => this.onBlur(spec);
@@ -681,6 +791,93 @@ export class ForgeParamForm extends LitElement {
         @keydown=${numeric ? (e: KeyboardEvent) => this.onKeyDown(spec, e) : nothing}
       />
     </div>`;
+  }
+
+  /**
+   * An ext parameter (UI-TOOLKIT.md section 3.1): the kind's text form in a monospace textarea, the helper's check
+   * below it when the kind has one, and plain text when it has none. The text is never normalised.
+   */
+  private renderExt(
+    spec: ParamSpec,
+    id: string,
+    describedBy: string,
+    invalidAttr: string,
+    placeholder: string,
+  ) {
+    const text = this.textOf(spec);
+    const helper = spec.kind === undefined ? undefined : getHelper(spec.kind);
+    const status: ExtStatus = this.extStatuses.get(spec.name) ?? { phase: "none" };
+    const statusId = `ext-status-${spec.name}`;
+    const bad = status.phase === "invalid";
+    const where =
+      status.phase === "invalid" && (status.line !== undefined || status.column !== undefined);
+    const ctx = { op: String(this.node()?.op ?? ""), param: spec.name };
+    const canTidy = helper?.tidy !== undefined && text !== "";
+    return html`<div class="control">
+        <textarea
+          id=${id}
+          class="ext mono"
+          rows="2"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+          placeholder=${placeholder}
+          .value=${live(text)}
+          aria-invalid=${bad ? "true" : invalidAttr}
+          aria-describedby=${`${describedBy} ${statusId}`}
+          @input=${(e: Event) => this.onText(spec, (e.target as HTMLTextAreaElement).value)}
+          @blur=${() => this.onBlur(spec)}
+        ></textarea>
+      </div>
+      <p class="ext-status" id=${statusId} role="status" aria-live="polite">
+        ${
+          status.phase === "invalid"
+            ? html`<span class="bad">Check: ${status.message}</span>`
+            : status.phase === "checking"
+              ? html`<span>Checking...</span>`
+              : status.phase === "valid"
+                ? html`<span>Valid.</span>`
+                : nothing
+        }
+        ${
+          where
+            ? html`<button type="button" class="ghost" @click=${() => this.showWhere(spec, id)}>
+                Show where
+              </button>`
+            : nothing
+        }
+        ${
+          canTidy
+            ? html`<button type="button" class="ghost" @click=${() => this.tidy(spec, ctx)}>
+                Tidy
+              </button>`
+            : nothing
+        }
+        ${countText(text) === "" ? nothing : html`<span class="count">${countText(text)}</span>`}
+      </p>`;
+  }
+
+  /** Selects the span a failed check named. The caret is never moved unasked, only when this is pressed. */
+  private showWhere(spec: ParamSpec, id: string): void {
+    const status = this.extStatuses.get(spec.name);
+    const area = this.renderRoot.querySelector<HTMLTextAreaElement>(`#${CSS.escape(id)}`);
+    if (status?.phase !== "invalid" || area === null) return;
+    const span = spanOf(area.value, status);
+    area.focus();
+    if (span !== null) area.setSelectionRange(span.start, span.end);
+  }
+
+  /** The helper's canonical spelling, as one change (one undo step). */
+  private tidy(spec: ParamSpec, ctx: { op: string; param: string }): void {
+    const helper = spec.kind === undefined ? undefined : getHelper(spec.kind);
+    if (helper?.tidy === undefined) return;
+    const tidied = helper.tidy(this.textOf(spec), ctx);
+    this.drafts.delete(spec.name);
+    const timer = this.timers.get(spec.name);
+    if (timer !== undefined) window.clearTimeout(timer);
+    this.timers.delete(spec.name);
+    this.write(spec.name, textToValue(spec, tidied));
+    actions.announce(`${spec.name} tidied`);
   }
 
   /** A `str` gets a textarea unless its declared maximum length is short. */
