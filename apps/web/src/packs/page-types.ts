@@ -27,9 +27,32 @@ export const PAGE_PACK_API = 1;
 /** Makes the viewer of a kind, on first use. */
 export type ViewerFactory = () => Viewer;
 
+/** One column of the data entering a step (`StepReport.out.schema`, RECIPES-1.2.md section 7.5). */
+export interface HelperColumn {
+  readonly name: string;
+  readonly type: string;
+}
+
+/** One input of the step that holds the parameter (UI-TOOLKIT.md section 3.2). */
+export interface HelperInput {
+  readonly name: string;
+  /** Absent when the schema is not known (no bake yet, or the step failed). */
+  readonly schema?: readonly HelperColumn[];
+  readonly truncated?: boolean;
+}
+
 export interface HelperContext {
   readonly op: string;
   readonly param: string;
+  /** The schemas of the data entering the step. Absent when the page has none to give. */
+  readonly inputs?: readonly HelperInput[];
+}
+
+/** A completion offered at the caret (UI-TOOLKIT.md section 3.2). */
+export interface HelperCompletion {
+  readonly label: string;
+  readonly insert: string;
+  readonly detail?: string;
 }
 
 export type CheckResult =
@@ -42,10 +65,18 @@ export type CheckResult =
       readonly column?: number;
     };
 
-/** The tier-1 helper of an ext parameter. */
+/**
+ * The helper of an ext parameter. `check` is tier 1: synchronous, dependency-free, run on every change. `checkAsync` is
+ * tier 2 (the engine's own parser, reached through the Worker): the page calls it after tier 1 passed and the person
+ * stopped typing, discards the answer of a request that was superseded, and aborts `signal` for it. A rejected promise
+ * means the check could not run, and the page then shows nothing. A failure carries its position (`line`, `column`) in
+ * the same form as tier 1.
+ */
 export interface ParamHelper {
   readonly kind: string;
   check(text: string, ctx: HelperContext): CheckResult;
+  checkAsync?(text: string, ctx: HelperContext, signal: AbortSignal): Promise<CheckResult>;
+  complete?(text: string, caret: number, ctx: HelperContext): readonly HelperCompletion[];
   tidy?(text: string, ctx: HelperContext): string;
 }
 
