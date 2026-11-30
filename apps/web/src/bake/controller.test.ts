@@ -360,3 +360,69 @@ describe("closure loading (PACKS.md section 4.4)", () => {
     await controller.dispose();
   });
 });
+
+describe("extCheck", () => {
+  const request = { kind: "k", text: "t", op: "o:p", param: "x" };
+  function withBaker(extra: Partial<Baker>) {
+    const store = createAppStore({ layout: { ...DEFAULT_LAYOUT }, theme: "system" });
+    const actions = createActions(store, false);
+    const controller = createBakeController({
+      store,
+      actions,
+      createBaker: () => ({ ...createInProcessBaker({ loadBundle: loadBundleNode }), ...extra }),
+      ui: createBakeUiStore(),
+      timers: fakeTimers(),
+    });
+    actions.setCatalogue(catalogue);
+    return { store, controller };
+  }
+
+  it("is unavailable before the baker exists", async () => {
+    const { controller } = withBaker({});
+    expect(await controller.extCheck(request)).toEqual({
+      status: "unavailable",
+      reason: "not-ready",
+    });
+  });
+
+  it("is unavailable when the baker has no checks, and when it throws", async () => {
+    const none = withBaker({ extCheck: undefined });
+    await none.controller.start();
+    expect(await none.controller.extCheck(request)).toEqual({
+      status: "unavailable",
+      reason: "no-checker",
+    });
+    await none.controller.dispose();
+    const bad = withBaker({ extCheck: () => Promise.reject(new Error("x")) });
+    await bad.controller.start();
+    expect(await bad.controller.extCheck(request)).toEqual({
+      status: "unavailable",
+      reason: "error",
+    });
+    await bad.controller.dispose();
+  });
+
+  it("hands the request and the signal to the baker, and is busy while a bake runs or is paused", async () => {
+    const seen: unknown[] = [];
+    const { store, controller } = withBaker({
+      extCheck: ((r: unknown, signal?: AbortSignal) => {
+        seen.push(r, signal);
+        return Promise.resolve({ status: "ok" });
+      }) as Baker["extCheck"],
+    });
+    await controller.start();
+    await controller.idle();
+    const signal = new AbortController().signal;
+    expect(await controller.extCheck(request, signal)).toEqual({ status: "ok" });
+    expect(seen).toEqual([request, signal]);
+    for (const status of ["baking", "paused"] as const) {
+      store.set({ bake: { ...store.get().bake, status } });
+      expect(await controller.extCheck(request)).toEqual({
+        status: "unavailable",
+        reason: "busy",
+      });
+    }
+    expect(seen).toHaveLength(2);
+    await controller.dispose();
+  });
+});

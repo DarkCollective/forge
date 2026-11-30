@@ -59,9 +59,57 @@ export interface Viewer {
 
 export type ViewerFactory = () => Viewer;
 
+/** One column of the data entering a step. */
+export interface HelperColumn {
+  readonly name: string;
+  readonly type: string;
+}
+
+/** One input of the step that holds the parameter. */
+export interface HelperInput {
+  readonly name: string;
+  readonly schema?: readonly HelperColumn[];
+  readonly truncated?: boolean;
+}
+
+/** An answer of the bake Worker's `ext.check` (`ExtCheckAnswer` of `@forge/ops`). */
+export type ExtCheckAnswer =
+  | { readonly status: "ok" }
+  | {
+      readonly status: "invalid";
+      readonly message: string;
+      readonly line?: number;
+      readonly column?: number;
+    }
+  | { readonly status: "unavailable"; readonly reason: string };
+
+/** The request of `ext.check` (`ExtCheckRequest` of `@forge/ops`). */
+export interface ExtCheckRequest {
+  readonly kind: string;
+  readonly text: string;
+  readonly op: string;
+  readonly param: string;
+  readonly inputs?: readonly { readonly name: string; readonly schema?: readonly HelperColumn[] }[];
+}
+
 export interface CheckContext {
   readonly op: string;
   readonly param: string;
+  /** The schemas of the data entering the step, from the last bake. */
+  readonly inputs?: readonly HelperInput[];
+  /** Asks the bake Worker (`ext.check`). Absent when the page has no worker to ask. */
+  readonly extCheck?: (request: ExtCheckRequest, signal: AbortSignal) => Promise<ExtCheckAnswer>;
+  /** The `fl.*` function names, when the page has them (R9a). */
+  readonly flFunctions?: readonly string[];
+}
+
+/** A completion offered at the caret; `from` and `to` are the UTF-16 offsets of the text it replaces. */
+export interface HelperCompletion {
+  readonly label: string;
+  readonly insert: string;
+  readonly detail?: string;
+  readonly from?: number;
+  readonly to?: number;
 }
 
 export type CheckResult =
@@ -78,6 +126,9 @@ export type CheckResult =
 export interface ParamHelper {
   readonly kind: string;
   check(text: string, ctx: CheckContext): CheckResult;
+  /** Tier 2, through the bake Worker. A rejected promise means the check could not run. */
+  checkAsync?(text: string, ctx: CheckContext, signal: AbortSignal): Promise<CheckResult>;
+  complete?(text: string, caret: number, ctx: CheckContext): readonly HelperCompletion[];
   tidy?(text: string, ctx: CheckContext): string;
 }
 

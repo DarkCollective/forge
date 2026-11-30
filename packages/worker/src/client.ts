@@ -35,7 +35,10 @@ import type {
   BakeResult,
   BakerClient,
   BakerInit,
+  AbortLike,
   CreateBakerClientFn,
+  ExtCheckAnswer,
+  ExtCheckRequest,
   InitInfo,
   SerialBakeOptions,
   WireInput,
@@ -50,6 +53,10 @@ interface PendingInit {
   readonly resolve: (info: InitInfo) => void;
   readonly reject: (error: Error) => void;
   timer: unknown;
+}
+
+interface PendingCheck {
+  readonly resolve: (answer: ExtCheckAnswer) => void;
 }
 
 interface ActiveBake {
@@ -95,6 +102,10 @@ function synthesised(
   };
 }
 
+function UNAVAILABLE(reason: string): ExtCheckAnswer {
+  return { status: "unavailable", reason };
+}
+
 function notReady(id: number, message: string): BakeResult {
   return synthesised(id, "E_NOT_READY", message, null, 0, false);
 }
@@ -112,6 +123,8 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
   /** Resolves when the current host has an initialised runtime; replaced when a host is recreated. */
   let hostReady: Promise<boolean> = Promise.resolve(true);
   const pendingInits = new Map<number, PendingInit>();
+  let nextCheck = 1;
+  const pendingChecks = new Map<number, PendingCheck>();
   let active: ActiveBake | null = null;
 
   function clearTimers(a: ActiveBake): void {
@@ -137,6 +150,8 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
       p.reject(new Error("the worker was terminated"));
     }
     pendingInits.clear();
+    for (const c of pendingChecks.values()) c.resolve(UNAVAILABLE("terminated"));
+    pendingChecks.clear();
   }
 
   /** Takes the pending `init` of `reqId` out of the table, with its deadline, and returns it. */
@@ -175,6 +190,12 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
         const a = active;
         if (a === null || a.id !== message.id) return;
         finish(a, message.result);
+        return;
+      }
+      case "ext.checked": {
+        const c = pendingChecks.get(message.reqId);
+        pendingChecks.delete(message.reqId);
+        c?.resolve(message.answer);
         return;
       }
       case "fatal":
@@ -351,6 +372,32 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     return settled;
   }
 
+  /** Asks the worker's checker (TOOLKIT.md X5). Never rejects, never starts a worker, never competes with a bake. */
+  async function extCheck(request: ExtCheckRequest, signal?: AbortLike): Promise<ExtCheckAnswer> {
+    const aborted = (): boolean => signal?.aborted === true;
+    if (host === null || lastInit === null) return UNAVAILABLE("not-ready");
+    if (active !== null) return UNAVAILABLE("busy");
+    if (aborted()) return UNAVAILABLE("aborted");
+    const h = host;
+    if (!(await hostReady) || h !== host) return UNAVAILABLE("not-ready");
+    if (active !== null) return UNAVAILABLE("busy");
+    if (aborted()) return UNAVAILABLE("aborted");
+    return new Promise<ExtCheckAnswer>((resolve) => {
+      const reqId = nextCheck++;
+      const done = (answer: ExtCheckAnswer): void => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve(answer);
+      };
+      const onAbort = (): void => {
+        pendingChecks.delete(reqId);
+        done(UNAVAILABLE("aborted"));
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      pendingChecks.set(reqId, { resolve: done });
+      h.postMessage({ type: "ext.check", reqId, request });
+    });
+  }
+
   function control(type: "step" | "continue"): Promise<void> {
     if (active !== null && host !== null) host.postMessage({ type, id: active.id });
     return Promise.resolve();
@@ -373,6 +420,7 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     hardKill: true,
     init,
     bake,
+    extCheck,
     step: () => control("step"),
     continue: () => control("continue"),
     cancel,

@@ -20,8 +20,10 @@
  * text it accepts is a text the bake accepts at tier 1; the engine's own syntax check (tier 2, R5b) is the worker's. The
  * page imports no engine.
  */
-import type { PagePack, ParamHelper } from "./page-types.js";
+import type { CheckResult, PagePack, ParamHelper } from "./page-types.js";
 import { checkShape } from "./kinds/relix-expr/shape.js";
+import { fragmentShapeOf } from "./fragments/lookup.js";
+import { completeRelixExpr } from "./ui/complete.js";
 import { createRelationViewer } from "./viewer.js";
 
 export function createExprHelper(): ParamHelper {
@@ -32,6 +34,37 @@ export function createExprHelper(): ParamHelper {
       return r.ok
         ? { ok: true }
         : { ok: false, message: r.message, line: r.line, column: r.column };
+    },
+    // Tier 2 (RELIX.md section 2.3): the engine's own parser, reached through the bake Worker. A parameter that is not one of
+    // the operator table's has no shape and nothing to ask. A check that cannot run rejects, and the page shows nothing.
+    async checkAsync(text, ctx, signal): Promise<CheckResult> {
+      if (fragmentShapeOf(ctx.op, ctx.param) === undefined) return { ok: true };
+      if (ctx.extCheck === undefined) throw new Error("no channel to the bake Worker");
+      const inputs = (ctx.inputs ?? [])
+        .filter((i) => i.schema !== undefined)
+        .map((i) => ({ name: i.name, schema: i.schema }));
+      const answer = await ctx.extCheck(
+        {
+          kind: "relix-expr",
+          text,
+          op: ctx.op,
+          param: ctx.param,
+          ...(inputs.length > 0 ? { inputs } : {}),
+        },
+        signal,
+      );
+      if (answer.status === "ok") return { ok: true };
+      if (answer.status === "unavailable")
+        throw new Error(`the check is unavailable: ${answer.reason}`);
+      return {
+        ok: false,
+        message: answer.message,
+        ...(answer.line !== undefined ? { line: answer.line } : {}),
+        ...(answer.column !== undefined ? { column: answer.column } : {}),
+      };
+    },
+    complete(text, caret, ctx) {
+      return completeRelixExpr(text, caret, ctx);
     },
     // Whitespace at the ends is not part of a clause.
     tidy: (text) => text.trim(),

@@ -19,6 +19,7 @@
  * viewer is `io/viewers.ts`'s `Viewer`; a helper is the tier-1 check of an ext parameter (UI-TOOLKIT.md section 3.2).
  * A pack never imports the app, so a pack's own copies of these types agree with them structurally.
  */
+import type { ExtCheckAnswer, ExtCheckRequest } from "@forge/worker";
 import type { Viewer } from "../io/viewers.js";
 
 /** The page API a pack must have been built for (`PACK_API` of `@forge/packs`). */
@@ -46,6 +47,13 @@ export interface HelperContext {
   readonly param: string;
   /** The schemas of the data entering the step. Absent when the page has none to give. */
   readonly inputs?: readonly HelperInput[];
+  /**
+   * Asks the bake Worker (`ext.check`, UI-TOOLKIT.md section 3.5). Absent when there is no worker to ask. It never rejects:
+   * an answer that cannot be had is `unavailable`. It does not run while a bake does.
+   */
+  readonly extCheck?: (request: ExtCheckRequest, signal: AbortSignal) => Promise<ExtCheckAnswer>;
+  /** The `fl.*` function names a completion may offer, when the page has them (R9a). */
+  readonly flFunctions?: readonly string[];
 }
 
 /** A completion offered at the caret (UI-TOOLKIT.md section 3.2). */
@@ -53,6 +61,9 @@ export interface HelperCompletion {
   readonly label: string;
   readonly insert: string;
   readonly detail?: string;
+  /** The UTF-16 offsets of the text the completion replaces. Absent: the identifier before the caret. */
+  readonly from?: number;
+  readonly to?: number;
 }
 
 export type CheckResult =

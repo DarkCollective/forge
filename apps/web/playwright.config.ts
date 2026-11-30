@@ -30,7 +30,7 @@ const PACKS_DIST = "internal/dist";
 const WITH_PACKS =
   process.env.CI !== undefined ||
   existsSync(new URL(`./${PACKS_DIST}/index.html`, import.meta.url));
-const PACKS_SPECS = /packs(-offer)?\.spec\.ts$/;
+const PACKS_SPECS = /(packs(-offer)?|relix-field)\.spec\.ts$/;
 
 // FORGE_E2E_CHROMIUM names a Chromium executable to launch instead of the browser Playwright installed. It is for
 // containers where the pinned Playwright's browser build is absent. Unset, the chromium project is exactly as in CI.
@@ -52,7 +52,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: /packs\.spec\.ts$/,
+      testIgnore: /(packs|relix-field)\.spec\.ts$/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1400, height: 900 },

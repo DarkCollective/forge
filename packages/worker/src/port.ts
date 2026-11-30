@@ -177,6 +177,25 @@ export const attachBakerCore: AttachBakerCoreFn = (port, core) => {
         }
         void core[msg.type]();
         return;
+      case "ext.check": {
+        // A check never competes with a bake and never cancels one (UI-TOOLKIT.md section 3.5): while a bake is active it is
+        // answered at once, else it waits behind an `init` that is still running, and then asks the pack's checker.
+        const { reqId, request } = msg;
+        if (activeId !== null || core.extCheck === undefined) {
+          post({
+            type: "ext.checked",
+            reqId,
+            answer: { status: "unavailable", reason: activeId !== null ? "busy" : "no-checker" },
+          });
+          return;
+        }
+        const ask = core.extCheck.bind(core);
+        enqueue(async () => {
+          const answer = await ask(request);
+          post({ type: "ext.checked", reqId, answer });
+        });
+        return;
+      }
       case "dispose":
         if (activeId !== null) void core.cancel();
         enqueue(() => core.dispose());

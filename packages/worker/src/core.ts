@@ -38,7 +38,14 @@ import {
   provideMagicHost,
 } from "@forge/ops";
 import { PackInitError } from "@forge/ops";
-import type { BakeContext, Catalogue, VocabBundle, WorkerPackHost } from "@forge/ops";
+import type {
+  BakeContext,
+  Catalogue,
+  ExtCheckAnswer,
+  ExtCheckRequest,
+  VocabBundle,
+  WorkerPackHost,
+} from "@forge/ops";
 import {
   attributeError,
   compileRecipe,
@@ -83,6 +90,8 @@ type Loaded = VocabBundle & {
   readonly activate?: BakerPackBundle["activate"];
 };
 
+type ExtChecker = (request: ExtCheckRequest) => ExtCheckAnswer | Promise<ExtCheckAnswer>;
+
 type BakeHook = (bake: BakeContext) => (() => void) | void;
 
 interface Ready {
@@ -91,6 +100,8 @@ interface Ready {
   readonly info: InitInfo;
   /** What the packs registered with `WorkerPackHost.onBake` (PACKS.md section 4.5). */
   readonly hooks: readonly BakeHook[];
+  /** What the packs registered with `WorkerPackHost.onExtCheck`, by kind. */
+  readonly extCheckers: ReadonlyMap<string, ExtChecker>;
 }
 
 type Resume = "step" | "continue" | "cancel";
@@ -417,12 +428,14 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
       );
       const catalogue = buildCatalogue(runtime, { bundleVocabs: bundle.vocabs, conversions });
       const hooks: BakeHook[] = [];
+      const extCheckers = new Map<string, ExtChecker>();
       if (bundle.activate !== undefined) {
         const host: WorkerPackHost = {
           runtime,
           catalogue,
           enabledPacks: [...packs],
           onBake: (start) => void hooks.push(start),
+          onExtCheck: (kind, check) => void extCheckers.set(kind, check),
         };
         await bundle.activate(host);
       }
@@ -432,7 +445,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         vocabs: bundle.vocabs,
         packs: bundle.packs,
       };
-      ready = { runtime, catalogue, info, hooks };
+      ready = { runtime, catalogue, info, hooks, extCheckers };
       lastInit = request;
       return info;
     } catch (e) {
@@ -835,10 +848,23 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     return Promise.resolve();
   }
 
+  async function extCheck(request: ExtCheckRequest): Promise<ExtCheckAnswer> {
+    if (ready === null) return { status: "unavailable", reason: "not-ready" };
+    if (active !== null) return { status: "unavailable", reason: "busy" };
+    const check = ready.extCheckers.get(request.kind);
+    if (check === undefined) return { status: "unavailable", reason: "no-checker" };
+    try {
+      return await check(request);
+    } catch {
+      return { status: "unavailable", reason: "error" };
+    }
+  }
+
   return {
     hardKill,
     init,
     bake,
+    extCheck,
     step: () => resume("step"),
     continue: () => resume("continue"),
     cancel: cancelActive,

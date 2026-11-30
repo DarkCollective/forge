@@ -25,8 +25,9 @@
 import { createPackProvider } from "@forge/ops";
 import type { ExtKind } from "@forge/lang";
 import type { PrimitiveModule, WorkerPack } from "@forge/ops";
-import { beginBake } from "./engine.js";
+import { beginBake, engineIfLoaded } from "./engine.js";
 import { relationKind } from "./kinds/relation/kind.js";
+import { checkRelixExpr } from "./ui/check.js";
 import { relixExprKind } from "./kinds/relix-expr/kind.js";
 
 const pack: WorkerPack = {
@@ -49,6 +50,8 @@ const pack: WorkerPack = {
   },
   activate(host) {
     host.onBake((bake) => beginBake(bake));
+    // Tier 2 of `relix-expr` (RELIX.md section 2.3): answered with the engine when a bake has loaded it, never by loading it.
+    host.onExtCheck?.("relix-expr", (request) => checkRelixExpr(request, engineIfLoaded()));
   },
 };
 

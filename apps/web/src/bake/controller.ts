@@ -18,7 +18,14 @@
 // app uses the Web Worker client (see `web-baker.ts`).
 import { catalogueVersionOf } from "@forge/ops";
 import type { RecipeIssue } from "@forge/recipe";
-import type { Baker, BakeEvent, BakeResult, DebugOptions } from "@forge/worker";
+import type {
+  Baker,
+  BakeEvent,
+  BakeResult,
+  DebugOptions,
+  ExtCheckAnswer,
+  ExtCheckRequest,
+} from "@forge/worker";
 import type { Actions, AppStore } from "../state/actions.js";
 import { grownRequest, isCovered, neededVocabs } from "./closure.js";
 import type { LoadedSet, PackView } from "./closure.js";
@@ -51,6 +58,11 @@ export interface BakeController {
   continue(): void;
   /** Cancel a pending, running or paused bake. */
   cancel(): void;
+  /**
+   * The generic `ext.check` request to the baker's worker (UI-TOOLKIT.md section 3.5). Never rejects. It is answered
+   * `unavailable` while a bake runs or is paused, before the baker is ready, and when the baker has no checks.
+   */
+  extCheck(request: ExtCheckRequest, signal?: AbortSignal): Promise<ExtCheckAnswer>;
   /** Resolves when init and the bake in flight (if any) have finished. For tests. */
   idle(): Promise<void>;
   dispose(): Promise<void>;
@@ -468,6 +480,22 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
         actions.setBake({ status: restStatus === "queued" ? "idle" : restStatus });
       }
       if (status === "baking" || status === "paused") void baker?.cancel();
+    },
+    async extCheck(request, signal): Promise<ExtCheckAnswer> {
+      const b = baker;
+      const status = store.get().bake.status;
+      if (b === null || status === "baking" || status === "paused") {
+        return { status: "unavailable", reason: b === null ? "not-ready" : "busy" };
+      }
+      try {
+        const asked = b as Baker & {
+          extCheck?: (r: ExtCheckRequest, s?: AbortSignal) => Promise<ExtCheckAnswer>;
+        };
+        if (asked.extCheck === undefined) return { status: "unavailable", reason: "no-checker" };
+        return await asked.extCheck(request, signal);
+      } catch {
+        return { status: "unavailable", reason: "error" };
+      }
     },
     async idle(): Promise<void> {
       let seen: Promise<void>;

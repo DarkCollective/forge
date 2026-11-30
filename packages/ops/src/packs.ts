@@ -69,6 +69,36 @@ export interface BakeContext {
   readonly deadlineAt: number | null;
 }
 
+/** One input of the step whose parameter is checked (UI-TOOLKIT.md section 3.4): its name and, when known, its columns. */
+export interface ExtCheckInput {
+  readonly name: string;
+  readonly schema?: readonly { readonly name: string; readonly type: string }[];
+}
+
+/** The generic `ext.check` request (TOOLKIT.md X5; UI-TOOLKIT.md section 3.5): the text of an `ext` parameter of `kind`. */
+export interface ExtCheckRequest {
+  readonly kind: string;
+  readonly text: string;
+  /** The qualified name of the step's op, and the parameter's name. */
+  readonly op: string;
+  readonly param: string;
+  readonly inputs?: readonly ExtCheckInput[];
+}
+
+/**
+ * The answer of a kind's checker. `unavailable` means the check could not run (the engine is not loaded, a bake is
+ * running, no checker): the page then shows nothing. A position is 1-based, in code points.
+ */
+export type ExtCheckAnswer =
+  | { readonly status: "ok" }
+  | {
+      readonly status: "invalid";
+      readonly message: string;
+      readonly line?: number;
+      readonly column?: number;
+    }
+  | { readonly status: "unavailable"; readonly reason: string };
+
 /** What `WorkerPack.activate` receives once the runtime is assembled and the catalogue is built. */
 export interface WorkerPackHost {
   readonly runtime: ForgeRuntime;
@@ -77,6 +107,11 @@ export interface WorkerPackHost {
   readonly enabledPacks: readonly string[];
   /** Called at the start of every bake. Returns a function that runs at its end. */
   onBake(start: (bake: BakeContext) => (() => void) | void): void;
+  /** Registers the checker of an `ext` kind, answered to `ext.check` requests. It must not load what it does not have. */
+  onExtCheck?(
+    kind: string,
+    check: (request: ExtCheckRequest) => ExtCheckAnswer | Promise<ExtCheckAnswer>,
+  ): void;
 }
 
 /** What a pack's worker entry default-exports (PACKS.md section 4.5). */

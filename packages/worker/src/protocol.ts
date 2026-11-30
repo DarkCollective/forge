@@ -85,6 +85,65 @@ function isWireInputs(value: unknown): boolean {
   );
 }
 
+/** Bounds of an `ext.check` request: the text of an `ext` parameter is at most 4,096 code points (`maxExtChars`). */
+const MAX_EXT_TEXT_UNITS = 16_384;
+const MAX_EXT_INPUTS = 32;
+const MAX_EXT_COLUMNS = 256;
+
+function isExtInput(value: unknown): boolean {
+  if (!isObject(value) || !onlyKeys(value, ["name", "schema"])) return false;
+  if (!isString(ownData(value, "name"), MAX_NAME_CHARS)) return false;
+  const schema = ownData(value, "schema");
+  if (schema === undefined) return true;
+  return (
+    Array.isArray(schema) &&
+    schema.length <= MAX_EXT_COLUMNS &&
+    schema.every(
+      (c: unknown) =>
+        isObject(c) &&
+        onlyKeys(c, ["name", "type"]) &&
+        isString(ownData(c, "name"), MAX_NAME_CHARS * 4) &&
+        isString(ownData(c, "type"), MAX_NAME_CHARS),
+    )
+  );
+}
+
+/** `request` of an `ext.check`: the shape only; which kind has a checker is the worker's answer. */
+function isExtCheckRequest(value: unknown): boolean {
+  if (!isObject(value) || !onlyKeys(value, ["kind", "text", "op", "param", "inputs"])) return false;
+  if (!isString(ownData(value, "kind"), MAX_NAME_CHARS)) return false;
+  if (!isString(ownData(value, "text"), MAX_EXT_TEXT_UNITS)) return false;
+  if (!isString(ownData(value, "op"), MAX_NAME_CHARS)) return false;
+  if (!isString(ownData(value, "param"), MAX_NAME_CHARS)) return false;
+  const inputs = ownData(value, "inputs");
+  return (
+    inputs === undefined ||
+    (Array.isArray(inputs) && inputs.length <= MAX_EXT_INPUTS && inputs.every(isExtInput))
+  );
+}
+
+function isExtCheckAnswer(value: unknown): boolean {
+  if (!isObject(value)) return false;
+  switch (ownData(value, "status")) {
+    case "ok":
+      return onlyKeys(value, ["status"]);
+    case "invalid": {
+      const line = ownData(value, "line");
+      const column = ownData(value, "column");
+      return (
+        onlyKeys(value, ["status", "message", "line", "column"]) &&
+        typeof ownData(value, "message") === "string" &&
+        (line === undefined || isId(line)) &&
+        (column === undefined || isId(column))
+      );
+    }
+    case "unavailable":
+      return onlyKeys(value, ["status", "reason"]) && typeof ownData(value, "reason") === "string";
+    default:
+      return false;
+  }
+}
+
 const PACK_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
 /** `packs` of an `init`: at most `MAX_PACKS` ids of the pack id pattern, no duplicates. Which ids exist is the worker's check. */
@@ -181,6 +240,12 @@ export function isClientMessage(value: unknown): value is ClientMessage {
       return onlyKeys(value, ["type", "id"]) && isId(ownData(value, "id"));
     case "dispose":
       return onlyKeys(value, ["type"]);
+    case "ext.check":
+      return (
+        onlyKeys(value, ["type", "reqId", "request"]) &&
+        isId(ownData(value, "reqId")) &&
+        isExtCheckRequest(ownData(value, "request"))
+      );
     default:
       return false;
   }
@@ -267,6 +332,8 @@ export function isWorkerMessage(value: unknown): value is WorkerMessage {
       return isId(ownData(value, "id")) && isResult(ownData(value, "result"));
     case "fatal":
       return typeof ownData(value, "message") === "string";
+    case "ext.checked":
+      return isId(ownData(value, "reqId")) && isExtCheckAnswer(ownData(value, "answer"));
     default:
       return false;
   }

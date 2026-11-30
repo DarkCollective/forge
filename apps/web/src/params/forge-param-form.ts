@@ -19,8 +19,9 @@ import { live } from "lit/directives/live.js";
 import type { ParamSpec } from "@forge/lang";
 import type { CatalogueOp } from "@forge/ops";
 import type { RecipeIssue } from "@forge/recipe";
+import type { BakeResult } from "@forge/worker";
 import { getHelper, hasHelper, loadHelper, onHelpersChanged } from "../packs/helpers.js";
-import type { ParamHelper } from "../packs/page-types.js";
+import type { HelperCompletion, HelperContext, ParamHelper } from "../packs/page-types.js";
 import { actions, store } from "../state/app.js";
 import { getStep } from "../state/recipe-ops.js";
 import { StoreController } from "../state/store-controller.js";
@@ -36,7 +37,16 @@ import {
   textToValue,
   valueToText,
 } from "./convert.js";
+import { bakeController } from "../bake/service.js";
 import { ExtChecker, countText, inputsFor, spanOf, type ExtStatus } from "./ext-check.js";
+import {
+  FailureAnnouncer,
+  applyCompletion,
+  columnsInfo,
+  columnsText,
+  isIdentifierChar,
+  nextActive,
+} from "./ext-columns.js";
 import { describeIssue, paramIssues } from "./issues.js";
 import {
   firstRef,
@@ -190,6 +200,60 @@ export class ForgeParamForm extends LitElement {
       .ext-tools button {
         min-height: var(--hit-min);
       }
+      .ext-columns {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0;
+        font-size: var(--text-xs);
+        color: var(--text-muted);
+        overflow-wrap: anywhere;
+      }
+      .ext-columns:empty {
+        display: none;
+      }
+      .ext-columns button {
+        min-height: var(--hit-min);
+      }
+      .combo-list {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: var(--space-1) 0;
+        list-style: none;
+        max-height: 14rem;
+        overflow-y: auto;
+        background: var(--surface);
+        color: var(--text);
+        border: var(--border-width) solid var(--border-strong);
+        border-radius: var(--radius-s);
+        box-shadow: var(--shadow-pop);
+        font-size: var(--text-sm);
+      }
+      .combo-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: var(--space-1) var(--space-2);
+        min-height: var(--hit-min);
+        align-items: center;
+        cursor: pointer;
+      }
+      .combo-list li .label {
+        font-family: var(--font-mono);
+        overflow-wrap: anywhere;
+      }
+      .combo-list li .detail {
+        color: var(--text-muted);
+        font-size: var(--text-xs);
+        white-space: nowrap;
+      }
+      .combo-list li[aria-selected="true"] {
+        background: var(--accent-soft);
+        outline: var(--border-width) solid var(--accent);
+        outline-offset: -1px;
+      }
       .check {
         display: flex;
         align-items: center;
@@ -245,6 +309,8 @@ export class ForgeParamForm extends LitElement {
   private readonly issues = new StoreController(this, store, (s) => s.issues);
   private readonly catalogue = new StoreController(this, store, (s) => s.catalogue);
   private readonly lastBake = new StoreController(this, store, (s) => s.bake.result);
+  private readonly bakeStale = new StoreController(this, store, (s) => s.bake.stale);
+  private readonly autoBake = new StoreController(this, store, (s) => s.settings.autoBake);
 
   private drafts = new Map<string, Draft>();
   /** The value each parameter had before the user switched it to a register, restored on the way back. */
@@ -257,6 +323,17 @@ export class ForgeParamForm extends LitElement {
     { checker: ExtChecker; text: string; helper: ParamHelper | undefined; bake: unknown }
   >();
   @state() private extStatuses = new Map<string, ExtStatus>();
+  /** What each field's hidden live region says (UI-TOOLKIT.md section 3.3: a failure, once, after 600 ms). */
+  @state() private extSpoken = new Map<string, string>();
+  private announcers = new Map<string, FailureAnnouncer>();
+  /** The open completion list (UI-TOOLKIT.md section 3.4): of one field at a time. */
+  @state() private combo:
+    | {
+        readonly param: string;
+        readonly items: readonly HelperCompletion[];
+        readonly active: number;
+      }
+    | undefined;
   private offHelpers: (() => void) | undefined;
 
   override connectedCallback(): void {
@@ -271,6 +348,8 @@ export class ForgeParamForm extends LitElement {
     this.offHelpers = undefined;
     for (const c of this.extChecks.values()) c.checker.dispose();
     this.extChecks.clear();
+    for (const a of this.announcers.values()) a.dispose();
+    this.announcers.clear();
     this.flushAll();
   }
 
@@ -295,6 +374,9 @@ export class ForgeParamForm extends LitElement {
       c.checker.dispose();
       this.extChecks.delete(name);
       this.extStatuses.delete(name);
+      this.announcers.get(name)?.dispose();
+      this.announcers.delete(name);
+      this.extSpoken.delete(name);
     }
     const bake = this.lastBake.value;
     for (const spec of specs) {
@@ -311,6 +393,7 @@ export class ForgeParamForm extends LitElement {
             whenIdle: () => this.whenIdle(),
             onStatus: (status) => {
               this.extStatuses = new Map(this.extStatuses).set(name, status);
+              this.announcerOf(name).update(status);
             },
           }),
           text: "\u0000unset",
@@ -323,13 +406,35 @@ export class ForgeParamForm extends LitElement {
       entry.text = text;
       entry.helper = helper;
       entry.bake = bake;
-      const op = this.node()?.op;
-      entry.checker.update(text, helper, {
-        op: typeof op === "string" ? op : "",
-        param: spec.name,
-        inputs: inputsFor(this.recipe.value, this.path, bake),
-      });
+      entry.checker.update(text, helper, this.helperContext(spec.name, bake));
     }
+  }
+
+  /** The context of a helper's calls for one parameter: the step, its inputs from the last bake, and the Worker. */
+  private helperContext(
+    param: string,
+    bake: BakeResult | null = this.lastBake.value,
+  ): HelperContext {
+    const op = this.node()?.op;
+    return {
+      op: typeof op === "string" ? op : "",
+      param,
+      inputs: inputsFor(this.recipe.value, this.path, bake),
+      extCheck: (request, signal) =>
+        bakeController()?.extCheck(request, signal) ??
+        Promise.resolve({ status: "unavailable", reason: "no-baker" }),
+    };
+  }
+
+  private announcerOf(name: string): FailureAnnouncer {
+    let a = this.announcers.get(name);
+    if (a === undefined) {
+      a = new FailureAnnouncer((text) => {
+        this.extSpoken = new Map(this.extSpoken).set(name, text);
+      });
+      this.announcers.set(name, a);
+    }
+    return a;
   }
 
   protected override willUpdate(): void {
@@ -808,11 +913,34 @@ export class ForgeParamForm extends LitElement {
     const helper = spec.kind === undefined ? undefined : getHelper(spec.kind);
     const status: ExtStatus = this.extStatuses.get(spec.name) ?? { phase: "none" };
     const statusId = `ext-status-${spec.name}`;
+    const columnsId = `ext-columns-${spec.name}`;
+    const listId = `ext-list-${spec.name}`;
     const bad = status.phase === "invalid";
     const where =
       status.phase === "invalid" && (status.line !== undefined || status.column !== undefined);
     const ctx = { op: String(this.node()?.op ?? ""), param: spec.name };
     const canTidy = helper?.tidy !== undefined && text !== "";
+    const completes = helper?.complete !== undefined;
+    const open = this.combo?.param === spec.name ? this.combo : undefined;
+    const columns =
+      completes && modeOf(this.params()[spec.name]) !== "register"
+        ? columnsInfo(this.recipe.value, this.path, this.lastBake.value, {
+            stale: this.bakeStale.value,
+            autoBake: this.autoBake.value,
+          })
+        : undefined;
+    const columnsLine = columns === undefined ? "" : columnsText(columns);
+    const comboAttrs = completes
+      ? {
+          role: "combobox",
+          autocomplete: "off",
+          "aria-autocomplete": "list",
+          "aria-expanded": open === undefined ? "false" : "true",
+          "aria-controls": listId,
+          "aria-activedescendant":
+            open !== undefined && open.active >= 0 ? `${listId}-${String(open.active)}` : "",
+        }
+      : undefined;
     return html`<div class="control">
         <textarea
           id=${id}
@@ -823,13 +951,52 @@ export class ForgeParamForm extends LitElement {
           autocapitalize="off"
           placeholder=${placeholder}
           .value=${live(text)}
+          role=${comboAttrs?.role ?? nothing}
+          aria-autocomplete=${comboAttrs?.["aria-autocomplete"] ?? nothing}
+          aria-expanded=${comboAttrs?.["aria-expanded"] ?? nothing}
+          aria-controls=${comboAttrs === undefined ? nothing : listId}
+          aria-activedescendant=${comboAttrs?.["aria-activedescendant"] || nothing}
           aria-invalid=${bad ? "true" : invalidAttr}
-          aria-describedby=${`${describedBy} ${statusId}`}
-          @input=${(e: Event) => this.onText(spec, (e.target as HTMLTextAreaElement).value)}
-          @blur=${() => this.onBlur(spec)}
+          aria-describedby=${`${describedBy} ${statusId}${columnsLine === "" ? "" : ` ${columnsId}`}`}
+          @input=${(e: Event) => this.onExtInput(spec, e as InputEvent)}
+          @keydown=${(e: KeyboardEvent) => this.onExtKey(spec, e)}
+          @blur=${() => {
+            this.closeCombo();
+            this.onBlur(spec);
+          }}
         ></textarea>
       </div>
-      <p class="ext-status" id=${statusId} role="status" aria-live="polite">
+      ${
+        open === undefined
+          ? nothing
+          : html`<ul
+              class="combo-list"
+              id=${listId}
+              popover="manual"
+              role="listbox"
+              aria-label=${`Suggestions for ${spec.name}`}
+              @mousedown=${(e: Event) => e.preventDefault()}
+            >
+              ${open.items.map(
+                (item, i) =>
+                  html`<li
+                    id=${`${listId}-${String(i)}`}
+                    role="option"
+                    aria-selected=${i === open.active ? "true" : "false"}
+                    aria-label=${item.detail === undefined ? item.label : `${item.label}, ${item.detail}`}
+                    @click=${() => this.accept(spec, id, item)}
+                  >
+                    <span class="label" aria-hidden="true">${item.label}</span>
+                    ${
+                      item.detail === undefined
+                        ? nothing
+                        : html`<span class="detail" aria-hidden="true">${item.detail}</span>`
+                    }
+                  </li>`,
+              )}
+            </ul>`
+      }
+      <p class="ext-status" id=${statusId} role="status" aria-live="off">
         ${
           status.phase === "invalid"
             ? html`<span class="bad">Check: ${status.message}</span>`
@@ -854,7 +1021,165 @@ export class ForgeParamForm extends LitElement {
             : nothing
         }
         ${countText(text) === "" ? nothing : html`<span class="count">${countText(text)}</span>`}
-      </p>`;
+      </p>
+      <p class="sr-only" role="status" aria-live="polite">${this.extSpoken.get(spec.name) ?? ""}</p>
+      ${
+        completes
+          ? html`<p class="ext-columns" id=${columnsId}>
+              ${columnsLine === "" ? nothing : html`<span>${columnsLine}</span>`}
+              ${
+                columns?.kind === "run" && columns.offerBake
+                  ? html`<button
+                      type="button"
+                      class="ghost"
+                      @click=${() => bakeController()?.bakeNow()}
+                    >
+                      Bake
+                    </button>`
+                  : nothing
+              }
+              <button
+                type="button"
+                class="ghost"
+                aria-haspopup="listbox"
+                aria-expanded=${open === undefined ? "false" : "true"}
+                aria-controls=${listId}
+                @click=${() => this.openFromButton(spec, id)}
+              >
+                Columns
+              </button>
+            </p>`
+          : nothing
+      }`;
+  }
+
+  // --- completion (UI-TOOLKIT.md section 3.4) ---------------------------------------------------------------
+
+  private areaOf(id: string): HTMLTextAreaElement | null {
+    return this.renderRoot.querySelector<HTMLTextAreaElement>(`#${CSS.escape(id)}`);
+  }
+
+  private closeCombo(): void {
+    if (this.combo !== undefined) this.combo = undefined;
+  }
+
+  /** The helper's completions at the caret, or none when the kind has no helper or no completion. */
+  private completionsAt(spec: ParamSpec, area: HTMLTextAreaElement): readonly HelperCompletion[] {
+    const helper = spec.kind === undefined ? undefined : getHelper(spec.kind);
+    if (helper?.complete === undefined) return [];
+    try {
+      return helper.complete(area.value, area.selectionStart, this.helperContext(spec.name));
+    } catch {
+      return [];
+    }
+  }
+
+  private openList(spec: ParamSpec, area: HTMLTextAreaElement, announceEmpty: boolean): void {
+    const items = this.completionsAt(spec, area);
+    if (items.length === 0) {
+      this.closeCombo();
+      if (announceEmpty) actions.announce("No suggestions");
+      return;
+    }
+    this.combo = { param: spec.name, items, active: 0 };
+    actions.announce(`${String(items.length)} suggestions`);
+  }
+
+  /** Typing an identifier character opens the list when the helper has items; anything else closes it. */
+  private onExtInput(spec: ParamSpec, e: InputEvent): void {
+    const area = e.target as HTMLTextAreaElement;
+    this.onText(spec, area.value);
+    const typed = e.inputType === "insertText" && e.data !== null && isIdentifierChar(e.data);
+    if (typed) this.openList(spec, area, false);
+    else if (this.combo?.param === spec.name) {
+      // A deletion or another key refreshes an open list, and an operator closes it.
+      if (e.inputType.startsWith("delete")) this.openList(spec, area, false);
+      else this.closeCombo();
+    }
+  }
+
+  private onExtKey(spec: ParamSpec, e: KeyboardEvent): void {
+    const area = e.target as HTMLTextAreaElement;
+    const id = area.id;
+    const open = this.combo?.param === spec.name ? this.combo : undefined;
+    if (e.key === " " && e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      this.openList(spec, area, true);
+      return;
+    }
+    if (open === undefined) return;
+    switch (e.key) {
+      case "ArrowDown":
+      case "ArrowUp":
+        e.preventDefault();
+        this.combo = { ...open, active: nextActive(open.active, open.items.length, e.key) };
+        return;
+      case "Enter":
+      case "Tab": {
+        if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+        const item = open.items[open.active];
+        if (item === undefined) return;
+        e.preventDefault();
+        this.accept(spec, id, item);
+        return;
+      }
+      case "Escape":
+        e.preventDefault();
+        e.stopPropagation();
+        this.closeCombo();
+        return;
+      case "ArrowLeft":
+      case "ArrowRight":
+      case "Home":
+      case "End":
+      case "PageUp":
+      case "PageDown":
+        this.closeCombo();
+        return;
+      default:
+    }
+  }
+
+  /** Writes the completion into the field as one change, puts the caret after it, and closes the list. */
+  private accept(spec: ParamSpec, id: string, item: HelperCompletion): void {
+    const area = this.areaOf(id);
+    if (area === null) return;
+    const next = applyCompletion(area.value, area.selectionStart, item);
+    area.value = next.text;
+    area.focus();
+    area.setSelectionRange(next.caret, next.caret);
+    this.onText(spec, next.text);
+    this.closeCombo();
+  }
+
+  private openFromButton(spec: ParamSpec, id: string): void {
+    const area = this.areaOf(id);
+    if (area === null) return;
+    area.focus();
+    if (this.combo?.param === spec.name) {
+      this.closeCombo();
+      return;
+    }
+    this.openList(spec, area, true);
+  }
+
+  protected override updated(): void {
+    const list = this.renderRoot.querySelector<HTMLElement>("ul.combo-list");
+    if (list === null || this.combo === undefined) return;
+    if (!list.matches(":popover-open") && typeof list.showPopover === "function") {
+      list.showPopover();
+    }
+    const area = this.renderRoot.querySelector<HTMLTextAreaElement>(
+      `#${CSS.escape(`p-${this.combo.param}`)}`,
+    );
+    if (area !== null) {
+      // The list sits in the top layer, so it is placed by the field's own box (a CSSOM write, which the CSP allows).
+      const box = area.getBoundingClientRect();
+      list.style.left = `${String(box.left)}px`;
+      list.style.top = `${String(box.bottom + 2)}px`;
+      list.style.width = `${String(box.width)}px`;
+    }
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }
 
   /** Selects the span a failed check named. The caret is never moved unasked, only when this is pressed. */

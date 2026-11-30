@@ -33,8 +33,17 @@
  *   vectors.ts                9     runOpVectors                                   WP 2.5
  */
 import type { EffectLabel, EncodingName, ErrorCode, Limits, Tag, Value } from "@forge/lang";
-import type { CatalogueConversion, LoadBundleFn, VocabBundle, WorkerPackHost } from "@forge/ops";
+import type {
+  CatalogueConversion,
+  ExtCheckAnswer,
+  ExtCheckRequest,
+  LoadBundleFn,
+  VocabBundle,
+  WorkerPackHost,
+} from "@forge/ops";
 import type { PinPolicy, RecipeIssue } from "@forge/recipe";
+
+export type { ExtCheckAnswer, ExtCheckInput, ExtCheckRequest } from "@forge/ops";
 
 // ---------------------------------------------------------------------------------------------
 // Constants (RECIPES.md section 8)
@@ -422,6 +431,12 @@ export interface Baker {
   continue(): Promise<void>;
   /** End the active bake with `E_ABORTED`. Resolves when it has ended (with the watchdog's help if needed). */
   cancel(): Promise<void>;
+  /**
+   * The generic `ext.check` (TOOLKIT.md X5): asks the checker that a pack registered for `request.kind` about the text of an
+   * `ext` parameter. Never rejects: a check that cannot run answers `unavailable`. It runs no bake, answers `unavailable`
+   * (`busy`) while one is active, and never loads what a pack loads lazily. Optional: a baker without packs has none.
+   */
+  extCheck?(request: ExtCheckRequest): Promise<ExtCheckAnswer>;
   dispose(): Promise<void>;
 }
 
@@ -499,7 +514,9 @@ export type ClientMessage =
   | { readonly type: "step"; readonly id: number }
   | { readonly type: "continue"; readonly id: number }
   | { readonly type: "cancel"; readonly id: number }
-  | { readonly type: "dispose" };
+  | { readonly type: "dispose" }
+  /** An `ext.check` request (additive to protocol 2). `reqId` is the client's own counter. */
+  | { readonly type: "ext.check"; readonly reqId: number; readonly request: ExtCheckRequest };
 
 export type WorkerMessage =
   | { readonly type: "ready"; readonly reqId: number; readonly info: InitInfo }
@@ -507,7 +524,8 @@ export type WorkerMessage =
   | { readonly type: "event"; readonly id: number; readonly event: BakeEvent }
   /** `result.output` bytes (and `partial` bytes) are in a buffer that is transferred. */
   | { readonly type: "result"; readonly id: number; readonly result: BakeResult }
-  | { readonly type: "fatal"; readonly message: string };
+  | { readonly type: "fatal"; readonly message: string }
+  | { readonly type: "ext.checked"; readonly reqId: number; readonly answer: ExtCheckAnswer };
 
 /** A two-way message channel as the worker side sees it. A `MessagePort`, a `DedicatedWorkerGlobalScope` and a `worker_threads` port all fit through a thin adapter. */
 export interface WorkerPort {
@@ -550,9 +568,18 @@ export interface BakerClientOptions {
   readonly sharedAbort?: boolean;
 }
 
+/** The part of an `AbortSignal` that `extCheck` uses (the package builds without the DOM library). */
+export interface AbortLike {
+  readonly aborted: boolean;
+  addEventListener(type: "abort", listener: () => void, options?: { once?: boolean }): void;
+  removeEventListener(type: "abort", listener: () => void): void;
+}
+
 /** A `Baker` backed by a worker. `hardKill` is true. */
 export interface BakerClient extends Baker {
   readonly hardKill: true;
+  /** As `Baker.extCheck`, plus an abort: an aborted request answers `unavailable` (`aborted`) and its reply is dropped. */
+  extCheck(request: ExtCheckRequest, signal?: AbortLike): Promise<ExtCheckAnswer>;
 }
 
 export type CreateBakerClientFn = (options: BakerClientOptions) => BakerClient;
