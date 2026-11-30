@@ -1,0 +1,35 @@
+<!doctype html>
+<!--
+  Copyright 2026 Darkcollective, LLC
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Forge Gate 4 packs harness</title>
+    <!-- An empty icon: stops the browser requesting /favicon.ico, which the harness does not serve. -->
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <h1>Forge Gate 4 packs harness</h1>
+    <p>
+      <code>gate4:browser --packs</code>: bakes the vectors against the app's own bake worker with
+      the packs of the build that has internal packs, and puts the outcome in
+      <code>window.__gate4</code>.
+    </p>
+    <pre id="out">running...</pre>
+    <script type="module" src="./packs.ts"></script>
+  </body>
+</html>

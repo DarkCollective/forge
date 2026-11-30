@@ -49,6 +49,8 @@ declare global {
       ready: boolean;
       crossOriginIsolated: boolean;
       sharedAbort: boolean;
+      /** `gate4:browser --packs`: the packs the app's worker loaded (packs.ts). */
+      packs?: readonly string[];
       run?: (files: Record<string, OpTestVector[]>) => Promise<VectorReport>;
       error?: string;
     };

@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "size": "node scripts/check-size.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "build:internal": "node scripts/build-internal.mjs",
+    "size:internal": "node scripts/check-size.mjs --dist internal/dist && node scripts/pack-sizes.mjs reports/packs-internal.json",
+    "e2e:packs": "playwright test --project=packs"
   },
   "dependencies": {
     "@forge/lang": "*",

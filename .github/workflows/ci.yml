@@ -21,10 +21,17 @@ jobs:
       - run: npm run packs:check
       - run: npm run gen:relix -- --check
       - run: npm run size
+      # The second build, with the internal packs (PACKS.md section 3.6), into apps/web/internal/dist. The committed
+      # registries and `dist` stay the production selection; size reports each pack against its budget.
+      - run: npm run build:internal
+      - run: npm run size:internal
       - run: npx playwright install --with-deps chromium
+      # Both builds, each served with the production headers: the project `chromium` runs against `dist` and the project
+      # `packs` (the Gate T3 test, PACKS.md section 10.4, and the offer) against the build with the internal packs.
       - run: npm run e2e
       - run: npm run gate2:browser -w @forge/worker
       - run: npm run gate4:browser -w @forge/worker
+      - run: npm run gate4:browser -w @forge/worker -- --packs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

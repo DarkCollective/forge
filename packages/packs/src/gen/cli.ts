@@ -21,8 +21,11 @@
  *   npm run packs:gen -w @forge/packs -- --check      run everything in memory; fail on a problem or a stale file
  *
  * Options: `--internal` includes internal packs (the same as FORGE_PACKS_INTERNAL=1); `--root <dir>` names the
- * repository root (default: three levels above this file's package, found from its location).
+ * repository root (default: three levels above this file's package, found from its location); `--out-dir <dir>`
+ * writes the two registries into that directory instead of over the committed ones (the second build with internal
+ * packs, PACKS.md section 3.6). The committed registries stay the production selection.
  */
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generate, staleFiles, writeGenerated } from "./generate.js";
 import type { GenOptions, GenProblem } from "./types.js";
@@ -39,8 +42,16 @@ async function main(argv: readonly string[]): Promise<number> {
   const here = fileURLToPath(import.meta.url).replaceAll("\\", "/");
   const repoRoot =
     rootAt >= 0 ? (argv[rootAt + 1] as string) : here.split("/").slice(0, -5).join("/");
+  const outAt = argv.indexOf("--out-dir");
+  const outDir = outAt >= 0 ? resolve(argv[outAt + 1] as string).replaceAll("\\", "/") : undefined;
   const options: GenOptions = {
     repoRoot,
+    ...(outDir === undefined
+      ? {}
+      : {
+          pageRegistryPath: `${outDir}/registry.generated.ts`,
+          workerRegistryPath: `${outDir}/worker-packs.generated.ts`,
+        }),
     ...(argv.includes("--internal") ? { internal: true } : {}),
     corePinsRoot: `${repoRoot}/packages/ops`,
   };

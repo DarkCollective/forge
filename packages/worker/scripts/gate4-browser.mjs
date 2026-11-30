@@ -20,10 +20,15 @@
 // exist. Production build of the harness, with and without COOP/COEP; `--dev` adds the Vite dev server.
 // Exit status 1 on any failing vector or any catalogue op without a vector.
 //
+// `--packs` (PACKS.md section 10.3) runs the vectors against the app's own bake worker with the internal packs of the
+// second build (apps/web/scripts/build-internal.mjs --gen-only writes the registries), and adds every pack's vectors,
+// packs/<id>/vocab/*.test.json, to the core ones. The harness page is packs.html; there is no dev-server variant.
+//
 // Needs the built packages (`npm run build`) and a browser (`npx playwright install chromium`).
-// Run it with `npm run gate4:browser -w @forge/worker`.
+// Run it with `npm run gate4:browser -w @forge/worker` (add `-- --packs` for the packs).
 /* global console, process, URL, window */
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,6 +39,10 @@ const harness = fileURLToPath(new URL("../harness", import.meta.url));
 const configFile = join(harness, "vite.config.ts");
 const vocabDir = fileURLToPath(new URL("../../ops/vocab/", import.meta.url));
 const withDev = process.argv.includes("--dev");
+const withPacks = process.argv.includes("--packs");
+const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
+const packsDir = join(repoRoot, "packs");
+const registryDir = join(repoRoot, "apps", "web", "internal", "gen");
 
 function loadVectorFiles() {
   const files = {};
@@ -42,7 +51,40 @@ function loadVectorFiles() {
     .sort()) {
     files[name] = JSON.parse(readFileSync(join(vocabDir, name), "utf8"));
   }
+  if (withPacks) {
+    for (const id of readdirSync(packsDir).sort()) {
+      const dir = join(packsDir, id, "vocab");
+      if (id.startsWith("_") || id.startsWith(".") || !existsSync(dir)) continue;
+      for (const name of readdirSync(dir)
+        .filter((f) => f.endsWith(".test.json"))
+        .sort()) {
+        files[`packs/${id}/${name}`] = JSON.parse(readFileSync(join(dir, name), "utf8"));
+      }
+    }
+  }
   return files;
+}
+
+/** The vocabulary names of every pack: with `--packs`, an op of one of them with no vector is reported, not a failure. */
+function packVocabNames() {
+  const names = new Set();
+  for (const id of readdirSync(packsDir)) {
+    const file = join(packsDir, id, "manifest.json");
+    if (id.startsWith("_") || id.startsWith(".") || !existsSync(file)) continue;
+    for (const v of JSON.parse(readFileSync(file, "utf8")).vocabularies ?? []) names.add(v.name);
+  }
+  return names;
+}
+
+/** The pack builds and the registries of the second build (apps/web/internal/gen), as `npm run build:internal` writes them. */
+function prepareInternalPacks() {
+  const script = join(repoRoot, "apps", "web", "scripts", "build-internal.mjs");
+  const r = spawnSync("node", [script, "--gen-only"], { cwd: repoRoot, stdio: "inherit" });
+  if (r.status !== 0) {
+    console.error("gate4: building the internal packs failed");
+    process.exit(1);
+  }
+  process.env.FORGE_PACKS_REGISTRY_DIR = registryDir;
 }
 
 const headersFor = (isolated) =>
@@ -104,17 +146,20 @@ async function runCombination(browser, files, kind, isolated) {
     page.on("pageerror", (e) => pageProblems.push(`page error: ${e.message}`));
     page.on("console", (m) => m.type() === "error" && pageProblems.push(`console: ${m.text()}`));
 
-    await page.goto(`${url}?mode=vectors`);
+    await page.goto(withPacks ? `${url}packs.html?mode=vectors` : `${url}?mode=vectors`);
     await page.waitForFunction(() => window.__gate4?.ready === true, null, { timeout: 120_000 });
     const g = await page.evaluate(() => ({
       error: window.__gate4.error,
       isolated: window.__gate4.crossOriginIsolated,
       sharedAbort: window.__gate4.sharedAbort,
+      packs: window.__gate4.packs,
     }));
     if (g.error !== undefined) {
       bad(`the harness failed to start: ${g.error}`);
       return problems;
     }
+    if (withPacks && (g.packs ?? []).length === 0) bad("the worker loaded no packs");
+    if (withPacks) console.log(`  packs loaded: ${(g.packs ?? []).join(", ")}`);
     if (g.isolated !== isolated) bad(`crossOriginIsolated is ${g.isolated}, expected ${isolated}`);
     if (g.sharedAbort !== isolated) bad(`the shared abort flag is ${g.sharedAbort ? "on" : "off"}`);
 
@@ -123,7 +168,16 @@ async function runCombination(browser, files, kind, isolated) {
       `  ${report.passed}/${report.total} vectors passed in ${Object.keys(files).length} file(s)`,
     );
     for (const f of report.failures) bad(f.message);
-    for (const q of report.uncovered) bad(`${q} has no vector`);
+    const packVocabs = withPacks ? packVocabNames() : new Set();
+    const warned = [];
+    for (const q of report.uncovered) {
+      // A pack's own vector corpus is its own work package (PACKS.md section 10.3): its gaps are listed, not failed.
+      if (packVocabs.has(q.slice(0, q.indexOf(":")))) warned.push(q);
+      else bad(`${q} has no vector`);
+    }
+    if (warned.length > 0) {
+      console.log(`  note: ${warned.length} pack op(s) have no vector yet: ${warned.join(", ")}`);
+    }
     if (report.total === 0) bad("no vectors were run");
     if (pageProblems.length > 0) bad(`page or console errors: ${pageProblems.join("; ")}`);
     if (problems === 0) console.log("  ok");
@@ -135,6 +189,11 @@ async function runCombination(browser, files, kind, isolated) {
 }
 
 async function main() {
+  if (withPacks && withDev) {
+    console.error("gate4: --packs has no dev-server variant; drop --dev");
+    process.exit(2);
+  }
+  if (withPacks) prepareInternalPacks();
   const files = loadVectorFiles();
   const count = Object.values(files).reduce((n, v) => n + v.length, 0);
   console.log(

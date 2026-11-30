@@ -17,14 +17,19 @@
 // A tiny static server for apps/web/dist that mimics production: the security headers of infra/site.tf (the
 // CSP string is read from there so the two cannot drift) and CloudFront's rewrite of directory URLs to
 // index.html, with missing paths answered by /404.html with status 404.
+//
+//   node scripts/serve-prod.mjs [port] [--dist <dir>]
+//
+// `--dist` (or FORGE_SERVE_DIST) names the build to serve, relative to apps/web; the default is `dist`. The pack end-to-end
+// test serves the build with internal packs (`internal/dist`, from `npm run build:internal`) with the same headers.
 /* global console, process, URL */
 import { createServer } from "node:http";
 import { readFileSync, statSync, existsSync } from "node:fs";
-import { extname, join, normalize, sep } from "node:path";
+import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const dist = join(here, "..", "dist");
+const webRoot = join(here, "..");
 const siteTf = join(here, "..", "..", "..", "infra", "site.tf");
 
 /** The CSP, read from the Terraform so the e2e suite tests what is deployed. Fails loudly. */
@@ -49,7 +54,7 @@ const TYPES = {
   ".webmanifest": "application/manifest+json",
 };
 
-function resolveFile(pathname) {
+function resolveFile(dist, pathname) {
   let decoded;
   try {
     decoded = decodeURIComponent(pathname);
@@ -68,11 +73,12 @@ function resolveFile(pathname) {
   return existsSync(full) && statSync(full).isFile() ? full : null;
 }
 
-export function startServer(port) {
+export function startServer(port, distDir = "dist") {
+  const dist = resolve(webRoot, distDir);
   const csp = readCsp();
   const server = createServer((req, res) => {
     const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
-    let file = resolveFile(pathname);
+    let file = resolveFile(dist, pathname);
     let status = 200;
     if (!file) {
       file = join(dist, "404.html");
@@ -99,11 +105,18 @@ export function startServer(port) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT ?? process.argv[2] ?? 4783);
-  if (!existsSync(join(dist, "index.html"))) {
-    console.error("serve-prod: apps/web/dist is missing; run `npm run build` first");
+  const args = process.argv.slice(2);
+  const distAt = args.indexOf("--dist");
+  const distDir =
+    distAt >= 0 ? (args[distAt + 1] ?? "dist") : (process.env.FORGE_SERVE_DIST ?? "dist");
+  const positional = args.filter((a, i) => !a.startsWith("--") && (distAt < 0 || i !== distAt + 1));
+  const port = Number(process.env.PORT ?? positional[0] ?? 4783);
+  if (!existsSync(join(resolve(webRoot, distDir), "index.html"))) {
+    console.error(
+      `serve-prod: apps/web/${distDir} is missing; run \`${distDir === "dist" ? "npm run build" : "npm run build:internal"}\` first`,
+    );
     process.exit(1);
   }
-  startServer(port);
-  console.log(`serve-prod: http://127.0.0.1:${port}/`);
+  startServer(port, distDir);
+  console.log(`serve-prod: http://127.0.0.1:${port}/ (${distDir})`);
 }

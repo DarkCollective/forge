@@ -189,6 +189,7 @@ export default tseslint.config(
       "infra/**",
       "packs/relix/engine/*.mjs",
       ".claude/**",
+      "apps/web/internal/**",
     ],
   },
   js.configs.recommended,
