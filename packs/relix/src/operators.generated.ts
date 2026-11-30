@@ -21,6 +21,9 @@ export interface OperatorParamSpec {
   readonly type: string;
   readonly shape?: string;
   readonly choices?: readonly string[];
+  readonly min?: number;
+  readonly max?: number;
+  readonly minExclusive?: boolean;
   readonly optional?: boolean;
   readonly default?: string | number | boolean;
 }
@@ -82,8 +85,8 @@ export const OPERATORS: readonly OperatorSpec[] = [
     arity: "unary",
     browser: "yes",
     params: [
-      { name: "count", type: "int" },
-      { name: "offset", type: "int", default: 0 },
+      { name: "count", type: "int", min: 0 },
+      { name: "offset", type: "int", min: 0, default: 0 },
       { name: "ties", type: "bool", default: false },
     ],
   },
@@ -146,8 +149,8 @@ export const OPERATORS: readonly OperatorSpec[] = [
       { name: "from", type: "str" },
       { name: "to", type: "str" },
       { name: "undirected", type: "bool", default: false },
-      { name: "min-hops", type: "int", default: 1 },
-      { name: "max-hops", type: "int" },
+      { name: "min-hops", type: "int", min: 1, default: 1 },
+      { name: "max-hops", type: "int", min: 1 },
       { name: "depth", type: "str" },
     ],
   },
@@ -173,8 +176,8 @@ export const OPERATORS: readonly OperatorSpec[] = [
     arity: "unary",
     browser: "yes-seed",
     params: [
-      { name: "probability", type: "num" },
-      { name: "seed", type: "int", optional: true },
+      { name: "probability", type: "num", min: 0, max: 1 },
+      { name: "seed", type: "int", min: 0, optional: true },
     ],
   },
   {
@@ -184,8 +187,8 @@ export const OPERATORS: readonly OperatorSpec[] = [
     arity: "unary",
     browser: "yes-seed",
     params: [
-      { name: "count", type: "int" },
-      { name: "seed", type: "int", optional: true },
+      { name: "count", type: "int", min: 0 },
+      { name: "seed", type: "int", min: 0, optional: true },
     ],
   },
   {
@@ -194,7 +197,7 @@ export const OPERATORS: readonly OperatorSpec[] = [
     glyph: null,
     arity: "unary",
     browser: "yes-seed",
-    params: [{ name: "seed", type: "int", optional: true }],
+    params: [{ name: "seed", type: "int", min: 0, optional: true }],
   },
   {
     word: "roll",
@@ -204,7 +207,7 @@ export const OPERATORS: readonly OperatorSpec[] = [
     browser: "yes-seed",
     params: [
       { name: "weight", type: "expr", shape: "operand", optional: true },
-      { name: "seed", type: "int", optional: true },
+      { name: "seed", type: "int", min: 0, optional: true },
     ],
   },
   {
@@ -216,8 +219,8 @@ export const OPERATORS: readonly OperatorSpec[] = [
     params: [
       { name: "equations", type: "expr", shape: "equations" },
       { name: "per", type: "expr", shape: "cols", optional: true },
-      { name: "within", type: "num", optional: true },
-      { name: "max-rounds", type: "int", optional: true },
+      { name: "within", type: "num", min: 0, minExclusive: true, optional: true },
+      { name: "max-rounds", type: "int", min: 1, optional: true },
       { name: "start", type: "expr", shape: "starts", optional: true },
     ],
   },
@@ -236,8 +239,8 @@ export const OPERATORS: readonly OperatorSpec[] = [
     arity: "unary",
     browser: "yes",
     params: [
-      { name: "count", type: "int" },
-      { name: "offset", type: "int", default: 0 },
+      { name: "count", type: "int", min: 0 },
+      { name: "offset", type: "int", min: 0, default: 0 },
       { name: "ties", type: "bool", default: false },
       { name: "keys", type: "expr", shape: "sort" },
       { name: "per", type: "expr", shape: "cols", optional: true },
@@ -250,7 +253,7 @@ export const OPERATORS: readonly OperatorSpec[] = [
     arity: "unary",
     browser: "partial",
     params: [
-      { name: "strength", type: "int" },
+      { name: "strength", type: "int", min: 1 },
       { name: "exact", type: "bool", default: false },
     ],
   },
@@ -265,7 +268,7 @@ export const OPERATORS: readonly OperatorSpec[] = [
       { name: "interval", type: "str" },
       { name: "function", type: "choice", choices: ["avg", "sum", "min", "max", "count"] },
       { name: "per", type: "expr", shape: "cols", optional: true },
-      { name: "rows", type: "int", optional: true },
+      { name: "rows", type: "int", min: 1, optional: true },
     ],
   },
   {
@@ -362,14 +365,14 @@ export const OPERATORS: readonly OperatorSpec[] = [
     browser: "yes",
     params: [
       { name: "name", type: "str" },
-      { name: "rounds", type: "int", optional: true },
+      { name: "rounds", type: "int", min: 0, optional: true },
       {
         name: "until",
         type: "choice",
         choices: ["rounds", "stable", "converged"],
         default: "rounds",
       },
-      { name: "max", type: "int", optional: true },
+      { name: "max", type: "int", min: 1, optional: true },
       { name: "within", type: "num", optional: true },
       { name: "columns", type: "expr", shape: "cols", optional: true },
       { name: "per", type: "expr", shape: "cols", optional: true },

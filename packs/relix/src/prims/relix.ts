@@ -37,7 +37,7 @@ import type { ParamValue, RelationNode } from "../kinds/relation/node.js";
 import { relixExprKind } from "../kinds/relix-expr/kind.js";
 import type { RelixExprPayload } from "../kinds/relix-expr/kind.js";
 import { OPERATORS } from "../operators.generated.js";
-import type { OperatorSpec } from "../operators.generated.js";
+import type { OperatorParamSpec, OperatorSpec } from "../operators.generated.js";
 import * as session from "../session.js";
 
 registerExtKind(relationKind);
@@ -85,10 +85,60 @@ function checkClause(shape: string, text: string, param: string): void {
   });
 }
 
-function paramOf(op: OperatorSpec, index: number, item: Tagged | undefined): ParamValue {
+function checkRange(op: OperatorSpec, spec: OperatorParamSpec, n: number): void {
+  const low = spec.min !== undefined && (spec.minExclusive === true ? n <= spec.min : n < spec.min);
+  if (low || (spec.max !== undefined && n > spec.max)) {
+    throw invalid(spec.name, `${op.word}: '${spec.name}' is out of range`, { value: n });
+  }
+}
+
+/** The text of an optional parameter as the value it stands for, or undefined when it is absent (empty text). */
+function optionalOf(
+  op: OperatorSpec,
+  spec: OperatorParamSpec,
+  text: string,
+): ParamValue | undefined {
+  const t = text.trim();
+  if (t === "") return undefined;
+  switch (spec.type) {
+    case "int": {
+      if (!/^-?\d+$/.test(t))
+        throw invalid(spec.name, `${op.word}: '${spec.name}' is not a whole number`);
+      const n = BigInt(t);
+      checkRange(op, spec, Number(n));
+      return n >= -9007199254740991n && n <= 9007199254740991n ? Number(n) : n;
+    }
+    case "num": {
+      if (!/^(?:\d+\.?\d*|\.\d+)$/.test(t))
+        throw invalid(spec.name, `${op.word}: '${spec.name}' is not a number`);
+      const n = Number(t);
+      checkRange(op, spec, n);
+      return n;
+    }
+    case "expr": {
+      relixExprKind.fromText?.(text);
+      if (spec.shape !== undefined) checkClause(spec.shape, text, spec.name);
+      return { expr: text };
+    }
+    default:
+      return text;
+  }
+}
+
+/**
+ * The value of one argument. An optional parameter is written as text and empty text is an absent parameter (the
+ * generator gives it the header `str=""`, see `isTextOptional` in the generator), so the result is undefined and the node
+ * has no entry for it.
+ */
+function paramOf(
+  op: OperatorSpec,
+  index: number,
+  item: Tagged | undefined,
+): ParamValue | undefined {
   const spec = op.params[index];
   if (spec === undefined || item === undefined)
     throw invalid("args", `${op.word}: missing argument`);
+  if (spec.optional === true && item.tag === "str") return optionalOf(op, spec, item.v as string);
   switch (item.tag) {
     case "ext": {
       if (item.kind !== "relix-expr") {
@@ -141,7 +191,8 @@ export function buildNode(name: string, args: readonly Tagged[]): RelationNode {
   });
   const params: Record<string, ParamValue> = {};
   op.params.forEach((p, i) => {
-    params[p.name] = paramOf(op, i, args[kids + i]);
+    const value = paramOf(op, i, args[kids + i]);
+    if (value !== undefined) params[p.name] = value;
   });
   if (op.word === "cover" && params["exact"] === true) {
     throw invalid("exact", "COVER EXACT is not available in the browser", {

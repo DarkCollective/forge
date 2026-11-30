@@ -1,0 +1,10 @@
+{
+  "note": "Examples whose browser result differs from the JVM reference, by design. The corpus check fails on a difference that is not listed and on a listed example that no longer differs (RELIX.md section 12.1). The four language/introspection-version.md examples left this list in R1a: the shim passes the engine version. The two seeded-Random examples (operators/roll.md#1, operators/shuffle.md#1) left this list in R1b: the supplement's TRandom follows the JDK's algorithm.",
+  "differences": [
+    {
+      "id": "language/collate.md#2",
+      "cause": "COLLATE 'en-US' is refused in the browser (patch 0001: no locale collation)",
+      "status": "accepted limit (T11)"
+    }
+  ]
+}

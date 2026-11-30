@@ -81,3 +81,6 @@ export function generate(genDir?: string): Promise<Map<string, string>>;
 
 /** The generated paths whose content on disk differs from the given text (a missing file differs). */
 export function staleOutputs(files: ReadonlyMap<string, string>, root?: string): string[];
+
+/** True for an optional parameter with no default: its header is text whose empty value means absent. */
+export function isTextOptional(p: OperatorParam): boolean;
