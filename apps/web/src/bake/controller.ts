@@ -36,6 +36,8 @@ export interface BakeControllerDeps {
   readonly ui?: BakeUiStore;
   /** The enabled packs and the vocabulary map of the build (PACKS.md section 5.3); absent while no pack is wired. */
   readonly packs?: () => PackView;
+  /** A pack's worker entry did not load or register (the baker's `init` named it): the pack is off for this session. */
+  readonly onPackFailure?: (pack: string, message: string) => void;
   readonly timers?: Timers;
   readonly warn?: (message: string) => void;
 }
@@ -66,6 +68,8 @@ interface Trigger extends Content {
   readonly catalogueReady: boolean;
   readonly issues: AppState["issues"];
   readonly debug: boolean;
+  /** The enabled packs, as one string: a change re-initialises the baker (PACKS.md section 4.7). */
+  readonly packsKey: string;
 }
 
 function contentOf(s: AppState): Content {
@@ -164,6 +168,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       catalogueReady: s.catalogue.status === "ready",
       issues: s.issues,
       debug: ui.get().debug,
+      packsKey: (deps.packs?.().enabled ?? []).join(","),
     };
   }
 
@@ -180,6 +185,12 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
     });
   }
 
+  /** An `init` refusal that names a pack (`detail.pack`, PACKS.md section 4.2) turns that pack off for this session. */
+  function reportPackFailure(e: unknown): void {
+    const detail = (e as { detail?: { pack?: unknown } } | null)?.detail;
+    if (typeof detail?.pack === "string") deps.onPackFailure?.(detail.pack, errorMessage(e));
+  }
+
   /** Init the baker with a vocabulary request and remember what it loaded; resets `loaded` while it runs. */
   async function loadInto(
     b: Baker,
@@ -194,6 +205,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
     try {
       info = await b.init({ ...init, units });
     } catch (e) {
+      reportPackFailure(e);
       if (units.length === 0) throw e;
       // A user unit that does not compile must not stop the bundled words (as before closure loading).
       actions.setUserError(errorMessage(e));
@@ -253,6 +265,21 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
     } catch (e) {
       return errorMessage(e);
     }
+  }
+
+  /** Dispose the baker and make a new one: the worker of a disabled pack must not outlive it. */
+  function replaceBaker(): void {
+    const old = baker;
+    seq += 1;
+    ready = ready
+      .then(async () => {
+        await old?.dispose();
+        if (baker !== old) return; // disposed meanwhile
+        baker = deps.createBaker();
+        loaded = null;
+        await initBaker(store.get().user.source);
+      })
+      .catch((e) => warn(`bake: init failed: ${errorMessage(e)}`));
   }
 
   function reinit(): void {
@@ -377,7 +404,13 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
 
   function onTriggerChange(now: Trigger, before: Trigger): void {
     if (baker === null) return;
-    if (now.userSource !== before.userSource) reinit();
+    if (now.packsKey !== before.packsKey) {
+      const was = before.packsKey === "" ? [] : before.packsKey.split(",");
+      const is = new Set(now.packsKey === "" ? [] : now.packsKey.split(","));
+      // The kind registry has no unregister, so a pack that went off is left behind with its worker (PK16).
+      if (was.some((id) => !is.has(id))) replaceBaker();
+      else reinit();
+    } else if (now.userSource !== before.userSource) reinit();
     if (!now.autoBake) {
       if (debouncer.pending) {
         debouncer.cancel();
@@ -401,7 +434,8 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
             a.autoBake === b.autoBake &&
             a.catalogueReady === b.catalogueReady &&
             a.issues === b.issues &&
-            a.debug === b.debug,
+            a.debug === b.debug &&
+            a.packsKey === b.packsKey,
         }),
       );
       // The debug switch lives in this package's own store.

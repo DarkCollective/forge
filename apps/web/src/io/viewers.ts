@@ -120,6 +120,18 @@ export function registerViewerLoader(kind: string, load: () => Promise<unknown>)
   loaders.set(kind, load);
 }
 
+/**
+ * Forgets a kind's viewer and its loader (the pack that owns the kind was turned off). A value of the kind that is on
+ * screen is drawn by the text fallback the next time it is rendered.
+ */
+export function removeViewer(kind: string): void {
+  viewers.delete(kind);
+  loaders.delete(kind);
+  loading.delete(kind);
+  failedLoad.delete(kind);
+  notify();
+}
+
 /** Calls `listener` when a viewer is registered or a lazy one has loaded or failed. Returns the unsubscribe. */
 export function onViewersChanged(listener: () => void): () => void {
   listeners.add(listener);

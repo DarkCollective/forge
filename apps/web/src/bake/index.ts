@@ -15,6 +15,8 @@
  */
 import { decodeShare, encodeShare } from "@forge/recipe";
 import type { Feature } from "../state/feature.js";
+import { packView } from "../packs/view.js";
+import { getPacksManager } from "../packs/service.js";
 import { createBakeController } from "./controller.js";
 import { shortcutAction } from "./format.js";
 import { setBakeController } from "./service.js";
@@ -50,7 +52,13 @@ export const feature: Feature = {
       decode: decodeShare,
     });
     urlSync.start();
-    const controller = createBakeController({ store, actions, createBaker: createWebBaker });
+    const controller = createBakeController({
+      store,
+      actions,
+      createBaker: createWebBaker,
+      packs: () => packView(store.get()),
+      onPackFailure: (pack, message) => getPacksManager()?.markFailed(pack, message),
+    });
     setBakeController(controller);
     window.addEventListener("keydown", (event) => {
       const action = shortcutAction(

@@ -74,7 +74,8 @@ describe("the generator on the fixture tree", () => {
     expect(page.indexOf('id: "beta"')).toBeLessThan(page.indexOf('id: "gamma"'));
     expect(page).not.toContain("delta");
     expect(page).toContain('import("@forge/pack-alpha/page")');
-    expect(page).toContain('import catalogue_alpha from "@forge/pack-alpha/catalogue.json?url";');
+    expect(page).toContain('import("@forge/pack-alpha/catalogue.json?url")');
+    expect(page).not.toMatch(/^import /m); // no static import of a pack module
     expect(page).toContain('requires: ["alpha"]');
     expect(page).toContain("loadPage: undefined"); // gamma has no page entry
     expect(page).toContain('"alpha-tally"');

@@ -192,7 +192,8 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     const source = currentSource();
     set({ starting: true });
     try {
-      const result = await client.init(userUnits(source));
+      // The enabled packs ride the same init (PACKS.md section 4.6), so the console's catalogue includes them.
+      const result = await client.init(userUnits(source), store.get().packs.enabled);
       // The user words changed while loading: that change has its own pending reload.
       applyInit(result, why);
     } catch (e) {
@@ -349,6 +350,15 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
             if (open) start();
           },
           { immediate: true },
+        ),
+      );
+      // A pack turned on or off reloads a running console (PACKS.md section 4.7); a console not yet open reads the set at start.
+      offs.push(
+        store.select(
+          (s) => s.packs.enabled.join(","),
+          () => {
+            if (started) void load("reload");
+          },
         ),
       );
       offs.push(
