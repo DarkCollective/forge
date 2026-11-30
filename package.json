@@ -27,6 +27,7 @@
     "e2e": "npm run e2e -w @forge/web",
     "packs:gen": "npm run packs:gen -w @forge/packs",
     "packs:check": "npm run packs:gen -w @forge/packs -- --check",
+    "pins:compat": "npm run -s pins:compat -w @forge/ops --",
     "gen:relix": "node packs/relix/gen/generate.mjs",
     "repl": "npm run build -w @forge/lang && node packages/lang/dist-scripts/repl.js"
   },

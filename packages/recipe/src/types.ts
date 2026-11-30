@@ -313,6 +313,11 @@ export interface CatalogueOpView {
   readonly output: ParamType;
   readonly params: readonly ParamSpec[];
   readonly hash: string;
+  /**
+   * Earlier hashes that still count for a pin, newest first (RECIPES-1.2.md section 9.2). A pin equal to `hash` or to
+   * one of these is no mismatch. Absent when the op has none.
+   */
+  readonly previousHashes?: readonly string[];
   /** See `CatalogueOp.needsHardKill` in `@forge/ops`. */
   readonly needsHardKill: boolean;
   /**

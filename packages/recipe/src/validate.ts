@@ -645,6 +645,8 @@ function checkOpAgainstCatalogue(
     }
   }
   if (typeof hash === "string" && ctx.pins !== "ignore" && hash !== op.hash) {
+    // A pin that names an earlier hash that still counts is silent under every policy (RECIPES-1.2.md section 9.2).
+    if (op.previousHashes?.includes(hash) === true) return;
     add(
       ctx,
       "hash-mismatch",
