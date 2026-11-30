@@ -574,6 +574,26 @@ export type VectorExpect =
   /** The output rendered as JSON: bool, int, num, str as themselves; list as array; record as object; bytes as `{"$bytes": "<hex>"}`. */
   | { readonly json: unknown };
 
+/** An `op` step of a vector's `setup`, `finish` or lane (RECIPES-1.2.md section 10.2): an op, its params, no `disabled`. */
+export interface VectorStep {
+  readonly kind: "op";
+  readonly op: string;
+  readonly params?: Readonly<Record<string, unknown>>;
+  readonly [slot: string]: unknown;
+}
+
+/** A slot lane of a vector: `op` steps only. */
+export interface VectorLane {
+  readonly steps: readonly VectorStep[];
+}
+
+/** A named tab of a vector's bake (RECIPES-1.2.md section 7). */
+export interface VectorInput {
+  readonly name: string;
+  readonly value: string;
+  readonly enc: EncodingName;
+}
+
 /** One line of `packages/ops/vocab/<vocab>.test.json`. */
 export interface OpTestVector {
   readonly name?: string;
@@ -584,6 +604,18 @@ export interface OpTestVector {
   readonly params: Readonly<Record<string, VectorParamValue>>;
   readonly input: VectorEncoded;
   readonly expect: VectorExpect;
+  /** Up to 8 op steps run before the op under test, on `input` (RECIPES-1.2.md section 10.2). */
+  readonly setup?: readonly VectorStep[];
+  /** Up to 8 op steps run after the op under test. */
+  readonly finish?: readonly VectorStep[];
+  /** Named tabs for the bake. */
+  readonly inputs?: readonly VectorInput[];
+  /** The slots of the op under test when it is a slot op (RECIPES-1.2.md section 4). */
+  readonly pipe?: "left" | "right";
+  readonly left?: VectorLane;
+  readonly right?: VectorLane;
+  readonly base?: VectorLane;
+  readonly step?: VectorLane;
 }
 
 export interface VectorFailure {

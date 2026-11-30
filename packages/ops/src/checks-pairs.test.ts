@@ -261,7 +261,12 @@ describe("check pairs in the vocabulary test files", () => {
 
   test("vectors.schema.json accepts pairs and refuses malformed ones", () => {
     const schema = JSON.parse(readFileSync(`${vocabDir}/vectors.schema.json`, "utf8")) as object;
-    const validate = new Ajv2020({ strict: true, allErrors: true }).compile(schema);
+    const recipeSchema = JSON.parse(
+      readFileSync(`${vocabDir}/../../recipe/src/recipe.schema.json`, "utf8"),
+    ) as object;
+    const ajv = new Ajv2020({ strict: true, allErrors: true });
+    ajv.addSchema(recipeSchema);
+    const validate = ajv.compile(schema);
     const vector = {
       op: "base64:encode",
       params: {},
