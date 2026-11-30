@@ -1,0 +1,270 @@
+{
+  "generatedFrom": "packs/relix/gen/operators.json",
+  "generator": "npm run gen:relix",
+  "note": "Index and keys only. The page text comes from the relix-docs reference (RELIX.md 10.1).",
+  "byDocKey": {
+    "advanced/closure.md": ["closure"],
+    "advanced/cluster.md": ["cluster"],
+    "advanced/cover.md": ["cover"],
+    "advanced/downsample.md": ["downsample"],
+    "advanced/fix.md": ["fix"],
+    "advanced/iterate.md": ["iterate"],
+    "advanced/optimize.md": ["optimize"],
+    "advanced/path.md": ["path"],
+    "advanced/sample-bernoulli.md": ["sample"],
+    "advanced/sample-reservoir.md": ["sample-rows"],
+    "advanced/sessionize.md": ["sessionize"],
+    "advanced/solve.md": ["solve"],
+    "advanced/top.md": ["top"],
+    "advanced/trace.md": ["trace"],
+    "joins/anti-join.md": ["anti-join"],
+    "joins/asof-join.md": ["asof-join"],
+    "joins/full-outer-join.md": ["full-join"],
+    "joins/interval-join.md": ["interval-join"],
+    "joins/lateral-join.md": ["lateral"],
+    "joins/left-outer-join.md": ["left-join"],
+    "joins/natural-join.md": ["join"],
+    "joins/right-outer-join.md": ["right-join"],
+    "joins/semi-join.md": ["semi-join"],
+    "joins/theta-join.md": ["theta-join"],
+    "joins/universal-semi-join.md": ["universal-semi-join"],
+    "joins/using-join.md": ["join-using"],
+    "operators/distinct.md": ["distinct"],
+    "operators/forall.md": ["forall"],
+    "operators/group.md": ["group"],
+    "operators/limit.md": ["limit"],
+    "operators/pivot.md": ["pivot"],
+    "operators/project.md": ["project"],
+    "operators/rename.md": ["rename"],
+    "operators/roll.md": ["roll"],
+    "operators/rolling.md": ["rolling"],
+    "operators/select.md": ["select"],
+    "operators/shuffle.md": ["shuffle"],
+    "operators/sort.md": ["sort"],
+    "operators/tree.md": ["tree"],
+    "operators/unnest.md": ["unnest"],
+    "operators/unpivot.md": ["unpivot"],
+    "operators/why.md": ["why"],
+    "operators/window-offset.md": ["window"],
+    "operators/window-ranking.md": ["window"],
+    "set-operations/composition.md": ["compose"],
+    "set-operations/cross.md": ["cross"],
+    "set-operations/difference.md": ["difference"],
+    "set-operations/division.md": ["divide"],
+    "set-operations/intersection.md": ["intersect"],
+    "set-operations/outer-union.md": ["outer-union"],
+    "set-operations/symmetric-difference.md": ["symmetric-difference"],
+    "set-operations/union-all.md": ["union-all"],
+    "set-operations/union.md": ["union"]
+  },
+  "byWord": {
+    "select": {
+      "category": "Relix: rows",
+      "docKeys": ["operators/select.md"]
+    },
+    "project": {
+      "category": "Relix: columns",
+      "docKeys": ["operators/project.md"]
+    },
+    "rename": {
+      "category": "Relix: columns",
+      "docKeys": ["operators/rename.md"]
+    },
+    "group": {
+      "category": "Relix: groups",
+      "docKeys": ["operators/group.md"]
+    },
+    "sort": {
+      "category": "Relix: rows",
+      "docKeys": ["operators/sort.md"]
+    },
+    "limit": {
+      "category": "Relix: rows",
+      "docKeys": ["operators/limit.md"]
+    },
+    "distinct": {
+      "category": "Relix: rows",
+      "docKeys": ["operators/distinct.md"]
+    },
+    "unnest": {
+      "category": "Relix: columns",
+      "docKeys": ["operators/unnest.md"]
+    },
+    "why": {
+      "category": "Relix: results",
+      "docKeys": ["operators/why.md"]
+    },
+    "forall": {
+      "category": "Relix: groups",
+      "docKeys": ["operators/forall.md"]
+    },
+    "closure": {
+      "category": "Relix: graphs",
+      "docKeys": ["advanced/closure.md"]
+    },
+    "cluster": {
+      "category": "Relix: graphs",
+      "docKeys": ["advanced/cluster.md"]
+    },
+    "path": {
+      "category": "Relix: graphs",
+      "docKeys": ["advanced/path.md"]
+    },
+    "trace": {
+      "category": "Relix: graphs",
+      "docKeys": ["advanced/trace.md"]
+    },
+    "sample": {
+      "category": "Relix: sampling and solving",
+      "docKeys": ["advanced/sample-bernoulli.md"]
+    },
+    "sample-rows": {
+      "category": "Relix: sampling and solving",
+      "docKeys": ["advanced/sample-reservoir.md"]
+    },
+    "shuffle": {
+      "category": "Relix: sampling and solving",
+      "docKeys": ["operators/shuffle.md"]
+    },
+    "roll": {
+      "category": "Relix: sampling and solving",
+      "docKeys": ["operators/roll.md"]
+    },
+    "solve": {
+      "category": "Relix: sampling and solving",
+      "docKeys": ["advanced/solve.md"]
+    },
+    "optimize": {
+      "category": "Relix: sampling and solving",
+      "docKeys": ["advanced/optimize.md"]
+    },
+    "top": {
+      "category": "Relix: groups",
+      "docKeys": ["advanced/top.md"]
+    },
+    "cover": {
+      "category": "Relix: sampling and solving",
+      "docKeys": ["advanced/cover.md"]
+    },
+    "downsample": {
+      "category": "Relix: windows",
+      "docKeys": ["advanced/downsample.md"]
+    },
+    "rolling": {
+      "category": "Relix: windows",
+      "docKeys": ["operators/rolling.md"]
+    },
+    "window": {
+      "category": "Relix: windows",
+      "docKeys": ["operators/window-offset.md", "operators/window-ranking.md"]
+    },
+    "sessionize": {
+      "category": "Relix: windows",
+      "docKeys": ["advanced/sessionize.md"]
+    },
+    "pivot": {
+      "category": "Relix: columns",
+      "docKeys": ["operators/pivot.md"]
+    },
+    "unpivot": {
+      "category": "Relix: columns",
+      "docKeys": ["operators/unpivot.md"]
+    },
+    "tree": {
+      "category": "Relix: groups",
+      "docKeys": ["operators/tree.md"]
+    },
+    "fix": {
+      "category": "Relix: recursion",
+      "docKeys": ["advanced/fix.md"]
+    },
+    "iterate": {
+      "category": "Relix: recursion",
+      "docKeys": ["advanced/iterate.md"]
+    },
+    "join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/natural-join.md"]
+    },
+    "join-using": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/using-join.md"]
+    },
+    "theta-join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/theta-join.md"]
+    },
+    "left-join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/left-outer-join.md"]
+    },
+    "right-join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/right-outer-join.md"]
+    },
+    "full-join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/full-outer-join.md"]
+    },
+    "semi-join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/semi-join.md"]
+    },
+    "anti-join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/anti-join.md"]
+    },
+    "universal-semi-join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/universal-semi-join.md"]
+    },
+    "asof-join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/asof-join.md"]
+    },
+    "interval-join": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/interval-join.md"]
+    },
+    "lateral": {
+      "category": "Relix: joins",
+      "docKeys": ["joins/lateral-join.md"]
+    },
+    "cross": {
+      "category": "Relix: sets",
+      "docKeys": ["set-operations/cross.md"]
+    },
+    "union": {
+      "category": "Relix: sets",
+      "docKeys": ["set-operations/union.md"]
+    },
+    "union-all": {
+      "category": "Relix: sets",
+      "docKeys": ["set-operations/union-all.md"]
+    },
+    "outer-union": {
+      "category": "Relix: sets",
+      "docKeys": ["set-operations/outer-union.md"]
+    },
+    "difference": {
+      "category": "Relix: sets",
+      "docKeys": ["set-operations/difference.md"]
+    },
+    "intersect": {
+      "category": "Relix: sets",
+      "docKeys": ["set-operations/intersection.md"]
+    },
+    "divide": {
+      "category": "Relix: sets",
+      "docKeys": ["set-operations/division.md"]
+    },
+    "symmetric-difference": {
+      "category": "Relix: sets",
+      "docKeys": ["set-operations/symmetric-difference.md"]
+    },
+    "compose": {
+      "category": "Relix: sets",
+      "docKeys": ["set-operations/composition.md"]
+    }
+  }
+}
