@@ -1,0 +1,1138 @@
+[
+  {
+    "name": "run returns the rows of an inline table",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30},{\"name\":\"Bob\",\"age\":12}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "run keeps nulls apart and gives each column its type: numbers, text, booleans, dates, times and durations",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age | ok |\n|---|---|---|\n| Ann | 30 | true |\n| Bob | | |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name, age, ok, age * 2 → twice, TRUE → flag, DATE '2026-01-02' → d, TIMESTAMP '2026-01-02T10:00:00Z' → ts, DURATION 'P1Y2M' → dur, TIME '13:40:00' → t"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30,\"ok\":\"true\",\"twice\":60,\"flag\":true,\"d\":\"2026-01-02\",\"ts\":\"2026-01-02T10:00:00Z\",\"dur\":\"P1Y2M\",\"t\":\"13:40:00\"},{\"name\":\"Bob\",\"age\":null,\"ok\":null,\"twice\":null,\"flag\":true,\"d\":\"2026-01-02\",\"ts\":\"2026-01-02T10:00:00Z\",\"dur\":\"P1Y2M\",\"t\":\"13:40:00\"}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "run with a limit cuts the rows",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:run",
+    "params": {
+      "limit": 1
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "run gives a decimal result as a num column",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name, age / 7 → seventh"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"seventh\":4.2857142857},{\"name\":\"Bob\",\"seventh\":1.7142857143}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "run keeps an integer beyond 2^53 exactly",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name, age * 100000000000000000 → big, age * 1000000000000000000 → huge"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"big\":3000000000000000000,\"huge\":\"30000000000000000000\"},{\"name\":\"Bob\",\"big\":1200000000000000000,\"huge\":\"12000000000000000000\"}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "run of a relation made from a table",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "relix:from",
+        "params": {
+          "name": "Pets"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "species,legs\ncat,4\nbird,2\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"species\":\"cat\",\"legs\":4},{\"species\":\"bird\",\"legs\":2}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "run refuses an unbound name",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:parse",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "Orders",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_USER"
+    }
+  },
+  {
+    "name": "explain gives the plan of the rewritten tree without estimates",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:explain",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "regex:replace",
+        "params": {
+          "pattern": " +~[0-9]+ rows",
+          "replacement": "",
+          "flags": ""
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Select\n└─ Scan I1\n",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "explain as written",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:explain",
+    "params": {
+      "as-written": true
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "regex:replace",
+        "params": {
+          "pattern": " +~[0-9]+ rows",
+          "replacement": "",
+          "flags": ""
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Select\n└─ Scan I1\n",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "explain as json",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:explain",
+    "params": {
+      "format": "json"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "{\"op\":\"Select\",\"estimatedRows\":1,\"schema\":{\"open\":false,\"columns\":[{\"name\":\"name\",\"type\":\"S\"},{\"name\":\"age\",\"type\":\"N\"}]},\"children\":[{\"op\":\"Scan\",\"source\":\"I1\",\"estimatedRows\":2,\"schema\":{\"open\":false,\"columns\":[{\"name\":\"name\",\"type\":\"S\"},{\"name\":\"age\",\"type\":\"N\"}]},\"children\":[]}]}",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "optimized shows the rewritten tree",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:optimized",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name, age"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "SELECT age > 18 (I1)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "optimized lists the rules that fired",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:optimized",
+    "params": {
+      "rewrites": true
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name, age"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "SELECT age > 18 (I1)\n\n-- rewrites\nSEL-003: selection pushed below projection\nPROJ-003: projection pushed below selection to reduce column width\nPROJ-001: redundant projection eliminated (projects identical schema)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "schema gives one row per output column",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:schema",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"name\",\"type\":\"STRING\",\"ordinal\":0},{\"name\":\"age\",\"type\":\"NUMBER\",\"ordinal\":1}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "schema of a projection",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:schema",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name, age * 2 → twice"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"name\",\"type\":\"STRING\",\"ordinal\":0},{\"name\":\"twice\",\"type\":\"NUMBER\",\"ordinal\":1}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": ">text in keyword spelling",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:>text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "I1 := [\n| name | age |\n|------|-----|\n| Ann | 30 |\n| Bob | 12 |\n];\nquery { SELECT age > 18 (I1) };",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": ">text in glyph spelling",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:>text",
+    "params": {
+      "spelling": "glyphs"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "I1 := [\n| name | age |\n|------|-----|\n| Ann | 30 |\n| Bob | 12 |\n];\nquery { σ age > 18 (I1) };",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "parse with a free name keeps the name",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:parse",
+    "params": {},
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:>text",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "SELECT age > 18 (Orders)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "SELECT age > 18 (Orders)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "parse of a join between two free names",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:parse",
+    "params": {},
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:>text",
+        "params": {
+          "spelling": "glyphs"
+        }
+      }
+    ],
+    "input": {
+      "value": "Orders JOIN Customers",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "(Orders) ⋈ (Customers)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "parse refuses a syntax error",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:parse",
+    "params": {},
+    "input": {
+      "value": "SELECT (",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "input reads a csv tab",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:input",
+    "params": {
+      "tab": "people.csv"
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "name": "people.csv",
+        "value": "name,age\nAnn,30\nBob,\n",
+        "enc": "utf8"
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30},{\"name\":\"Bob\",\"age\":null}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "input reads a tsv tab",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:input",
+    "params": {
+      "tab": "people",
+      "format": "tsv"
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "name": "people",
+        "value": "name\tage\nAnn\t30\n",
+        "enc": "utf8"
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "input reads a json tab",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:input",
+    "params": {
+      "tab": "people",
+      "format": "json"
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "name": "people",
+        "value": "[{\"name\":\"Ann\",\"age\":30},{\"name\":\"Bob\",\"age\":null}]",
+        "enc": "utf8"
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30},{\"name\":\"Bob\",\"age\":null}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "input reads an ndjson tab",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:input",
+    "params": {
+      "tab": "people",
+      "format": "ndjson"
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "name": "people",
+        "value": "{\"name\":\"Ann\",\"age\":30}\n{\"name\":\"Bob\",\"age\":12}\n",
+        "enc": "utf8"
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30},{\"name\":\"Bob\",\"age\":12}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "input names the relation after the tab",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:input",
+    "params": {
+      "tab": "people.csv"
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:>text",
+        "params": {}
+      }
+    ],
+    "inputs": [
+      {
+        "name": "people.csv",
+        "value": "name,age\nAnn,30\n",
+        "enc": "utf8"
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "people.csv",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "input refuses a tab the bake does not have",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:input",
+    "params": {
+      "tab": "missing"
+    },
+    "inputs": [
+      {
+        "name": "other",
+        "value": "a\n1\n",
+        "enc": "utf8"
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_PARAM_INVALID"
+    }
+  },
+  {
+    "name": "from lifts a table to a relation with the given name",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:from",
+    "params": {
+      "name": "Pets"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:>text",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "species,legs\ncat,4\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Pets",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from with no name gives a generated name",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:from",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:>text",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "species,legs\ncat,4\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "T1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "inline builds a relation from an inline table",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:inline",
+    "params": {
+      "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |"
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30},{\"name\":\"Bob\",\"age\":12}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "inline reads an empty cell as null",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:inline",
+    "params": {
+      "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | |"
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ann\",\"age\":30},{\"name\":\"Bob\",\"age\":null}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "run refuses an inline table that is not a table",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "not a table"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "generate Range gives the integers from lo to hi",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:generate",
+    "params": {
+      "generator": "Range",
+      "lo": 1,
+      "hi": 7,
+      "step": 3
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"n\":1},{\"n\":4},{\"n\":7}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "generate Naturals needs a bound above it",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:generate",
+    "params": {
+      "generator": "Naturals",
+      "lo": 0,
+      "hi": 0
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:limit",
+        "params": {
+          "count": 3,
+          "offset": 0,
+          "ties": false
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"n\":0},{\"n\":1},{\"n\":2}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "generate Primes with a bound",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:generate",
+    "params": {
+      "generator": "Primes",
+      "lo": 0,
+      "hi": 0
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:limit",
+        "params": {
+          "count": 5,
+          "offset": 0,
+          "ties": false
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"n\":2},{\"n\":3},{\"n\":5},{\"n\":7},{\"n\":11}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "unit has one row and no columns",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:unit",
+    "params": {},
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "empty has no rows",
+    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
+    "op": "relix:empty",
+    "params": {},
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[]",
+      "enc": "utf8"
+    }
+  }
+]

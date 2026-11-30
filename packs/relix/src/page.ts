@@ -15,44 +15,33 @@
  */
 
 /*
- * PLACEHOLDER (R13). The page entry of the relix pack (PACKS.md section 4.5): a viewer for `relation` and a parameter helper
- * for `relix-expr`, so that `viewer-missing` and `helper-missing` hold before R3 lands. They show the text form and accept
- * any non-empty text. R3 (viewer data) and R6/R7 replace this file.
+ * The page entry of the relix pack (PACKS.md section 4.5): the viewer of `relation` and the tier-1 parameter helper of
+ * `relix-expr`. The helper reads the text with the module the worker's `fromText` uses (`kinds/relix-expr/shape.ts`), so a
+ * text it accepts is a text the bake accepts at tier 1; the engine's own syntax check (tier 2, R5b) is the worker's. The
+ * page imports no engine.
  */
+import type { PagePack, ParamHelper } from "./page-types.js";
 import { checkShape } from "./kinds/relix-expr/shape.js";
+import { createRelationViewer } from "./viewer.js";
 
-interface Output {
-  readonly text: string;
-}
-interface PagePack {
-  readonly packApi: number;
-  readonly viewers: Readonly<Record<string, () => unknown>>;
-  readonly helpers: Readonly<Record<string, () => unknown>>;
+export function createExprHelper(): ParamHelper {
+  return {
+    kind: "relix-expr",
+    check(text) {
+      const r = checkShape(text);
+      return r.ok
+        ? { ok: true }
+        : { ok: false, message: r.message, line: r.line, column: r.column };
+    },
+    // Whitespace at the ends is not part of a clause.
+    tidy: (text) => text.trim(),
+  };
 }
 
 const pack: PagePack = {
   packApi: 1,
-  viewers: {
-    relation: () => ({
-      kind: "relation",
-      noun: "relation",
-      render(output: Output): HTMLElement {
-        const pre = document.createElement("pre");
-        pre.textContent = output.text;
-        return pre;
-      },
-    }),
-  },
-  helpers: {
-    "relix-expr": () => ({
-      kind: "relix-expr",
-      check(text: string) {
-        return checkShape(text).ok
-          ? { ok: true }
-          : { ok: false, message: "an expression is empty", line: 1, column: 1 };
-      },
-    }),
-  },
+  viewers: { relation: createRelationViewer },
+  helpers: { "relix-expr": createExprHelper },
 };
 
 export default pack;
