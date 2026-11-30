@@ -14,7 +14,7 @@
     "packs/*"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "npm run build -w @forge/lang && npm run build -w @forge/ops && npm run build -w @forge/recipe && npm run build -w @forge/packs && npm run build -w @forge/worker && npm run build -w @forge/web",
