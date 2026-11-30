@@ -19,6 +19,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run packs:check
+      - run: npm run gen:relix -- --check
       - run: npm run size
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
