@@ -263,6 +263,18 @@ export interface HelpExample {
   readonly input: { readonly value: string; readonly enc: string };
   /** The vector's `expect`, as written: a value, an `{ error }` or a `{ json }`. */
   readonly expect: unknown;
+  /**
+   * The vector's `setup`, `finish`, `inputs` and slot fields, as written (RECIPES-1.2.md section 10.3). Each is
+   * omitted when the vector has none, so an example of an older vector is unchanged.
+   */
+  readonly setup?: readonly unknown[];
+  readonly finish?: readonly unknown[];
+  readonly inputs?: readonly unknown[];
+  readonly pipe?: string;
+  readonly left?: unknown;
+  readonly right?: unknown;
+  readonly base?: unknown;
+  readonly step?: unknown;
 }
 
 /** What the help page knows about one op. Ops with nothing to say are absent from the document. */

@@ -198,6 +198,55 @@ describe("buildHelp: examples", () => {
     expect(validateHelp(doc), ajv.errorsText(validateHelp.errors)).toBe(true);
   });
 
+  test("CR249: an example copies setup, finish, inputs and the slot fields as written", () => {
+    const step = (op: string) => ({ kind: "op", op });
+    const extra = {
+      setup: [step("t:dec")],
+      finish: [step("t:en")],
+      inputs: [{ name: "b", value: "x", enc: "utf8" }],
+      pipe: "left",
+      right: { steps: [step("t:dec")] },
+      left: { steps: [] },
+      base: { steps: [step("t:enc")] },
+      step: { steps: [] },
+    };
+    const doc = build(two, [vector("t:enc", "With steps", extra)]).help();
+    expect(find(doc, "t:enc").examples[0]).toEqual({
+      title: "With steps",
+      note: "A note.",
+      ref: "RFC 0",
+      params: {},
+      input: { value: "abc", enc: "utf8" },
+      expect: { value: "ABC", enc: "utf8" },
+      ...extra,
+    });
+    expect(validateHelp(doc), ajv.errorsText(validateHelp.errors)).toBe(true);
+  });
+
+  test("a vector without the new fields gives an example with none of them", () => {
+    const ex = find(build(two, [vector("t:enc", "Plain")]).help(), "t:enc").examples[0];
+    for (const key of ["setup", "finish", "inputs", "pipe", "left", "right", "base", "step"]) {
+      expect(ex).not.toHaveProperty(key);
+    }
+  });
+
+  test("every copied step is an op step of the catalogue", () => {
+    const withStep = (extra: Record<string, unknown>) => () =>
+      build(two, [vector("t:enc", "Bad", extra)]).help();
+    expect(withStep({ setup: [{ kind: "op", op: "t:none" }] })).toThrow(
+      "setup names t:none, which is not an operation of the catalogue",
+    );
+    expect(withStep({ finish: [{ kind: "register", name: "q", steps: [] }] })).toThrow(
+      "finish has a step that is not an op step",
+    );
+    expect(withStep({ right: { steps: [{ kind: "op", op: "t:none" }] } })).toThrow(
+      "right names t:none",
+    );
+    expect(withStep({ left: [] })).toThrow("left must be a lane with steps");
+    expect(withStep({ setup: {} })).toThrow("setup must be a list of op steps");
+    expect(withStep({ setup: [{ kind: "op", op: "t:en" }] })).not.toThrow();
+  });
+
   test("a vector without a note gives note null; an alias name is resolved", () => {
     const v = vector("t:en", "Via alias", { example: { title: "Via alias" } });
     const ex = find(build(two, [v]).help(), "t:enc").examples;

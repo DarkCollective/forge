@@ -23,7 +23,13 @@ import { describe, expect, test } from "vitest";
 // vectors.schema.json. The vector runner (WP 2.5, packages/worker) runs the ops.
 const here = dirname(fileURLToPath(import.meta.url));
 const schema: unknown = JSON.parse(readFileSync(join(here, "vectors.schema.json"), "utf8"));
-const validate = new Ajv2020({ strict: true, allErrors: true }).compile(schema as object);
+// setup, finish and lane steps are $refs to the opStep definition of the recipe schema (RECIPES-1.2.md section 10.3).
+const recipeSchema: unknown = JSON.parse(
+  readFileSync(join(here, "../../recipe/src/recipe.schema.json"), "utf8"),
+);
+const ajv = new Ajv2020({ strict: true, allErrors: true });
+ajv.addSchema(recipeSchema as object);
+const validate = ajv.compile(schema as object);
 const vectorFiles = readdirSync(here)
   .filter((f) => f.endsWith(".test.json"))
   .sort();
@@ -49,6 +55,69 @@ describe("the example key of a vector (LANGUAGE-0.2.md section 6)", () => {
     expect(validate([{ ...base, example: { title: "T", note: "x".repeat(401) } }])).toBe(false);
     expect(validate([{ ...base, example: { title: "T", other: 1 } }])).toBe(false);
     expect(validate([{ ...base, example: "T" }])).toBe(false);
+  });
+});
+
+// RECIPES-1.2.md section 10.2 (RW8): setup, finish, inputs, the slot fields and the ref cap of 1000 characters.
+describe("the fields of RECIPES-1.2.md section 10.2", () => {
+  const opStep = (op: string, extra: object = {}) => ({ kind: "op", op, ...extra });
+  const v12 = {
+    op: "table:to-json",
+    params: {},
+    input: { value: "a\n1\n", enc: "utf8" },
+    expect: { value: "[]", enc: "utf8" },
+  };
+  const ok = (extra: object) => validate([{ ...v12, ...extra }]);
+
+  test("setup, finish, inputs and the lanes are accepted, with an example (CR247 to CR250, CR265)", () => {
+    expect(ok({ setup: [opStep("csv:parse")], finish: [opStep("table:to-json")] })).toBe(true);
+    expect(
+      ok({
+        op: "relix:theta-join",
+        setup: [opStep("csv:parse")],
+        pipe: "left",
+        right: { steps: [opStep("relix:input", { params: { tab: "customers" } })] },
+        inputs: [{ name: "customers", value: "id\n1\n", enc: "utf8" }],
+        example: { title: "Join" },
+      }),
+    ).toBe(true);
+    expect(ok({ base: { steps: [opStep("a:b")] }, step: { steps: [] }, left: { steps: [] } })).toBe(
+      true,
+    );
+  });
+
+  test("at most 8 steps in setup, finish and a lane, and 8 inputs", () => {
+    const steps = (n: number) => Array.from({ length: n }, () => opStep("csv:parse"));
+    expect(ok({ setup: steps(8), finish: steps(8), right: { steps: steps(8) } })).toBe(true);
+    expect(ok({ setup: steps(9) })).toBe(false);
+    expect(ok({ finish: steps(9) })).toBe(false);
+    expect(ok({ right: { steps: steps(9) } })).toBe(false);
+    const tab = (i: number) => ({ name: `t${i}`, value: "", enc: "utf8" });
+    expect(ok({ inputs: Array.from({ length: 8 }, (_, i) => tab(i)) })).toBe(true);
+    expect(ok({ inputs: Array.from({ length: 9 }, (_, i) => tab(i)) })).toBe(false);
+  });
+
+  test("setup, finish and lane steps are op steps of the recipe schema", () => {
+    expect(ok({ setup: [{ kind: "register", name: "q", steps: [] }] })).toBe(false);
+    expect(ok({ setup: [opStep("csv:parse", { disabled: true })] })).toBe(false);
+    expect(ok({ setup: [{ kind: "op" }] })).toBe(false);
+    expect(ok({ setup: [{ kind: "fork" }] })).toBe(false);
+    expect(ok({ left: { steps: [{ kind: "register", name: "q", steps: [] }] } })).toBe(false);
+    expect(ok({ left: [opStep("csv:parse")] })).toBe(false);
+    expect(ok({ left: { steps: [], other: 1 } })).toBe(false);
+  });
+
+  test("an input needs a name, a value and an encoding; pipe is left or right", () => {
+    expect(ok({ inputs: [{ name: "", value: "", enc: "utf8" }] })).toBe(false);
+    expect(ok({ inputs: [{ name: "t", value: "" }] })).toBe(false);
+    expect(ok({ inputs: [{ name: "t", value: "", enc: "ascii" }] })).toBe(false);
+    expect(ok({ inputs: [{ name: "t", value: "", enc: "utf8", extra: 1 }] })).toBe(false);
+    expect(ok({ pipe: "both" })).toBe(false);
+  });
+
+  test("a vector ref may be 1000 characters (LANGUAGE-0.3 Q16), not 1001", () => {
+    expect(ok({ ref: "x".repeat(1000) })).toBe(true);
+    expect(ok({ ref: "x".repeat(1001) })).toBe(false);
   });
 });
 

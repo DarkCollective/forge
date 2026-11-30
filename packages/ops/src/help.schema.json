@@ -45,6 +45,17 @@
       "required": ["url", "label"],
       "additionalProperties": false
     },
+    "exampleSteps": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "type": "object" }
+    },
+    "exampleLane": {
+      "type": "object",
+      "properties": { "steps": { "$ref": "#/$defs/exampleSteps" } },
+      "required": ["steps"],
+      "additionalProperties": false
+    },
     "example": {
       "type": "object",
       "properties": {
@@ -60,8 +71,20 @@
         },
         "ref": {
           "type": ["string", "null"],
-          "maxLength": 200
+          "maxLength": 1000
         },
+        "setup": { "$ref": "#/$defs/exampleSteps" },
+        "finish": { "$ref": "#/$defs/exampleSteps" },
+        "inputs": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "object" }
+        },
+        "pipe": { "enum": ["left", "right"] },
+        "left": { "$ref": "#/$defs/exampleLane" },
+        "right": { "$ref": "#/$defs/exampleLane" },
+        "base": { "$ref": "#/$defs/exampleLane" },
+        "step": { "$ref": "#/$defs/exampleLane" },
         "params": {
           "type": "object"
         },

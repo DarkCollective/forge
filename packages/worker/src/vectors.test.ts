@@ -223,3 +223,129 @@ describe("runOpVectors", () => {
     expect(report.uncovered).toEqual([]);
   });
 });
+
+// RECIPES-1.2.md section 10 (RW8): setup, finish, inputs and slots. CR247 to CR250 and CR265 on a stub baker.
+describe("vectors with setup, finish, inputs and slots (RECIPES-1.2.md section 10)", () => {
+  const step = (op: string, params?: Record<string, unknown>) => ({
+    kind: "op" as const,
+    op,
+    ...(params === undefined ? {} : { params }),
+  });
+  const json = (text: string): BakeResult => ok({ kind: "str", text });
+
+  test("CR247: the recipe is setup, the op under test, finish; the input is the vector's", async () => {
+    const seen: unknown[] = [];
+    const v = vec({
+      op: "a:two",
+      params: { expr: "age > 30" },
+      setup: [step("a:one")],
+      finish: [step("a:one", { n: 1 })],
+      input: { value: "name,age\n", enc: "utf8" },
+    });
+    const r = await run(json("y"), [v], seen);
+    expect(r).toMatchObject({ total: 1, passed: 1, failures: [], uncovered: ["a:one"] });
+    expect(seen[0]).toEqual({
+      recipe: {
+        forge: 1,
+        steps: [
+          { kind: "op", op: "a:one" },
+          { kind: "op", op: "a:two", params: { expr: "age > 30" } },
+          { kind: "op", op: "a:one", params: { n: 1 } },
+        ],
+      },
+      input: new TextEncoder().encode("name,age\n"),
+      options: { trust: "trusted", pins: "ignore" },
+    });
+  });
+
+  test("coverage counts only the op under test, not the ops of setup or finish", async () => {
+    const r = await run(json("y"), [
+      vec({ op: "a:two", setup: [step("a:one")], finish: [step("a:one")] }),
+    ]);
+    expect(r.uncovered).toEqual(["a:one"]);
+  });
+
+  test("CR248: an error vector expects the path of the op, after the setup", async () => {
+    const withSetup = (n: number) =>
+      vec({
+        expect: { error: "E_COERCE" },
+        setup: Array.from({ length: n }, () => step("a:two")),
+      });
+    expect((await run(err("E_COERCE", "/steps/1"), [withSetup(1)])).passed).toBe(1);
+    expect((await run(err("E_COERCE", "/steps/3"), [withSetup(3)])).passed).toBe(1);
+    const wrong = await run(err("E_COERCE", "/steps/0"), [withSetup(1)]);
+    expect(wrong.failures[0]?.message).toContain('at "/steps/1", got E_COERCE at "/steps/0"');
+    // A static violation is still E_RECIPE_INVALID with a null path.
+    const invalid = vec({ expect: { error: "E_RECIPE_INVALID" }, setup: [step("a:two")] });
+    expect((await run(err("E_RECIPE_INVALID", null), [invalid])).passed).toBe(1);
+  });
+
+  test("CR250: a binary-op vector sends its lane and its named inputs", async () => {
+    const seen: unknown[] = [];
+    const v = vec({
+      op: "a:two",
+      params: { on: "customer_id = id" },
+      setup: [step("a:one")],
+      pipe: "left",
+      right: { steps: [step("a:one", { tab: "customers" })] },
+      inputs: [{ name: "customers", value: "6964", enc: "hex" }],
+      finish: [step("a:one")],
+    });
+    expect((await run(json("y"), [v], seen)).passed).toBe(1);
+    const sent = seen[0] as {
+      recipe: { steps: Record<string, unknown>[] };
+      options: { inputs: { name: string; bytes: Uint8Array }[] };
+    };
+    expect(sent.recipe.steps[1]).toEqual({
+      kind: "op",
+      op: "a:two",
+      params: { on: "customer_id = id" },
+      pipe: "left",
+      right: { steps: [{ kind: "op", op: "a:one", params: { tab: "customers" } }] },
+    });
+    expect(sent.options.inputs).toEqual([
+      { name: "customers", bytes: new Uint8Array([0x69, 0x64]) },
+    ]);
+  });
+
+  test("a left, base or step lane is passed on as written", async () => {
+    for (const slot of ["left", "base", "step"] as const) {
+      const seen: unknown[] = [];
+      const lane = { steps: [step("a:one")] };
+      await run(json("y"), [vec({ [slot]: lane })], seen);
+      const sent = seen[0] as { recipe: { steps: Record<string, unknown>[] } };
+      expect(sent.recipe.steps[0]?.[slot]).toEqual(lane);
+    }
+  });
+
+  test("CR265: a source in setup and a vector with inputs; the error path follows the setup", async () => {
+    const seen: unknown[] = [];
+    const select = vec({
+      op: "a:two",
+      params: { cond: "age > 18" },
+      setup: [step("a:one", { table: "| name | age |" })],
+      finish: [step("a:one")],
+      input: { value: "", enc: "utf8" },
+    });
+    const viaTab = vec({
+      op: "a:two",
+      setup: [step("a:one", { tab: "orders.b64" }), step("a:two")],
+      inputs: [{ name: "orders.b64", value: "aWQsdG90YWwKMSw0MAo=", enc: "base64" }],
+    });
+    const r = await run(json("y"), [select, viaTab], seen);
+    expect(r).toMatchObject({ total: 2, passed: 2 });
+    const second = seen[1] as { options: { inputs: { name: string; bytes: Uint8Array }[] } };
+    expect(new TextDecoder().decode(second.options.inputs[0]?.bytes)).toBe("id,total\n1,40\n");
+    const error = vec({
+      expect: { error: "E_PARAM_INVALID" },
+      setup: [step("a:one"), step("a:two")],
+    });
+    expect((await run(err("E_PARAM_INVALID", "/steps/2"), [error])).passed).toBe(1);
+  });
+
+  test("a bad encoding in inputs is a failure of that vector, not a throw", async () => {
+    const bad = vec({ inputs: [{ name: "t", value: "zz", enc: "hex" }] });
+    const r = await run(json("y"), [bad]);
+    expect(r.failures[0]?.message).toContain("bad inputs");
+  });
+});

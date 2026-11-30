@@ -39,12 +39,47 @@ export const MAX_EXAMPLES_PER_OP = 3;
 /** At most this many code points in an example's input, parameter or expected value. */
 export const MAX_EXAMPLE_VALUE = 2048;
 
+const COPIED = ["setup", "finish", "inputs", "pipe", "left", "right", "base", "step"] as const;
+
 function isObject(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null && !Array.isArray(x);
 }
 
 function codePoints(s: string): number {
   return Array.from(s).length;
+}
+
+/** The fields of RECIPES-1.2.md section 10.3 that an example copies from its vector, when present. */
+function copied(
+  raw: Record<string, unknown>,
+  where: string,
+  canonical: ReadonlyMap<string, string>,
+): Partial<HelpExample> {
+  const out: Record<string, unknown> = {};
+  const checkStep = (label: string, step: unknown): void => {
+    if (!isObject(step) || step.kind !== "op" || typeof step.op !== "string") {
+      throw new Error(`${where}: ${label} has a step that is not an op step`);
+    }
+    if (!canonical.has(step.op)) {
+      throw new Error(
+        `${where}: ${label} names ${step.op}, which is not an operation of the catalogue`,
+      );
+    }
+  };
+  for (const key of COPIED) {
+    const value = raw[key];
+    if (value === undefined) continue;
+    if (key === "setup" || key === "finish") {
+      if (!Array.isArray(value)) throw new Error(`${where}: ${key} must be a list of op steps`);
+      for (const step of value) checkStep(key, step);
+    } else if (key === "left" || key === "right" || key === "base" || key === "step") {
+      const steps = isObject(value) ? value.steps : undefined;
+      if (!Array.isArray(steps)) throw new Error(`${where}: ${key} must be a lane with steps`);
+      for (const step of steps) checkStep(key, step);
+    }
+    out[key] = value;
+  }
+  return out as Partial<HelpExample>;
 }
 
 function readExamples(
@@ -103,6 +138,7 @@ function readExamples(
         params,
         input: { value: input.value, enc: input.enc },
         expect: raw.expect,
+        ...copied(raw, where, canonical),
       });
       byOp.set(qname, list);
     });
