@@ -25,6 +25,7 @@ import { base64UrlDecode, base64UrlEncode, utf8DecodeStrict, utf8Encode } from "
 import { isEncodedShape, normaliseRecipe, pinOps } from "./normalise.js";
 import { opIndex } from "./opindex.js";
 import { isRegisterRef } from "./registers.js";
+import { inputNames, packsUsed } from "./uses.js";
 import { validateRecipe } from "./validate.js";
 import { SHARE_FORMAT_VERSION, SHARE_LIMITS } from "./types.js";
 import type {
@@ -40,13 +41,14 @@ import type {
   ShareError,
   ShareErrorCode,
   ShareState,
+  ShareTab,
   Step,
 } from "./types.js";
 
 const ENCODINGS: readonly string[] = ["utf8", "hex", "latin1", "base64"];
 const VALUE_RE = /^[A-Za-z0-9_-]*$/;
 const OTHER_KEY_RE = /^[a-z][a-z0-9]{0,7}$/;
-const KNOWN_KEYS: ReadonlySet<string> = new Set(["v", "r", "i", "ie"]);
+const KNOWN_KEYS: ReadonlySet<string> = new Set(["v", "r", "i", "ie", "n", "t"]);
 
 function fail(
   code: ShareErrorCode,
@@ -69,6 +71,81 @@ async function payload(bytes: Uint8Array): Promise<string> {
   } catch {
     return stored;
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tab names and the tab bundle (RECIPES-1.2.md section 11)
+// ---------------------------------------------------------------------------------------------
+
+/** A legal tab name: 1 to `maxTabNameChars` code points, well-formed, no C0 or C1 control character. */
+function validTabName(name: string): boolean {
+  if (name.length === 0 || name.length > SHARE_LIMITS.maxTabNameChars * 2) return false;
+  let count = 0;
+  for (let i = 0; i < name.length; i++) {
+    const c = name.charCodeAt(i);
+    if (c <= 0x1f || (c >= 0x80 && c <= 0x9f)) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const next = name.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+    count++;
+  }
+  return count <= SHARE_LIMITS.maxTabNameChars;
+}
+
+/** The tab bundle bytes of RECIPES-1.2.md section 11.2. The names must already be valid. */
+function encodeBundle(tabs: readonly ShareTab[]): Uint8Array {
+  const names = tabs.map((t) => utf8Encode(t.name));
+  let size = 0;
+  tabs.forEach((t, k) => {
+    size += 2 + (names[k] as Uint8Array).length + 4 + t.bytes.length;
+  });
+  const out = new Uint8Array(size);
+  const view = new DataView(out.buffer);
+  let at = 0;
+  tabs.forEach((t, k) => {
+    const name = names[k] as Uint8Array;
+    view.setUint16(at, name.length);
+    out.set(name, at + 2);
+    at += 2 + name.length;
+    view.setUint32(at, t.bytes.length);
+    out.set(t.bytes, at + 4);
+    at += 4 + t.bytes.length;
+  });
+  return out;
+}
+
+/** Parses a tab bundle; `mainName` is the `n` of the link, which no entry may repeat. */
+function decodeBundle(bytes: Uint8Array, mainName: string | undefined): ShareTab[] | ShareError {
+  const malformed = (message: string): ShareError => ({ code: "malformed", message });
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const seen = new Set<string>();
+  const tabs: ShareTab[] = [];
+  let at = 0;
+  while (at < bytes.length) {
+    if (tabs.length >= SHARE_LIMITS.maxTabs) return malformed("too many tabs");
+    if (at + 2 > bytes.length) return malformed("the tab bundle ends inside a name length");
+    const nameLength = view.getUint16(at);
+    at += 2;
+    if (nameLength < 1 || nameLength > SHARE_LIMITS.maxTabNameChars * 4) {
+      return malformed("a tab name length is out of range");
+    }
+    if (at + nameLength + 4 > bytes.length) return malformed("the tab bundle is truncated");
+    const name = utf8DecodeStrict(bytes.subarray(at, at + nameLength));
+    at += nameLength;
+    if (name === null) return malformed("a tab name is not well-formed UTF-8");
+    if (!validTabName(name)) return malformed("a tab name is not valid");
+    if (seen.has(name) || name === mainName) return malformed("a tab name is repeated");
+    seen.add(name);
+    const dataLength = view.getUint32(at);
+    at += 4;
+    if (dataLength > bytes.length - at) return malformed("the tab bundle is truncated");
+    tabs.push({ name, bytes: bytes.slice(at, at + dataLength) });
+    at += dataLength;
+  }
+  if (tabs.length === 0) return malformed("the tab bundle has no entries");
+  return tabs;
 }
 
 type OpLike = OpStep | OpTest;
@@ -157,6 +234,7 @@ async function encodeInner(
     return fail("too-large", `the recipe is larger than ${SHARE_LIMITS.maxRecipeBytes} bytes`);
   }
   let fragment = `v=${SHARE_FORMAT_VERSION}&r=${await payload(recipeBytes)}`;
+  const names = [...new Set(inputNames(recipe).map((n) => n.name))];
   if (state.input !== undefined) {
     if (state.input.length > SHARE_LIMITS.maxInputBytes) {
       return fail(
@@ -167,6 +245,29 @@ async function encodeInner(
     const ie = state.inputEncoding ?? "utf8";
     if (!ENCODINGS.includes(ie)) return fail("malformed", "inputEncoding is not a known encoding");
     fragment += `&i=${await payload(state.input)}&ie=${ie}`;
+    // Only a tab that a step reads by name is carried, and the main tab's name only when one does (11.3).
+    if (state.inputName !== undefined && names.includes(state.inputName)) {
+      if (!validTabName(state.inputName)) return fail("malformed", "inputName is not a valid name");
+      fragment += `&n=${await payload(utf8Encode(state.inputName))}`;
+    }
+  }
+  const carried: ShareTab[] = [];
+  for (const name of names) {
+    if (name === state.inputName) continue;
+    const tab = state.tabs?.find((t) => t.name === name);
+    if (tab === undefined) continue;
+    if (!validTabName(name)) return fail("malformed", "a tab name is not valid");
+    carried.push(tab);
+  }
+  if (carried.length > 0) {
+    if (carried.length > SHARE_LIMITS.maxTabs) {
+      return fail("too-large", `the link carries more than ${SHARE_LIMITS.maxTabs} tabs`);
+    }
+    const bundle = encodeBundle(carried);
+    if (bundle.length > SHARE_LIMITS.maxTabsBytes) {
+      return fail("input-too-large", `the tabs are larger than ${SHARE_LIMITS.maxTabsBytes} bytes`);
+    }
+    fragment += `&t=${await payload(bundle)}`;
   }
   if (fragment.length > SHARE_LIMITS.maxFragmentChars) {
     return fail(
@@ -267,11 +368,20 @@ async function decodeInner(
     return fail("malformed", "ie is unknown or has no i");
   }
 
+  const n = pairs.get("n");
+  const t = pairs.get("t");
+  if (n !== undefined && i === undefined) return fail("malformed", "n has no i");
+
   const packedRecipe = unpack(r);
   if (isShareError(packedRecipe)) return { ok: false, error: packedRecipe };
   const packedInput = i === undefined ? undefined : unpack(i);
   if (packedInput !== undefined && isShareError(packedInput))
     return { ok: false, error: packedInput };
+
+  const packedName = n === undefined ? undefined : unpack(n);
+  if (packedName !== undefined && isShareError(packedName)) return { ok: false, error: packedName };
+  const packedTabs = t === undefined ? undefined : unpack(t);
+  if (packedTabs !== undefined && isShareError(packedTabs)) return { ok: false, error: packedTabs };
 
   const recipeBytes = await expand(packedRecipe, SHARE_LIMITS.maxRecipeBytes);
   if (!(recipeBytes instanceof Uint8Array)) return { ok: false, error: recipeBytes };
@@ -280,6 +390,18 @@ async function decodeInner(
     const expanded = await expand(packedInput, SHARE_LIMITS.maxInputBytes);
     if (!(expanded instanceof Uint8Array)) return { ok: false, error: expanded };
     input = expanded;
+  }
+  let nameBytes: Uint8Array | undefined;
+  if (packedName !== undefined) {
+    const expanded = await expand(packedName, SHARE_LIMITS.maxTabNameChars * 4);
+    if (!(expanded instanceof Uint8Array)) return { ok: false, error: expanded };
+    nameBytes = expanded;
+  }
+  let tabBytes: Uint8Array | undefined;
+  if (packedTabs !== undefined) {
+    const expanded = await expand(packedTabs, SHARE_LIMITS.maxTabsBytes);
+    if (!(expanded instanceof Uint8Array)) return { ok: false, error: expanded };
+    tabBytes = expanded;
   }
 
   const text = utf8DecodeStrict(recipeBytes);
@@ -290,14 +412,62 @@ async function decodeInner(
   } catch {
     return fail("bad-json", "the recipe is not JSON");
   }
-  const checked = validateRecipe(parsed, options?.catalogue, { pins: options?.pins ?? "warn" });
-  if (!checked.ok) return fail("invalid-recipe", "the recipe is not valid", checked.issues);
+  const packs = options?.packs;
+  const checked = validateRecipe(parsed, options?.catalogue, {
+    pins: options?.pins ?? "warn",
+    ...(packs === undefined ? {} : { packs }),
+  });
+  const errors = checked.issues.filter((x) => x.severity === "error");
+  // Every error is `pack-not-enabled`: the recipe is sound, and the page can offer the packs (section 8.3).
+  const needPacks =
+    !checked.ok && errors.every((x) => x.code === "pack-not-enabled") && errors.length > 0;
+  if (!checked.ok && !needPacks) {
+    return fail("invalid-recipe", "the recipe is not valid", checked.issues);
+  }
+
+  // The tabs are read after the recipe has validated, so a bad recipe is reported first (section 11.4).
+  let inputName: string | undefined;
+  if (nameBytes !== undefined) {
+    const decoded = utf8DecodeStrict(nameBytes);
+    if (decoded === null || !validTabName(decoded))
+      return fail("malformed", "n is not a valid name");
+    inputName = decoded;
+  }
+  let tabs: ShareTab[] | undefined;
+  if (tabBytes !== undefined) {
+    const bundle = decodeBundle(tabBytes, inputName);
+    if (!Array.isArray(bundle)) return { ok: false, error: bundle as ShareError };
+    tabs = bundle;
+  }
   const inputEncoding = (ie ?? "utf8") as EncodingName;
+  const recipe = normaliseRecipe(
+    needPacks ? (parsed as Recipe) : (checked as { recipe: Recipe }).recipe,
+  );
+  if (needPacks) {
+    const used = packs === undefined ? [] : packsUsed(recipe, packs);
+    const ids = new Set<string>();
+    for (const x of errors) ids.add(String(x.detail?.pack));
+    return {
+      ok: false,
+      error: {
+        code: "packs-needed",
+        message: "the recipe uses packs that are not enabled",
+        recipe,
+        packs: used.filter((u) => ids.has(u.pack)).map((u) => u.pack),
+        ...(input === undefined ? {} : { input }),
+        inputEncoding,
+        ...(inputName === undefined ? {} : { inputName }),
+        ...(tabs === undefined ? {} : { tabs }),
+      },
+    };
+  }
   return {
     ok: true,
-    recipe: normaliseRecipe(checked.recipe),
+    recipe,
     ...(input === undefined ? {} : { input }),
     inputEncoding,
+    ...(inputName === undefined ? {} : { inputName }),
+    ...(tabs === undefined ? {} : { tabs }),
     warnings: checked.issues,
   };
 }

@@ -33,6 +33,7 @@ import type {
   CatalogueOpView,
   CatalogueView,
   IssueSeverity,
+  PackIndex,
   PinPolicy,
   Recipe,
   RecipeIssue,
@@ -86,6 +87,9 @@ interface Ctx {
   readonly catalogue: CatalogueView | undefined;
   readonly index: OpIndex | undefined;
   readonly pins: PinPolicy;
+  readonly packs: PackIndex | undefined;
+  /** An op in a pack vocabulary was seen (enabled or not): `catalogue-mismatch` is then not raised (section 8.5). */
+  packOp: boolean;
 }
 
 function add(
@@ -572,7 +576,20 @@ function checkOpAgainstCatalogue(
 ): void {
   const entry = index.find(opName);
   const opPath = `${path}/op`;
+  const vocab = opName.includes(":") ? opName.slice(0, opName.indexOf(":")) : undefined;
+  const pack = vocab === undefined ? undefined : ctx.packs?.vocabs.get(vocab);
+  if (pack !== undefined) ctx.packOp = true;
   if (entry === undefined) {
+    if (vocab !== undefined && pack !== undefined && ctx.packs?.enabled.has(pack) !== true) {
+      err(
+        ctx,
+        "pack-not-enabled",
+        opPath,
+        `the operation '${clip(opName, 60)}' is in a pack that is off`,
+        { op: clip(opName), vocab: clip(vocab), pack: clip(pack) },
+      );
+      return;
+    }
     err(ctx, "unknown-op", opPath, `unknown operation '${clip(opName, 60)}'`, { op: clip(opName) });
     return;
   }
@@ -1151,6 +1168,11 @@ function validateRoot(ctx: Ctx, input: unknown): void {
   } else {
     validateSteps(ctx, fields.get("steps"), "/steps", 1);
   }
+  // A recipe with a pack op is compared with no catalogue stamp: the version differs for each set of packs (8.5).
+  if (ctx.packOp) {
+    const at = ctx.issues.findIndex((i) => i.code === "catalogue-mismatch");
+    if (at >= 0) ctx.issues.splice(at, 1);
+  }
 }
 
 /**
@@ -1172,6 +1194,8 @@ export function validateRecipe(
     catalogue,
     index: catalogue === undefined ? undefined : opIndex(catalogue),
     pins: options?.pins ?? "warn",
+    packs: options?.packs,
+    packOp: false,
   };
   try {
     const failure = prewalk(input);

@@ -601,6 +601,7 @@ describe("encodeShare", () => {
         "input-too-large",
         "invalid-recipe",
         "malformed",
+        "packs-needed",
         "too-large",
         "unsupported-version",
       ].sort(),

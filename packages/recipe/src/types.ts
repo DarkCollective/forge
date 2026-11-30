@@ -94,6 +94,12 @@ export const SHARE_LIMITS = Object.freeze({
   maxInputBytes: 1_048_576,
   /** Number of `key=value` pairs. */
   maxPairs: 8,
+  /** Number of other tabs in the tab bundle (RECIPES-1.2.md section 11.2). */
+  maxTabs: 16,
+  /** Size of the inflated tab bundle. */
+  maxTabsBytes: 1_048_576,
+  /** Length of a tab name, in code points (480 bytes in the bundle). */
+  maxTabNameChars: 120,
 });
 
 /** The four slot names of an op step (RECIPES-1.2.md section 4.1), in document order. */
@@ -380,6 +386,8 @@ export const RECIPE_ISSUE_CODES = [
   "missing-slot",
   // warning
   "unused-pipe",
+  // packs (RECIPES-1.2.md section 8.2)
+  "pack-not-enabled",
 ] as const;
 
 export type RecipeIssueCode = (typeof RECIPE_ISSUE_CODES)[number];
@@ -399,9 +407,32 @@ export interface RecipeIssue {
 /** How a mismatch between a step's `hash` pin and the catalogue is treated. */
 export type PinPolicy = "ignore" | "warn" | "strict";
 
+/**
+ * What the validator needs to know about packs (RECIPES-1.2.md section 8.2). The page builds it from the build's
+ * manifests and the enabled set.
+ */
+export interface PackIndex {
+  /** Vocabulary name -> id of the pack that owns it, for every pack this build knows. */
+  readonly vocabs: ReadonlyMap<string, string>;
+  /** Ids of the packs whose vocabularies are in the catalogue being used. */
+  readonly enabled: ReadonlySet<string>;
+}
+
+/** One pack that a recipe's ops belong to (`packsUsed`). */
+export interface PackUse {
+  readonly pack: string;
+  /** The vocabularies of the pack that the recipe uses, in order of first use. */
+  readonly vocabs: readonly string[];
+  /** JSON pointers of the steps (or `<step>/test` for an `if` test) whose op is in the pack, in document order. */
+  readonly paths: readonly string[];
+  readonly enabled: boolean;
+}
+
 export interface ValidateOptions {
   /** Default `"warn"`. */
   readonly pins?: PinPolicy;
+  /** With it, an op of a known pack that is off is `pack-not-enabled` rather than `unknown-op` (section 8.2). */
+  readonly packs?: PackIndex;
 }
 
 export type ValidationResult =
@@ -579,6 +610,16 @@ export interface ShareState {
   readonly input?: Uint8Array;
   /** How the UI shows the input (a presentation hint). Default `"utf8"`. */
   readonly inputEncoding?: EncodingName;
+  /** The name of the main input tab; written (as `n`) only when a step reads the main tab by name. */
+  readonly inputName?: string;
+  /** The user's other tabs. Only those that `inputNames(recipe)` lists are carried (section 11.3). */
+  readonly tabs?: readonly ShareTab[];
+}
+
+/** A named tab carried by a link. */
+export interface ShareTab {
+  readonly name: string;
+  readonly bytes: Uint8Array;
 }
 
 export const SHARE_ERROR_CODES = [
@@ -591,6 +632,7 @@ export const SHARE_ERROR_CODES = [
   "bad-json",
   "invalid-recipe",
   "input-too-large",
+  "packs-needed",
 ] as const;
 
 export type ShareErrorCode = (typeof SHARE_ERROR_CODES)[number];
@@ -600,6 +642,15 @@ export interface ShareError {
   readonly message: string;
   /** Present for `invalid-recipe`. */
   readonly issues?: readonly RecipeIssue[];
+  /** For `packs-needed`: the decoded, structurally valid recipe. */
+  readonly recipe?: Recipe;
+  /** For `packs-needed`: the ids of the packs to enable, in order of first use. */
+  readonly packs?: readonly string[];
+  /** For `packs-needed`: what the link carried (section 11). */
+  readonly input?: Uint8Array;
+  readonly inputEncoding?: EncodingName;
+  readonly inputName?: string;
+  readonly tabs?: readonly ShareTab[];
 }
 
 export interface EncodeShareOptions {
@@ -620,6 +671,8 @@ export interface DecodeShareOptions {
   /** When given, the decoded recipe is also checked against it (pins per `pins`). */
   readonly catalogue?: CatalogueView;
   readonly pins?: PinPolicy;
+  /** With it, a link whose only errors are `pack-not-enabled` fails with `packs-needed` (section 8.3). */
+  readonly packs?: PackIndex;
 }
 
 export type DecodeShareResult =
@@ -628,6 +681,8 @@ export type DecodeShareResult =
       readonly recipe: Recipe;
       readonly input?: Uint8Array;
       readonly inputEncoding: EncodingName;
+      readonly inputName?: string;
+      readonly tabs?: readonly ShareTab[];
       readonly warnings: readonly RecipeIssue[];
     }
   | { readonly ok: false; readonly error: ShareError };
