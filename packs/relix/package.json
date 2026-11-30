@@ -1,0 +1,40 @@
+{
+  "name": "@forge/pack-relix",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "default": "./dist/worker.js"
+    },
+    "./page": {
+      "types": "./dist/page.d.ts",
+      "default": "./dist/page.js"
+    },
+    "./catalogue.json": "./dist/catalogue.json",
+    "./help.json": "./dist/help.json",
+    "./checks.json": "./dist/checks.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "vocab",
+    "engine",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@forge/lang": "*",
+    "@forge/ops": "*"
+  },
+  "devDependencies": {
+    "@forge/packs": "*",
+    "@forge/recipe": "*",
+    "@forge/worker": "*"
+  }
+}

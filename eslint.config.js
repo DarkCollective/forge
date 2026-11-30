@@ -187,6 +187,7 @@ export default tseslint.config(
       "packages/ops/src/vendor/**",
       "**/node_modules/**",
       "infra/**",
+      "packs/relix/engine/*.mjs",
       ".claude/**",
     ],
   },

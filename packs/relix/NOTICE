@@ -1,0 +1,40 @@
+Relix pack
+Copyright 2026 Darkcollective, LLC
+
+The Relix pack for Forge lets a recipe build and run relational queries on tables.
+It is licensed under the Apache License, Version 2.0.
+
+The pack runs the Relix engine in the browser. The engine is the file engine/relix-web.mjs
+(relix-web 1.0.0-rc13+web.1, https://github.com/DarkCollective/relix-web), which is built
+against the Relix engine, relix-core 1.0.0-rc13 (https://github.com/DarkCollective/relix-core),
+Copyright 2026 Darkcollective, LLC, licensed under the Apache License, Version 2.0.
+
+relix-web is compiled with TeaVM 0.17.0 (https://teavm.org), Copyright Alexey Andreev, licensed
+under the Apache License, Version 2.0. The module contains TeaVM's runtime and the parts of its
+class library that the engine uses. Two files in it are modified copies of TeaVM 0.17.0 class
+library source and keep TeaVM's licence header; the other class-library supplements (StringJoiner,
+HexFormat, Spliterators.AbstractSpliterator, MessageDigest) are original code of Darkcollective,
+LLC. The module contains no other third-party code.
+
+The notice of relix-web follows.
+
+----------------------------------------------------------------------------------------------
+
+relix-web
+Copyright 2026 Darkcollective, LLC
+
+This product includes software developed at Darkcollective, LLC.
+
+It is built against the Relix engine (https://github.com/DarkCollective/relix-core),
+Copyright 2026 Darkcollective, LLC, licensed under the Apache License 2.0.
+
+It is compiled with TeaVM 0.17.0 (https://teavm.org), Copyright Alexey Andreev,
+licensed under the Apache License 2.0. The built module contains TeaVM's runtime and the
+parts of its class library that the engine uses. Two files are modified copies of
+TeaVM 0.17.0 class library source, and keep TeaVM's licence header:
+  shim/classlib-supplement/teavm-fix/org/teavm/classlib/java/util/stream/impl/TSimpleStreamSpliterator.java
+  shim/classlib-supplement/teavm-fix/org/teavm/classlib/java/util/TRandom.java
+The other class-library supplements (shim/classlib-supplement/src: StringJoiner, HexFormat,
+Spliterators.AbstractSpliterator, MessageDigest) are original code of Darkcollective, LLC.
+
+The module contains no other third-party code.
