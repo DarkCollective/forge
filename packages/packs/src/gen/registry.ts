@@ -138,6 +138,7 @@ function workerEntry(m: PackManifest): string {
     vocabularies: ${lit(m.vocabularies.map((v) => v.name))},
     kinds: ${lit((m.kinds ?? []).map((k) => k.name))},
     effects: ${lit(m.capabilities.effects)},
+    conversions: ${lit(m.conversions ?? [])},
     load: () => import(${lit(spec(id, "worker"))}),
   },`;
 }
@@ -146,6 +147,14 @@ function workerEntry(m: PackManifest): string {
 export function renderWorkerRegistry(packs: readonly PackManifest[]): string {
   const body = packs.length === 0 ? "" : `\n${packs.map(workerEntry).join("\n")}\n`;
   return `${HEADER}
+/** An implicit conversion a pack declares (RECIPES-1.2.md section 6.9); the worker puts it into its catalogue. */
+export interface WorkerPackConversion {
+  readonly from: string;
+  readonly to: string;
+  readonly op: string;
+  readonly atEnd?: true;
+}
+
 /** What the bake and console workers know about a pack of this build (PACKS.md section 3.3). */
 export interface WorkerPackEntry {
   readonly id: string;
@@ -153,6 +162,7 @@ export interface WorkerPackEntry {
   readonly vocabularies: readonly string[];
   readonly kinds: readonly string[];
   readonly effects: readonly string[];
+  readonly conversions: readonly WorkerPackConversion[];
   /** Imports the pack's worker entry. */
   readonly load: () => Promise<unknown>;
 }

@@ -29,6 +29,7 @@ import {
   createCompositeProvider,
 } from "@forge/ops";
 import type {
+  CatalogueConversion,
   LoadBundleFn,
   VocabBundle,
   VocabSourceProvider,
@@ -47,12 +48,16 @@ export interface WorkerPackEntry {
   readonly vocabularies: readonly string[];
   readonly kinds: readonly string[];
   readonly effects: readonly string[];
+  /** The implicit conversions the manifest declares (RECIPES-1.2.md section 6.9); absent for none. */
+  readonly conversions?: readonly CatalogueConversion[];
   readonly load: () => Promise<unknown>;
 }
 
 export interface PackBundle extends VocabBundle {
   /** The packs whose worker entry was loaded, in dependency order (a pack comes after what it requires). */
   readonly packs: readonly string[];
+  /** The implicit conversions of the loaded packs, which the worker puts into its catalogue (RECIPES-1.2.md section 6.9). */
+  readonly conversions: readonly CatalogueConversion[];
   /** Runs the `activate` of each loaded pack, in order. */
   activate(host: WorkerPackHost): Promise<void>;
 }
@@ -288,6 +293,7 @@ export function createPackLoader(options: PackLoaderOptions): PackLoader {
       return {
         ...bundle,
         packs: chosen,
+        conversions: chosen.flatMap((id) => options.packs[id]?.conversions ?? []),
         async activate(host: WorkerPackHost): Promise<void> {
           for (const [i, pack] of instances.entries()) {
             try {

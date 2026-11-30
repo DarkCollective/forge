@@ -23,6 +23,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ForgeError, ext, extText, getExtKind, kindConformance } from "@forge/lang";
 import { createPackLoader } from "@forge/packs";
+import type { PackManifest } from "@forge/packs";
 import type { WorkerPackEntry } from "@forge/packs";
 import { assembleRuntime, buildCatalogue } from "@forge/ops";
 import { createNodeProvider } from "@forge/ops/node";
@@ -43,6 +44,7 @@ import { fromEngineResult, plainDecimal } from "../src/session.js";
 import page from "../src/page.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
+const manifest = JSON.parse(readFileSync(`${root}/manifest.json`, "utf8")) as PackManifest;
 const coreRoot = fileURLToPath(new URL("../../../packages/ops", import.meta.url));
 
 const entry: WorkerPackEntry = {
@@ -50,6 +52,7 @@ const entry: WorkerPackEntry = {
   vocabularies: ["relix"],
   kinds: ["relation", "relix-expr"],
   effects: [],
+  conversions: manifest.conversions ?? [],
   load: () => import("../src/worker.js"),
 };
 
@@ -351,7 +354,7 @@ describe("the engine's results as tables", () => {
         { name: "i", type: "int" },
         { name: "big", type: "int" },
         { name: "d", type: "num" },
-        { name: "long", type: "str" },
+        { name: "long", type: "str", origin: "NUMBER" },
       ],
       rows: [
         [1, "9007199254740993", 0.5, "0.3333333333333333333333333333333333"],
@@ -390,12 +393,12 @@ describe("the engine's results as tables", () => {
       columns: [
         { name: "b", type: "bool" },
         { name: "s", type: "str" },
-        { name: "d", type: "str" },
-        { name: "du", type: "str" },
-        { name: "st", type: "str" },
-        { name: "ar", type: "str" },
+        { name: "d", type: "str", origin: "DATE" },
+        { name: "du", type: "str", origin: "DURATION" },
+        { name: "st", type: "json", origin: "STRUCT" },
+        { name: "ar", type: "json", origin: "ARRAY" },
         { name: "any1", type: "num" },
-        { name: "any2", type: "str" },
+        { name: "any2", type: "json", origin: "ANY" },
       ],
       rows: [
         [true, "x", "2026-01-02", "P1Y", '{"a":1}', "[1,2]", 3.25, "1"],

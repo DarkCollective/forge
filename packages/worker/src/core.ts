@@ -79,6 +79,7 @@ import type {
 /** A bundle with the packs it loaded; `activate` only a pack loader provides. */
 type Loaded = VocabBundle & {
   readonly packs: readonly string[];
+  readonly conversions?: BakerPackBundle["conversions"];
   readonly activate?: BakerPackBundle["activate"];
 };
 
@@ -409,7 +410,12 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         bundle,
         request.units === undefined ? {} : { units: request.units },
       );
-      const catalogue = buildCatalogue(runtime, { bundleVocabs: bundle.vocabs });
+      // The conversions of the packs go into the catalogue, so the compiler can insert them and the step report can name
+      // them (RECIPES-1.2.md section 6.9). A conversion whose word is not in this bundle's vocabularies is left out.
+      const conversions = (bundle.conversions ?? []).filter((c) =>
+        bundle.vocabs.includes(c.op.slice(0, c.op.indexOf(":"))),
+      );
+      const catalogue = buildCatalogue(runtime, { bundleVocabs: bundle.vocabs, conversions });
       const hooks: BakeHook[] = [];
       if (bundle.activate !== undefined) {
         const host: WorkerPackHost = {

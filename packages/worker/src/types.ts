@@ -33,7 +33,7 @@
  *   vectors.ts                9     runOpVectors                                   WP 2.5
  */
 import type { EffectLabel, EncodingName, ErrorCode, Limits, Tag, Value } from "@forge/lang";
-import type { LoadBundleFn, VocabBundle, WorkerPackHost } from "@forge/ops";
+import type { CatalogueConversion, LoadBundleFn, VocabBundle, WorkerPackHost } from "@forge/ops";
 import type { PinPolicy, RecipeIssue } from "@forge/recipe";
 
 // ---------------------------------------------------------------------------------------------
@@ -428,6 +428,8 @@ export interface Baker {
 /** A bundle that a `BakerPackLoader` returns: the loaded packs, and the hook that runs their `activate`. */
 export interface BakerPackBundle extends VocabBundle {
   readonly packs: readonly string[];
+  /** The implicit conversions of the loaded packs (RECIPES-1.2.md section 6.9); absent for none. */
+  readonly conversions?: readonly CatalogueConversion[];
   activate(host: WorkerPackHost): Promise<void>;
 }
 

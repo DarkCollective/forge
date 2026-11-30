@@ -400,3 +400,16 @@ describe("createPackLoader: activate", () => {
     await expect(bundle.activate(host())).resolves.toBeUndefined();
   });
 });
+
+describe("createPackLoader: conversions", () => {
+  const conversion = { from: "table", to: "relation", op: "fxc:plain" };
+
+  test("the bundle carries the conversions of the loaded packs, and none for a pack that is off", async () => {
+    const packs = registry();
+    packs["fxc"] = { ...(packs["fxc"] as Counted), conversions: [conversion] };
+    const loader = createPackLoader({ core, packs });
+    expect((await loader.loadBundle("all", ["fxc"])).conversions).toEqual([conversion]);
+    expect((await loader.loadBundle("all", ["fxa"])).conversions).toEqual([]);
+    expect((await loader.loadBundle("all", [])).conversions).toEqual([]);
+  });
+});

@@ -19,18 +19,22 @@
  * (`print.ts`), opens an engine session, registers the table leaves, makes the one engine call, closes the session, and
  * turns the answer into a Forge value or a `ForgeError`. A session lives for one call; registering once per bake is R9's.
  *
- * Tables cross through the public text form of the `table` kind (`getExtKind("table")`, the faithful JSON of D2), because
- * `@forge/ops` does not export the payload. A NUMBER becomes an `int` column when every value is integral and fits 64 bits,
- * a `num` column when every value survives a double, and otherwise a `str` column of the exact decimal text. Dates, times,
- * timestamps and durations are `str` columns of their ISO text, and a struct or an array is a `str` column of JSON: the
- * `origin` annotation and the `json` column kind that RELIX.md section 2.1 asks of the table are R4's.
+ * Tables cross through `interchange/` (RELIX.md sections 5 and 2.1): the `origin` annotation and the `json` column of the
+ * `table` kind carry the types that a plain column cannot, and the column table is at the head of `to-engine.ts` and
+ * `from-engine.ts`.
  */
-import { ForgeError, getExtKind } from "@forge/lang";
+import { ForgeError } from "@forge/lang";
 import type { RelixWebLimits } from "../engine/relix-web.mjs";
 import { loadEngine, runLimits } from "./engine.js";
+import { fromEngineResult } from "./interchange/from-engine.js";
+import { toEngineTable } from "./interchange/to-engine.js";
 import { planScript } from "./kinds/relation/print.js";
 import type { ScriptPlan } from "./kinds/relation/print.js";
 import type { RelationNode } from "./kinds/relation/node.js";
+
+export { plainDecimal } from "./interchange/decimal.js";
+export { fromEngineResult } from "./interchange/from-engine.js";
+export { toEngineTable } from "./interchange/to-engine.js";
 
 /** The pack's row limit of one result (RELIX.md section 8.1). */
 export const MAX_RESULT_ROWS = 100_000;
@@ -89,171 +93,35 @@ function limitsFor(extra: RelixWebLimits = {}): RelixWebLimits {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Tables
-// ---------------------------------------------------------------------------------------------
-
-interface Faithful {
-  columns: { name: string; type: string }[];
-  rows: unknown[][];
-}
-
-function tableKind() {
-  const kind = getExtKind("table");
-  if (kind === undefined) {
-    throw new ForgeError({
-      code: "E_INTERNAL",
-      message: "the table kind is not registered",
-      detail: { source: "relix" },
-    });
-  }
-  return kind;
-}
-
-/** A `table` payload as the engine's `TableJson` (RELIX.md section 5.2). */
-export function toEngineTable(table: unknown): {
-  columns: { name: string; type: string }[];
-  rows: unknown[][];
-} {
-  const f = JSON.parse(tableKind().toText(table, Number.POSITIVE_INFINITY)) as Faithful;
-  const columns = f.columns.map((c) => ({
-    name: c.name,
-    type: c.type === "str" ? "STRING" : c.type === "bool" ? "BOOLEAN" : "NUMBER",
-  }));
-  const rows = f.rows.map((row) =>
-    row.map((cell) => (typeof cell === "number" ? String(cell) : cell)),
-  );
-  return { columns, rows };
-}
-
-/** Plain decimal text: no exponent, no trailing zeros, no `-0`. */
-export function plainDecimal(text: string): string {
-  const m = /^(-?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text.trim());
-  if (m === null) return text;
-  let digits = (m[2] as string) + (m[3] ?? "");
-  let scale = (m[3] ?? "").length - Number(m[4] ?? 0);
-  if (scale < 0) {
-    digits += "0".repeat(-scale);
-    scale = 0;
-  }
-  let int = digits.slice(0, digits.length - scale) || "0";
-  let frac = digits.slice(digits.length - scale).padStart(scale, "0");
-  frac = frac.replace(/0+$/, "");
-  int = int.replace(/^0+(?=\d)/, "");
-  const negative = m[1] === "-" && (int !== "0" || frac !== "");
-  return `${negative ? "-" : ""}${int}${frac === "" ? "" : `.${frac}`}`;
-}
-
-const SAFE = BigInt(Number.MAX_SAFE_INTEGER);
-const INT64_MAX = (1n << 63n) - 1n;
-const INT64_MIN = -(1n << 63n);
-
-interface Col {
-  name: string;
-  type: string;
-  cells: unknown[];
-}
-
-/** Unwraps a tagged cell of an `ANY` column (`{"k":"NUMBER","v":"3.25"}`) to its kind and value. */
-function tagged(cell: unknown): { k: string; v: unknown } | null {
-  if (cell !== null && typeof cell === "object" && !Array.isArray(cell)) {
-    const o = cell as { k?: unknown; v?: unknown };
-    if (typeof o.k === "string" && "v" in o && Object.keys(o).length === 2)
-      return { k: o.k, v: o.v };
-  }
-  return null;
-}
-
-/** One column of an engine result as a column of the faithful form of a table: its type and its JSON cells. */
-function columnOf(col: Col): { type: string; cells: unknown[] } {
-  let type = col.type;
-  let cells = col.cells;
-  if (type === "ANY") {
-    const kinds = new Set<string>();
-    let allTagged = true;
-    for (const c of cells) {
-      if (c === null) continue;
-      const t = tagged(c);
-      if (t === null) allTagged = false;
-      else kinds.add(t.k);
-    }
-    if (allTagged && kinds.size === 1) {
-      type = [...kinds][0] as string;
-      cells = cells.map((c) => (c === null ? null : (tagged(c) as { v: unknown }).v));
-    } else {
-      // A number keeps its exact decimal text as the JSON number; the rest is canonical JSON.
-      cells = cells.map((c) => {
-        if (c === null) return null;
-        const t = tagged(c);
-        if (t === null) return JSON.stringify(c);
-        return t.k === "NUMBER" ? plainDecimal(String(t.v)) : JSON.stringify(t.v);
-      });
-      return { type: "str", cells };
-    }
-  }
-  switch (type) {
-    case "NUMBER": {
-      const plain = cells.map((c) => (c === null ? null : plainDecimal(String(c))));
-      const present = plain.filter((c): c is string => c !== null);
-      if (present.every((t) => /^-?\d+$/.test(t))) {
-        const fits = present.every((t) => {
-          const n = BigInt(t);
-          return n >= INT64_MIN && n <= INT64_MAX;
-        });
-        if (fits) {
-          return {
-            type: "int",
-            cells: plain.map((t) => {
-              if (t === null) return null;
-              const n = BigInt(t);
-              return n >= -SAFE && n <= SAFE ? Number(n) : t;
-            }),
-          };
-        }
-      } else if (
-        present.every((t) => Number.isFinite(Number(t)) && plainDecimal(String(Number(t))) === t)
-      ) {
-        return { type: "num", cells: plain.map((t) => (t === null ? null : Number(t))) };
-      }
-      return { type: "str", cells: plain };
-    }
-    case "BOOLEAN":
-      return { type: "bool", cells };
-    case "STRING":
-    case "DATE":
-    case "TIME":
-    case "TIMESTAMP":
-    case "TIMESTAMPTZ":
-    case "DURATION":
-      return { type: "str", cells };
-    default:
-      // STRUCT, ARRAY and anything else: canonical JSON text.
-      return {
-        type: "str",
-        cells: cells.map((c) =>
-          c === null ? null : typeof c === "string" ? c : JSON.stringify(c),
-        ),
-      };
-  }
-}
-
-/** An engine result (`columns`, `rows`) as a `table` payload. */
-export function fromEngineResult(
-  columns: { name: string; type: string }[],
-  rows: unknown[][],
-): unknown {
-  const built = columns.map((c, i) =>
-    columnOf({ name: c.name, type: c.type, cells: rows.map((r) => r[i] ?? null) }),
-  );
-  const faithful = {
-    columns: columns.map((c, i) => ({ name: c.name, type: (built[i] as { type: string }).type })),
-    rows: rows.map((_r, ri) => built.map((b) => b.cells[ri])),
-  };
-  return tableKind().fromText?.(JSON.stringify(faithful));
-}
-
-// ---------------------------------------------------------------------------------------------
 // Terminals
 // ---------------------------------------------------------------------------------------------
+
+/**
+ * Registers a table with the engine. A cell that does not parse under its column's `origin` is `E_COERCE` that names the
+ * column and the row (RELIX.md section 5.2); the engine words it as a parameter error of the registered table.
+ */
+function registerTable(
+  engine: Awaited<ReturnType<typeof loadEngine>>,
+  session: number,
+  name: string,
+  table: unknown,
+): void {
+  const r = JSON.parse(engine.registerTable(session, name, toEngineTable(table))) as Reply;
+  if (r.ok) return;
+  const cell = /row (\d+), column '([^']*)'/.exec(r.error.message ?? "");
+  if (cell === null) throw engineError(r.error);
+  throw new ForgeError({
+    code: "E_COERCE",
+    message: `${r.error.message}`,
+    detail: {
+      source: "relix",
+      table: name,
+      row: Number(cell[1]),
+      column: cell[2] as string,
+      relix: { kind: r.error.kind ?? "input", message: r.error.message ?? "" },
+    },
+  });
+}
 
 /** Runs `use` over an open engine session with the relation's tables registered. */
 async function withSession<T>(
@@ -273,7 +141,7 @@ async function withSession<T>(
   const opened = reply(engine.open({ limits })) as { session: number };
   try {
     for (const t of plan.tables) {
-      reply(engine.registerTable(opened.session, t.name, toEngineTable(t.table)));
+      registerTable(engine, opened.session, t.name, t.table);
     }
     return use(engine, opened.session, plan);
   } finally {
