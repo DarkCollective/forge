@@ -21,6 +21,7 @@
 import { decodeEncoded } from "@forge/recipe";
 import { outputToJson } from "./render.js";
 import type {
+  BakeInput,
   BakeResult,
   OpTestVector,
   RunOpVectorsFn,
@@ -60,11 +61,12 @@ function jsonEqual(a: unknown, b: unknown): boolean {
 }
 
 /** A description of how `result` differs from the expectation, or null when it matches. */
-function compare(vector: OpTestVector, result: BakeResult): string | null {
+function compare(vector: OpTestVector, result: BakeResult, at: number): string | null {
   const expect = vector.expect;
   if ("error" in expect) {
     if (result.ok) return `expected error ${expect.error}, got a result`;
-    const path = expect.error === "E_RECIPE_INVALID" ? null : "/steps/0";
+    // The step under test is the op step at index `setup.length` (RECIPES-1.2.md section 10.3).
+    const path = expect.error === "E_RECIPE_INVALID" ? null : `/steps/${at}`;
     if (result.error.code !== expect.error || result.error.path !== path) {
       return `expected error ${expect.error} at ${show(path)}, got ${result.error.code} at ${show(result.error.path)}: ${result.error.message}`;
     }
@@ -130,14 +132,38 @@ export const runOpVectors: RunOpVectorsFn = async ({ baker, catalogue, files }) 
         fail(`bad input: ${(e as Error).message}`);
         continue;
       }
+      let tabs: BakeInput[];
+      try {
+        tabs = (vector.inputs ?? []).map((t) => ({
+          name: t.name,
+          bytes: decodeEncoded({ value: t.value, enc: t.enc }),
+        }));
+      } catch (e) {
+        fail(`bad inputs: ${(e as Error).message}`);
+        continue;
+      }
+      const setup = vector.setup ?? [];
+      // The op under test carries its slots; setup, finish and lane steps are chained around it.
+      const under: Record<string, unknown> = {
+        kind: "op",
+        op: vector.op,
+        params: vector.params,
+      };
+      for (const slot of ["pipe", "left", "right", "base", "step"] as const) {
+        if (vector[slot] !== undefined) under[slot] = vector[slot];
+      }
       const recipe = {
         forge: 1,
-        steps: [{ kind: "op", op: vector.op, params: vector.params }],
+        steps: [...setup, under, ...(vector.finish ?? [])],
       };
-      const result = await baker.bake(recipe, input, { trust: "trusted", pins: "ignore" });
+      const result = await baker.bake(recipe, input, {
+        trust: "trusted",
+        pins: "ignore",
+        ...(tabs.length > 0 ? { inputs: tabs } : {}),
+      });
       let problem: string | null;
       try {
-        problem = compare(vector, result);
+        problem = compare(vector, result, setup.length);
       } catch (e) {
         problem = `bad expectation: ${(e as Error).message}`;
       }
