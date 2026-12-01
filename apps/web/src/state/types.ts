@@ -92,6 +92,9 @@ export interface HistoryState {
   readonly future: readonly Recipe[];
 }
 
+/** The two views of the recipe pane that the pane header switches between. */
+export type RecipeView = "lanes" | "tree";
+
 export interface UiState {
   readonly dialog: DialogId | null;
   /**
@@ -105,6 +108,11 @@ export interface UiState {
   readonly compactTab: PaneId;
   /** JSON pointer of the step whose parameter form is shown/focused, or null. */
   readonly selectedPath: string | null;
+  /**
+   * The view of the recipe pane (RELIX-LANES.md section 5): Lanes, the editor and the default, or Tree, the read-only
+   * query plan. The compact layout always shows Lanes, whatever this says. Not persisted.
+   */
+  readonly recipeView: RecipeView;
   readonly resolvedTheme: ResolvedTheme;
   /** Text for the shared polite live region. `id` changes on every call so a repeat is re-announced. */
   readonly announcement: { readonly id: number; readonly text: string };

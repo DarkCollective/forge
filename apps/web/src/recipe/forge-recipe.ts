@@ -50,6 +50,7 @@ import {
   registerDropTarget,
 } from "../state/dnd.js";
 import type { DragPayload } from "../state/dnd.js";
+import type { RecipeView } from "../state/types.js";
 import { familyOf } from "../state/slot-normal.js";
 import type { SlotFamilyKey } from "../state/slot-normal.js";
 import {
@@ -109,6 +110,11 @@ import {
 } from "./slots.js";
 import type { SlotMessage } from "./slots.js";
 import { slotStyles } from "./slot-styles.js";
+import "./tree/forge-recipe-tree.js";
+import type { ForgeRecipeTree, TreeOpenDetail } from "./tree/forge-recipe-tree.js";
+import { openText } from "./tree/text.js";
+import type { NodeFacts } from "./tree/text.js";
+import { viewTabStyles } from "./tree/tree-styles.js";
 
 type CatalogueOp = Catalogue["ops"][number];
 
@@ -153,13 +159,15 @@ const idOf = (path: string, field: string): string => `f${path.replace(/\//g, "-
 
 @customElement("forge-recipe")
 export class ForgeRecipe extends LitElement {
-  static override styles = [baseStyles, paneStyles, recipeStyles, slotStyles];
+  static override styles = [baseStyles, paneStyles, recipeStyles, slotStyles, viewTabStyles];
 
   private readonly recipe = new StoreController(this, store, (s) => s.recipe);
   private readonly issues = new StoreController(this, store, (s) => s.issues);
   private readonly cat = new StoreController(this, store, (s) => s.catalogue);
   private readonly bake = new StoreController(this, store, (s) => s.bake);
   private readonly selected = new StoreController(this, store, (s) => s.ui.selectedPath);
+  private readonly view = new StoreController(this, store, (s) => s.ui.recipeView);
+  private readonly compact = new StoreController(this, store, (s) => s.ui.compact);
   private readonly canUndo = new StoreController(this, store, (s) => s.history.past.length > 0);
   private readonly canRedo = new StoreController(this, store, (s) => s.history.future.length > 0);
 
@@ -208,6 +216,10 @@ export class ForgeRecipe extends LitElement {
 
   /** Move focus to the selected card (or the first one), or the pane title when the recipe is empty. */
   focusPrimary(): void {
+    if (this.showsTree()) {
+      this.renderRoot.querySelector<ForgeRecipeTree>("forge-recipe-tree")?.focusPrimary();
+      return;
+    }
     const sel = this.selected.value;
     const card =
       (sel !== null ? this.cardEl(sel) : null) ??
@@ -230,8 +242,103 @@ export class ForgeRecipe extends LitElement {
     const sel = this.selected.value;
     if (sel !== this.lastSelected) {
       this.lastSelected = sel;
-      if (sel !== null) this.cardEl(sel)?.scrollIntoView({ block: "nearest" });
+      const card = sel === null ? null : this.cardEl(sel);
+      // A selection made by working inside the card (a click on one of its buttons) must not move the page under the
+      // pointer: the mouse would go up over something else, and the click would be lost. Only a selection made
+      // elsewhere (a bake error, a breakpoint, the Tree) scrolls to the card.
+      const active = (this.renderRoot as ShadowRoot).activeElement;
+      if (card !== null && !(active !== null && card.contains(active))) {
+        card.scrollIntoView({ block: "nearest" });
+      }
     }
+  }
+
+  // ------------------------------------------------------------------------------------ views
+
+  /** The Tree is shown when it is chosen and the layout is not compact: the compact layout is Lanes only (RELIX-LANES.md section 5.1). */
+  private showsTree(): boolean {
+    return this.view.value === "tree" && !this.compact.value;
+  }
+
+  private setView(view: RecipeView, focus = false): void {
+    actions.setRecipeView(view);
+    if (focus) {
+      void this.updateComplete.then(() =>
+        this.renderRoot.querySelector<HTMLElement>(`#view-tab-${view}`)?.focus(),
+      );
+    }
+  }
+
+  private onViewKey(e: KeyboardEvent): void {
+    const views: RecipeView[] = ["lanes", "tree"];
+    const i = views.indexOf(this.view.value);
+    const next =
+      e.key === "ArrowRight"
+        ? (i + 1) % views.length
+        : e.key === "ArrowLeft"
+          ? (i - 1 + views.length) % views.length
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? views.length - 1
+              : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    this.setView(views[next] as RecipeView, true);
+  }
+
+  /**
+   * What the Tree shows of a step: its name, the type it leaves and, from the last bake, the schema (`StepReport.out`).
+   * R8 adds a row count per step: it goes in `rows` here, and the Tree shows it on the detail line (it shows nothing while
+   * `rows` is null).
+   */
+  private readonly treeFacts = (step: Step, path: StepPath): NodeFacts => {
+    const out = this.bake.value.stale ? undefined : this.timings().get(path)?.out;
+    const info = step.kind === "op" ? this.opInfo(step.op) : undefined;
+    return {
+      title: this.titleOf(step).name,
+      badge: info === undefined ? null : typeBadge(opOutputType(info), out),
+      columns: out?.schema?.length,
+      columnsCut: out?.schemaTruncated === true,
+      rows: null,
+      disabled: step.kind !== "comment" && step.disabled === true,
+    };
+  };
+
+  /** Enter or a click on a Tree node: select the step, go back to Lanes, and put the focus on its card. */
+  private readonly onTreeOpen = (e: CustomEvent<TreeOpenDetail>): void => {
+    const path = e.detail.path;
+    const step = getStep(store.get().recipe, path);
+    actions.selectStep(path);
+    actions.setRecipeView("lanes");
+    if (step !== undefined) actions.announce(openText(path, this.titleOf(step).name));
+    void this.focusCard(path);
+  };
+
+  private renderViewTabs() {
+    const view = this.view.value;
+    return html`<div
+      class="view-tabs"
+      role="tablist"
+      aria-label="Recipe view"
+      @keydown=${this.onViewKey}
+    >
+      ${(["lanes", "tree"] as const).map(
+        (v) =>
+          html`<button
+            type="button"
+            role="tab"
+            id=${`view-tab-${v}`}
+            class="view-tab"
+            aria-selected=${String(view === v)}
+            aria-controls="recipe-view"
+            tabindex=${view === v ? "0" : "-1"}
+            @click=${() => this.setView(v)}
+          >
+            ${v === "lanes" ? "Lanes" : "Tree"}
+          </button>`,
+      )}
+    </div>`;
   }
 
   // ------------------------------------------------------------------------------- data helpers
@@ -1899,6 +2006,7 @@ export class ForgeRecipe extends LitElement {
     if (this.dragging !== null) this.setAttribute("dragging", "");
     else this.removeAttribute("dragging");
     const empty = recipe.steps.length === 0;
+    const tree = this.showsTree();
     return html`<header class="pane-head">
         <h2 tabindex="-1">Recipe</h2>
         <div class="group">
@@ -1942,20 +2050,33 @@ export class ForgeRecipe extends LitElement {
         </div>
       </header>
       <forge-pack-banner></forge-pack-banner>
-      <div class="pane-body" @keydown=${this.onPaneKey}>
+      ${this.compact.value ? nothing : this.renderViewTabs()}
+      <div
+        class="pane-body"
+        id=${this.compact.value ? nothing : "recipe-view"}
+        role=${this.compact.value ? nothing : "tabpanel"}
+        aria-labelledby=${this.compact.value ? nothing : `view-tab-${tree ? "tree" : "lanes"}`}
+        @keydown=${this.onPaneKey}
+      >
         ${
-          empty
-            ? html`<div class="lane root" data-list="/steps">
-                <div class="empty-state">
-                  <p><strong>This recipe has no steps yet.</strong></p>
-                  <p>
-                    Search the operations pane and choose Add, or drag an operation here. Use Add
-                    block for forks, subsections, conditions, repeats, registers, returns and
-                    comments.
-                  </p>
-                </div>
-              </div>`
-            : this.renderLane("/steps", recipe.steps, null, false, "")
+          tree
+            ? html`<forge-recipe-tree
+                .facts=${this.treeFacts}
+                .slotOf=${this.slotOf}
+                @forge-tree-open=${this.onTreeOpen}
+              ></forge-recipe-tree>`
+            : empty
+              ? html`<div class="lane root" data-list="/steps">
+                  <div class="empty-state">
+                    <p><strong>This recipe has no steps yet.</strong></p>
+                    <p>
+                      Search the operations pane and choose Add, or drag an operation here. Use Add
+                      block for forks, subsections, conditions, repeats, registers, returns and
+                      comments.
+                    </p>
+                  </div>
+                </div>`
+              : this.renderLane("/steps", recipe.steps, null, false, "")
         }
       </div>`;
   }

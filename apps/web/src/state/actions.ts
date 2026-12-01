@@ -40,6 +40,7 @@ import type {
   InputTab,
   PaneId,
   PacksState,
+  RecipeView,
   Settings,
   ThemePreference,
 } from "./types.js";
@@ -99,6 +100,7 @@ export function createAppStore(options: CreateAppStoreOptions = {}): AppStore {
       compact: options.compact ?? false,
       compactTab: "recipe",
       selectedPath: null,
+      recipeView: "lanes",
       resolvedTheme: "light",
       announcement: { id: 0, text: "" },
     },
@@ -453,6 +455,11 @@ export function createActions(store: AppStore, persist = true) {
     },
     selectStep(path: StepPath | null): void {
       store.set({ ui: { ...get().ui, selectedPath: path } });
+    },
+    /** Switch the recipe pane between Lanes and Tree (RELIX-LANES.md section 5). The selected step carries across. */
+    setRecipeView(view: RecipeView): void {
+      if (get().ui.recipeView === view) return;
+      store.set({ ui: { ...get().ui, recipeView: view } });
     },
     setResolvedTheme(theme: AppState["ui"]["resolvedTheme"]): void {
       store.set({ ui: { ...get().ui, resolvedTheme: theme } });
