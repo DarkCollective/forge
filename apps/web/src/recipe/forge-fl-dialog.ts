@@ -19,10 +19,11 @@
 //
 // "View as text" (RELIX-LANES section 5.3, R7a): when an enabled pack that the recipe uses prints a text form of its own
 // (`PagePack.textViews`), the dialog gets one tab for each, beside "FL". Without such a pack the dialog is the FL dialog
-// and nothing else. RL6 adds the recipe JSON as one more tab here.
+// and nothing else. RL6 adds the recipe JSON as one more tab, always last (RELIX-LANES section 5.3: "a tab for each text
+// form (FL, Relix and JSON)"), so the dialog always has tabs: FL and JSON at least.
 import { css, html, nothing } from "lit";
 import type { CSSResultGroup } from "lit";
-import { compileRecipe } from "@forge/recipe";
+import { canonicalRecipe, compileRecipe } from "@forge/recipe";
 import type { CompileOutcome } from "@forge/recipe";
 import { ForgeDialog } from "../shell/forge-dialog.js";
 import { actions, store } from "../state/app.js";
@@ -38,7 +39,7 @@ import type { TextViewResult } from "../packs/page-types.js";
 /** The tab that the next opening of the dialog starts on (set by `openTextView`, read once). */
 let requestedTab: string | null = null;
 
-/** Opens the "View as text" dialog on a tab: `"fl"`, the id of a pack's text view, or by default the first of the packs. */
+/** Opens the "View as text" dialog on a tab: `"fl"`, `"json"`, the id of a pack's text view, or by default the first of the packs. */
 export function openTextView(id = "*"): void {
   requestedTab = id;
   actions.openDialog("fl");
@@ -157,7 +158,7 @@ export class ForgeFlDialog extends ForgeDialog {
 
   protected readonly dialogId: DialogId = "fl";
   protected get heading(): string {
-    return this.views.length > 0 ? "View recipe as text" : "Recipe as FL";
+    return "View recipe as text";
   }
 
   @state() private views: readonly LoadedTextView[] = [];
@@ -212,6 +213,7 @@ export class ForgeFlDialog extends ForgeDialog {
     this.views = views;
     const first = views[0]?.view.id;
     if (wanted === "*" && first !== undefined) this.tab = first;
+    else if (wanted === "json") this.tab = "json";
     else if (wanted !== null && views.some((v) => v.view.id === wanted)) this.tab = wanted;
     void this.refresh();
   }
@@ -286,7 +288,7 @@ export class ForgeFlDialog extends ForgeDialog {
   }
 
   private onTabKey(e: KeyboardEvent): void {
-    const ids = ["fl", ...this.views.map((v) => v.view.id)];
+    const ids = ["fl", ...this.views.map((v) => v.view.id), "json"];
     const at = ids.indexOf(this.tab);
     let next = at;
     if (e.key === "ArrowRight") next = (at + 1) % ids.length;
@@ -302,10 +304,10 @@ export class ForgeFlDialog extends ForgeDialog {
   }
 
   protected override renderBody() {
-    if (this.views.length === 0) return this.renderFl();
     const tabs = [
       { id: "fl", label: "FL" },
       ...this.views.map((v) => ({ id: v.view.id, label: v.view.label })),
+      { id: "json", label: "JSON" },
     ];
     return html`<div role="tablist" aria-label="Text form" @keydown=${this.onTabKey}>
         ${tabs.map(
@@ -325,7 +327,7 @@ export class ForgeFlDialog extends ForgeDialog {
         )}
       </div>
       <div role="tabpanel" id="panel-${this.tab}" aria-labelledby="tab-${this.tab}">
-        ${this.tab === "fl" ? this.renderFl() : this.renderView()}
+        ${this.tab === "fl" ? this.renderFl() : this.tab === "json" ? this.renderJson() : this.renderView()}
       </div>`;
   }
 
@@ -412,6 +414,29 @@ export class ForgeFlDialog extends ForgeDialog {
       </div>
       <pre class="code" tabindex="0" aria-label="${v.view.label} text of the recipe">
 ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>`;
+  }
+
+  /** The recipe's canonical JSON (every parameter explicit, RECIPES R7), read-only, with Copy. */
+  private renderJson() {
+    const c = this.cat.value;
+    if (c.status !== "ready") {
+      return html`<p class="muted">The operation catalogue is not loaded yet.</p>`;
+    }
+    const text = `${JSON.stringify(canonicalRecipe(this.recipe.value, c.catalogue), null, 2)}\n`;
+    const lines = text.split("\n");
+    if (lines.at(-1) === "") lines.pop();
+    return html`<div class="toolbar">
+        <button type="button" class="primary" @click=${() => void this.copy(text)}>
+          ${icons.copy} Copy
+        </button>
+        <span class="status" role="status">${this.copied}</span>
+      </div>
+      <pre class="code" tabindex="0" aria-label="JSON of the recipe">
+${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>
+      <p class="note">
+        This is the recipe as Forge stores and shares it, with every parameter value, including
+        keys, in the clear. Do not paste it anywhere you would not paste a secret.
+      </p>`;
   }
 
   private renderFl() {

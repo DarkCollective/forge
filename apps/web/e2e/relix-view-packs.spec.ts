@@ -68,8 +68,8 @@ test.describe("View as Relix", () => {
     await expect(cards(page)).toHaveCount(1);
     await expect(button(page)).toHaveCount(0);
     await page.getByRole("button", { name: "View FL", exact: true }).click();
-    await expect(dialog(page).getByRole("heading", { name: "Recipe as FL" })).toBeVisible();
-    await expect(dialog(page).getByRole("tab")).toHaveCount(0);
+    await expect(dialog(page).getByRole("heading", { name: "View recipe as text" })).toBeVisible();
+    await expect(dialog(page).getByRole("tab")).toHaveText(["FL", "JSON"]);
   });
 
   test("the button opens the Relix tab: keywords, then symbols, and what the text leaves out", async ({
