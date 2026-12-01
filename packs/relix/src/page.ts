@@ -23,6 +23,7 @@
 import type { CheckResult, PagePack, ParamHelper } from "./page-types.js";
 import { checkShape } from "./kinds/relix-expr/shape.js";
 import { fragmentShapeOf } from "./fragments/lookup.js";
+import { FL_FUNCTION_NAMES } from "./fl-bridge/names.generated.js";
 import { completeRelixExpr } from "./ui/complete.js";
 import { createRelationViewer } from "./viewer.js";
 
@@ -64,7 +65,11 @@ export function createExprHelper(): ParamHelper {
       };
     },
     complete(text, caret, ctx) {
-      return completeRelixExpr(text, caret, ctx);
+      // The page's own list of `fl.*` names wins (HelperContext.flFunctions); none given, the core catalogue's (R9a).
+      return completeRelixExpr(text, caret, {
+        ...ctx,
+        flFunctions: ctx.flFunctions ?? FL_FUNCTION_NAMES,
+      });
     },
     // Whitespace at the ends is not part of a clause.
     tidy: (text) => text.trim(),

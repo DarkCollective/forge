@@ -1,0 +1,4873 @@
+{
+  "catalogueVersion": "01467a08f4d13230",
+  "symbolic": false,
+  "counts": {
+    "ops": 534,
+    "exposed": 382,
+    "excluded": 152,
+    "byReason": {
+      "effect-random": 17,
+      "effect-time": 6,
+      "input-type": 68,
+      "name": 1,
+      "output-type": 60,
+      "param-key": 106,
+      "param-type": 54
+    }
+  },
+  "excluded": [
+    {
+      "qname": "aes-kw:unwrap",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'kek' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "aes-kw:wrap",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'kek' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "aes:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'aad' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "aes:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'aad' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "argon2:derive",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "ascon:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'nonce' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'ad' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "ascon:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'nonce' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'ad' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "ascon:mac",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "bcrypt:hash",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "bcrypt:hash-salted",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "bits:add",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "bits:and",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "bits:or",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "bits:sub",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "bits:xor",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "blake2b:digest",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "blake2s:digest",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "blake3:digest",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "blowfish:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "blowfish:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "chacha:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'nonce' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "ciphersaber2:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "ciphersaber2:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "clock:get-time",
+      "reasons": [
+        {
+          "code": "effect-time",
+          "detail": "+time: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "cmac:digest",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "des:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "des:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "ecdsa:generate-key-pair",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "evp:derive",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "fernet:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "effect-time",
+          "detail": "+time: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "fernet:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        },
+        {
+          "code": "effect-time",
+          "detail": "+time: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "flask-session:sign",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "effect-time",
+          "detail": "+time: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "flask-session:verify",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "gost-mac:sign",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "gost-mac:verify",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "gost28147:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "gost28147:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "gost28147:unwrap-key",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'ukm' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "gost28147:wrap-key",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'ukm' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "gost3410:sign",
+      "reasons": [
+        {
+          "code": "param-type",
+          "detail": "parameter 'private-key' is bytes"
+        },
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "gost3410:verify",
+      "reasons": [
+        {
+          "code": "param-type",
+          "detail": "parameter 'public-key' is bytes"
+        }
+      ]
+    },
+    {
+      "qname": "hkdf:derive",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'info' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "hmac:digest",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "input:tab",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        }
+      ]
+    },
+    {
+      "qname": "jwt:sign",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "jwt:verify",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "lines:shuffle",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "lorem:generate",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "otp:hotp",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "otp:totp",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        },
+        {
+          "code": "effect-time",
+          "detail": "+time: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "pbkdf2:derive",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "present:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "present:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "prime:generate",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "prng:bytes",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "prng:integers",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "rabbit:crypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "rc2:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "rc2:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "rc4:crypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "rc6:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "rc6:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "relix:>text",
+      "reasons": [
+        {
+          "code": "name",
+          "detail": "'relix:>text' has a character outside [A-Za-z0-9_-]"
+        },
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:anti-join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'on' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:asof-join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'on' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:closure",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:cluster",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:compose",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:cover",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:cross",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:difference",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:distinct",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:divide",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:downsample",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:empty",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:explain",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:fix",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'step' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:forall",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'keys' is ext{relix-expr}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'cond' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:from",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{table}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:full-join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'on' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:generate",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:group",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'spec' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:inline",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'table' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:input",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:intersect",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:interval-join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:iterate",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'step' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:join-using",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'columns' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:lateral",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:left-join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'on' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:limit",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:optimize",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'spec' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:optimized",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:outer-union",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:parse",
+      "reasons": [
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:path",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:pivot",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:project",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'columns' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:recur",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:rename",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'spec' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:right-join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'on' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:roll",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:rolling",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'aggregate' is ext{relix-expr}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'frame' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:run",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:sample",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:sample-rows",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:schema",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:select",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'cond' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:semi-join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'on' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:sessionize",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'gap' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:shuffle",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:solve",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'equations' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:sort",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'keys' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:symmetric-difference",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:theta-join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'on' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:top",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'keys' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:trace",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:tree",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:union",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:union-all",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:unit",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:universal-semi-join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'right' is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'on' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:unnest",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:unpivot",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'columns' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:why",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "relix:window",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{relation}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'function' is ext{relix-expr}"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'sort' is ext{relix-expr}"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is ext{relation}"
+        }
+      ]
+    },
+    {
+      "qname": "rsa:encrypt",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "rsa:generate-key-pair",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "rsa:sign",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "rsa:verify",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'message' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "salsa20:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'nonce' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "scrypt:derive",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "sm2:decrypt",
+      "reasons": [
+        {
+          "code": "param-type",
+          "detail": "parameter 'private-key' is bytes"
+        }
+      ]
+    },
+    {
+      "qname": "sm2:encrypt",
+      "reasons": [
+        {
+          "code": "param-type",
+          "detail": "parameter 'public-key-x' is bytes"
+        },
+        {
+          "code": "param-type",
+          "detail": "parameter 'public-key-y' is bytes"
+        },
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "sm4:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "sm4:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "table:to-csv",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{table}"
+        }
+      ]
+    },
+    {
+      "qname": "table:to-json",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{table}"
+        }
+      ]
+    },
+    {
+      "qname": "tea:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "tea:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "text:join",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is list"
+        }
+      ]
+    },
+    {
+      "qname": "triple-des:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "triple-des:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "twofish:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "twofish:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "uuid:generate",
+      "reasons": [
+        {
+          "code": "effect-random",
+          "detail": "+random: a call is not deterministic"
+        },
+        {
+          "code": "effect-time",
+          "detail": "+time: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "xsalsa20:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'nonce' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "xtea:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "xtea:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        },
+        {
+          "code": "param-key",
+          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "xxtea:decrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    },
+    {
+      "qname": "xxtea:encrypt",
+      "reasons": [
+        {
+          "code": "param-key",
+          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
+        }
+      ]
+    }
+  ],
+  "exposed": [
+    {
+      "name": "fl.adler32.checksum",
+      "op": "adler32:checksum",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.alphabet.expand",
+      "op": "alphabet:expand",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.amf.decode",
+      "op": "amf:decode",
+      "args": ["ANY", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.amf.encode",
+      "op": "amf:encode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.analysis.chi_squared",
+      "op": "analysis:chi-squared",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "NUMBER"
+    },
+    {
+      "name": "fl.analysis.entropy",
+      "op": "analysis:entropy",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "NUMBER"
+    },
+    {
+      "name": "fl.analysis.frequency",
+      "op": "analysis:frequency",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.analysis.index_of_coincidence",
+      "op": "analysis:index-of-coincidence",
+      "args": ["ANY", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "NUMBER"
+    },
+    {
+      "name": "fl.argon2.compare",
+      "op": "argon2:compare",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "BOOLEAN"
+    },
+    {
+      "name": "fl.arith.divide",
+      "op": "arith:divide",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.ext_gcd",
+      "op": "arith:ext-gcd",
+      "args": ["STRING", "STRING"],
+      "required": 2,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.mean",
+      "op": "arith:mean",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.median",
+      "op": "arith:median",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.mod",
+      "op": "arith:mod",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.mod_inverse",
+      "op": "arith:mod-inverse",
+      "args": ["STRING", "STRING"],
+      "required": 2,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.mod_pow",
+      "op": "arith:mod-pow",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 3,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.multiply",
+      "op": "arith:multiply",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.standard_deviation",
+      "op": "arith:standard-deviation",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.subtract",
+      "op": "arith:subtract",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.arith.sum",
+      "op": "arith:sum",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ascon.hash",
+      "op": "ascon:hash",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.asn1_dump.parse",
+      "op": "asn1-dump:parse",
+      "args": ["STRING", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.audio_meta.extract",
+      "op": "audio-meta:extract",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.avro.to_json",
+      "op": "avro:to-json",
+      "args": ["ANY", "BOOLEAN", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.base32.decode",
+      "op": "base32:decode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.base32.encode",
+      "op": "base32:encode",
+      "args": ["ANY", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.base45.decode",
+      "op": "base45:decode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.base45.encode",
+      "op": "base45:encode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.base58.decode",
+      "op": "base58:decode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.base58.encode",
+      "op": "base58:encode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.base62.decode",
+      "op": "base62:decode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.base62.encode",
+      "op": "base62:encode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.base64.decode",
+      "op": "base64:decode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.base64.encode",
+      "op": "base64:encode",
+      "args": ["ANY", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.base64_offsets.show",
+      "op": "base64-offsets:show",
+      "args": ["ANY", "STRING", "BOOLEAN", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.base85.decode",
+      "op": "base85:decode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.base85.encode",
+      "op": "base85:encode",
+      "args": ["ANY", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.base92.decode",
+      "op": "base92:decode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.base92.encode",
+      "op": "base92:encode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.bcd.decode",
+      "op": "bcd:decode",
+      "args": ["ANY", "STRING", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.bcd.encode",
+      "op": "bcd:encode",
+      "args": ["STRING", "STRING", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bcrypt.compare",
+      "op": "bcrypt:compare",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "BOOLEAN"
+    },
+    {
+      "name": "fl.bcrypt.parse",
+      "op": "bcrypt:parse",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.bech32.decode",
+      "op": "bech32:decode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bech32.encode",
+      "op": "bech32:encode",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 2,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.bigint.from_bytes",
+      "op": "bigint:from-bytes",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.bigint.to_bytes",
+      "op": "bigint:to-bytes",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.binary.decode",
+      "op": "binary:decode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.binary.encode",
+      "op": "binary:encode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.bits.not",
+      "op": "bits:not",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bits.rotate_left",
+      "op": "bits:rotate-left",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bits.rotate_right",
+      "op": "bits:rotate-right",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bits.shift_left",
+      "op": "bits:shift-left",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bits.shift_right",
+      "op": "bits:shift-right",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bits.xor_brute",
+      "op": "bits:xor-brute",
+      "args": ["ANY", "NUMBER", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bombe.search",
+      "op": "bombe:search",
+      "args": [
+        "ANY",
+        "STRING",
+        "NUMBER",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "NUMBER"
+      ],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.braille.decode",
+      "op": "braille:decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.braille.encode",
+      "op": "braille:encode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.brotli.decompress",
+      "op": "brotli:decompress",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bytes_slice.remove",
+      "op": "bytes-slice:remove",
+      "args": ["ANY", "NUMBER", "NUMBER", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bytes_slice.remove_nth",
+      "op": "bytes-slice:remove-nth",
+      "args": ["ANY", "NUMBER", "NUMBER", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bytes_slice.take",
+      "op": "bytes-slice:take",
+      "args": ["ANY", "NUMBER", "NUMBER", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bytes_slice.take_nth",
+      "op": "bytes-slice:take-nth",
+      "args": ["ANY", "NUMBER", "NUMBER", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bzip2.compress",
+      "op": "bzip2:compress",
+      "args": ["ANY", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.bzip2.decompress",
+      "op": "bzip2:decompress",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.caret.decode",
+      "op": "caret:decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.caret.encode",
+      "op": "caret:encode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.case.all_casings",
+      "op": "case:all-casings",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.case.alternating",
+      "op": "case:alternating",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.case.from_insensitive_regex",
+      "op": "case:from-insensitive-regex",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.case.swap_case",
+      "op": "case:swap-case",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.case.to_insensitive_regex",
+      "op": "case:to-insensitive-regex",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.cbor.decode",
+      "op": "cbor:decode",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.cbor.encode",
+      "op": "cbor:encode",
+      "args": ["STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.charcode.decode",
+      "op": "charcode:decode",
+      "args": ["STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.charcode.encode",
+      "op": "charcode:encode",
+      "args": ["STRING", "NUMBER", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.charset.brute",
+      "op": "charset:brute",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.charset.decode",
+      "op": "charset:decode",
+      "args": ["ANY", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.charset.encode",
+      "op": "charset:encode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.a1z26_decode",
+      "op": "classical:a1z26-decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.a1z26_encode",
+      "op": "classical:a1z26-encode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.affine_decrypt",
+      "op": "classical:affine-decrypt",
+      "args": ["ANY", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.affine_encrypt",
+      "op": "classical:affine-encrypt",
+      "args": ["ANY", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.atbash",
+      "op": "classical:atbash",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.bacon_decode",
+      "op": "classical:bacon-decode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.bacon_encode",
+      "op": "classical:bacon-encode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.bifid_decrypt",
+      "op": "classical:bifid-decrypt",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.bifid_encrypt",
+      "op": "classical:bifid-encrypt",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.caesar_box_decrypt",
+      "op": "classical:caesar-box-decrypt",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.caesar_box_encrypt",
+      "op": "classical:caesar-box-encrypt",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.cetacean_decode",
+      "op": "classical:cetacean-decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.cetacean_encode",
+      "op": "classical:cetacean-encode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.ctx1_decode",
+      "op": "classical:ctx1-decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.ctx1_encode",
+      "op": "classical:ctx1-encode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.ls47_decrypt",
+      "op": "classical:ls47-decrypt",
+      "args": ["STRING", "STRING", "NUMBER", "STRING"],
+      "required": 2,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.ls47_encrypt",
+      "op": "classical:ls47-encrypt",
+      "args": ["STRING", "STRING", "STRING", "STRING"],
+      "required": 2,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.rail_fence_decrypt",
+      "op": "classical:rail-fence-decrypt",
+      "args": ["ANY", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.rail_fence_encrypt",
+      "op": "classical:rail-fence-encrypt",
+      "args": ["ANY", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.rot",
+      "op": "classical:rot",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.rot47",
+      "op": "classical:rot47",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.rot8000",
+      "op": "classical:rot8000",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.classical.rot_brute",
+      "op": "classical:rot-brute",
+      "args": ["ANY", "STRING", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.substitute",
+      "op": "classical:substitute",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.vigenere_decrypt",
+      "op": "classical:vigenere-decrypt",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.classical.vigenere_encrypt",
+      "op": "classical:vigenere-encrypt",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.clean.remove_ansi",
+      "op": "clean:remove-ansi",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.clean.remove_null_bytes",
+      "op": "clean:remove-null-bytes",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.clean.remove_whitespace",
+      "op": "clean:remove-whitespace",
+      "args": ["STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.cobs.decode",
+      "op": "cobs:decode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.cobs.encode",
+      "op": "cobs:encode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.colossus.count",
+      "op": "colossus:count",
+      "args": [
+        "STRING",
+        "NUMBER",
+        "NUMBER",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER"
+      ],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.colour.parse",
+      "op": "colour:parse",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.coords.convert",
+      "op": "coords:convert",
+      "args": ["STRING", "STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.coords.haversine",
+      "op": "coords:haversine",
+      "args": ["STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.crc.checksum",
+      "op": "crc:checksum",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.crc.custom",
+      "op": "crc:custom",
+      "args": ["ANY", "NUMBER", "STRING", "STRING", "BOOLEAN", "BOOLEAN", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.css.select",
+      "op": "css:select",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.csv.from_json",
+      "op": "csv:from-json",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.csv.parse",
+      "op": "csv:parse",
+      "args": ["STRING", "STRING", "STRING", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY",
+      "tableValued": true
+    },
+    {
+      "name": "fl.csv.parse_tsv",
+      "op": "csv:parse-tsv",
+      "args": ["STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY",
+      "tableValued": true
+    },
+    {
+      "name": "fl.csv.to_json",
+      "op": "csv:to-json",
+      "args": ["STRING", "STRING", "STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.delta",
+      "op": "datetime:delta",
+      "args": [
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER"
+      ],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.extract_dates",
+      "op": "datetime:extract-dates",
+      "args": ["STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.filetime_to_unix",
+      "op": "datetime:filetime-to-unix",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.from_unix",
+      "op": "datetime:from-unix",
+      "args": ["STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.parse",
+      "op": "datetime:parse",
+      "args": ["STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.to_unix",
+      "op": "datetime:to-unix",
+      "args": ["STRING", "STRING", "STRING", "STRING", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.translate",
+      "op": "datetime:translate",
+      "args": ["STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.unix_to_filetime",
+      "op": "datetime:unix-to-filetime",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.de_bruijn.generate",
+      "op": "de-bruijn:generate",
+      "args": ["ANY", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.decimal.decode",
+      "op": "decimal:decode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.decimal.encode",
+      "op": "decimal:encode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.defang.defang_url",
+      "op": "defang:defang-url",
+      "args": ["STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.defang.fang_url",
+      "op": "defang:fang-url",
+      "args": ["STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.deflate.deflate",
+      "op": "deflate:deflate",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.deflate.gunzip",
+      "op": "deflate:gunzip",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.deflate.gzip",
+      "op": "deflate:gzip",
+      "args": ["ANY", "NUMBER", "STRING", "STRING", "BOOLEAN", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.deflate.inflate",
+      "op": "deflate:inflate",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.deflate.zlib_deflate",
+      "op": "deflate:zlib-deflate",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.deflate.zlib_inflate",
+      "op": "deflate:zlib-inflate",
+      "args": ["ANY", "NUMBER", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.diacritics.remove",
+      "op": "diacritics:remove",
+      "args": ["STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.diff.compare",
+      "op": "diff:compare",
+      "args": ["STRING", "STRING", "STRING", "BOOLEAN", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.distance.hamming",
+      "op": "distance:hamming",
+      "args": ["STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "NUMBER"
+    },
+    {
+      "name": "fl.distance.levenshtein",
+      "op": "distance:levenshtein",
+      "args": ["STRING", "STRING", "NUMBER", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "NUMBER"
+    },
+    {
+      "name": "fl.ecdsa.convert_signature",
+      "op": "ecdsa:convert-signature",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ecdsa.public_key",
+      "op": "ecdsa:public-key",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ecdsa.sign",
+      "op": "ecdsa:sign",
+      "args": ["ANY", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ecdsa.verify",
+      "op": "ecdsa:verify",
+      "args": ["STRING", "STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.elf.info",
+      "op": "elf:info",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.endian.swap",
+      "op": "endian:swap",
+      "args": ["ANY", "NUMBER", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.enigma.encrypt",
+      "op": "enigma:encrypt",
+      "args": ["ANY", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.exif.extract",
+      "op": "exif:extract",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.extract.domains",
+      "op": "extract:domains",
+      "args": ["ANY", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.extract.emails",
+      "op": "extract:emails",
+      "args": ["ANY", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.extract.file_paths",
+      "op": "extract:file-paths",
+      "args": ["ANY", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.extract.hashes",
+      "op": "extract:hashes",
+      "args": ["ANY", "NUMBER", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.extract.ip_addresses",
+      "op": "extract:ip-addresses",
+      "args": ["ANY", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.extract.mac_addresses",
+      "op": "extract:mac-addresses",
+      "args": ["ANY", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.extract.strings",
+      "op": "extract:strings",
+      "args": ["ANY", "STRING", "NUMBER", "STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.extract.urls",
+      "op": "extract:urls",
+      "args": ["ANY", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.file_mode.convert",
+      "op": "file-mode:convert",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.file_mode.parse",
+      "op": "file-mode:parse",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.filetype.detect",
+      "op": "filetype:detect",
+      "args": ["ANY", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.filetype.entry",
+      "op": "filetype:entry",
+      "args": [
+        "ANY",
+        "NUMBER",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "NUMBER"
+      ],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.filetype.extract",
+      "op": "filetype:extract",
+      "args": [
+        "ANY",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "NUMBER"
+      ],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.filetype.scan",
+      "op": "filetype:scan",
+      "args": [
+        "ANY",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN"
+      ],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.fingerprint.ja3",
+      "op": "fingerprint:ja3",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.fingerprint.ja3s",
+      "op": "fingerprint:ja3s",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.fingerprint.ja4",
+      "op": "fingerprint:ja4",
+      "args": ["ANY", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.fingerprint.ja4s",
+      "op": "fingerprint:ja4s",
+      "args": ["ANY", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.flask_session.decode",
+      "op": "flask-session:decode",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.fletcher.checksum",
+      "op": "fletcher:checksum",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.float.decode",
+      "op": "float:decode",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.float.encode",
+      "op": "float:encode",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.fractionating.adfgx_decrypt",
+      "op": "fractionating:adfgx-decrypt",
+      "args": ["ANY", "STRING", "STRING", "STRING"],
+      "required": 3,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.fractionating.adfgx_encrypt",
+      "op": "fractionating:adfgx-encrypt",
+      "args": ["ANY", "STRING", "STRING", "STRING"],
+      "required": 3,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.fractionating.nihilist_decrypt",
+      "op": "fractionating:nihilist-decrypt",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.fractionating.nihilist_encrypt",
+      "op": "fractionating:nihilist-encrypt",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.fractionating.polybius_decrypt",
+      "op": "fractionating:polybius-decrypt",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.fractionating.polybius_encrypt",
+      "op": "fractionating:polybius-encrypt",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.fractionating.trifid_decrypt",
+      "op": "fractionating:trifid-decrypt",
+      "args": ["ANY", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.fractionating.trifid_encrypt",
+      "op": "fractionating:trifid-encrypt",
+      "args": ["ANY", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.generate_all.checksums",
+      "op": "generate-all:checksums",
+      "args": ["ANY", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.generate_all.hashes",
+      "op": "generate-all:hashes",
+      "args": ["ANY", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.gost.digest",
+      "op": "gost:digest",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.gost3410.public_key",
+      "op": "gost3410:public-key",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.has160.digest",
+      "op": "has160:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.hash_analysis.analyse",
+      "op": "hash-analysis:analyse",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.hassh.client",
+      "op": "hassh:client",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.hassh.server",
+      "op": "hassh:server",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.hex.decode",
+      "op": "hex:decode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.hex.encode",
+      "op": "hex:encode",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.hex_content.decode",
+      "op": "hex-content:decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.hex_content.encode",
+      "op": "hex-content:encode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.hexdump.decode",
+      "op": "hexdump:decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.hexdump.encode",
+      "op": "hexdump:encode",
+      "args": ["ANY", "NUMBER", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.html.decode",
+      "op": "html:decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.html.encode",
+      "op": "html:encode",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.html_text.to_text",
+      "op": "html-text:to-text",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.http.dechunk",
+      "op": "http:dechunk",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.http.strip_headers",
+      "op": "http:strip-headers",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.id3.extract",
+      "op": "id3:extract",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ip.change_format",
+      "op": "ip:change-format",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ip.defang",
+      "op": "ip:defang",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ip.group",
+      "op": "ip:group",
+      "args": ["STRING", "STRING", "NUMBER", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ip.parse_ipv6",
+      "op": "ip:parse-ipv6",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ip.parse_range",
+      "op": "ip:parse-range",
+      "args": ["STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ip.transition",
+      "op": "ip:transition",
+      "args": ["STRING", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.jsonata.query",
+      "op": "jsonata:query",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.jsonpath.query",
+      "op": "jsonpath:query",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.jwk.from_pem",
+      "op": "jwk:from-pem",
+      "args": ["STRING", "BOOLEAN", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.jwk.to_pem",
+      "op": "jwk:to-pem",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.jwt.decode",
+      "op": "jwt:decode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.keccak.digest",
+      "op": "keccak:digest",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.leet.convert",
+      "op": "leet:convert",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.add_numbers",
+      "op": "lines:add-numbers",
+      "args": ["STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.file_tree",
+      "op": "lines:file-tree",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.filter",
+      "op": "lines:filter",
+      "args": ["STRING", "STRING", "STRING", "STRING", "BOOLEAN"],
+      "required": 3,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.head",
+      "op": "lines:head",
+      "args": ["STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.pad",
+      "op": "lines:pad",
+      "args": ["STRING", "STRING", "STRING", "NUMBER", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.remove_numbers",
+      "op": "lines:remove-numbers",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.sort",
+      "op": "lines:sort",
+      "args": ["STRING", "STRING", "BOOLEAN", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.tail",
+      "op": "lines:tail",
+      "args": ["STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.to_table",
+      "op": "lines:to-table",
+      "args": ["STRING", "STRING", "STRING", "BOOLEAN", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.unique",
+      "op": "lines:unique",
+      "args": ["STRING", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lines.wrap",
+      "op": "lines:wrap",
+      "args": ["STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lmhash.digest",
+      "op": "lmhash:digest",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.lorenz.decrypt",
+      "op": "lorenz:decrypt",
+      "args": [
+        "STRING",
+        "STRING",
+        "BOOLEAN",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER"
+      ],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.lorenz.encrypt",
+      "op": "lorenz:encrypt",
+      "args": [
+        "STRING",
+        "STRING",
+        "BOOLEAN",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER",
+        "NUMBER"
+      ],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.luhn.check_digit",
+      "op": "luhn:check-digit",
+      "args": ["STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.luhn.validate",
+      "op": "luhn:validate",
+      "args": ["STRING", "NUMBER"],
+      "required": 1,
+      "returns": "BOOLEAN"
+    },
+    {
+      "name": "fl.lz4.compress",
+      "op": "lz4:compress",
+      "args": ["ANY", "NUMBER", "STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.lz4.decompress",
+      "op": "lz4:decompress",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.lzma.compress",
+      "op": "lzma:compress",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.lzma.decompress",
+      "op": "lzma:decompress",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.lznt1.decompress",
+      "op": "lznt1:decompress",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.lzstring.compress",
+      "op": "lzstring:compress",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.lzstring.decompress",
+      "op": "lzstring:decompress",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.mac.format",
+      "op": "mac:format",
+      "args": ["STRING", "STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.magic.identify",
+      "op": "magic:identify",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.magic.is_format",
+      "op": "magic:is-format",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "BOOLEAN"
+    },
+    {
+      "name": "fl.magic.magic",
+      "op": "magic:magic",
+      "args": ["ANY", "NUMBER", "BOOLEAN", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.md2.digest",
+      "op": "md2:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.md4.digest",
+      "op": "md4:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.md5.digest",
+      "op": "md5:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.md6.digest",
+      "op": "md6:digest",
+      "args": ["ANY", "NUMBER", "NUMBER", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.mime.decode",
+      "op": "mime:decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.modhex.decode",
+      "op": "modhex:decode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.modhex.encode",
+      "op": "modhex:encode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.morse.decode",
+      "op": "morse:decode",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.morse.encode",
+      "op": "morse:encode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.msgpack.decode",
+      "op": "msgpack:decode",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.msgpack.encode",
+      "op": "msgpack:encode",
+      "args": ["STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.murmur3.digest",
+      "op": "murmur3:digest",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.nato.decode",
+      "op": "nato:decode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.nato.encode",
+      "op": "nato:encode",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.netbios.decode",
+      "op": "netbios:decode",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.netbios.encode",
+      "op": "netbios:encode",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.nthash.digest",
+      "op": "nthash:digest",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.objectid.timestamp",
+      "op": "objectid:timestamp",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.octal.decode",
+      "op": "octal:decode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.octal.encode",
+      "op": "octal:encode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.oid.from_hex",
+      "op": "oid:from-hex",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.oid.to_hex",
+      "op": "oid:to-hex",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.packets.parse_ethernet",
+      "op": "packets:parse-ethernet",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.packets.parse_ipv4",
+      "op": "packets:parse-ipv4",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.packets.parse_tcp",
+      "op": "packets:parse-tcp",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.packets.parse_tls",
+      "op": "packets:parse-tls",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.packets.parse_udp",
+      "op": "packets:parse-udp",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.packets.strip_ipv4",
+      "op": "packets:strip-ipv4",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.packets.strip_tcp",
+      "op": "packets:strip-tcp",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.packets.strip_udp",
+      "op": "packets:strip-udp",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.parity.decode",
+      "op": "parity:decode",
+      "args": ["STRING", "STRING", "STRING", "STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.parity.encode",
+      "op": "parity:encode",
+      "args": ["STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.pem.from_hex",
+      "op": "pem:from-hex",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.pem.to_hex",
+      "op": "pem:to-hex",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.plist.view",
+      "op": "plist:view",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.polyalphabetic.beaufort",
+      "op": "polyalphabetic:beaufort",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polyalphabetic.gronsfeld_decrypt",
+      "op": "polyalphabetic:gronsfeld-decrypt",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polyalphabetic.gronsfeld_encrypt",
+      "op": "polyalphabetic:gronsfeld-encrypt",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polyalphabetic.porta",
+      "op": "polyalphabetic:porta",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polyalphabetic.vigenere_autokey_decrypt",
+      "op": "polyalphabetic:vigenere-autokey-decrypt",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polyalphabetic.vigenere_autokey_encrypt",
+      "op": "polyalphabetic:vigenere-autokey-encrypt",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polygraphic.four_square_decrypt",
+      "op": "polygraphic:four-square-decrypt",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polygraphic.four_square_encrypt",
+      "op": "polygraphic:four-square-encrypt",
+      "args": ["ANY", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polygraphic.hill_decrypt",
+      "op": "polygraphic:hill-decrypt",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polygraphic.hill_encrypt",
+      "op": "polygraphic:hill-encrypt",
+      "args": ["ANY", "STRING", "STRING", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polygraphic.playfair_decrypt",
+      "op": "polygraphic:playfair-decrypt",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.polygraphic.playfair_encrypt",
+      "op": "polygraphic:playfair-encrypt",
+      "args": ["ANY", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.protobuf.decode",
+      "op": "protobuf:decode",
+      "args": ["ANY", "BOOLEAN", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.punycode.decode",
+      "op": "punycode:decode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.punycode.encode",
+      "op": "punycode:encode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.qr.generate",
+      "op": "qr:generate",
+      "args": ["STRING", "STRING", "NUMBER", "NUMBER", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.quoted_printable.decode",
+      "op": "quoted-printable:decode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.quoted_printable.encode",
+      "op": "quoted-printable:encode",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.radix.convert",
+      "op": "radix:convert",
+      "args": ["STRING", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.rake.keywords",
+      "op": "rake:keywords",
+      "args": ["STRING", "NUMBER", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.regex.find_all",
+      "op": "regex:find-all",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.regex.replace",
+      "op": "regex:replace",
+      "args": ["STRING", "STRING", "STRING", "STRING"],
+      "required": 3,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.regex.split",
+      "op": "regex:split",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.regex.test",
+      "op": "regex:test",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 2,
+      "returns": "BOOLEAN"
+    },
+    {
+      "name": "fl.ripemd.digest",
+      "op": "ripemd:digest",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.ripemd160.digest",
+      "op": "ripemd160:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.rison.decode",
+      "op": "rison:decode",
+      "args": ["STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.rison.encode",
+      "op": "rison:encode",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.ror13.hash",
+      "op": "ror13:hash",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.rsa.decrypt",
+      "op": "rsa:decrypt",
+      "args": ["ANY", "STRING", "STRING", "STRING", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.rsa.public_key",
+      "op": "rsa:public-key",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.search.count",
+      "op": "search:count",
+      "args": ["STRING", "STRING", "STRING", "BOOLEAN"],
+      "required": 2,
+      "returns": "NUMBER"
+    },
+    {
+      "name": "fl.search.fuzzy",
+      "op": "search:fuzzy",
+      "args": ["STRING", "STRING", "BOOLEAN", "BOOLEAN", "STRING"],
+      "required": 2,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.search.offsets",
+      "op": "search:offsets",
+      "args": ["STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.set.cartesian_product",
+      "op": "set:cartesian-product",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.set.difference",
+      "op": "set:difference",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.set.intersection",
+      "op": "set:intersection",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.set.power_set",
+      "op": "set:power-set",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.set.symmetric_difference",
+      "op": "set:symmetric-difference",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.set.union",
+      "op": "set:union",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.sha0.digest",
+      "op": "sha0:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.sha1.digest",
+      "op": "sha1:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.sha2.digest",
+      "op": "sha2:digest",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.sha3.digest",
+      "op": "sha3:digest",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.shake.digest",
+      "op": "shake:digest",
+      "args": ["ANY", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.sigaba.crypt",
+      "op": "sigaba:crypt",
+      "args": [
+        "ANY",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING"
+      ],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.sm3.digest",
+      "op": "sm3:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.snefru.digest",
+      "op": "snefru:digest",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.ssdeep.compare",
+      "op": "ssdeep:compare",
+      "args": ["STRING", "STRING"],
+      "required": 2,
+      "returns": "NUMBER"
+    },
+    {
+      "name": "fl.ssdeep.digest",
+      "op": "ssdeep:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.streebog.digest",
+      "op": "streebog:digest",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.string_escape.escape",
+      "op": "string-escape:escape",
+      "args": ["STRING", "STRING", "STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.string_escape.unescape",
+      "op": "string-escape:unescape",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.table.from_json",
+      "op": "table:from-json",
+      "args": ["STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY",
+      "tableValued": true
+    },
+    {
+      "name": "fl.table.from_ndjson",
+      "op": "table:from-ndjson",
+      "args": ["STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY",
+      "tableValued": true
+    },
+    {
+      "name": "fl.table.from_text",
+      "op": "table:from-text",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "ANY",
+      "tableValued": true
+    },
+    {
+      "name": "fl.tar.entry",
+      "op": "tar:entry",
+      "args": ["ANY", "STRING", "BOOLEAN"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.tar.tar",
+      "op": "tar:tar",
+      "args": ["ANY", "STRING", "NUMBER", "NUMBER", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.tar.untar",
+      "op": "tar:untar",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.tcpip.checksum",
+      "op": "tcpip:checksum",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.template.render",
+      "op": "template:render",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.text.lower",
+      "op": "text:lower",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.text.replace",
+      "op": "text:replace",
+      "args": ["STRING", "STRING", "STRING", "BOOLEAN"],
+      "required": 3,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.text.reverse",
+      "op": "text:reverse",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.text.split",
+      "op": "text:split",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.text.upper",
+      "op": "text:upper",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.tlv.parse",
+      "op": "tlv:parse",
+      "args": ["ANY", "NUMBER", "NUMBER", "BOOLEAN", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.transposition.columnar_decrypt",
+      "op": "transposition:columnar-decrypt",
+      "args": ["ANY", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.transposition.columnar_encrypt",
+      "op": "transposition:columnar-encrypt",
+      "args": ["ANY", "STRING", "STRING"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.typex.encrypt",
+      "op": "typex:encrypt",
+      "args": [
+        "ANY",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING",
+        "STRING"
+      ],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.unicode.escape",
+      "op": "unicode:escape",
+      "args": ["STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.unicode.normalize",
+      "op": "unicode:normalize",
+      "args": ["STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.unicode.smart_to_ascii",
+      "op": "unicode:smart-to-ascii",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.unicode.unescape",
+      "op": "unicode:unescape",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.unicode_format.decorate",
+      "op": "unicode-format:decorate",
+      "args": ["STRING", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.units.convert_area",
+      "op": "units:convert-area",
+      "args": ["STRING", "STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.units.convert_data",
+      "op": "units:convert-data",
+      "args": ["STRING", "STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.units.convert_distance",
+      "op": "units:convert-distance",
+      "args": ["STRING", "STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.units.convert_mass",
+      "op": "units:convert-mass",
+      "args": ["STRING", "STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.units.convert_speed",
+      "op": "units:convert-speed",
+      "args": ["STRING", "STRING", "STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.uri.parse",
+      "op": "uri:parse",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.url.decode",
+      "op": "url:decode",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.url.encode",
+      "op": "url:encode",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.user_agent.parse",
+      "op": "user-agent:parse",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.uuid.analyse",
+      "op": "uuid:analyse",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.varint.decode",
+      "op": "varint:decode",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.varint.encode",
+      "op": "varint:encode",
+      "args": ["STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.whirlpool.digest",
+      "op": "whirlpool:digest",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.x509.parse",
+      "op": "x509:parse",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.x509.parse_bundle",
+      "op": "x509:parse-bundle",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.x509.parse_crl",
+      "op": "x509:parse-crl",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.x509.parse_csr",
+      "op": "x509:parse-csr",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.x509.parse_ssh_host_key",
+      "op": "x509:parse-ssh-host-key",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.x509.public_key",
+      "op": "x509:public-key",
+      "args": ["ANY", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.xor_checksum.checksum",
+      "op": "xor-checksum:checksum",
+      "args": ["ANY", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.xpath.query",
+      "op": "xpath:query",
+      "args": ["STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.xpress.decompress",
+      "op": "xpress:decompress",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.xpress.huffman_decompress",
+      "op": "xpress:huffman-decompress",
+      "args": ["ANY"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.yaml.from_json",
+      "op": "yaml:from-json",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.yaml.to_json",
+      "op": "yaml:to-json",
+      "args": ["STRING", "NUMBER"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.yara.scan",
+      "op": "yara:scan",
+      "args": ["ANY", "STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.zip.entry",
+      "op": "zip:entry",
+      "args": ["ANY", "STRING", "BOOLEAN"],
+      "required": 2,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.zip.unzip",
+      "op": "zip:unzip",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.zip.zip",
+      "op": "zip:zip",
+      "args": ["ANY", "STRING", "STRING", "STRING", "STRING", "NUMBER", "NUMBER", "NUMBER"],
+      "required": 1,
+      "returns": "ANY"
+    },
+    {
+      "name": "fl.zstd.decompress",
+      "op": "zstd:decompress",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY"
+    }
+  ]
+}

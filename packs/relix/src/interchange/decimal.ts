@@ -24,6 +24,8 @@ export function plainDecimal(text: string): string {
     digits += "0".repeat(-scale);
     scale = 0;
   }
+  // A value below 1 can have more fraction digits than it has digits (`2.5e-12`): give it its leading zeros.
+  if (scale > digits.length) digits = "0".repeat(scale - digits.length) + digits;
   let int = digits.slice(0, digits.length - scale) || "0";
   let frac = digits.slice(digits.length - scale).padStart(scale, "0");
   frac = frac.replace(/0+$/, "");
