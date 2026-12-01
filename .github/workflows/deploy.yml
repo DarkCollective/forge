@@ -84,19 +84,17 @@ jobs:
           --exclude "assets/*" --delete
           --cache-control "$HTML_CACHE"
 
-      # Everything outside /assets/ is mutable and cached at the edge, so those
-      # keys are invalidated. The viewer-request function rewrites / and /about/
-      # to /index.html and /about/index.html before the cache lookup, so those
-      # rewritten keys are what must be invalidated. Hashed assets are not: their
-      # names change with their content. The list is derived from the build, so
-      # a new page is covered without editing this file.
+      # Everything outside /assets/ is mutable and cached at the edge, so it is
+      # invalidated with a single /* wildcard. CloudFront bills a wildcard as
+      # one path however many objects it clears, whereas listing each file was
+      # billed per path (~474 per deploy). Hashed assets need no invalidation
+      # since their names change with their content, but the wildcard covering
+      # them is harmless.
       - name: Invalidate CloudFront
         run: |
-          paths=$(cd apps/web/dist && find . -type f -not -path './assets/*' | sed 's|^\.||' | sort)
-          [ -n "$paths" ] || { echo "no files to invalidate"; exit 1; }
           id=$(aws cloudfront create-invalidation \
             --distribution-id "$DISTRIBUTION_ID" \
-            --paths / $paths \
+            --paths "/*" \
             --query Invalidation.Id --output text)
           echo "Invalidation $id"
           aws cloudfront wait invalidation-completed \

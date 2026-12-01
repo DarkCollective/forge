@@ -92,7 +92,8 @@ Settings, Secrets and variables, Actions, Variables. No secrets are needed.
 Merge to `main` (the Deploy workflow runs after CI succeeds), or run the Deploy
 workflow manually from `main` via Actions, Deploy, Run workflow. It builds,
 uploads hashed assets, then other files, then HTML (which also prunes files no
-longer built), invalidates the changed keys, waits, and smoke-checks the headers.
+longer built), invalidates `/*` (a single wildcard path), waits, and smoke-checks
+the headers.
 Hashed assets are never deleted, so a still-cached page keeps working.
 
 ## Rollback
