@@ -39,6 +39,9 @@ import type {
   CreateBakerClientFn,
   ExtCheckAnswer,
   ExtCheckRequest,
+  ExtCountAnswer,
+  ExtCountControl,
+  ExtCountRequest,
   InitInfo,
   SerialBakeOptions,
   WireInput,
@@ -57,6 +60,16 @@ interface PendingInit {
 
 interface PendingCheck {
   readonly resolve: (answer: ExtCheckAnswer) => void;
+}
+
+/** A count that the worker has been asked for and has not answered. */
+interface PendingCount {
+  readonly resolve: (answer: ExtCountAnswer) => void;
+  readonly flag: Int32Array | null;
+  /** The watchdog: ends the worker if it has not answered by the deadline, or by the grace after an abort. */
+  timer: unknown;
+  /** The caller stopped waiting; the entry stays only so that a worker that does not stop can be ended. */
+  aborted: boolean;
 }
 
 interface ActiveBake {
@@ -126,6 +139,8 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
   let nextCheck = 1;
   const pendingChecks = new Map<number, PendingCheck>();
   let active: ActiveBake | null = null;
+  let nextCount = 1;
+  const pendingCounts = new Map<number, PendingCount>();
 
   function clearTimers(a: ActiveBake): void {
     clearTimeout(a.deadlineTimer);
@@ -152,6 +167,28 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     pendingInits.clear();
     for (const c of pendingChecks.values()) c.resolve(UNAVAILABLE("terminated"));
     pendingChecks.clear();
+    for (const c of pendingCounts.values()) {
+      clearTimeout(c.timer as ReturnType<typeof setTimeout>);
+      c.resolve({ status: "unavailable", reason: "terminated" });
+    }
+    pendingCounts.clear();
+  }
+
+  /** Asks every count that is running to stop, through its flag; the caller of each stops waiting. */
+  function abortCounts(): void {
+    for (const [reqId, c] of pendingCounts) abortCount(reqId, c, "aborted");
+  }
+
+  function abortCount(reqId: number, c: PendingCount, reason: string): void {
+    if (c.aborted) return;
+    c.aborted = true;
+    if (c.flag !== null) Atomics.store(c.flag, 0, 1);
+    c.resolve({ status: "unavailable", reason });
+    // A worker that has not answered within the grace is ended, as for a bake that does not stop.
+    clearTimeout(c.timer as ReturnType<typeof setTimeout>);
+    c.timer = setTimeout(() => {
+      if (pendingCounts.get(reqId) === c) dropHost();
+    }, cancelGraceMs);
   }
 
   /** Takes the pending `init` of `reqId` out of the table, with its deadline, and returns it. */
@@ -195,6 +232,13 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
       case "ext.checked": {
         const c = pendingChecks.get(message.reqId);
         pendingChecks.delete(message.reqId);
+        c?.resolve(message.answer);
+        return;
+      }
+      case "ext.counted": {
+        const c = pendingCounts.get(message.reqId);
+        pendingCounts.delete(message.reqId);
+        if (c !== undefined) clearTimeout(c.timer as ReturnType<typeof setTimeout>);
         c?.resolve(message.answer);
         return;
       }
@@ -299,6 +343,7 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     input: Uint8Array,
     bakeOptions: BakeOptions = {},
   ): Promise<BakeResult> {
+    abortCounts();
     if (active !== null) await cancel();
     const id = nextId++;
     if (lastInit === null) return notReady(id, "the baker has not been initialised");
@@ -398,6 +443,69 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     });
   }
 
+  /**
+   * Asks the worker's counter (RELIX.md RQ2). Never rejects, never starts a worker, never competes with a bake: a bake that
+   * starts stops it. It is bounded by the time of an untrusted bake (the engine stops at it; the worker is ended a grace
+   * later if it does not) and stopped by `signal` through the shared flag, which a page that is not cross-origin isolated
+   * does not have: the worker is then ended after the grace.
+   */
+  async function extCount(
+    request: ExtCountRequest,
+    control: ExtCountControl = {},
+  ): Promise<ExtCountAnswer> {
+    const signal = control.signal;
+    const unavailable = (reason: string): ExtCountAnswer => ({ status: "unavailable", reason });
+    const aborted = (): boolean => signal?.aborted === true;
+    if (host === null || lastInit === null) return unavailable("not-ready");
+    if (active !== null) return unavailable("busy");
+    if (aborted()) return unavailable("aborted");
+    const h = host;
+    if (!(await hostReady) || h !== host) return unavailable("not-ready");
+    if (active !== null) return unavailable("busy");
+    if (aborted()) return unavailable("aborted");
+    const useFlag =
+      sharedAllowed &&
+      typeof SharedArrayBuffer !== "undefined" &&
+      (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated === true;
+    const sab = useFlag ? new SharedArrayBuffer(4) : undefined;
+    return new Promise<ExtCountAnswer>((resolve) => {
+      const reqId = nextCount++;
+      const done = (answer: ExtCountAnswer): void => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve(answer);
+      };
+      const entry: PendingCount = {
+        resolve: done,
+        flag: sab === undefined ? null : new Int32Array(sab),
+        timer: undefined,
+        aborted: false,
+      };
+      const onAbort = (): void => abortCount(reqId, entry, "aborted");
+      signal?.addEventListener("abort", onAbort, { once: true });
+      pendingCounts.set(reqId, entry);
+      const limit = effectiveLimits("untrusted").maxMillis + deadlineGraceMs;
+      entry.timer = setTimeout(
+        () => {
+          if (pendingCounts.get(reqId) !== entry) return;
+          pendingCounts.delete(reqId);
+          dropHost();
+          done({
+            status: "failed",
+            code: "E_LIMIT_TIME",
+            message: "the count exceeded its time limit and was terminated",
+          });
+        },
+        Math.min(limit, MAX_TIMER),
+      );
+      h.postMessage({
+        type: "ext.count",
+        reqId,
+        request,
+        ...(sab === undefined ? {} : { abort: sab }),
+      });
+    });
+  }
+
   function control(type: "step" | "continue"): Promise<void> {
     if (active !== null && host !== null) host.postMessage({ type, id: active.id });
     return Promise.resolve();
@@ -421,6 +529,7 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     init,
     bake,
     extCheck,
+    extCount,
     step: () => control("step"),
     continue: () => control("continue"),
     cancel,

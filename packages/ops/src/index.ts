@@ -32,7 +32,15 @@ export {
 export { scanVocab, sourceVocabs } from "./scan.js";
 export { assembleRuntime, createBundleLoader, createCompositeProvider } from "./bundle.js";
 export { PackConflictError, PackInitError, createPackProvider } from "./packs.js";
-export type { ExtCheckAnswer, ExtCheckInput, ExtCheckRequest } from "./packs.js";
+export type {
+  ExtCheckAnswer,
+  ExtCheckInput,
+  ExtCheckRequest,
+  ExtCountAnswer,
+  ExtCountContext,
+  ExtCountRequest,
+  StepOutputContext,
+} from "./packs.js";
 export type { BakeContext, PackInitReason, WorkerPack, WorkerPackHost } from "./packs.js";
 export {
   buildCatalogue,

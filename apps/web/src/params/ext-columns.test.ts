@@ -22,6 +22,9 @@ import {
   applyCompletion,
   columnsInfo,
   columnsText,
+  countOffer,
+  countStateOf,
+  rowsText,
   isIdentifierChar,
   nextActive,
 } from "./ext-columns.js";
@@ -100,10 +103,85 @@ describe("columnsInfo", () => {
     expect(columnsInfo(recipe, "/steps/1", ok([]), on)).toEqual({ kind: "run", offerBake: false });
   });
 
+  test("a lazy query whose columns the analysis could not give is said to be unknown", () => {
+    const r = ok([{ path: "/steps/0", out: { tag: "ext", kind: "relation" } }]);
+    expect(columnsInfo(recipe, "/steps/1", r, on)).toEqual({ kind: "unknown" });
+    expect(columnsText({ kind: "unknown" })).toBe(
+      "Columns are not known: the query could not be analysed.",
+    );
+    // a table with no schema, or an ext value that does not say its kind, is not a query
+    const t = ok([{ path: "/steps/0", out: { tag: "ext", kind: "table" } }]);
+    expect(columnsInfo(recipe, "/steps/1", t, on)).toEqual({ kind: "none" });
+    const k = ok([{ path: "/steps/0", out: { tag: "ext" } }]);
+    expect(columnsInfo(recipe, "/steps/1", k, on)).toEqual({ kind: "none" });
+  });
+
+  test("a relation's schema is read as a table's", () => {
+    const r = ok([{ path: "/steps/0", out: { tag: "ext", kind: "relation", schema } }]);
+    expect(columnsInfo(recipe, "/steps/1", r, on)).toEqual({
+      kind: "known",
+      columns: schema,
+      truncated: false,
+      stale: false,
+    });
+    expect(columnsText(columnsInfo(recipe, "/steps/1", r, on))).toBe("Columns: id int, status str");
+  });
+
   test("an empty schema is said to be empty", () => {
     expect(columnsText({ kind: "known", columns: [], truncated: false, stale: false })).toBe(
       "No columns.",
     );
+  });
+});
+
+describe("the count of rows", () => {
+  const query = ok([{ path: "/steps/0", out: { tag: "ext", kind: "relation", schema } }]);
+
+  test("is offered for the step that feeds this one when it left a lazy query", () => {
+    expect(countOffer(recipe, "/steps/1", query)).toEqual({ path: "/steps/0", kind: "relation" });
+  });
+
+  test("is not offered before a bake, without a data source, or for data that has its rows", () => {
+    expect(countOffer(recipe, "/steps/1", null)).toBeNull();
+    expect(countOffer(recipe, "/steps/0", query)).toBeNull();
+    expect(countOffer(recipe, "/steps/1", ok([]))).toBeNull();
+    const table = ok([{ path: "/steps/0", out: { tag: "ext", kind: "table", schema } }]);
+    expect(countOffer(recipe, "/steps/1", table)).toBeNull();
+    expect(
+      countOffer(recipe, "/steps/1", ok([{ path: "/steps/0", out: { tag: "str" } }])),
+    ).toBeNull();
+  });
+
+  test("says what it is from the moment it is asked for", () => {
+    expect(rowsText({ phase: "idle" })).toBe("");
+    expect(rowsText({ phase: "counting" })).toBe("Counting rows.");
+    expect(rowsText({ phase: "done", rows: 1 })).toBe("1 row.");
+    expect(rowsText({ phase: "done", rows: 0 })).toBe("0 rows.");
+    expect(rowsText({ phase: "done", rows: 1234567 })).toBe("1,234,567 rows.");
+    expect(rowsText({ phase: "failed", message: "it took too long." })).toBe(
+      "The rows could not be counted: it took too long.",
+    );
+  });
+
+  test("an answer of the Worker is a state; a stopped count says nothing", () => {
+    expect(countStateOf({ status: "ok", rows: 3 })).toEqual({ phase: "done", rows: 3 });
+    expect(countStateOf({ status: "failed", code: "E_LIMIT_TIME", message: "m" })).toEqual({
+      phase: "failed",
+      message: "it took too long.",
+    });
+    expect(countStateOf({ status: "failed", code: "E_USER", message: "bad column" })).toEqual({
+      phase: "failed",
+      message: "bad column",
+    });
+    expect(countStateOf({ status: "unavailable", reason: "aborted" })).toEqual({ phase: "idle" });
+    for (const [reason, message] of [
+      ["no-value", "run the recipe, then count."],
+      ["not-ready", "run the recipe, then count."],
+      ["busy", "a bake is running."],
+      ["no-counter", "it is not available now."],
+    ] as const) {
+      expect(countStateOf({ status: "unavailable", reason })).toEqual({ phase: "failed", message });
+    }
   });
 });
 

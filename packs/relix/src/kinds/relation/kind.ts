@@ -25,6 +25,8 @@ import { ForgeError } from "@forge/lang";
 import type { ExtKind } from "@forge/lang";
 import { engineIfLoaded } from "../../engine.js";
 import { cutText } from "../relix-expr/kind.js";
+import { knownColumns } from "./columns.js";
+import type { Column } from "./columns.js";
 import { MAX_PARAM_CHARS, makeNode, sameNode } from "./node.js";
 import type { RelationNode } from "./node.js";
 import { toExpression } from "./print.js";
@@ -40,6 +42,8 @@ export interface RelationView {
     readonly rows: number;
     readonly columns: readonly string[];
   }[];
+  /** The output columns, when the engine has analysed the relation (R8); absent otherwise. It never runs the query. */
+  readonly columns?: readonly Column[];
 }
 
 const texts = new WeakMap<RelationNode, string>();
@@ -87,11 +91,20 @@ function offsetOf(text: string, line: number, column: number): number {
   return i;
 }
 
-export const relationKind: ExtKind<RelationPayload> = {
+/**
+ * A `relation` has a `schema` (LANGUAGE-0.3.md section 4.2): the columns of the engine's analysis, when it has been made
+ * (`session.prepareColumns`, by the worker's `onStepOutput` hook). Reading it is O(1) and never loads the engine.
+ */
+export type RelationKind = ExtKind<RelationPayload> & {
+  schema(p: RelationPayload): readonly Column[] | null;
+};
+
+export const relationKind: RelationKind = {
   kind: "relation",
   equals: sameNode,
   // O(1): the total was worked out when the node was built (RELIX.md section 2.2).
   sizeOf: (p) => p.size,
+  schema: (p) => knownColumns(p),
   toText: (p, max) => cutText(textOf(p), max),
   fromText(text: string): RelationPayload {
     if (text.trim() === "") throw coerceError("the text is empty", 0);
@@ -125,6 +138,12 @@ export const relationKind: ExtKind<RelationPayload> = {
     for (const [name, t] of p.named) {
       tables.push({ name, rows: t.rows, columns: t.columns.map((c) => c.name) });
     }
-    return { text: textOf(p), nodes: p.nodes, tables };
+    const columns = knownColumns(p);
+    return {
+      text: textOf(p),
+      nodes: p.nodes,
+      tables,
+      ...(columns === null ? {} : { columns }),
+    };
   },
 };

@@ -44,8 +44,13 @@ import {
   applyCompletion,
   columnsInfo,
   columnsText,
+  countOffer,
+  countStateOf,
   isIdentifierChar,
   nextActive,
+  rowsText,
+  type CountOffer,
+  type CountState,
 } from "./ext-columns.js";
 import { describeIssue, paramIssues } from "./issues.js";
 import {
@@ -326,6 +331,10 @@ export class ForgeParamForm extends LitElement {
   /** What each field's hidden live region says (UI-TOOLKIT.md section 3.3: a failure, once, after 600 ms). */
   @state() private extSpoken = new Map<string, string>();
   private announcers = new Map<string, FailureAnnouncer>();
+  /** The counts of rows that were asked for (RELIX.md RQ2), by the path of the step counted; they belong to one bake. */
+  @state() private counts = new Map<string, CountState>();
+  private countsOf: unknown;
+  private countAbort: AbortController | undefined;
   /** The open completion list (UI-TOOLKIT.md section 3.4): of one field at a time. */
   @state() private combo:
     | {
@@ -350,7 +359,40 @@ export class ForgeParamForm extends LitElement {
     this.extChecks.clear();
     for (const a of this.announcers.values()) a.dispose();
     this.announcers.clear();
+    this.dropCounts();
     this.flushAll();
+  }
+
+  /** Stops the count in progress and forgets the counts: they were of a bake that is gone. */
+  private dropCounts(): void {
+    this.countAbort?.abort();
+    this.countAbort = undefined;
+    if (this.counts.size > 0) this.counts = new Map();
+  }
+
+  /** Asks for the rows of a step by a count query: on a click only, never on a bake, and it can be cancelled. */
+  private async countRows(offer: CountOffer): Promise<void> {
+    this.countAbort?.abort();
+    const abort = new AbortController();
+    this.countAbort = abort;
+    const set = (state: CountState): void => {
+      this.counts = new Map(this.counts).set(offer.path, state);
+    };
+    set({ phase: "counting" });
+    const controller = bakeController();
+    const answer =
+      controller === null || controller === undefined
+        ? ({ status: "unavailable", reason: "no-baker" } as const)
+        : await controller.extCount({ kind: offer.kind, path: offer.path }, abort.signal);
+    if (this.countAbort !== abort) return;
+    this.countAbort = undefined;
+    set(abort.signal.aborted ? { phase: "idle" } : countStateOf(answer));
+  }
+
+  private cancelCount(offer: CountOffer): void {
+    this.countAbort?.abort();
+    this.countAbort = undefined;
+    this.counts = new Map(this.counts).set(offer.path, { phase: "idle" });
   }
 
   /** Resolves when no bake is running, so a tier-2 check never competes with one (UI-TOOLKIT.md section 3.5). */
@@ -439,6 +481,10 @@ export class ForgeParamForm extends LitElement {
 
   protected override willUpdate(): void {
     this.syncExtChecks();
+    if (this.countsOf !== this.lastBake.value) {
+      this.countsOf = this.lastBake.value;
+      this.dropCounts();
+    }
     // Drop drafts whose committed value was changed by someone else (undo, reset, load).
     const params = this.params();
     for (const [name, draft] of this.drafts) {
@@ -930,6 +976,9 @@ export class ForgeParamForm extends LitElement {
           })
         : undefined;
     const columnsLine = columns === undefined ? "" : columnsText(columns);
+    const offer =
+      columns === undefined ? null : countOffer(this.recipe.value, this.path, this.lastBake.value);
+    const counted: CountState = (offer && this.counts.get(offer.path)) || { phase: "idle" };
     const comboAttrs = completes
       ? {
           role: "combobox",
@@ -1037,6 +1086,30 @@ export class ForgeParamForm extends LitElement {
                       Bake
                     </button>`
                   : nothing
+              }
+              ${
+                offer === null
+                  ? nothing
+                  : html`<span class="rows" role="status" aria-live="polite"
+                        >${rowsText(counted)}</span
+                      >
+                      ${
+                        counted.phase === "counting"
+                          ? html`<button
+                              type="button"
+                              class="ghost"
+                              @click=${() => this.cancelCount(offer)}
+                            >
+                              Cancel count
+                            </button>`
+                          : html`<button
+                              type="button"
+                              class="ghost"
+                              @click=${() => void this.countRows(offer)}
+                            >
+                              Count rows
+                            </button>`
+                      }`
               }
               <button
                 type="button"

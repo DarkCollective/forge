@@ -426,3 +426,81 @@ describe("extCheck", () => {
     await controller.dispose();
   });
 });
+
+describe("extCount", () => {
+  const request = { kind: "relation", path: "/steps/1" };
+  function withBaker(extra: Partial<Baker>) {
+    const store = createAppStore({ layout: { ...DEFAULT_LAYOUT }, theme: "system" });
+    const actions = createActions(store, false);
+    const controller = createBakeController({
+      store,
+      actions,
+      createBaker: () => ({ ...createInProcessBaker({ loadBundle: loadBundleNode }), ...extra }),
+      ui: createBakeUiStore(),
+      timers: fakeTimers(),
+    });
+    actions.setCatalogue(catalogue);
+    return { store, controller };
+  }
+
+  it("is unavailable before the baker exists, and when the baker has no counter or throws", async () => {
+    const { controller } = withBaker({});
+    expect(await controller.extCount(request)).toEqual({
+      status: "unavailable",
+      reason: "not-ready",
+    });
+    const none = withBaker({ extCount: undefined });
+    await none.controller.start();
+    expect(await none.controller.extCount(request)).toEqual({
+      status: "unavailable",
+      reason: "no-counter",
+    });
+    await none.controller.dispose();
+    const bad = withBaker({ extCount: () => Promise.reject(new Error("x")) });
+    await bad.controller.start();
+    expect(await bad.controller.extCount(request)).toEqual({
+      status: "unavailable",
+      reason: "error",
+    });
+    await bad.controller.dispose();
+  });
+
+  it("hands the request and the signal to the baker, and is busy while a bake runs or is paused", async () => {
+    const seen: unknown[] = [];
+    const { store, controller } = withBaker({
+      extCount: ((r: unknown, control?: { signal?: AbortSignal }) => {
+        seen.push(r, control?.signal);
+        return Promise.resolve({ status: "ok", rows: 4 });
+      }) as Baker["extCount"],
+    });
+    await controller.start();
+    await controller.idle();
+    const signal = new AbortController().signal;
+    expect(await controller.extCount(request, signal)).toEqual({ status: "ok", rows: 4 });
+    expect(seen).toEqual([request, signal]);
+    for (const status of ["baking", "paused"] as const) {
+      store.set({ bake: { ...store.get().bake, status } });
+      expect(await controller.extCount(request)).toEqual({
+        status: "unavailable",
+        reason: "busy",
+      });
+    }
+    expect(seen).toHaveLength(2);
+    await controller.dispose();
+  });
+
+  it("does not count on a bake: only a request reaches the baker", async () => {
+    let asked = 0;
+    const { controller } = withBaker({
+      extCount: (() => {
+        asked++;
+        return Promise.resolve({ status: "ok", rows: 0 });
+      }) as Baker["extCount"],
+    });
+    await controller.start();
+    controller.bakeNow();
+    await controller.idle();
+    expect(asked).toBe(0);
+    await controller.dispose();
+  });
+});

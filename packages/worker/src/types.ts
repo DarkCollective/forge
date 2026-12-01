@@ -37,13 +37,21 @@ import type {
   CatalogueConversion,
   ExtCheckAnswer,
   ExtCheckRequest,
+  ExtCountAnswer,
+  ExtCountRequest,
   LoadBundleFn,
   VocabBundle,
   WorkerPackHost,
 } from "@forge/ops";
 import type { PinPolicy, RecipeIssue } from "@forge/recipe";
 
-export type { ExtCheckAnswer, ExtCheckInput, ExtCheckRequest } from "@forge/ops";
+export type {
+  ExtCheckAnswer,
+  ExtCheckInput,
+  ExtCheckRequest,
+  ExtCountAnswer,
+  ExtCountRequest,
+} from "@forge/ops";
 
 // ---------------------------------------------------------------------------------------------
 // Constants (RECIPES.md section 8)
@@ -437,7 +445,19 @@ export interface Baker {
    * (`busy`) while one is active, and never loads what a pack loads lazily. Optional: a baker without packs has none.
    */
   extCheck?(request: ExtCheckRequest): Promise<ExtCheckAnswer>;
+  /**
+   * The generic `ext.count` (RELIX.md RQ2): asks the counter that a pack registered for `request.kind` for the rows of the
+   * value that the step at `request.path` left in the last bake. It never rejects. It runs under the limits of an untrusted
+   * bake, answers `unavailable` (`busy`) while a bake is active, and stops when `abortFlag` is set. Optional, as `extCheck`.
+   */
+  extCount?(request: ExtCountRequest, control?: ExtCountControl): Promise<ExtCountAnswer>;
   dispose(): Promise<void>;
+}
+
+/** How a count is stopped: a client reads `signal`, the worker's core reads `abortFlag` (the page's shared flag). */
+export interface ExtCountControl {
+  readonly signal?: AbortLike;
+  readonly abortFlag?: Int32Array | null;
 }
 
 /** A bundle that a `BakerPackLoader` returns: the loaded packs, and the hook that runs their `activate`. */
@@ -516,7 +536,17 @@ export type ClientMessage =
   | { readonly type: "cancel"; readonly id: number }
   | { readonly type: "dispose" }
   /** An `ext.check` request (additive to protocol 2). `reqId` is the client's own counter. */
-  | { readonly type: "ext.check"; readonly reqId: number; readonly request: ExtCheckRequest };
+  | { readonly type: "ext.check"; readonly reqId: number; readonly request: ExtCheckRequest }
+  /**
+   * An `ext.count` request (additive to protocol 2). `abort` is as that of a bake: present only when the page is
+   * cross-origin isolated, element 0 nonzero means stop.
+   */
+  | {
+      readonly type: "ext.count";
+      readonly reqId: number;
+      readonly request: ExtCountRequest;
+      readonly abort?: SharedArrayBuffer;
+    };
 
 export type WorkerMessage =
   | { readonly type: "ready"; readonly reqId: number; readonly info: InitInfo }
@@ -525,7 +555,8 @@ export type WorkerMessage =
   /** `result.output` bytes (and `partial` bytes) are in a buffer that is transferred. */
   | { readonly type: "result"; readonly id: number; readonly result: BakeResult }
   | { readonly type: "fatal"; readonly message: string }
-  | { readonly type: "ext.checked"; readonly reqId: number; readonly answer: ExtCheckAnswer };
+  | { readonly type: "ext.checked"; readonly reqId: number; readonly answer: ExtCheckAnswer }
+  | { readonly type: "ext.counted"; readonly reqId: number; readonly answer: ExtCountAnswer };
 
 /** A two-way message channel as the worker side sees it. A `MessagePort`, a `DedicatedWorkerGlobalScope` and a `worker_threads` port all fit through a thin adapter. */
 export interface WorkerPort {
@@ -580,6 +611,11 @@ export interface BakerClient extends Baker {
   readonly hardKill: true;
   /** As `Baker.extCheck`, plus an abort: an aborted request answers `unavailable` (`aborted`) and its reply is dropped. */
   extCheck(request: ExtCheckRequest, signal?: AbortLike): Promise<ExtCheckAnswer>;
+  /**
+   * As `Baker.extCount`, plus an abort: an aborted count stops the engine through the shared flag (the worker is ended if it
+   * does not stop in time) and answers `unavailable` (`aborted`). A bake that starts aborts a count that is running.
+   */
+  extCount(request: ExtCountRequest, control?: ExtCountControl): Promise<ExtCountAnswer>;
 }
 
 export type CreateBakerClientFn = (options: BakerClientOptions) => BakerClient;
