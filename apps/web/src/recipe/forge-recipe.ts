@@ -83,7 +83,9 @@ import { fieldIssues, issueCounts, stepLevelIssues } from "./issues.js";
 import { extShape } from "../io/viewers.js";
 import { extKindOf, inputMark, lastActive, needOf, opOutputType, outputBadge } from "../ops/fit.js";
 import { textViewPacks } from "../packs/text-views.js";
+import { importerPacks } from "../packs/importers.js";
 import { openTextView } from "./forge-fl-dialog.js";
+import { openImport } from "./forge-import-dialog.js";
 import { blockedByPosition, moveTarget } from "./move.js";
 import type { MoveKey } from "./move.js";
 import { ownerOfList, pathAfterMove, stepNumber } from "./paths.js";
@@ -2052,6 +2054,19 @@ export class ForgeRecipe extends LitElement {
                   @click=${() => openTextView()}
                 >
                   View as text
+                </button>`
+              : nothing
+          }
+          ${
+            importerPacks(this.packIndex.value).length > 0
+              ? html`<button
+                  type="button"
+                  class="ghost"
+                  data-action="import-text"
+                  title="Read a script from text or a file into steps"
+                  @click=${() => openImport()}
+                >
+                  Import text
                 </button>`
               : nothing
           }

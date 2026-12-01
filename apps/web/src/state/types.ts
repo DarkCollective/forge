@@ -26,7 +26,16 @@ export type ResolvedTheme = "light" | "dark" | "contrast";
 
 export type PaneId = "ops" | "recipe" | "input" | "output" | "console";
 export type DialogId =
-  "share" | "save" | "open" | "fl" | "shortcuts" | "op-help" | "magic" | "packs" | "pack-offer";
+  | "share"
+  | "save"
+  | "open"
+  | "fl"
+  | "import"
+  | "shortcuts"
+  | "op-help"
+  | "magic"
+  | "packs"
+  | "pack-offer";
 
 /** Line ending shown and produced by the text editor of an input tab. */
 export type EolName = "lf" | "crlf" | "cr";

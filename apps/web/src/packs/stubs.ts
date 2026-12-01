@@ -22,6 +22,7 @@
 import { registerViewer, registerViewerLoader, removeViewer } from "../io/viewers.js";
 import { registerHelperLoader, removeHelper } from "./helpers.js";
 import { readPagePack } from "./page-types.js";
+import { registerImporterSource, removeImporterSource } from "./importers.js";
 import { registerTextViewSource, removeTextViewSource } from "./text-views.js";
 import type { PagePack } from "./page-types.js";
 
@@ -69,7 +70,10 @@ function messageOf(e: unknown): string {
 /** Registers the stubs of every kind of `pack`. Idempotent. */
 export function registerStubs(pack: StubPack, onFailure: FailureReporter): void {
   active.add(pack.id);
-  if (pack.loadPage !== undefined) registerTextViewSource(pack.id, () => pageOf(pack));
+  if (pack.loadPage !== undefined) {
+    registerTextViewSource(pack.id, () => pageOf(pack));
+    registerImporterSource(pack.id, () => pageOf(pack));
+  }
   for (const kind of pack.kinds) {
     if (kind.viewer) {
       registerViewerLoader(kind.name, async () => {
@@ -111,6 +115,7 @@ export function registerStubs(pack: StubPack, onFailure: FailureReporter): void 
 export function removeStubs(pack: StubPack): void {
   active.delete(pack.id);
   removeTextViewSource(pack.id);
+  removeImporterSource(pack.id);
   for (const kind of pack.kinds) {
     removeViewer(kind.name);
     removeHelper(kind.name);

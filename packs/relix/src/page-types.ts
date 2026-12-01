@@ -198,10 +198,105 @@ export interface TextView {
 
 export type TextViewFactory = () => TextView;
 
+/** A statement or an expression of the text that is not imported, with where it is (1-based). */
+export interface ImportRefused {
+  readonly kind: string;
+  readonly line: number;
+  readonly column: number;
+  readonly message: string;
+}
+
+/** A name in the text that the text does not define: the person binds it to an input tab or a saved relation. */
+export interface ImportName {
+  readonly name: string;
+  /** True when the text reads it from a source the browser cannot open: the choice is never made for the person. */
+  readonly source: boolean;
+  readonly detail: string;
+}
+
+/** One thing the text holds that can be imported (a query of a script). */
+export interface ImportQuery {
+  readonly id: string;
+  readonly label: string;
+  readonly line: number;
+  readonly column: number;
+  readonly names: readonly ImportName[];
+  /** What in it has no step: while there is any, it cannot be imported. */
+  readonly blocked: readonly ImportRefused[];
+  readonly notes: readonly string[];
+}
+
+export type ImportAnalysis =
+  | {
+      readonly ok: false;
+      readonly message: string;
+      readonly line?: number;
+      readonly column?: number;
+    }
+  | {
+      readonly ok: true;
+      readonly refused: readonly ImportRefused[];
+      readonly queries: readonly ImportQuery[];
+      /** The id of the query that is chosen unless the person picks another; null when there is none. */
+      readonly defaultQuery: string | null;
+    };
+
+/** What a name is bound to: a tab (read by the pack's input step with this format) or a saved relation (its word). */
+export type ImportBinding =
+  | {
+      readonly kind: "tab";
+      readonly tab: string;
+      readonly format?: string;
+      readonly header?: boolean;
+    }
+  | { readonly kind: "saved"; readonly op: string };
+
+export type ImportResult =
+  | {
+      readonly ok: true;
+      readonly steps: readonly unknown[];
+      readonly notes: readonly TextViewNote[];
+    }
+  | { readonly ok: false; readonly message: string };
+
+/** The channel to the bake Worker, as a text view has it (`TextViewRequest.extView`). */
+export type ImportExtView = NonNullable<TextViewRequest["extView"]>;
+
+/** A text form that a pack reads into recipe steps: the "Import" dialog (RELIX.md section 9.2). */
+export interface TextImporter {
+  readonly id: string;
+  /** The button that opens the dialog, and the name of the text form. */
+  readonly title: string;
+  /** The extensions of the files the dialog offers to open (the `accept` of a file input). */
+  readonly accept: string;
+  /** The formats of an input tab that a name may be bound with. */
+  readonly formats: readonly string[];
+  /** Reads the text and says what it holds, what is refused, and what has to be bound. Never rejects for a bad text. */
+  analyse(
+    text: string,
+    extView: ImportExtView | undefined,
+    signal: AbortSignal,
+  ): Promise<ImportAnalysis>;
+  /** Writes the steps of one query with the names bound as asked. */
+  build(
+    request: {
+      readonly text: string;
+      readonly query: string;
+      readonly bindings: Readonly<Record<string, ImportBinding>>;
+    },
+    extView: ImportExtView | undefined,
+    signal: AbortSignal,
+  ): Promise<ImportResult>;
+}
+
+export type TextImporterFactory = () => TextImporter;
+
 export interface PagePack {
   readonly packApi: number;
   readonly viewers: Readonly<Record<string, ViewerFactory>>;
   readonly helpers: Readonly<Record<string, ParamHelperFactory>>;
   /** The pack's text forms of a recipe, by id. Optional: a pack without any leaves it out. */
   readonly textViews?: Readonly<Record<string, TextViewFactory>>;
+  /** The text forms the pack reads into recipe steps, by id (optional). */
+  readonly textImporters?: Readonly<Record<string, TextImporterFactory>>;
 }

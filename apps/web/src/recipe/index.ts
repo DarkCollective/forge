@@ -16,6 +16,7 @@
 import type { Feature } from "../state/feature.js";
 import "./forge-recipe.js";
 import "./forge-fl-dialog.js";
+import "./forge-import-dialog.js";
 
 /** Entry of the "recipe" work package: import its elements, export its `feature`. */
 export const feature: Feature = { name: "recipe" };
