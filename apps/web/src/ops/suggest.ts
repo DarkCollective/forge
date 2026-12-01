@@ -20,7 +20,7 @@ import type { CatalogueOp } from "@forge/ops";
 import { contentLevel } from "./content.js";
 import type { ContentView, RowNote } from "./content.js";
 import { fitLevel, needOf } from "./fit.js";
-import type { DataFacts } from "./fit.js";
+import type { DataFacts, KindConversion } from "./fit.js";
 import { SUGGESTED_CAP, groupByCategory } from "./group.js";
 
 /**
@@ -34,14 +34,17 @@ function checkRank(note: RowNote | undefined, named: string | undefined): number
 
 /**
  * Every operation that can take the data, best first: green before amber (a failed content check makes a row
- * amber), then those whose input checks passed (first the ones that name what the data was identified as), then the drawer's own order (categories in order, the
- * catalogue's order inside one). Red operations are never listed, and nothing is listed when the data
- * type is unknown. The caller applies the cap, after any filter of its own.
+ * amber), then those whose input checks passed (first the ones that name what the data was identified as), then the
+ * drawer's own order (categories in order, the catalogue's order inside one). An operation that fits only through a
+ * conversion the catalogue declares (`conversions`: a table lifts into a relation) is green but comes after the ones
+ * that take the data as it is, and before the amber ones. Red operations are never listed, and nothing is listed when
+ * the data type is unknown. The caller applies the cap, after any filter of its own.
  */
 export function rankSuggestions(
   ops: readonly CatalogueOp[],
   facts: DataFacts,
   content: ContentView | null,
+  conversions: readonly KindConversion[] = [],
 ): CatalogueOp[] {
   if (facts.type === "unknown") return [];
   const named = content?.identification?.name.toLowerCase();
@@ -49,12 +52,16 @@ export function rankSuggestions(
   let order = 0;
   for (const group of groupByCategory(ops)) {
     for (const op of group.ops) {
-      const fit = fitLevel(needOf(op), facts.type, facts.utf8);
+      const need = needOf(op);
+      const fit = fitLevel(need, facts.type, facts.utf8, conversions);
       order += 1;
       if (fit === "no") continue;
+      // An operation that takes the data only through a lift (a table into a relation, RELIX-LANES.md section 6)
+      // comes after the ones that take it as it is, and before the amber ones.
+      const lifted = fit === "fits" && fitLevel(need, facts.type, facts.utf8) === "no" ? 3 : 0;
       const note = content?.rows.get(op.qname);
       const level = contentLevel(fit, note);
-      const rank = (level === "fits" ? 0 : 3) + checkRank(note, named);
+      const rank = (level === "fits" ? 0 : 6) + lifted + checkRank(note, named);
       scored.push({ op, rank, order });
     }
   }
@@ -67,6 +74,7 @@ export function suggestNext(
   ops: readonly CatalogueOp[],
   facts: DataFacts,
   content: ContentView | null,
+  conversions: readonly KindConversion[] = [],
 ): CatalogueOp[] {
-  return rankSuggestions(ops, facts, content).slice(0, SUGGESTED_CAP);
+  return rankSuggestions(ops, facts, content, conversions).slice(0, SUGGESTED_CAP);
 }

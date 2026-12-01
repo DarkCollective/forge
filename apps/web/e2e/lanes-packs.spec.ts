@@ -65,6 +65,17 @@ async function addTab(page: Page, name: string): Promise<void> {
   await expect(page.locator("forge-input [role=tab]").last()).toContainText(name);
 }
 
+/**
+ * A table row of the operations drawer (RL5). The search is cleared first: a search lists only the tables whose names
+ * match it, and the helpers above leave their operation's name in the box.
+ */
+async function tableRow(page: Page, name: string): Promise<Locator> {
+  await opSearch(page).fill("");
+  const row = page.locator(`forge-operations [role=option][data-table='${name}']`);
+  await expect(row).toBeVisible();
+  return row;
+}
+
 async function ready(page: Page): Promise<void> {
   await openApp(page);
   await enableRelix(page);
@@ -198,12 +209,12 @@ test.describe("slot steps in the lanes", () => {
     await expect(card(page, "/steps/1")).toContainText("needs a step on the right side");
   });
 
-  test("keyboard: the tables strip joins a table in, and the operator select announces a change", async ({
+  test("keyboard: a table row of the drawer joins a table in, and the operator select announces a change", async ({
     page,
   }) => {
     await ready(page);
     await addOpByKeyboard(page, "csv:parse");
-    const chip = page.locator("forge-recipe button.table-chip[data-table='customers.csv']");
+    const chip = await tableRow(page, "customers.csv");
     await chip.focus();
     await page.keyboard.press("Enter");
     await expect(live(page)).toContainText("Joined customers.csv in with Join");
@@ -257,12 +268,8 @@ test.describe("slot steps in the lanes", () => {
   }) => {
     await ready(page);
     await parseAndJoin(page);
-    // a table dragged from the strip onto the empty right side fills it
-    await drag(
-      page,
-      page.locator("forge-recipe button.table-chip[data-table='customers.csv']"),
-      slot(page, "/steps/1", "right"),
-    );
+    // a table dragged from the drawer onto the empty right side fills it
+    await drag(page, await tableRow(page, "customers.csv"), slot(page, "/steps/1", "right"));
     await expect(slot(page, "/steps/1", "right").locator(".card")).toHaveCount(1);
     await expect(live(page)).toContainText("customers.csv");
 
@@ -305,7 +312,7 @@ test.describe("slot steps in the lanes", () => {
       width: number;
       height: number;
     };
-    const chip = page.locator("forge-recipe button.table-chip[data-table='customers.csv']");
+    const chip = await tableRow(page, "customers.csv");
     const from = (await chip.boundingBox()) as {
       x: number;
       y: number;

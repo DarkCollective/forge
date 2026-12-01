@@ -51,9 +51,10 @@ import type { CatalogueOp } from "@forge/ops";
 import { loadCatalogue } from "../catalogue.js";
 import { onViewersChanged } from "../io/viewers.js";
 import { actions, store } from "../state/app.js";
-import { beginPointerDrag } from "../state/dnd.js";
+import { activeDrag, beginPointerDrag, onDragChange, onDragHover } from "../state/dnd.js";
 import { StoreController } from "../state/store-controller.js";
 import type { AppState } from "../state/types.js";
+import { conversionsOf } from "../recipe/slots.js";
 import { icons } from "../styles/icons.js";
 import { baseStyles, paneStyles } from "../styles/shared.js";
 import { checksLoader } from "./checks-loader.js";
@@ -67,13 +68,32 @@ import {
   sameSource,
 } from "./content.js";
 import type { ContentSource, ContentView } from "./content.js";
-import { convertHint, dataFactsAtEnd, fitLevel, needOf, sameFacts, whyNotFit } from "./fit.js";
-import type { DataFacts, DataTypeInput, FitLevel } from "./fit.js";
+import {
+  convertHint,
+  dataFactsAtEnd,
+  dataLabel,
+  fitLevel,
+  needOf,
+  sameFacts,
+  whyNotFit,
+} from "./fit.js";
+import type { DataFacts, DataTypeInput, FitLevel, KindConversion } from "./fit.js";
 import { helpFor } from "./help.js";
 import { helpLoader } from "./help-loader.js";
 import { buildListModel } from "./group.js";
 import { rankSuggestions } from "./suggest.js";
 import type { ListModel, ListSection } from "./group.js";
+import {
+  filterTables,
+  hoverTarget,
+  insertionAt,
+  rowSpace,
+  tableEntries,
+  tableSummary,
+  toGlobalOp,
+  whichRow,
+} from "./tables.js";
+import type { Insertion, RowSpace, TableEntry } from "./tables.js";
 
 const SEARCH_ID = "op-search";
 const LIST_ID = "op-list";
@@ -160,6 +180,15 @@ export class ForgeOperations extends LitElement {
         padding: 0 var(--space-3) var(--space-2);
         flex: none;
         border-bottom: var(--border-width) solid var(--border);
+      }
+      .opt.unfit-here {
+        color: var(--text-muted);
+        border-inline-start: 0.25rem dashed var(--border-strong);
+      }
+      .type-badge {
+        padding: 0 var(--space-1);
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius-s);
       }
       .opt.unfit {
         color: var(--text-muted);
@@ -330,6 +359,8 @@ export class ForgeOperations extends LitElement {
 
   private readonly catalogue = new StoreController(this, store, (s) => s.catalogue);
   private readonly favourites = new StoreController(this, store, (s) => s.favourites);
+  private readonly tabs = new StoreController(this, store, (s) => s.inputs);
+  private readonly recipe = new StoreController(this, store, (s) => s.recipe);
 
   @state() private query = "";
   private readonly dataFacts = new StoreController(
@@ -352,6 +383,14 @@ export class ForgeOperations extends LitElement {
   /** The content tier for `source`, computed after the debounce; null until the checks have loaded. */
   @state() private content: ContentView | null = null;
   private stopViewers: (() => void) | undefined;
+  private stopHover: (() => void) | undefined;
+  private stopDrag: (() => void) | undefined;
+  /**
+   * While an operation is dragged over a lane or a slot box of the recipe: the type of the data there. The rows are
+   * then judged against it as well, so a slot lane offers what fits a table or relation input (RELIX-LANES.md
+   * section 6). Null otherwise.
+   */
+  @state() private hover: Insertion | null = null;
   private contentTimer: ReturnType<typeof setTimeout> | undefined;
   private contentWanted: ContentSource | null | undefined;
   private contentCatalogue: unknown;
@@ -380,8 +419,9 @@ export class ForgeOperations extends LitElement {
     const cat = this.catalogue.value;
     if (cat.status !== "ready") return null;
     const { type, utf8 } = this.dataFacts.value;
+    const conversions = this.conversions();
     const keep = this.fitOnly
-      ? (op: CatalogueOp) => fitLevel(needOf(op), type, utf8) !== "no"
+      ? (op: CatalogueOp) => fitLevel(needOf(op), type, utf8, conversions) !== "no"
       : undefined;
     return buildListModel(
       cat.catalogue.ops,
@@ -389,8 +429,63 @@ export class ForgeOperations extends LitElement {
       this.query,
       this.overrides,
       keep,
-      rankSuggestions(cat.catalogue.ops, this.dataFacts.value, this.contentView()),
+      rankSuggestions(cat.catalogue.ops, this.dataFacts.value, this.contentView(), conversions),
     );
+  }
+
+  /** The "Data here" line; while an operation is dragged over a lane or slot it also says what the data is there. */
+  private dataTypeText(): string {
+    const line = `Data here: ${headerLine(this.dataFacts.value, this.contentView())}`;
+    const here = this.hover;
+    return here === null ? line : `${line}. Over ${here.label}: ${dataLabel(here.type)}`;
+  }
+
+  /** The conversions the catalogue declares (a table lifts into a relation, a relation runs into a table). */
+  private conversions(): KindConversion[] {
+    const cat = this.catalogue.value;
+    return cat.status === "ready" ? conversionsOf(cat.catalogue.conversions) : [];
+  }
+
+  /** The tables on show: the input tabs and saved relations, all of them, or those that match the search. */
+  private shownTables(): TableEntry[] {
+    const cat = this.catalogue.value;
+    if (cat.status !== "ready") return [];
+    const all = tableEntries(this.tabs.value, cat.catalogue.ops, this.recipe.value);
+    return filterTables(all, this.query);
+  }
+
+  /** Whether the Tables group is open: always in a search (it then holds only matches), else as the user left it. */
+  private tablesOpen(): boolean {
+    return this.query.trim() !== "" || (this.overrides.get("tables") ?? true);
+  }
+
+  /** The table rows in the keyboard sequence: none while the group is folded. */
+  private tableRows(): TableEntry[] {
+    return this.tablesOpen() ? this.shownTables() : [];
+  }
+
+  /** The number of rows the arrow keys pass: operations and tables. */
+  private rowCount(): number {
+    return (this.currentModel()?.visible.length ?? 0) + this.tableRows().length;
+  }
+
+  /** The pointer is over `el` (a lane or a slot box of the recipe) during a drag: judge the rows there too. */
+  private onHover(el: Element | null): void {
+    const target = el instanceof HTMLElement ? hoverTarget(el) : null;
+    const drag = activeDrag();
+    const cat = this.catalogue.value;
+    let next: Insertion | null = null;
+    if (target !== null && drag?.type === "op" && cat.status === "ready") {
+      next = insertionAt(store.get().recipe, target, cat.catalogue.ops);
+    }
+    const was = this.hover;
+    if (
+      next === null
+        ? was !== null
+        : was === null || was.type !== next.type || was.label !== next.label
+    ) {
+      this.hover = next;
+    }
   }
 
   protected override updated(): void {
@@ -403,11 +498,19 @@ export class ForgeOperations extends LitElement {
     // A lazy viewer that has arrived states the shape of its values ("4 columns, 250 rows"): the facts
     // cached above were computed before it and are read again.
     this.stopViewers = onViewersChanged(() => this.dataFacts.refresh());
+    this.stopHover = onDragHover((el) => this.onHover(el));
+    this.stopDrag = onDragChange((payload) => {
+      if (payload === null) this.hover = null;
+    });
   }
 
   override disconnectedCallback(): void {
     this.stopViewers?.();
     this.stopViewers = undefined;
+    this.stopHover?.();
+    this.stopHover = undefined;
+    this.stopDrag?.();
+    this.stopDrag = undefined;
     clearTimeout(this.contentTimer);
     this.contentWanted = undefined;
     super.disconnectedCallback();
@@ -458,19 +561,20 @@ export class ForgeOperations extends LitElement {
   protected override render() {
     const cat = this.catalogue.value;
     const model = this.currentModel();
-    const count = model?.visible.length ?? 0;
+    const tables = this.tableRows();
+    const space = rowSpace(model, tables.length);
+    const count = (model?.visible.length ?? 0) + tables.length;
     const cursor = Math.min(this.cursor, Math.max(0, count - 1));
+    const helpRef = this.helpIndex === null ? null : whichRow(space, this.helpIndex);
     const helpOp =
-      model !== null && this.helpIndex !== null ? model.visible[this.helpIndex] : undefined;
+      model !== null && helpRef?.kind === "op" ? model.visible[helpRef.index] : undefined;
 
     return html`
       <header class="pane-head">
         <h2 tabindex="-1">Operations</h2>
         ${
           cat.status === "ready"
-            ? html`<span class="data-type" id="op-data-type"
-                >Data here: ${headerLine(this.dataFacts.value, this.contentView())}</span
-              >`
+            ? html`<span class="data-type" id="op-data-type">${this.dataTypeText()}</span>`
             : nothing
         }
       </header>
@@ -500,7 +604,7 @@ export class ForgeOperations extends LitElement {
         </button>
       </div>
       <div class="scroll" @focusout=${this.onScrollFocusOut}>
-        ${this.renderBody(cat.status, model, cursor)}
+        ${this.renderBody(cat.status, model, cursor, space)}
       </div>
       <p class="sr-only" role="status">${this.statusText(model)}</p>
       <div id=${HELP_ID} popover="manual" role="tooltip" class="help">
@@ -527,6 +631,7 @@ export class ForgeOperations extends LitElement {
     status: string,
     model: ListModel | null,
     cursor: number,
+    space: RowSpace,
   ): TemplateResult | typeof nothing {
     if (status === "loading") {
       return html`<p class="empty" role="status">Loading operations...</p>`;
@@ -540,7 +645,8 @@ export class ForgeOperations extends LitElement {
         </div>`;
     }
     if (model === null) return nothing;
-    if (model.mode === "search" && model.visible.length === 0) {
+    const found = this.shownTables();
+    if (model.mode === "search" && model.visible.length === 0 && found.length === 0) {
       if (model.hidden > 0) {
         return html`<p class="empty">
           ${this.hiddenText(model)}. Turn off "Fits the data" to see them.
@@ -558,16 +664,27 @@ export class ForgeOperations extends LitElement {
           </p>`
         : html`<p class="empty">The catalogue has no operations.</p>`;
     }
-    return html`<div id=${LIST_ID} role="group" aria-label="Operations">
-      ${model.sections.map((section, index) => this.renderSection(section, index, cursor))}
-    </div>`;
+    // The Tables group sits under "Suggested next" (a shortcut) and above every browse group.
+    const tablesAt = model.sections[0]?.kind === "suggested" ? 1 : 0;
+    const parts: (TemplateResult | typeof nothing)[] = model.sections.map((section, index) =>
+      this.renderSection(section, index, cursor, space),
+    );
+    parts.splice(tablesAt, 0, this.renderTables(found, cursor, space));
+    return html`<div id=${LIST_ID} role="group" aria-label="Operations">${parts}</div>`;
   }
 
-  private renderSection(section: ListSection, index: number, cursor: number): TemplateResult {
+  private renderSection(
+    section: ListSection,
+    index: number,
+    cursor: number,
+    space: RowSpace,
+  ): TemplateResult {
     const headId = `op-section-${index}`;
     const bodyId = `op-section-body-${index}`;
     const open = !section.collapsed;
-    const rows = section.ops.map((op, i) => this.renderRow(op, section.start + i, cursor));
+    const rows = section.ops.map((op, i) =>
+      this.renderRow(op, toGlobalOp(space, section.start + i), cursor, section.kind),
+    );
     let body: TemplateResult | typeof nothing = nothing;
     if (open) {
       const empty =
@@ -607,17 +724,109 @@ export class ForgeOperations extends LitElement {
     </div>`;
   }
 
-  private renderRow(op: CatalogueOp, index: number, cursor: number): TemplateResult {
+  /** The Tables group: input tabs and saved relations, each with the type it shows (RELIX-LANES.md sections 4 and 6). */
+  private renderTables(
+    found: TableEntry[],
+    cursor: number,
+    space: RowSpace,
+  ): TemplateResult | typeof nothing {
+    if (found.length === 0) return nothing;
+    const searching = this.query.trim() !== "";
+    const open = this.tablesOpen();
+    const collapsible = !searching;
+    const rows = open ? found.map((t, i) => this.renderTable(t, space.at + i, cursor)) : [];
+    return html`<div class="section" data-kind="tables">
+      <div class="group-head" role="presentation">
+        ${
+          collapsible
+            ? html`<button
+                type="button"
+                class="group-toggle"
+                aria-expanded=${open ? "true" : "false"}
+                aria-controls="op-section-body-tables"
+                @click=${() => this.toggleSection("tables", open)}
+              >
+                ${open ? icons.chevronDown : icons.chevronRight}
+                <span id="op-section-tables">Tables</span>
+                <span class="count">(${found.length})</span>
+              </button>`
+            : html`<span id="op-section-tables"
+                >Tables <span class="count">(${found.length})</span></span
+              >`
+        }
+      </div>
+      ${
+        open
+          ? html`<div id="op-section-body-tables" class="group-body">
+              <div role="listbox" aria-labelledby="op-section-tables">${rows}</div>
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderTable(entry: TableEntry, index: number, cursor: number): TemplateResult {
+    return html`<div class="row">
+      <div
+        id=${`op-row-${index}`}
+        role="option"
+        class="opt table-opt"
+        data-table=${entry.name}
+        data-table-kind=${entry.kind}
+        tabindex=${index === cursor ? "0" : "-1"}
+        aria-keyshortcuts="Enter"
+        aria-label=${`${entry.name}, ${tableSummary(entry)}`}
+        title=${`${entry.name}: click or press Enter to add it at the end of the main line, or drag it to a gap or a side`}
+        @focus=${() => this.onRowFocus(index)}
+        @keydown=${(e: KeyboardEvent) => this.onRowKey(e, index, { table: entry })}
+        @dblclick=${() => this.addTable(entry)}
+        @click=${(e: MouseEvent) => {
+          if (e.detail === 0) this.addTable(entry);
+        }}
+        @pointerdown=${(e: PointerEvent) =>
+          beginPointerDrag(e, { type: "table", step: entry.step, label: entry.name }, entry.name)}
+      >
+        <span class="name">${entry.name}</span>
+        <span class="vocab type-badge">${entry.badge ?? "type unknown"}</span>
+        <span class="row-hint"
+          >${entry.kind === "tab" ? "input tab" : "saved relation"}${
+            entry.used ? ", read by this recipe" : ""
+          }</span
+        >
+      </div>
+      <button
+        type="button"
+        class="icon"
+        tabindex="-1"
+        aria-hidden="true"
+        aria-label=${`Add ${entry.name} to the recipe`}
+        @click=${() => this.addTable(entry)}
+      >
+        ${icons.plus}
+      </button>
+    </div>`;
+  }
+
+  private renderRow(
+    op: CatalogueOp,
+    index: number,
+    cursor: number,
+    kind: ListSection["kind"],
+  ): TemplateResult {
     const favourite = this.favourites.value.includes(op.qname);
     const showingHelp = this.helpIndex === index;
     const { type, utf8 } = this.dataFacts.value;
+    const conversions = this.conversions();
     const need = needOf(op);
-    const fit = fitLevel(need, type, utf8);
-    const why = whyNotFit(need, type, utf8);
+    const fit = fitLevel(need, type, utf8, conversions);
+    const why = whyNotFit(need, type, utf8, conversions);
+    // During a drag over a lane or slot: does it fit the data there? A dashed edge as well as the dimming.
+    const here =
+      this.hover === null ? null : fitLevel(need, this.hover.type, "unknown", conversions);
     // A red stays red and says why; otherwise the content tier may turn a pass into "expects" and a fail amber.
     const note = fit === "no" ? undefined : this.contentView()?.rows.get(op.qname);
     const level = contentLevel(fit, note);
-    const converts = contentHint(note, convertHint(need, type, utf8));
+    const converts = contentHint(note, convertHint(need, type, utf8, conversions));
     const dataFit = level === "fits" ? "yes" : level;
     let hint: TemplateResult | typeof nothing = nothing;
     if (why !== "") hint = html`<span class="row-hint">${why}</span>`;
@@ -631,14 +840,15 @@ export class ForgeOperations extends LitElement {
       <div
         id=${`op-row-${index}`}
         role="option"
-        class=${level === "no" ? "opt unfit" : "opt"}
+        class=${level === "no" ? "opt unfit" : here === "no" ? "opt unfit-here" : "opt"}
         data-fit=${dataFit}
+        data-fit-here=${here ?? nothing}
         tabindex=${index === cursor ? "0" : "-1"}
         aria-keyshortcuts="Enter F ?"
         aria-describedby=${showingHelp ? HELP_ID : nothing}
         title=${op.qname}
         @focus=${() => this.onRowFocus(index)}
-        @keydown=${(e: KeyboardEvent) => this.onRowKey(e, index, op)}
+        @keydown=${(e: KeyboardEvent) => this.onRowKey(e, index, { op })}
         @dblclick=${() => this.add(op)}
         @click=${(e: MouseEvent) => {
           // A click with no pointer position is a screen reader or voice activation of the option.
@@ -648,7 +858,9 @@ export class ForgeOperations extends LitElement {
       >
         ${fitMark(level)}
         <span class="name">${op.name}</span>
-        <span class="vocab">${op.vocab}</span>
+        <span class="vocab"
+          >${kind === "vocab" ? (op.category ?? op.vocab).replace(/^Relix:\s*/, "") : op.vocab}</span
+        >
         ${hint}
       </div>
       <button
@@ -725,7 +937,8 @@ export class ForgeOperations extends LitElement {
     const model = this.currentModel();
     if (model === null || model.mode !== "search") return 0;
     const results = model.sections.find((s) => s.kind === "results");
-    return results === undefined ? 0 : results.start;
+    if (results === undefined) return 0;
+    return toGlobalOp(rowSpace(model, this.tableRows().length), results.start);
   }
 
   private readonly onQueryInput = (e: Event): void => {
@@ -740,7 +953,7 @@ export class ForgeOperations extends LitElement {
       this.clearQuery();
     } else if ((e.key === "ArrowDown" || e.key === "Enter") && !e.altKey) {
       e.preventDefault();
-      if ((this.currentModel()?.visible.length ?? 0) === 0) {
+      if (this.rowCount() === 0) {
         // Every group is folded: the first group header is the next stop.
         this.renderRoot.querySelector<HTMLElement>(".group-toggle")?.focus();
       } else this.focusRow(this.entryIndex());
@@ -772,6 +985,16 @@ export class ForgeOperations extends LitElement {
   private add(op: CatalogueOp): void {
     actions.addOp(op.qname);
     actions.announce(`Added ${op.qname} to the recipe`);
+  }
+
+  /**
+   * A table adds itself at the end of the main line, as a drop on the last gap does (RELIX-LANES.md section 4.2): the
+   * source of an empty recipe, else a join with the data above on the left and the table on the right. The edit
+   * announces itself.
+   */
+  private addTable(entry: TableEntry): void {
+    const at = store.get().recipe.steps.length;
+    actions.dropTable("/steps", at, entry.step);
   }
 
   private toggleFavourite(op: CatalogueOp): void {
@@ -814,7 +1037,7 @@ export class ForgeOperations extends LitElement {
   }
 
   private focusRow(index: number): void {
-    const count = this.currentModel()?.visible.length ?? 0;
+    const count = this.rowCount();
     if (count === 0) return;
     const target = Math.min(Math.max(0, index), count - 1);
     this.cursor = target;
@@ -823,9 +1046,14 @@ export class ForgeOperations extends LitElement {
     });
   }
 
-  private onRowKey(e: KeyboardEvent, index: number, op: CatalogueOp): void {
+  private onRowKey(
+    e: KeyboardEvent,
+    index: number,
+    row: { op: CatalogueOp } | { table: TableEntry },
+  ): void {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const count = this.currentModel()?.visible.length ?? 0;
+    const count = this.rowCount();
+    const op = "op" in row ? row.op : null;
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
@@ -854,16 +1082,17 @@ export class ForgeOperations extends LitElement {
         break;
       case "Enter":
         e.preventDefault();
-        this.add(op);
+        if (op !== null) this.add(op);
+        else if ("table" in row) this.addTable(row.table);
         break;
       case "f":
       case "F":
         e.preventDefault();
-        this.toggleFavourite(op);
+        if (op !== null) this.toggleFavourite(op);
         break;
       case "?":
         e.preventDefault();
-        this.openHelp(op);
+        if (op !== null) this.openHelp(op);
         break;
       case "Escape":
         // Leaves the list for the search box (closing any help); a second Escape clears the search.
@@ -882,8 +1111,10 @@ export class ForgeOperations extends LitElement {
     if (!el) return;
     const model = this.currentModel();
     const index = this.helpIndex;
+    // Only an operation has help; a table row shows none.
+    const ref = index === null ? null : whichRow(rowSpace(model, this.tableRows().length), index);
     const row =
-      model !== null && index !== null && index < model.visible.length
+      model !== null && index !== null && ref?.kind === "op" && ref.index < model.visible.length
         ? this.renderRoot.querySelector<HTMLElement>(`#op-row-${index}`)?.closest(".row")
         : null;
     if (!(row instanceof HTMLElement)) {

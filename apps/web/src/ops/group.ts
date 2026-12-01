@@ -21,7 +21,10 @@ import { searchOps } from "./search.js";
 /** The vocabulary of user words (WP 3.7 promotes recipes into it). Shown in their own group. */
 export const USER_VOCAB = "user";
 
-export type SectionKind = "suggested" | "favourites" | "user" | "category" | "results";
+/** The vocabulary of the Relix pack: its operators are listed together, in one group (RELIX-LANES.md section 11.2, RL5). */
+export const RELIX_VOCAB = "relix";
+
+export type SectionKind = "suggested" | "favourites" | "user" | "vocab" | "category" | "results";
 
 export interface ListSection {
   /** Stable key, used for collapse state and element ids: `favourites`, `user`, `category:<name>`, `other`, `results`. */
@@ -57,6 +60,7 @@ export const OTHER_TITLE = "Other";
 export const USER_TITLE = "User words";
 export const FAVOURITES_TITLE = "Favourites";
 export const SUGGESTED_TITLE = "Suggested next";
+export const RELIX_TITLE = "Relix";
 /** How many rows "Suggested next" holds (UI-TOOLKIT.md section 2.6 proposed eight; F1 keeps it). */
 export const SUGGESTED_CAP = 8;
 
@@ -110,6 +114,19 @@ export function groupByCategory(
 }
 
 /**
+ * The operators of the Relix pack in the order the group lists them: by category (code-point order, as the browse
+ * groups are), the catalogue's order inside one. Empty when the catalogue has none, so no empty group is shown.
+ */
+export function relixOps(ops: readonly CatalogueOp[]): CatalogueOp[] {
+  const key = (o: CatalogueOp): string => o.category ?? "";
+  return ops
+    .filter((o) => o.vocab === RELIX_VOCAB)
+    .map((op, order) => ({ op, order }))
+    .sort((a, b) => (key(a.op) < key(b.op) ? -1 : key(a.op) > key(b.op) ? 1 : a.order - b.order))
+    .map((e) => e.op);
+}
+
+/**
  * The whole list for the current query and fold state. With a query: the ranked matches in one
  * section. Without: favourites, then the category groups.
  *
@@ -118,6 +135,8 @@ export function groupByCategory(
  * `suggested` is the ranked list of "Suggested next" (suggest.ts): a group above the rest, in both views, capped
  * at `SUGGESTED_CAP`; in a search it keeps only the operations that match the query. Like Favourites it adds
  * rows, not matches, so it is not counted in `total`.
+ * The operators of the Relix pack are one group, "Relix", after the user words and before the categories, instead of
+ * a category each; it starts folded. A search lists them with every other match, so the group is a browse section.
  * `keep`, when given, drops operations it rejects from every section (and from the match count);
  * browse sections left empty by it are not listed, and `hidden` counts what it removed.
  */
@@ -188,12 +207,29 @@ export function buildListModel(
         collapsible: true,
       });
     }
-    for (const group of groupByCategory(ops)) {
+    const relix = relixOps(ops);
+    const rest = relix.length === 0 ? ops : ops.filter((o) => o.vocab !== RELIX_VOCAB);
+    let relixPending = relix.length > 0;
+    const addRelix = (): void => {
+      relixPending = false;
+      const kept = filter(relix);
+      if (keep !== undefined && kept.length === 0) return;
+      raw.push({
+        id: `vocab:${RELIX_VOCAB}`,
+        kind: "vocab",
+        title: RELIX_TITLE,
+        ops: kept,
+        collapsible: true,
+      });
+    };
+    for (const group of groupByCategory(rest)) {
+      if (relixPending && group.id !== "user") addRelix();
       const kind: SectionKind = group.id === "user" ? "user" : "category";
       const kept = filter(group.ops);
       if (keep !== undefined && kept.length === 0) continue;
       raw.push({ id: group.id, kind, title: group.title, ops: kept, collapsible: true });
     }
+    if (relixPending) addRelix();
   }
 
   const sections: ListSection[] = [];

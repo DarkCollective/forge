@@ -103,6 +103,20 @@ export function onDragChange(listener: (payload: DragPayload | null) => void): (
 }
 
 /** Elements under a point, innermost first, looking through open shadow roots. */
+const hoverListeners = new Set<(element: Element | null) => void>();
+
+/**
+ * Called with the element of the drop target that the pointer is over, each time it changes, and with null when it
+ * leaves every target or the drag ends. Only targets that accept the payload count. The operations pane reads the
+ * lane or slot box from the element to judge fit at the insertion point (RELIX-LANES.md section 6, RL5).
+ */
+export function onDragHover(listener: (element: Element | null) => void): () => void {
+  hoverListeners.add(listener);
+  return () => {
+    hoverListeners.delete(listener);
+  };
+}
+
 export function deepElementsFromPoint(
   x: number,
   y: number,
@@ -178,6 +192,7 @@ export function beginPointerDrag(
     if (next !== over) {
       over?.onLeave?.();
       over = next;
+      for (const l of hoverListeners) l(next?.element ?? null);
     }
     over?.onOver?.(payload, { x: e.clientX, y: e.clientY });
   };
@@ -199,6 +214,7 @@ export function beginPointerDrag(
         dropped = true;
       }
       active = null;
+      for (const l of hoverListeners) l(null);
       for (const l of listeners) l(null);
       options.onEnd?.(dropped);
       // The click that follows pointerup must not activate the dragged element.

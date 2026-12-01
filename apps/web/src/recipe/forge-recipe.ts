@@ -94,7 +94,6 @@ import {
 import {
   conversionsOf,
   dataAboveAt,
-  hasSlotOps,
   laneEndMessage,
   laneEndType,
   orderNote,
@@ -1800,39 +1799,6 @@ export class ForgeRecipe extends LitElement {
     </div>`;
   }
 
-  /**
-   * The tables strip (RELIX-LANES.md section 4.2), shown only when the catalogue has a slot op: each input tab as a
-   * chip. A click or Enter adds the table at the end of the main line (a join, or the source of an empty recipe); a
-   * drag takes it to a gap, an empty slot or a lane. The operations drawer gets its own tables group in RL5.
-   */
-  private renderTables() {
-    if (!hasSlotOps(this.catalogue()?.ops ?? null)) return nothing;
-    const tables = this.tableOptions();
-    if (tables.length === 0) return nothing;
-    return html`<div class="tables" role="group" aria-label="Tables">
-      <span class="tables-label">Tables</span>
-      ${tables.map(
-        (t) =>
-          html`<button
-            type="button"
-            class="ghost table-chip"
-            data-table=${t.name}
-            title=${`Add ${t.name} at the end of the recipe, or drag it to a gap or a side`}
-            @click=${() => this.addTable(t.step)}
-            @pointerdown=${(e: PointerEvent) =>
-              beginPointerDrag(e, { type: "table", step: t.step, label: t.name }, t.name)}
-          >
-            ${recipeIcons.table} ${t.name}
-          </button>`,
-      )}
-    </div>`;
-  }
-
-  private addTable(table: Step): void {
-    const at = getList(store.get().recipe, "/steps").length;
-    this.finishSlotEdit(actions.dropTable("/steps", at, table));
-  }
-
   /** Swap sides, then put the focus back on the control that was used: the chip moves to the other slot box. */
   private swapSides(path: StepPath, via: "pipe" | "swap"): void {
     const result = actions.swapSides(path);
@@ -1976,7 +1942,6 @@ export class ForgeRecipe extends LitElement {
         </div>
       </header>
       <forge-pack-banner></forge-pack-banner>
-      ${this.renderTables()}
       <div class="pane-body" @keydown=${this.onPaneKey}>
         ${
           empty
