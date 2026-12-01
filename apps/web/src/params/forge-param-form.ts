@@ -611,13 +611,16 @@ export class ForgeParamForm extends LitElement {
     const params = this.params();
     const known = new Set(op.params.map((p) => p.name));
     const extras = Object.keys(params).filter((k) => !known.has(k));
-    if (op.params.length === 0 && extras.length === 0) {
+    // The slot parameter of a binary or base-and-step op is a lane of the step, shown as a slot box (RELIX-LANES.md
+    // section 2.4), never a field.
+    const slot = (op as { readonly slot?: unknown }).slot;
+    const shown = op.params.filter((p) => p.name !== slot);
+    if (shown.length === 0 && extras.length === 0) {
       return html`<span class="help">This operation has no parameters.</span>`;
     }
     const choices = registerChoices(this.recipe.value, this.path, catalogue.catalogue);
     return html`<div class="fields" role="group" aria-label=${`Parameters of ${op.name}`}>
-      ${op.params.map((p) => this.renderField(p, choices))}
-      ${extras.map((k) => this.renderExtra(k))}
+      ${shown.map((p) => this.renderField(p, choices))} ${extras.map((k) => this.renderExtra(k))}
     </div>`;
   }
 

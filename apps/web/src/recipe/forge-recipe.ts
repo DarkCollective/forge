@@ -30,11 +30,35 @@ import { customElement, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import type { Catalogue } from "@forge/ops";
 import type { BakeResult, StepReport } from "@forge/worker";
-import type { Encoded, IfStep, Recipe, RecipeIssue, RegisterStep, Step } from "@forge/recipe";
+import type {
+  Encoded,
+  IfStep,
+  OpStep,
+  Recipe,
+  RecipeIssue,
+  RegisterStep,
+  SlotName,
+  Step,
+} from "@forge/recipe";
 import { describeIssue } from "../params/issues.js";
 import { actions, store } from "../state/app.js";
-import { beginPointerDrag, canDropOn, onDragChange, registerDropTarget } from "../state/dnd.js";
+import {
+  beginPointerDrag,
+  canDropOn,
+  canDropOnSlot,
+  onDragChange,
+  registerDropTarget,
+} from "../state/dnd.js";
 import type { DragPayload } from "../state/dnd.js";
+import { familyOf } from "../state/slot-normal.js";
+import type { SlotFamilyKey } from "../state/slot-normal.js";
+import {
+  describeSlotOp,
+  mainLineAvailability,
+  moveAnnouncement,
+  operatorChangeText,
+  slotOfList,
+} from "../state/slot-ops.js";
 import {
   BAD_POSITION_TEXT,
   childLists,
@@ -56,14 +80,7 @@ import { escapeText, toggleFlag, unescapeText, usesEscapes } from "./fields.js";
 import { recipeIcons } from "./icons.js";
 import { fieldIssues, issueCounts, stepLevelIssues } from "./issues.js";
 import { extShape } from "../io/viewers.js";
-import {
-  dataAboveStatic,
-  inputMark,
-  lastActive,
-  needOf,
-  opOutputType,
-  outputBadge,
-} from "../ops/fit.js";
+import { extKindOf, inputMark, lastActive, needOf, opOutputType, outputBadge } from "../ops/fit.js";
 import { blockedByPosition, moveTarget } from "./move.js";
 import type { MoveKey } from "./move.js";
 import { ownerOfList, pathAfterMove, stepNumber } from "./paths.js";
@@ -74,6 +91,25 @@ import {
   registerNameProblem,
   renameRegister,
 } from "./registers.js";
+import {
+  conversionsOf,
+  dataAboveAt,
+  hasSlotOps,
+  laneEndMessage,
+  laneEndType,
+  orderNote,
+  pipedSlotMessage,
+  recipeUsesSlots,
+  slotFamilyOfOp,
+  slotNeed,
+  slotRegionLabel,
+  slotTitle,
+  slotViews,
+  tableStep,
+  typeBadge,
+} from "./slots.js";
+import type { SlotMessage } from "./slots.js";
+import { slotStyles } from "./slot-styles.js";
 
 type CatalogueOp = Catalogue["ops"][number];
 
@@ -118,7 +154,7 @@ const idOf = (path: string, field: string): string => `f${path.replace(/\//g, "-
 
 @customElement("forge-recipe")
 export class ForgeRecipe extends LitElement {
-  static override styles = [baseStyles, paneStyles, recipeStyles];
+  static override styles = [baseStyles, paneStyles, recipeStyles, slotStyles];
 
   private readonly recipe = new StoreController(this, store, (s) => s.recipe);
   private readonly issues = new StoreController(this, store, (s) => s.issues);
@@ -133,6 +169,8 @@ export class ForgeRecipe extends LitElement {
   @state() private lifted: Lift | null = null;
   @state() private drop: { listPath: ListPath; gap: number } | null = null;
   @state() private dragging: DragPayload | null = null;
+  /** The slot box under a drag, "<step path>|<slot>". */
+  @state() private slotOver: string | null = null;
 
   private readonly targets = new Map<Element, () => void>();
   private readonly drafts = new Map<string, string>();
@@ -249,10 +287,20 @@ export class ForgeRecipe extends LitElement {
     return null;
   }
 
+  /** The slot family of an op step: from the catalogue when it knows the op, else from the slot keys it carries. */
+  private readonly slotOf = (op: string): SlotFamilyKey | undefined =>
+    slotFamilyOfOp(this.opInfo(op));
+
+  private familyOfStep(step: Step): SlotFamilyKey | undefined {
+    return step.kind === "op" ? familyOf(step, this.slotOf) : undefined;
+  }
+
   /** Human description of where a step sits, for announcements. */
   private locate(path: StepPath): string {
     const recipe = store.get().recipe;
     const { listPath, index } = splitStepPath(path);
+    // A slot lane names the slot: "Step 1 of 2 in the right side of Join" (RELIX-LANES.md section 7).
+    if (slotOfList(listPath) !== null) return moveAnnouncement(recipe, path);
     const count = getList(recipe, listPath).length;
     const owner = ownerOfList(listPath);
     let where = `Step ${index + 1} of ${count}`;
@@ -571,7 +619,7 @@ export class ForgeRecipe extends LitElement {
   // ---------------------------------------------------------------------- pointer drag and drop
 
   private syncTargets(): void {
-    const lanes = new Set(this.renderRoot.querySelectorAll<HTMLElement>(".lane"));
+    const lanes = new Set(this.renderRoot.querySelectorAll<HTMLElement>(".lane, .slot"));
     for (const [el, off] of this.targets) {
       if (!lanes.has(el as HTMLElement)) {
         off();
@@ -580,26 +628,48 @@ export class ForgeRecipe extends LitElement {
     }
     for (const lane of lanes) {
       if (this.targets.has(lane)) continue;
-      const listPath = (): string => lane.dataset["list"] as string;
       this.targets.set(
         lane,
-        registerDropTarget({
-          element: lane,
-          accepts: (p) => canDropOn(store.get().recipe, p, listPath()),
-          onOver: (_p, at) => {
-            const gap = this.gapAt(lane, at.y);
-            const cur = this.drop;
-            if (cur === null || cur.listPath !== listPath() || cur.gap !== gap) {
-              this.drop = { listPath: listPath(), gap };
-            }
-          },
-          onLeave: () => {
-            this.drop = null;
-          },
-          onDrop: (p, at) => this.dropOn(listPath(), this.gapAt(lane, at.y), p),
-        }),
+        lane.classList.contains("slot") ? this.slotTarget(lane) : this.laneTarget(lane),
       );
     }
+  }
+
+  private laneTarget(lane: HTMLElement): () => void {
+    const listPath = (): string => lane.dataset["list"] as string;
+    return registerDropTarget({
+      element: lane,
+      accepts: (p) => canDropOn(store.get().recipe, p, listPath()),
+      onOver: (_p, at) => {
+        const gap = this.gapAt(lane, at.y);
+        const cur = this.drop;
+        if (cur === null || cur.listPath !== listPath() || cur.gap !== gap) {
+          this.drop = { listPath: listPath(), gap };
+        }
+      },
+      onLeave: () => {
+        this.drop = null;
+      },
+      onDrop: (p, at) => this.dropOn(listPath(), this.gapAt(lane, at.y), p),
+    });
+  }
+
+  /** A whole slot box: where the pointer is over the slot but not over a gap of its lane (RELIX-LANES.md section 4.2). */
+  private slotTarget(box: HTMLElement): () => void {
+    const stepPath = (): string => box.dataset["step"] as string;
+    const slot = (): SlotName => box.dataset["slot"] as SlotName;
+    const key = (): string => `${stepPath()}|${slot()}`;
+    return registerDropTarget({
+      element: box,
+      accepts: (p) => canDropOnSlot(store.get().recipe, p, stepPath(), slot()),
+      onOver: () => {
+        if (this.slotOver !== key()) this.slotOver = key();
+      },
+      onLeave: () => {
+        this.slotOver = null;
+      },
+      onDrop: (p) => this.dropOnSlot(stepPath(), slot(), p),
+    });
   }
 
   /** The gap index in a lane for a pointer at height `y`. */
@@ -623,15 +693,53 @@ export class ForgeRecipe extends LitElement {
       void this.focusCard(path);
       return;
     }
+    if (payload.type === "table") {
+      this.finishSlotEdit(actions.dropTable(listPath, gap, payload.step));
+      return;
+    }
+    if (payload.type === "pipe") return;
     if (!canDropOn(store.get().recipe, payload, listPath)) {
       if (!isWithin(listPath, payload.path)) actions.announce(BAD_POSITION_TEXT);
       return;
     }
     const next = pathAfterMove(payload.path, listPath, gap);
-    actions.moveStep(payload.path, listPath, gap);
+    const result = actions.moveStepChecked(payload.path, listPath, gap);
+    if (!result.ok) return;
     actions.selectStep(next);
     actions.announce(`Moved ${this.label(next)}. ${this.locate(next)}`);
     void this.focusCard(next);
+  }
+
+  /** What a slot box takes (section 4.2). The actions announce a refusal themselves; a success is announced here. */
+  private dropOnSlot(stepPath: StepPath, slot: SlotName, payload: DragPayload): void {
+    switch (payload.type) {
+      case "op":
+        this.finishSlotEdit(actions.dropOpOnSlot(stepPath, slot, { kind: "op", op: payload.op }));
+        return;
+      case "table":
+        this.finishSlotEdit(actions.dropTableOnSlot(stepPath, slot, payload.step));
+        return;
+      case "pipe":
+        this.finishSlotEdit(actions.dropPipe(stepPath, slot));
+        return;
+      case "step": {
+        const lane = `${stepPath}/${slot}/steps`;
+        const end = getList(store.get().recipe, lane).length;
+        const next = pathAfterMove(payload.path, lane, end);
+        const result = actions.moveStepChecked(payload.path, lane, end);
+        if (!result.ok) return;
+        actions.selectStep(next);
+        actions.announce(`Moved ${this.label(next)}. ${this.locate(next)}`);
+        void this.focusCard(next);
+        return;
+      }
+    }
+  }
+
+  /** After a slot action that succeeded: put the focus on the step it names. A refusal keeps its own announcement. */
+  private finishSlotEdit(result: { ok: boolean; path?: StepPath }): void {
+    if (!result.ok || result.path === undefined) return;
+    void this.focusCard(result.path);
   }
 
   // --------------------------------------------------------------------------- field editing
@@ -1155,6 +1263,7 @@ export class ForgeRecipe extends LitElement {
     if (info === undefined) return [];
     const chips: Chip[] = [];
     const recipe = this.recipe.value;
+    const slots = recipeUsesSlots(recipe);
     const match = /^\/steps\/(\d+)$/.exec(path);
     const result = this.bake.value.result;
     let reported: { kind: string; shape: string | null } | undefined;
@@ -1164,21 +1273,42 @@ export class ForgeRecipe extends LitElement {
         reported = { kind: result.output.extKind, shape: extShape(result.output) };
       }
     }
-    const badge = outputBadge(opOutputType(info), reported);
-    if (badge !== null) chips.push({ text: `Output: ${badge}`, tone: "type" });
-    if (match !== null) {
-      const above = dataAboveStatic(
-        recipe.steps,
-        Number(match[1]),
-        this.catalogue()?.ops ?? null,
-        true,
-      );
-      const mark = inputMark(needOf(info), above);
+    const declared = opOutputType(info);
+    // A recipe with no slot step keeps the badges it always had; with slots every card says what it leaves
+    // (bytes, str, table, relation lazy) and what the bake reported (RELIX-LANES.md section 6).
+    if (slots) {
+      const out = this.bake.value.stale ? undefined : this.timings().get(path)?.out;
+      const badge = typeBadge(declared, out);
+      if (badge !== null) chips.push({ text: `Output: ${badge}`, tone: "type" });
+    } else {
+      const badge = outputBadge(declared, reported);
+      if (badge !== null) chips.push({ text: `Output: ${badge}`, tone: "type" });
+    }
+    // In the main line, and in a slot lane when the recipe uses slots (a lane runs on a copy of the data that
+    // enters its slot step); the other lists are not followed, as before.
+    const above =
+      match !== null
+        ? dataAboveAt(recipe, path, this.catalogue()?.ops ?? null)
+        : slots
+          ? dataAboveAt(recipe, path, this.catalogue()?.ops ?? null)
+          : null;
+    // A slot step that is not piped takes no data from above (both sides are lanes), so the data above is not checked.
+    const unpiped = this.familyOfStep(step) !== undefined && step.pipe === undefined;
+    if (above !== null && !unpiped) {
+      const conversions = slots ? conversionsOf(this.catalogue()?.conversions) : [];
+      const mark = inputMark(needOf(info), above, "unknown", conversions);
       if (mark !== null) {
         chips.push({
           text: `Input: ${mark.text}`,
           tone: mark.level === "no" ? "error" : "warning",
         });
+      }
+      const need = needOf(info);
+      const from = extKindOf(above);
+      if (slots && from !== undefined && need.kind !== undefined && from !== need.kind) {
+        if (conversions.some((c) => c.from === from && c.to === need.kind)) {
+          chips.push({ text: `${from} \u2192 ${need.kind}`, tone: "type" });
+        }
       }
     }
     return chips;
@@ -1395,6 +1525,7 @@ export class ForgeRecipe extends LitElement {
     const { name, vocab } = this.titleOf(step);
     const collapsed = this.collapsed.has(path);
     const lists = childLists(step, path);
+    const slotFamily = this.familyOfStep(step);
     const isDisabled = step.kind !== "comment" && step.disabled === true;
     const classes = {
       card: true,
@@ -1462,21 +1593,282 @@ export class ForgeRecipe extends LitElement {
                 }
                 ${this.issueList(idOf(path, "issues"), stepIssues)} ${this.bodyFields(step, path)}
                 ${this.noteEditor(step, path)}
-                ${lists.map((l) =>
-                  this.renderLane(
-                    l.path,
-                    l.steps,
-                    this.laneTitle(step, l.key),
-                    true,
-                    step.kind === "register"
-                      ? "No steps: the register holds the data as it is at this point. Add steps to compute something else."
-                      : `Drop steps here, or add one with the operations pane.`,
-                  ),
-                )}
+                ${
+                  slotFamily !== undefined && step.kind === "op"
+                    ? this.renderSlots(step, path, slotFamily)
+                    : lists.map((l) =>
+                        this.renderLane(
+                          l.path,
+                          l.steps,
+                          this.laneTitle(step, l.key),
+                          true,
+                          step.kind === "register"
+                            ? "No steps: the register holds the data as it is at this point. Add steps to compute something else."
+                            : `Drop steps here, or add one with the operations pane.`,
+                        ),
+                      )
+                }
               </div>`
         }
       </div>
     </li>`;
+  }
+
+  // ------------------------------------------------------------------------------------ slots
+
+  /** The tables the pane offers: the input tabs, as source steps (RELIX-LANES.md section 4.2). */
+  private tableOptions(): { name: string; step: Step }[] {
+    const ops = this.catalogue()?.ops ?? null;
+    return store.get().inputs.map((t) => ({ name: t.name, step: tableStep(t.name, ops) }));
+  }
+
+  private slotMessageView(message: SlotMessage | null, id: string) {
+    if (message === null) return nothing;
+    // Shape and words as well as colour: a cross for red, a triangle for amber (UI.md section 1.6).
+    return html`<p class="slot-msg ${message.level}" id=${id}>
+      <span class="mark" aria-hidden="true">${message.level === "no" ? "✕" : "▲"}</span>
+      <span class="sr-only">${message.level === "no" ? "Does not fit: " : "Converts: "}</span
+      >${message.text}
+    </p>`;
+  }
+
+  /** The operator select, the order note, Swap sides and Main line, and the slot boxes of a slot step. */
+  private renderSlots(step: OpStep, path: StepPath, family: SlotFamilyKey) {
+    const recipe = store.get().recipe;
+    const info = this.opInfo(step.op);
+    const desc = describeSlotOp(step.op);
+    const num = stepNumber(path);
+    const binary = family === "right";
+    const catalogue = this.catalogue();
+    const ops = catalogue?.ops ?? null;
+    const conversions = conversionsOf(catalogue?.conversions);
+    const need = slotNeed(info);
+    const above = dataAboveAt(recipe, path, ops);
+    const choices = (ops ?? []).filter((o) => slotFamilyOfOp(o) === family);
+    const avail = binary
+      ? mainLineAvailability(recipe, path, { slotOf: this.slotOf })
+      : ({ available: true } as const);
+    const reasonId = idOf(path, "mainline-why");
+    const opId = idOf(path, "slot-op");
+    return html`<div class="slots" data-step=${path}>
+      <div class="slot-bar">
+        ${
+          choices.length > 1
+            ? html`<div class="field slot-op">
+                <label for=${opId}>Operator</label>
+                <select
+                  id=${opId}
+                  @change=${(e: Event) =>
+                    this.changeOperator(path, step, (e.target as HTMLSelectElement).value)}
+                >
+                  ${choices.map(
+                    (o) =>
+                      html`<option value=${o.qname} ?selected=${o.qname === step.op}>
+                        ${o.name}
+                      </option>`,
+                  )}
+                </select>
+              </div>`
+            : nothing
+        }
+        ${binary ? html`<span class="order-note">${orderNote(desc.order)}</span>` : nothing}
+        ${
+          binary
+            ? html`<span class="slot-buttons">
+                <button
+                  type="button"
+                  class="ghost slot-btn"
+                  data-action="swap"
+                  title="Swap sides: the left and right sides trade places"
+                  @click=${() => this.swapSides(path, "swap")}
+                >
+                  ${recipeIcons.swap} Swap sides
+                </button>
+                <button
+                  type="button"
+                  class="ghost slot-btn"
+                  data-action="main-line"
+                  aria-disabled=${avail.available ? nothing : "true"}
+                  aria-describedby=${avail.available ? nothing : reasonId}
+                  title="Main line: draw the other side as the line down the middle. The result does not change."
+                  @click=${() => this.makeMainLine(path)}
+                >
+                  ${recipeIcons.mainLine} Main line
+                </button>
+              </span>`
+            : nothing
+        }
+      </div>
+      ${
+        binary && !avail.available
+          ? html`<p class="slot-hint" id=${reasonId}>Main line: ${avail.reason}</p>`
+          : nothing
+      }
+      ${slotViews(step, path, family).map((v) => {
+        const empty = v.steps.length === 0;
+        const label = slotRegionLabel(num, step.op, v.slot, v.piped, !v.piped && empty);
+        const msgId = idOf(path, `${v.slot}-msg`);
+        let message: SlotMessage | null = null;
+        if (above !== null) {
+          message = v.piped
+            ? pipedSlotMessage(need, above, conversions)
+            : laneEndMessage(laneEndType(v.steps, ops, above), need, conversions);
+        }
+        return html`<section
+          class=${classMap({
+            slot: true,
+            piped: v.piped,
+            empty: !v.piped && empty,
+            "slot-over": this.slotOver === `${path}|${v.slot}`,
+          })}
+          role="group"
+          aria-label=${label}
+          aria-describedby=${message === null ? nothing : msgId}
+          data-step=${path}
+          data-slot=${v.slot}
+        >
+          <div class="slot-title">
+            <span class="slot-name">${slotTitle(v.slot)}</span>
+            ${v.piped ? html`<span class="slot-pipe-note">(pipe)</span>` : nothing}
+          </div>
+          ${
+            v.piped
+              ? this.pipeChip(step, path, binary)
+              : html`${this.renderLane(
+                  v.lanePath,
+                  v.steps,
+                  null,
+                  true,
+                  "Empty. Choose a table, or drop an operation or a table here.",
+                  label,
+                )}
+                ${empty ? this.tableSelect(path, v.slot) : nothing}`
+          }
+          ${this.slotMessageView(message, msgId)}
+        </section>`;
+      })}
+    </div>`;
+  }
+
+  /** The "data above" chip: a button that swaps sides, and the handle that a drag starts from (section 7). */
+  private pipeChip(step: OpStep, path: StepPath, swappable: boolean) {
+    if (!swappable) {
+      return html`<p class="pipe-chip static">
+        <span class="chip-icon">${recipeIcons.dataAbove}</span> data above
+        <span class="slot-sub">from the step above</span>
+      </p>`;
+    }
+    const other = step.pipe === "left" ? "right" : "left";
+    return html`<div class="pipe-row">
+      <button
+        type="button"
+        class="pipe-chip"
+        data-action="pipe"
+        aria-label=${`Data above feeds the ${step.pipe} side. Press to swap sides, so it feeds the ${other} side.`}
+        title="Drag to the other side, or press, to swap sides"
+        @click=${() => this.swapSides(path, "pipe")}
+        @pointerdown=${(e: PointerEvent) =>
+          beginPointerDrag(e, { type: "pipe", path }, "Data above")}
+      >
+        <span class="chip-icon">${recipeIcons.dataAbove}</span> data above
+      </button>
+      <span class="slot-sub">from the step above</span>
+    </div>`;
+  }
+
+  /**
+   * "Choose a table..." for an empty slot: the keyboard and touch route for dropping a table on it. A menu button and
+   * not a select, because a select applies its value on the first arrow key and a keyboard user could not pass the
+   * first table to reach another (WCAG 3.2.2).
+   */
+  private tableSelect(path: StepPath, slot: SlotName) {
+    const tables = this.tableOptions();
+    const items: MenuItem[] = tables.map((t) => ({ id: t.name, label: t.name }));
+    return html`<div class="table-select">
+      <forge-menu
+        align="start"
+        label=${`Choose a table for the ${slotTitle(slot)}`}
+        data-action="choose-table"
+        .items=${items}
+        @forge-menu-select=${(e: CustomEvent<{ id: string }>) => {
+          const chosen = tables.find((t) => t.name === e.detail.id);
+          if (chosen !== undefined) this.finishSlotEdit(actions.fillSlot(path, slot, chosen.step));
+        }}
+      >
+        <span slot="trigger">${recipeIcons.table} Choose a table…</span>
+      </forge-menu>
+    </div>`;
+  }
+
+  /**
+   * The tables strip (RELIX-LANES.md section 4.2), shown only when the catalogue has a slot op: each input tab as a
+   * chip. A click or Enter adds the table at the end of the main line (a join, or the source of an empty recipe); a
+   * drag takes it to a gap, an empty slot or a lane. The operations drawer gets its own tables group in RL5.
+   */
+  private renderTables() {
+    if (!hasSlotOps(this.catalogue()?.ops ?? null)) return nothing;
+    const tables = this.tableOptions();
+    if (tables.length === 0) return nothing;
+    return html`<div class="tables" role="group" aria-label="Tables">
+      <span class="tables-label">Tables</span>
+      ${tables.map(
+        (t) =>
+          html`<button
+            type="button"
+            class="ghost table-chip"
+            data-table=${t.name}
+            title=${`Add ${t.name} at the end of the recipe, or drag it to a gap or a side`}
+            @click=${() => this.addTable(t.step)}
+            @pointerdown=${(e: PointerEvent) =>
+              beginPointerDrag(e, { type: "table", step: t.step, label: t.name }, t.name)}
+          >
+            ${recipeIcons.table} ${t.name}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  private addTable(table: Step): void {
+    const at = getList(store.get().recipe, "/steps").length;
+    this.finishSlotEdit(actions.dropTable("/steps", at, table));
+  }
+
+  /** Swap sides, then put the focus back on the control that was used: the chip moves to the other slot box. */
+  private swapSides(path: StepPath, via: "pipe" | "swap"): void {
+    const result = actions.swapSides(path);
+    if (!result.ok) return;
+    void this.updateComplete.then(() => {
+      for (const box of this.renderRoot.querySelectorAll<HTMLElement>(".slots")) {
+        if (box.dataset["step"] !== path) continue;
+        box.querySelector<HTMLElement>(`[data-action="${via}"]`)?.focus();
+      }
+    });
+  }
+
+  private makeMainLine(path: StepPath): void {
+    const result = actions.makeMainLine(path);
+    if (!result.ok || result.path === undefined) return;
+    // The join moved: the result names the first step of the new main line, and the join follows its steps.
+    void this.focusCard(this.slotStepFrom(result.path), "handle");
+  }
+
+  /** The first slot step at or after `first` in its list: where the join sits after Main line. */
+  private slotStepFrom(first: StepPath): StepPath {
+    const { listPath, index } = splitStepPath(first);
+    const list = getList(store.get().recipe, listPath);
+    for (let i = index; i < list.length; i += 1) {
+      const step = list[i];
+      if (step !== undefined && this.familyOfStep(step) !== undefined)
+        return childPath(listPath, i);
+    }
+    return first;
+  }
+
+  private changeOperator(path: StepPath, step: OpStep, to: string): void {
+    if (to === step.op) return;
+    actions.patchStep(path, { op: to, params: undefined, hash: undefined });
+    actions.announce(operatorChangeText(step.op, to));
+    void this.focusCard(path);
   }
 
   private laneTitle(step: Step, key: string): string {
@@ -1502,6 +1894,7 @@ export class ForgeRecipe extends LitElement {
     title: string | null,
     nested: boolean,
     emptyText: string,
+    label?: string,
   ): TemplateResult {
     const recipe = store.get().recipe;
     const selected = this.selected.value;
@@ -1522,7 +1915,7 @@ export class ForgeRecipe extends LitElement {
       ${
         steps.length === 0
           ? html`<p class="lane-empty">${emptyText}</p>`
-          : html`<ol class="steps" role="list" aria-label=${title ?? "Recipe steps"}>
+          : html`<ol class="steps" role="list" aria-label=${label ?? title ?? "Recipe steps"}>
               ${steps.map((s, i) =>
                 this.renderStep(s, childPath(listPath, i), i, steps.length, activePath),
               )}
@@ -1583,6 +1976,7 @@ export class ForgeRecipe extends LitElement {
         </div>
       </header>
       <forge-pack-banner></forge-pack-banner>
+      ${this.renderTables()}
       <div class="pane-body" @keydown=${this.onPaneKey}>
         ${
           empty

@@ -38,4 +38,10 @@ export const recipeIcons = {
   undo: icon(svg`<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>`),
   redo: icon(svg`<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>`),
   eraser: icon(svg`<path d="M20 20H9L4 15l10-10 6 6-7 7"/><path d="M8 11l6 6"/>`),
+  swap: icon(svg`<path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>`),
+  mainLine: icon(svg`<path d="M12 20V6M6 12l6-6 6 6M5 20h14"/>`),
+  dataAbove: icon(svg`<path d="M12 19V5M6 11l6-6 6 6"/>`),
+  table: icon(
+    svg`<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16"/>`,
+  ),
 } as const;

@@ -17,12 +17,19 @@
 // target), UI.md section 3.3. It works across shadow roots, needs no HTML5 DnD (which has no touch
 // support and poor keyboard story), and never moves the real element: a ghost label follows the
 // pointer. Keyboard users do not use this module; each pane offers its own keyboard route.
-import type { Recipe } from "@forge/recipe";
+import type { Recipe, SlotName, Step } from "@forge/recipe";
 import { canPlace, getStep, isWithin } from "./recipe-ops.js";
 import type { ListPath, StepPath } from "./recipe-ops.js";
 
+/**
+ * What a drag carries (RELIX-LANES.md section 4.1): an operation from the drawer, a table (the source step an
+ * input tab or a saved relation makes), an existing step by its path, or the "data above" chip of a step.
+ */
 export type DragPayload =
-  { readonly type: "op"; readonly op: string } | { readonly type: "step"; readonly path: StepPath };
+  | { readonly type: "op"; readonly op: string }
+  | { readonly type: "table"; readonly step: Step; readonly label: string }
+  | { readonly type: "step"; readonly path: StepPath }
+  | { readonly type: "pipe"; readonly path: StepPath };
 
 /**
  * Whether a drag payload may be dropped into a list of the recipe. An operation goes anywhere. A step
@@ -31,10 +38,28 @@ export type DragPayload =
  * offer a lane only when this is true; the keyboard route uses the same rule (`canPlace`).
  */
 export function canDropOn(recipe: Recipe, payload: DragPayload, listPath: ListPath): boolean {
-  if (payload.type === "op") return true;
+  if (payload.type === "op" || payload.type === "table") return true;
+  if (payload.type === "pipe") return false;
   if (isWithin(listPath, payload.path)) return false;
   const step = getStep(recipe, payload.path);
   return step === undefined ? false : canPlace(step, listPath);
+}
+
+/**
+ * Whether a slot box (a whole slot, not one gap in its lane) is a target for the payload (section 4.2). An
+ * operation, a table or a step is taken there, and the action says why when the drop is refused (the piped slot,
+ * a step's own slot). The `pipe` chip is taken only by the other slot of its own step: that is Swap sides.
+ */
+export function canDropOnSlot(
+  recipe: Recipe,
+  payload: DragPayload,
+  stepPath: StepPath,
+  slot: SlotName,
+): boolean {
+  const owner = getStep(recipe, stepPath);
+  if (owner === undefined || owner.kind !== "op") return false;
+  if (payload.type === "pipe") return payload.path === stepPath && owner.pipe !== slot;
+  return true;
 }
 
 export interface PointerPosition {
