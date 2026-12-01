@@ -99,6 +99,40 @@ export type ExtCheckAnswer =
     }
   | { readonly status: "unavailable"; readonly reason: string };
 
+/**
+ * What a pack's `onStepOutput` hook is told about a value a step left (R8). `paths` are the JSON pointers of the steps that
+ * ended with it (a container and its last child end together).
+ */
+export interface StepOutputContext {
+  readonly paths: readonly string[];
+}
+
+/** The generic `ext.count` request (RELIX.md RQ2): the rows of the `kind` value that the step at `path` left in the last bake. */
+export interface ExtCountRequest {
+  readonly kind: string;
+  /** JSON pointer of the step. */
+  readonly path: string;
+}
+
+/** What a kind's counter is given: the way to stop it and the bounds it runs under. */
+export interface ExtCountContext {
+  /** The shared flag of a cancel (nonzero at index 0 means stop), or null when the page cannot share one. */
+  readonly abortFlag: Int32Array | null;
+  /** The effective limits of an untrusted bake (RECIPES.md section 8.6), which the count is held to. */
+  readonly limits: Limits;
+  /** Epoch milliseconds by which the count must have ended. */
+  readonly deadlineAt: number;
+}
+
+/**
+ * The answer of a kind's counter. `failed` is a count that ran and was stopped or refused (`code` is an error code such as
+ * `E_LIMIT_TIME` or `E_ABORTED`); `unavailable` is a count that could not run (no counter, no value remembered, a bake running).
+ */
+export type ExtCountAnswer =
+  | { readonly status: "ok"; readonly rows: number }
+  | { readonly status: "failed"; readonly code: string; readonly message: string }
+  | { readonly status: "unavailable"; readonly reason: string };
+
 /** What `WorkerPack.activate` receives once the runtime is assembled and the catalogue is built. */
 export interface WorkerPackHost {
   readonly runtime: ForgeRuntime;
@@ -111,6 +145,23 @@ export interface WorkerPackHost {
   onExtCheck?(
     kind: string,
     check: (request: ExtCheckRequest) => ExtCheckAnswer | Promise<ExtCheckAnswer>,
+  ): void;
+  /**
+   * Registers a hook for the values of `kind` that steps leave (R8). The worker awaits it before it takes the step's output
+   * information, so the kind's `schema(payload)` may read what the hook made ready. The hook may load code (it runs only
+   * when a value of the kind exists), and an error from it is ignored. It is not charged to the step's time.
+   */
+  onStepOutput?(
+    kind: string,
+    prepare: (payload: unknown, context: StepOutputContext) => void | Promise<void>,
+  ): void;
+  /** Registers the counter of a kind, answered to `ext.count` requests. It runs an engine call, so it must honour its context. */
+  onExtCount?(
+    kind: string,
+    count: (
+      request: ExtCountRequest,
+      context: ExtCountContext,
+    ) => ExtCountAnswer | Promise<ExtCountAnswer>,
   ): void;
 }
 

@@ -43,6 +43,10 @@ import type {
   Catalogue,
   ExtCheckAnswer,
   ExtCheckRequest,
+  ExtCountAnswer,
+  ExtCountContext,
+  ExtCountRequest,
+  StepOutputContext,
   VocabBundle,
   WorkerPackHost,
 } from "@forge/ops";
@@ -75,6 +79,7 @@ import type {
   BakerCoreOptions,
   BakerInit,
   BakerPackBundle,
+  ExtCountControl,
   InitInfo,
   OutputValue,
   RegisterView,
@@ -92,6 +97,13 @@ type Loaded = VocabBundle & {
 
 type ExtChecker = (request: ExtCheckRequest) => ExtCheckAnswer | Promise<ExtCheckAnswer>;
 
+type ExtCounter = (
+  request: ExtCountRequest,
+  context: ExtCountContext,
+) => ExtCountAnswer | Promise<ExtCountAnswer>;
+
+type OutputPreparer = (payload: unknown, context: StepOutputContext) => void | Promise<void>;
+
 type BakeHook = (bake: BakeContext) => (() => void) | void;
 
 interface Ready {
@@ -102,6 +114,10 @@ interface Ready {
   readonly hooks: readonly BakeHook[];
   /** What the packs registered with `WorkerPackHost.onExtCheck`, by kind. */
   readonly extCheckers: ReadonlyMap<string, ExtChecker>;
+  /** What the packs registered with `WorkerPackHost.onExtCount`, by kind. */
+  readonly extCounters: ReadonlyMap<string, ExtCounter>;
+  /** What the packs registered with `WorkerPackHost.onStepOutput`, by kind. */
+  readonly outputPreparers: ReadonlyMap<string, OutputPreparer>;
 }
 
 type Resume = "step" | "continue" | "cancel";
@@ -429,6 +445,8 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
       const catalogue = buildCatalogue(runtime, { bundleVocabs: bundle.vocabs, conversions });
       const hooks: BakeHook[] = [];
       const extCheckers = new Map<string, ExtChecker>();
+      const extCounters = new Map<string, ExtCounter>();
+      const outputPreparers = new Map<string, OutputPreparer>();
       if (bundle.activate !== undefined) {
         const host: WorkerPackHost = {
           runtime,
@@ -436,6 +454,8 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
           enabledPacks: [...packs],
           onBake: (start) => void hooks.push(start),
           onExtCheck: (kind, check) => void extCheckers.set(kind, check),
+          onExtCount: (kind, count) => void extCounters.set(kind, count),
+          onStepOutput: (kind, prepare) => void outputPreparers.set(kind, prepare),
         };
         await bundle.activate(host);
       }
@@ -445,7 +465,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         vocabs: bundle.vocabs,
         packs: bundle.packs,
       };
-      ready = { runtime, catalogue, info, hooks, extCheckers };
+      ready = { runtime, catalogue, info, hooks, extCheckers, extCounters, outputPreparers };
       lastInit = request;
       return info;
     } catch (e) {
@@ -627,6 +647,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     limits: ReturnType<typeof effectiveLimits>,
   ): Promise<BakeResult> {
     const signal = act.controller.signal;
+    const outputPreparers = ready?.outputPreparers ?? new Map<string, OutputPreparer>();
     const total = map.steps.filter((s) => TOP_LEVEL.test(s.path)).length;
     const tracker = new Tracker(maxLog, total);
     const byIp = new Map(map.events.map((e) => [e.ip, e]));
@@ -669,8 +690,12 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     };
     const hasRegisters = secretOf.size > 0;
 
-    const pause = async (ev: StepEvent, starts: readonly string[]): Promise<void> => {
-      const top = ev.stack[ev.stack.length - 1] as Value;
+    // `top` and `getLocals` are read from the step event, which is valid during the hook call: before a pack's hook is awaited.
+    const pause = async (
+      starts: readonly string[],
+      top: Value,
+      getLocals: () => ReadonlyMap<string, Value>,
+    ): Promise<void> => {
       const data = renderValue(top);
       const dataInfo = outputInfo(top);
       let locals: ReadonlyMap<string, Value> | null = null;
@@ -685,7 +710,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         });
         let registers: readonly RegisterView[] = [];
         if (hasRegisters) {
-          locals ??= localsOf(ev);
+          locals ??= getLocals();
           registers = registersAt(path, locals);
         }
         emit({
@@ -705,24 +730,62 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
       }
     };
 
+    /**
+     * The hook a pack registered for the kind of an ext value a step left (R8): awaited before the output information is
+     * taken, so that the kind's `schema` can read what it made ready. Absent for any other value. An error is ignored.
+     */
+    const prepareOutput = (
+      top: Value | undefined,
+      paths: readonly string[],
+    ): Promise<void> | undefined => {
+      if (top === undefined || top.tag !== "ext") return undefined;
+      const prepare = outputPreparers.get(top.kind);
+      if (prepare === undefined) return undefined;
+      return (async () => {
+        try {
+          await prepare(top.v, { paths });
+        } catch {
+          // A schema that could not be made ready is a schema that is not known.
+        }
+      })();
+    };
+
+    const finishStep = (
+      step: number,
+      at: { readonly starts: readonly string[]; readonly ends: readonly string[] },
+      now: number,
+      top: Value | undefined,
+      getLocals: () => ReadonlyMap<string, Value>,
+    ): void | Promise<void> => {
+      if (at.ends.length > 0) {
+        // What every step that ends here left: the top of the stack (RECIPES-1.2.md section 7.5).
+        const info = top === undefined ? undefined : outputInfo(top);
+        for (const path of at.ends) tracker.end(path, now, info);
+      }
+      for (const path of at.starts) tracker.start(path, now);
+      tracker.mark(step);
+      const progress = tracker.progress(id, step, t0, now, false);
+      if (progress !== null) emit(progress);
+      if (debug !== undefined && at.starts.length > 0 && top !== undefined) {
+        return pause(at.starts, top, getLocals);
+      }
+      return undefined;
+    };
+
     const onStep = (ev: StepEvent): void | Promise<void> => {
       if (ev.word !== word) return;
       const at = byIp.get(ev.ip);
       if (at === undefined) return;
       vmStepsSeen = ev.step;
+      // The time is taken before a pack prepares the output, so that its work is not charged to the step.
       const now = performance.now();
-      if (at.ends.length > 0) {
-        // What every step that ends here left: the top of the stack (RECIPES-1.2.md section 7.5).
-        const top = ev.stack[ev.stack.length - 1];
-        const info = top === undefined ? undefined : outputInfo(top);
-        for (const path of at.ends) tracker.end(path, now, info);
-      }
-      for (const path of at.starts) tracker.start(path, now);
-      tracker.mark(ev.step);
-      const progress = tracker.progress(id, ev.step, t0, now, false);
-      if (progress !== null) emit(progress);
-      if (debug !== undefined && at.starts.length > 0) return pause(ev, at.starts);
-      return undefined;
+      const top = ev.stack[ev.stack.length - 1];
+      const preparing = at.ends.length > 0 ? prepareOutput(top, at.ends) : undefined;
+      if (preparing === undefined) return finishStep(ev.step, at, now, top, () => localsOf(ev));
+      // `frames()` is valid only during the hook call, so what a pause may need is read before the wait.
+      const locals =
+        hasRegisters && debug !== undefined && at.starts.length > 0 ? localsOf(ev) : new Map();
+      return preparing.then(() => finishStep(ev.step, at, now, top, () => locals));
     };
 
     const disabled = new Map(lines.map((l) => [l.path, l.disabled]));
@@ -848,6 +911,34 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     return Promise.resolve();
   }
 
+  /**
+   * The generic `ext.count` (RELIX.md RQ2). It runs under the limits of an untrusted bake and stops at their time limit, or
+   * when `abortFlag` is set. It never competes with a bake: while one is active it is answered `unavailable` (`busy`).
+   */
+  async function extCount(
+    request: ExtCountRequest,
+    control: ExtCountControl = {},
+  ): Promise<ExtCountAnswer> {
+    if (ready === null) return { status: "unavailable", reason: "not-ready" };
+    if (active !== null) return { status: "unavailable", reason: "busy" };
+    const count = ready.extCounters.get(request.kind);
+    if (count === undefined) return { status: "unavailable", reason: "no-counter" };
+    const limits = effectiveLimits("untrusted");
+    try {
+      return await count(request, {
+        abortFlag: control.abortFlag ?? null,
+        limits,
+        deadlineAt: Date.now() + limits.maxMillis,
+      });
+    } catch (e) {
+      return {
+        status: "failed",
+        code: "E_INTERNAL",
+        message: e instanceof Error ? e.message : "the count failed",
+      };
+    }
+  }
+
   async function extCheck(request: ExtCheckRequest): Promise<ExtCheckAnswer> {
     if (ready === null) return { status: "unavailable", reason: "not-ready" };
     if (active !== null) return { status: "unavailable", reason: "busy" };
@@ -865,6 +956,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     init,
     bake,
     extCheck,
+    extCount,
     step: () => resume("step"),
     continue: () => resume("continue"),
     cancel: cancelActive,

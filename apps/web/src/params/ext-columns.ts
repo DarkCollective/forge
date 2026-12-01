@@ -21,7 +21,7 @@
  */
 import { dataSourcePath } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
-import type { BakeResult } from "@forge/worker";
+import type { BakeResult, ExtCountAnswer } from "@forge/worker";
 import { stepLabel } from "../bake/format.js";
 import type { HelperColumn } from "../packs/page-types.js";
 
@@ -38,6 +38,8 @@ export type ColumnsInfo =
   | { readonly kind: "failed"; readonly step: string }
   /** The data entering the step has no columns (it is not a table), or the step has no data source. */
   | { readonly kind: "none" }
+  /** The step left a value of an `ext` kind (a lazy query) whose columns the analysis could not give. */
+  | { readonly kind: "unknown" }
   | {
       readonly kind: "known";
       readonly columns: readonly HelperColumn[];
@@ -68,6 +70,9 @@ export function columnsInfo(
       stale: options.stale,
     };
   }
+  if (report?.out?.tag === "ext" && report.out.kind !== undefined && report.out.kind !== "table") {
+    return { kind: "unknown" };
+  }
   if (report?.out !== undefined) return { kind: "none" };
   if (!result.ok && result.error.path !== null) {
     // An error is attributed to the step, or to a parameter or test inside it (`/steps/1/params/cond`).
@@ -88,6 +93,8 @@ export function columnsText(info: ColumnsInfo): string {
       return `Columns are not known: step ${info.step} failed.`;
     case "none":
       return "";
+    case "unknown":
+      return "Columns are not known: the query could not be analysed.";
     case "known": {
       const shown = info.columns.slice(0, COLUMNS_LINE_MAX).map((c) => `${c.name} ${c.type}`);
       const more = info.columns.length - shown.length;
@@ -100,6 +107,78 @@ export function columnsText(info: ColumnsInfo): string {
       if (info.stale) parts.push("Columns from the last run.");
       return parts.join(" ");
     }
+  }
+}
+
+/** The data of a step that can be counted on request: the step that feeds this one, when it left a lazy query. */
+export interface CountOffer {
+  /** JSON pointer of the step whose rows are counted. */
+  readonly path: string;
+  /** The ext kind that left it. */
+  readonly kind: string;
+}
+
+/**
+ * The count that the field may offer (RELIX.md RQ2): the step that feeds this one left a value of an `ext` kind other than
+ * `table` (a table's rows are known and shown). Null before a bake, after a failed one that did not reach the step, and
+ * for data that is not a lazy query. The count is only ever made on request.
+ */
+export function countOffer(
+  recipe: Recipe,
+  path: string,
+  result: BakeResult | null,
+): CountOffer | null {
+  if (result === null) return null;
+  const from = dataSourcePath(recipe, path);
+  if (from === null) return null;
+  const out = result.steps.find((s) => s.path === from)?.out;
+  if (out?.tag !== "ext" || out.kind === undefined || out.kind === "table") return null;
+  return { path: from, kind: out.kind };
+}
+
+/** What the count of a step is, from the moment it is asked for. */
+export type CountState =
+  | { readonly phase: "idle" }
+  | { readonly phase: "counting" }
+  | { readonly phase: "done"; readonly rows: number }
+  | { readonly phase: "failed"; readonly message: string };
+
+/** The line that says what the count is. Empty when it has not been asked for. */
+export function rowsText(state: CountState): string {
+  switch (state.phase) {
+    case "idle":
+      return "";
+    case "counting":
+      return "Counting rows.";
+    case "done":
+      return state.rows === 1 ? "1 row." : `${state.rows.toLocaleString("en-US")} rows.`;
+    case "failed":
+      return `The rows could not be counted: ${state.message}`;
+  }
+}
+
+/** The count state that an answer of the Worker gives (`ExtCountAnswer`). A stopped count is not shown. */
+export function countStateOf(answer: ExtCountAnswer): CountState {
+  switch (answer.status) {
+    case "ok":
+      return { phase: "done", rows: answer.rows };
+    case "failed":
+      return {
+        phase: "failed",
+        message: answer.code === "E_LIMIT_TIME" ? "it took too long." : answer.message,
+      };
+    case "unavailable":
+      return answer.reason === "aborted"
+        ? { phase: "idle" }
+        : {
+            phase: "failed",
+            message:
+              answer.reason === "no-value" || answer.reason === "not-ready"
+                ? "run the recipe, then count."
+                : answer.reason === "busy"
+                  ? "a bake is running."
+                  : "it is not available now.",
+          };
   }
 }
 

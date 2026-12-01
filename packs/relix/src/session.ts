@@ -24,10 +24,14 @@
  * `from-engine.ts`.
  */
 import { ForgeError } from "@forge/lang";
-import type { RelixWebLimits } from "../engine/relix-web.mjs";
+import type { ExtCountAnswer, ExtCountContext } from "@forge/ops";
+import type { RelixWeb, RelixWebLimits } from "../engine/relix-web.mjs";
 import { loadEngine, runLimits } from "./engine.js";
 import { fromEngineResult } from "./interchange/from-engine.js";
-import { toEngineTable } from "./interchange/to-engine.js";
+import { engineTypeOf, toEngineTable } from "./interchange/to-engine.js";
+import { keepColumns, wasAnalysed } from "./kinds/relation/columns.js";
+import type { Column } from "./kinds/relation/columns.js";
+import { makeNode } from "./kinds/relation/node.js";
 import { planScript } from "./kinds/relation/print.js";
 import type { ScriptPlan } from "./kinds/relation/print.js";
 import type { RelationNode } from "./kinds/relation/node.js";
@@ -229,4 +233,145 @@ export async function parse(source: string): Promise<RelationNode> {
   const kind = (await import("./kinds/relation/kind.js")).relationKind;
   void engine;
   return kind.fromText?.(source) as RelationNode;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Per-step schema and counts (R8)
+// ---------------------------------------------------------------------------------------------
+
+/** The type of a column as the per-step schema names it: the table kind's names where they say the same thing. */
+export function schemaTypeOf(engineType: string): string {
+  switch (engineType) {
+    case "NUMBER":
+      return "num";
+    case "STRING":
+      return "str";
+    case "BOOLEAN":
+      return "bool";
+    default:
+      return engineType.toLowerCase();
+  }
+}
+
+/** A table with its columns and no rows: all that an analysis reads of a leaf (the types, not the data). */
+function standInOf(table: {
+  readonly columns: readonly {
+    readonly name: string;
+    readonly type: string;
+    readonly origin?: string;
+    readonly json?: true;
+  }[];
+}): { columns: { name: string; type: string }[]; rows: unknown[][] } {
+  return {
+    columns: table.columns.map((c) => ({
+      name: c.name,
+      type: engineTypeOf({
+        name: c.name,
+        type: c.json === true ? "json" : c.type,
+        ...(c.origin === undefined ? {} : { origin: c.origin }),
+      }),
+    })),
+    rows: [],
+  };
+}
+
+/**
+ * The output columns of a relation by analysis alone (`schema` of the engine): the leaf tables are registered with their
+ * columns and no rows, so nothing is read and nothing runs. Null when the engine says no (an unknown name, a name that is
+ * an input tab, an error): a schema that is not known is not an error of the step.
+ */
+function analyse(engine: RelixWeb, root: RelationNode): Column[] | null {
+  if (root.recurs.length > 0) return null;
+  let plan: ScriptPlan;
+  try {
+    plan = planScript(root);
+  } catch {
+    return null;
+  }
+  const opened = JSON.parse(engine.open({ limits: limitsFor() })) as Reply;
+  if (!opened.ok) return null;
+  const id = opened["session"] as number;
+  try {
+    for (const t of plan.tables) {
+      const stand = standInOf(t.table as Parameters<typeof standInOf>[0]);
+      if (!(JSON.parse(engine.registerTable(id, t.name, stand)) as Reply).ok) return null;
+    }
+    const r = JSON.parse(engine.schema(id, plan.script)) as Reply;
+    if (!r.ok) return null;
+    const results = r["results"] as { columns?: { name: string; type: string }[] }[] | undefined;
+    const cols = results?.[results.length - 1]?.columns;
+    return cols === undefined
+      ? null
+      : cols.map((c) => ({ name: c.name, type: schemaTypeOf(c.type) }));
+  } finally {
+    engine.close(id);
+  }
+}
+
+/**
+ * Makes the columns of a relation known to the kind's `schema` (R8). It is called by the worker only when a step has left a
+ * relation, so the engine is loaded here and nowhere else on account of a schema: a bake that makes no relation never
+ * reaches it. It does not throw; a relation that cannot be analysed keeps no columns.
+ */
+export async function prepareColumns(root: RelationNode): Promise<void> {
+  if (wasAnalysed(root)) return;
+  let engine: RelixWeb;
+  try {
+    engine = await loadEngine();
+  } catch {
+    return; // not kept: a later bake asks again
+  }
+  keepColumns(root, analyse(engine, root));
+}
+
+/** The limits of RELIX.md section 8.1 for an untrusted bake, which a count is held to (the time is the deadline's). */
+export const COUNT_LIMITS = {
+  maxInputCells: 2_000_000,
+  maxMaterializedRows: 1_000_000,
+  maxProcessedRows: 50_000_000,
+  maxFixpointRounds: 10_000,
+  maxResultRows: 1,
+} as const;
+
+/** The count of a cell the engine returned for `COUNT(*)`: a number, or the text of one, or a tagged one. */
+function countOf(cell: unknown): number | null {
+  const v = typeof cell === "object" && cell !== null ? (cell as { v?: unknown }).v : cell;
+  const n = typeof v === "string" ? Number(v) : v;
+  return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
+/**
+ * The number of rows of a relation, by a count query over it (`γ COUNT(*) → n (R)`, RELIX.md RQ2). The relation is run, so
+ * the leaf tables are registered with their data; the query is held to the limits of section 8.1 and to the deadline of the
+ * context, and stops when its flag is set. Every failure is an answer, never a throw.
+ */
+export async function countRows(
+  root: RelationNode,
+  context: ExtCountContext,
+): Promise<ExtCountAnswer> {
+  const counted = makeNode({
+    op: "group",
+    params: { spec: { expr: "COUNT(*) -> n" } },
+    children: [root],
+  });
+  try {
+    const engine = await loadEngine();
+    const left = Math.max(1, Math.ceil(context.deadlineAt - Date.now()));
+    engine.setCancelFlag(context.abortFlag);
+    try {
+      return await withSession(counted, { ...COUNT_LIMITS, timeoutMs: left }, (api, id, plan) => {
+        const r = reply(api.run(id, plan.script, { limit: 1 })) as { results: Result[] };
+        const last = r.results[r.results.length - 1];
+        const n = countOf(last?.rows[0]?.[0]);
+        if (n === null)
+          throw engineError({ kind: "internal", message: "the count was not a number" });
+        return { status: "ok", rows: n } as const;
+      });
+    } finally {
+      engine.setCancelFlag(null);
+    }
+  } catch (e) {
+    const f = e instanceof ForgeError ? e : engineError({ kind: "internal", message: String(e) });
+    return { status: "failed", code: f.code, message: f.message };
+  }
 }

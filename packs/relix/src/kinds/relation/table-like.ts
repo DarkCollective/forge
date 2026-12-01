@@ -23,5 +23,12 @@ export interface TableLike {
   readonly rows: number;
   /** The bytes the payload holds (`sizeOf` of the table kind). */
   readonly size: number;
-  readonly columns: readonly { readonly name: string; readonly type: string }[];
+  readonly columns: readonly {
+    readonly name: string;
+    readonly type: string;
+    /** The producer's annotation of the column (RELIX.md section 2.1). */
+    readonly origin?: string;
+    /** A `str` column of canonical JSON text. */
+    readonly json?: true;
+  }[];
 }

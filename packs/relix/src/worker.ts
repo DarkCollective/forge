@@ -26,7 +26,10 @@ import { createPackProvider } from "@forge/ops";
 import type { ExtKind } from "@forge/lang";
 import type { PrimitiveModule, WorkerPack } from "@forge/ops";
 import { beginBake, engineIfLoaded } from "./engine.js";
+import { forgetRelations, rememberRelation, rememberedAt } from "./kinds/relation/columns.js";
 import { relationKind } from "./kinds/relation/kind.js";
+import type { RelationNode } from "./kinds/relation/node.js";
+import { countRows, prepareColumns } from "./session.js";
 import { checkRelixExpr } from "./ui/check.js";
 import { relixExprKind } from "./kinds/relix-expr/kind.js";
 
@@ -49,7 +52,22 @@ const pack: WorkerPack = {
     register(relixExprKind as ExtKind<unknown>);
   },
   activate(host) {
-    host.onBake((bake) => beginBake(bake));
+    host.onBake((bake) => {
+      forgetRelations();
+      return beginBake(bake);
+    });
+    // R8. A step that leaves a relation reports its columns from the engine's analysis, without running the query. The
+    // engine is loaded here, by a relation, and by nothing else on account of a schema (RELIX.md RQ2, section 2.2).
+    host.onStepOutput?.("relation", async (payload, context) => {
+      rememberRelation(context.paths, payload as RelationNode);
+      await prepareColumns(payload as RelationNode);
+    });
+    // RQ2: the rows of a step's relation, counted on request by a count query under the limits of section 8.1.
+    host.onExtCount?.("relation", (request, context) => {
+      const node = rememberedAt(request.path);
+      if (node === undefined) return { status: "unavailable", reason: "no-value" };
+      return countRows(node, context);
+    });
     // Tier 2 of `relix-expr` (RELIX.md section 2.3): answered with the engine when a bake has loaded it, never by loading it.
     host.onExtCheck?.("relix-expr", (request) => checkRelixExpr(request, engineIfLoaded()));
   },

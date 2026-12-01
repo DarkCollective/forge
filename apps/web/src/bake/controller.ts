@@ -25,6 +25,8 @@ import type {
   DebugOptions,
   ExtCheckAnswer,
   ExtCheckRequest,
+  ExtCountAnswer,
+  ExtCountRequest,
 } from "@forge/worker";
 import type { Actions, AppStore } from "../state/actions.js";
 import { grownRequest, isCovered, neededVocabs } from "./closure.js";
@@ -63,6 +65,12 @@ export interface BakeController {
    * `unavailable` while a bake runs or is paused, before the baker is ready, and when the baker has no checks.
    */
   extCheck(request: ExtCheckRequest, signal?: AbortSignal): Promise<ExtCheckAnswer>;
+  /**
+   * The generic `ext.count` request to the baker's worker (RELIX.md RQ2): the rows of the value that a step left in the last
+   * bake. Only on request, never on a bake. Never rejects. It is answered `unavailable` while a bake runs or is paused, and
+   * `signal` stops it (the Worker stops the engine through its flag). A bake that starts stops a count that is running.
+   */
+  extCount(request: ExtCountRequest, signal?: AbortSignal): Promise<ExtCountAnswer>;
   /** Resolves when init and the bake in flight (if any) have finished. For tests. */
   idle(): Promise<void>;
   dispose(): Promise<void>;
@@ -493,6 +501,19 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
         };
         if (asked.extCheck === undefined) return { status: "unavailable", reason: "no-checker" };
         return await asked.extCheck(request, signal);
+      } catch {
+        return { status: "unavailable", reason: "error" };
+      }
+    },
+    async extCount(request, signal): Promise<ExtCountAnswer> {
+      const b = baker;
+      const status = store.get().bake.status;
+      if (b === null || status === "baking" || status === "paused") {
+        return { status: "unavailable", reason: b === null ? "not-ready" : "busy" };
+      }
+      try {
+        if (b.extCount === undefined) return { status: "unavailable", reason: "no-counter" };
+        return await b.extCount(request, signal === undefined ? {} : { signal });
       } catch {
         return { status: "unavailable", reason: "error" };
       }

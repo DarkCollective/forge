@@ -196,6 +196,26 @@ export const attachBakerCore: AttachBakerCoreFn = (port, core) => {
         });
         return;
       }
+      case "ext.count": {
+        // As a check, a count never competes with a bake: while one is active it is answered at once. The flag is the page's
+        // way to stop it, as the engine runs without returning to the event loop.
+        const { reqId, request } = msg;
+        if (activeId !== null || core.extCount === undefined) {
+          post({
+            type: "ext.counted",
+            reqId,
+            answer: { status: "unavailable", reason: activeId !== null ? "busy" : "no-counter" },
+          });
+          return;
+        }
+        const ask = core.extCount.bind(core);
+        const flag = msg.abort === undefined ? null : new Int32Array(msg.abort);
+        enqueue(async () => {
+          const answer = await ask(request, { abortFlag: flag });
+          post({ type: "ext.counted", reqId, answer });
+        });
+        return;
+      }
       case "dispose":
         if (activeId !== null) void core.cancel();
         enqueue(() => core.dispose());

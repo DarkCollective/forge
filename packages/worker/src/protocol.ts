@@ -144,6 +144,34 @@ function isExtCheckAnswer(value: unknown): boolean {
   }
 }
 
+/** `request` of an `ext.count`: the kind and the JSON pointer of the step. Which kind has a counter is the worker's answer. */
+function isExtCountRequest(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    onlyKeys(value, ["kind", "path"]) &&
+    isString(ownData(value, "kind"), MAX_NAME_CHARS) &&
+    isString(ownData(value, "path"), MAX_EXT_TEXT_UNITS)
+  );
+}
+
+function isExtCountAnswer(value: unknown): boolean {
+  if (!isObject(value)) return false;
+  switch (ownData(value, "status")) {
+    case "ok":
+      return onlyKeys(value, ["status", "rows"]) && isId(ownData(value, "rows"));
+    case "failed":
+      return (
+        onlyKeys(value, ["status", "code", "message"]) &&
+        typeof ownData(value, "code") === "string" &&
+        typeof ownData(value, "message") === "string"
+      );
+    case "unavailable":
+      return onlyKeys(value, ["status", "reason"]) && typeof ownData(value, "reason") === "string";
+    default:
+      return false;
+  }
+}
+
 const PACK_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
 /** `packs` of an `init`: at most `MAX_PACKS` ids of the pack id pattern, no duplicates. Which ids exist is the worker's check. */
@@ -246,6 +274,15 @@ export function isClientMessage(value: unknown): value is ClientMessage {
         isId(ownData(value, "reqId")) &&
         isExtCheckRequest(ownData(value, "request"))
       );
+    case "ext.count": {
+      const abort = ownData(value, "abort");
+      return (
+        onlyKeys(value, ["type", "reqId", "request", "abort"]) &&
+        isId(ownData(value, "reqId")) &&
+        isExtCountRequest(ownData(value, "request")) &&
+        (abort === undefined || isSharedArrayBuffer(abort))
+      );
+    }
     default:
       return false;
   }
@@ -334,6 +371,8 @@ export function isWorkerMessage(value: unknown): value is WorkerMessage {
       return typeof ownData(value, "message") === "string";
     case "ext.checked":
       return isId(ownData(value, "reqId")) && isExtCheckAnswer(ownData(value, "answer"));
+    case "ext.counted":
+      return isId(ownData(value, "reqId")) && isExtCountAnswer(ownData(value, "answer"));
     default:
       return false;
   }
