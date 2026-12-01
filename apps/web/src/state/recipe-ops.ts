@@ -17,13 +17,16 @@
 // Step paths look like "/steps/1", "/steps/1/steps/0", "/steps/2/then/0"; list paths like "/steps",
 // "/steps/1/steps", "/steps/2/else". Every function returns a new recipe and shares unchanged
 // subtrees with the old one. Invalid paths throw a RangeError (a programming error, never user data).
-import type { Recipe, Step } from "@forge/recipe";
+import { SLOT_NAMES } from "@forge/recipe";
+import type { Recipe, SlotName, Step } from "@forge/recipe";
+import { normaliseSteps } from "./slot-normal.js";
+import type { SlotOf } from "./slot-normal.js";
 
 export type StepPath = string;
 export type ListPath = string;
 
 /** The keys that hold a list of child steps. */
-export const CHILD_LIST_KEYS = ["steps", "then", "else"] as const;
+export const CHILD_LIST_KEYS = ["steps", "then", "else", "left", "right", "base", "step"] as const;
 export type ChildListKey = (typeof CHILD_LIST_KEYS)[number];
 
 type Json = unknown;
@@ -92,6 +95,11 @@ function replaceAt(recipe: Recipe, path: string, fn: (n: Json) => Json): Recipe 
   return updateAt(recipe, parsePath(path), 0, fn) as Recipe;
 }
 
+/** Replace the node at `path` (a step or a list) with `value`, without normalising. */
+export function setAt(recipe: Recipe, path: string, value: unknown): Recipe {
+  return replaceAt(recipe, path, () => value);
+}
+
 export function getStep(recipe: Recipe, path: StepPath): Step | undefined {
   const node = getAt(recipe, path);
   return isObj(node) ? (node as unknown as Step) : undefined;
@@ -114,12 +122,31 @@ export function childPath(listPath: ListPath, index: number): StepPath {
   return `${listPath}/${index}`;
 }
 
-/** The child lists of a step with their paths, in display order. */
+/**
+ * The child lists of a step with their paths, in display order. A slot step lists the slots that hold a
+ * lane (the piped slot has none), with the slot name as `key` and the path `<step>/<slot>/steps`
+ * (RELIX-LANES.md section 8).
+ */
 export function childLists(
   step: Step,
   stepPath: StepPath,
-): { key: ChildListKey; path: ListPath; steps: readonly Step[] }[] {
+): { key: ChildListKey; path: ListPath; steps: readonly Step[]; slot?: SlotName }[] {
   switch (step.kind) {
+    case "op": {
+      const lists: {
+        key: ChildListKey;
+        path: ListPath;
+        steps: readonly Step[];
+        slot?: SlotName;
+      }[] = [];
+      for (const slot of SLOT_NAMES) {
+        const lane = step[slot];
+        if (lane !== undefined && Array.isArray(lane.steps)) {
+          lists.push({ key: slot, path: `${stepPath}/${slot}/steps`, steps: lane.steps, slot });
+        }
+      }
+      return lists;
+    }
     case "fork":
     case "subsection":
     case "repeat":
@@ -204,8 +231,30 @@ export function uniqueRegisterName(recipe: Recipe, base = "value"): string {
   }
 }
 
-/** Insert `step` into the list at `index` (clamped to 0..length). Creates an omitted `else` list. */
-export function insertStep(recipe: Recipe, listPath: ListPath, index: number, step: Step): Recipe {
+/**
+ * Put the whole recipe in the normal form of slot steps (RELIX-LANES.md section 2.3). The same recipe
+ * object comes back when it already is, which every recipe without slots is.
+ */
+export function normaliseRecipe(recipe: Recipe, slotOf?: SlotOf): Recipe {
+  const steps = normaliseSteps(recipe.steps, slotOf);
+  return steps === recipe.steps ? recipe : ({ ...recipe, steps } as Recipe);
+}
+
+/**
+ * Insert `step` into the list at `index` (clamped to 0..length). Creates an omitted `else` list. The result
+ * is in normal form. A list path inside a slot needs a slot that holds a lane (the piped slot has none).
+ */
+export function insertStep(
+  recipe: Recipe,
+  listPath: ListPath,
+  index: number,
+  step: Step,
+  slotOf?: SlotOf,
+): Recipe {
+  return normaliseRecipe(insertRaw(recipe, listPath, index, step), slotOf);
+}
+
+function insertRaw(recipe: Recipe, listPath: ListPath, index: number, step: Step): Recipe {
   const last = parsePath(listPath).pop();
   if (last === undefined || !(CHILD_LIST_KEYS as readonly string[]).includes(last)) {
     throw new RangeError(`not a list path: ${listPath}`);
@@ -217,7 +266,11 @@ export function insertStep(recipe: Recipe, listPath: ListPath, index: number, st
   });
 }
 
-export function removeStep(recipe: Recipe, path: StepPath): Recipe {
+export function removeStep(recipe: Recipe, path: StepPath, slotOf?: SlotOf): Recipe {
+  return normaliseRecipe(removeRaw(recipe, path), slotOf);
+}
+
+function removeRaw(recipe: Recipe, path: StepPath): Recipe {
   const { listPath, index } = splitStepPath(path);
   return replaceAt(recipe, listPath, (list) => {
     const items = list as Json[];
@@ -238,6 +291,7 @@ export function moveStep(
   from: StepPath,
   toList: ListPath,
   toIndexGap: number,
+  slotOf?: SlotOf,
 ): Recipe {
   if (isWithin(toList, from)) return recipe;
   const step = getStep(recipe, from);
@@ -260,11 +314,14 @@ export function moveStep(
       targetTokens[srcTokens.length] = String(Number(t) - 1);
     }
   }
-  return insertStep(removeStep(recipe, from), joinPath(targetTokens), gap, step);
+  return normaliseRecipe(
+    insertRaw(removeRaw(recipe, from), joinPath(targetTokens), gap, step),
+    slotOf,
+  );
 }
 
 /** Deep-copy a step and insert the copy straight after it. */
-export function duplicateStep(recipe: Recipe, path: StepPath): Recipe {
+export function duplicateStep(recipe: Recipe, path: StepPath, slotOf?: SlotOf): Recipe {
   const step = getStep(recipe, path);
   if (step === undefined) throw new RangeError(`no step at ${path}`);
   const { listPath, index } = splitStepPath(path);
@@ -272,7 +329,7 @@ export function duplicateStep(recipe: Recipe, path: StepPath): Recipe {
   // A copy of a register next to the original would hide the same name (RECIPES-1.1.md section 2.3).
   const next: Step =
     copy.kind === "register" ? { ...copy, name: uniqueRegisterName(recipe, copy.name) } : copy;
-  return insertStep(recipe, listPath, index + 1, next);
+  return insertStep(recipe, listPath, index + 1, next, slotOf);
 }
 
 /** Shallow-merge `patch` into the step. A key whose value is `undefined` is deleted. */

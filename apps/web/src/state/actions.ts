@@ -21,11 +21,14 @@ import { validateRecipe } from "@forge/recipe";
 import type { EncodingName } from "@forge/lang";
 import { inferEol } from "../io/codec.js";
 import { INITIAL_PACKS, packOptions, recipeCatalogue } from "../packs/view.js";
-import type { Recipe, Step } from "@forge/recipe";
+import type { Recipe, SlotName, Step } from "@forge/recipe";
 import { DEFAULT_LAYOUT, clamp, loadLayout, saveLayout } from "./layout.js";
 import type { LayoutState } from "./layout.js";
 import * as ops from "./recipe-ops.js";
 import type { ListPath, StepPath } from "./recipe-ops.js";
+import * as slots from "./slot-ops.js";
+import type { EditResult } from "./slot-ops.js";
+import type { SlotFamilyKey, SlotOf } from "./slot-normal.js";
 import { createStore } from "./store.js";
 import type { Store } from "./store.js";
 import { loadThemePreference, saveThemePreference } from "./theme.js";
@@ -134,6 +137,30 @@ export function createActions(store: AppStore, persist = true) {
     });
   }
 
+  /** The catalogue's slot parameter of an op, for the normal form of slot steps (RELIX-LANES.md section 2.3). */
+  const slotOf: SlotOf = (op) => {
+    const c = get().catalogue;
+    if (c.status !== "ready") return undefined;
+    const slot = c.catalogue.ops.find((o) => o.qname === op)?.slot;
+    return slot === "right" || slot === "step" ? (slot as SlotFamilyKey) : undefined;
+  };
+  const slotEnv = (): slots.SlotEnv => ({ slotOf });
+
+  /** Commit the result of a slot action, announce its text, and select the step it names. */
+  function apply(result: EditResult): EditResult {
+    if (result.ok) {
+      commit(result.recipe);
+      if (result.path !== undefined) store.set({ ui: { ...get().ui, selectedPath: result.path } });
+    }
+    announceText(result.announcement);
+    return result;
+  }
+  let announceId = 0;
+  function announceText(text: string): void {
+    announceId += 1;
+    store.set({ ui: { ...get().ui, announcement: { id: announceId, text } } });
+  }
+
   function patchInput(id: string, patch: Partial<InputTab>): void {
     const s = get();
     let touched = false;
@@ -149,8 +176,6 @@ export function createActions(store: AppStore, persist = true) {
       bake: s.bake.result === null ? s.bake : { ...s.bake, stale: true },
     });
   }
-
-  let announceId = 0;
 
   return {
     // ---- catalogue ----------------------------------------------------------------------------
@@ -189,7 +214,15 @@ export function createActions(store: AppStore, persist = true) {
       const listPath = at.listPath ?? "/steps";
       const list = ops.getList(get().recipe, listPath);
       const index = clamp(at.index ?? list.length, 0, list.length);
-      commit(ops.insertStep(get().recipe, listPath, index, defaultOpStep(op)));
+      commit(
+        ops.insertStep(
+          get().recipe,
+          listPath,
+          index,
+          slots.completeSlotStep(defaultOpStep(op), slotEnv()),
+          slotOf,
+        ),
+      );
       return ops.childPath(listPath, index);
     },
     /**
@@ -200,21 +233,54 @@ export function createActions(store: AppStore, persist = true) {
       if (!ops.canPlace(step, listPath)) throw new RangeError(ops.BAD_POSITION_TEXT);
       const list = ops.getList(get().recipe, listPath);
       const at = clamp(index, 0, list.length);
-      commit(ops.insertStep(get().recipe, listPath, at, step));
+      commit(
+        ops.insertStep(get().recipe, listPath, at, slots.completeSlotStep(step, slotEnv()), slotOf),
+      );
       return ops.childPath(listPath, at);
     },
     removeStep(path: StepPath): void {
       const s = get();
-      commit(ops.removeStep(s.recipe, path));
+      commit(ops.removeStep(s.recipe, path, slotOf));
       if (s.ui.selectedPath !== null && ops.isWithin(s.ui.selectedPath, path)) {
         store.set({ ui: { ...get().ui, selectedPath: null } });
       }
     },
     moveStep(from: StepPath, toList: ListPath, toIndexGap: number): void {
-      commit(ops.moveStep(get().recipe, from, toList, toIndexGap));
+      commit(ops.moveStep(get().recipe, from, toList, toIndexGap, slotOf));
+    },
+    // ---- slots (RELIX-LANES.md sections 3 and 4): each is one history entry, so undo restores the tree ----
+    swapSides(path: StepPath): EditResult {
+      return apply(slots.swap(get().recipe, path, slotEnv()));
+    },
+    makeMainLine(path: StepPath): EditResult {
+      return apply(slots.mainLine(get().recipe, path, slotEnv()));
+    },
+    fillSlot(path: StepPath, slot: SlotName, table: Step): EditResult {
+      return apply(slots.fillSlot(get().recipe, path, slot, table, slotEnv()));
+    },
+    joinIn(listPath: ListPath, gap: number, table: Step): EditResult {
+      return apply(slots.joinIn(get().recipe, listPath, gap, table, slotEnv()));
+    },
+    dropTable(listPath: ListPath, gap: number, table: Step): EditResult {
+      return apply(slots.dropTable(get().recipe, listPath, gap, table, slotEnv()));
+    },
+    dropOp(listPath: ListPath, gap: number, step: Step): EditResult {
+      return apply(slots.insertOp(get().recipe, listPath, gap, step, slotEnv()));
+    },
+    dropOpOnSlot(path: StepPath, slot: SlotName, step: Step): EditResult {
+      return apply(slots.dropOpOnSlot(get().recipe, path, slot, step, slotEnv()));
+    },
+    dropTableOnSlot(path: StepPath, slot: SlotName, table: Step): EditResult {
+      return apply(slots.dropTableOnSlot(get().recipe, path, slot, table, slotEnv()));
+    },
+    dropPipe(path: StepPath, slot: SlotName): EditResult {
+      return apply(slots.dropPipe(get().recipe, path, slot, slotEnv()));
+    },
+    moveStepChecked(from: StepPath, toList: ListPath, gap: number): EditResult {
+      return apply(slots.moveStepChecked(get().recipe, from, toList, gap, slotEnv()));
     },
     duplicateStep(path: StepPath): void {
-      commit(ops.duplicateStep(get().recipe, path));
+      commit(ops.duplicateStep(get().recipe, path, slotOf));
     },
     patchStep(path: StepPath, patch: Record<string, unknown>): void {
       commit(ops.patchStep(get().recipe, path, patch));
@@ -393,8 +459,7 @@ export function createActions(store: AppStore, persist = true) {
     },
     /** Say something through the shared polite live region. */
     announce(text: string): void {
-      announceId += 1;
-      store.set({ ui: { ...get().ui, announcement: { id: announceId, text } } });
+      announceText(text);
     },
 
     // ---- favourites, user words ---------------------------------------------------------------

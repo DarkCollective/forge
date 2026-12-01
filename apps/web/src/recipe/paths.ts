@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 // Pure path helpers of the recipe pane: display numbers and where a step lands after a move.
+import { SLOT_NAMES } from "@forge/recipe";
 import { joinPath, parsePath, splitStepPath } from "../state/recipe-ops.js";
 import type { ListPath, StepPath } from "../state/recipe-ops.js";
 
@@ -27,10 +28,21 @@ export function stepNumber(path: StepPath): string {
     .join(".");
 }
 
-/** The step that owns a list: "/steps/1/then" gives "/steps/1"; the root list "/steps" gives null. */
+/**
+ * The step that owns a list: "/steps/1/then" gives "/steps/1"; a slot lane "/steps/4/right/steps" gives
+ * "/steps/4" (the slot name and `steps` are two segments); the root list "/steps" gives null.
+ */
 export function ownerOfList(listPath: ListPath): StepPath | null {
   const tokens = parsePath(listPath);
   if (tokens.length < 2) return null;
+  const slot = tokens.at(-2) as string;
+  if (
+    tokens.length >= 4 &&
+    tokens.at(-1) === "steps" &&
+    (SLOT_NAMES as readonly string[]).includes(slot)
+  ) {
+    return joinPath(tokens.slice(0, -2));
+  }
   return joinPath(tokens.slice(0, -1));
 }
 
