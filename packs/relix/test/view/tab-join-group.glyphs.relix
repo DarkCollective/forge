@@ -1,0 +1,1 @@
+query { τ revenue DESC (γ region, SUM(total) → revenue ((σ status = "paid" (orders)) ⨝ customer = id (σ country = "NZ" (customers)))) };

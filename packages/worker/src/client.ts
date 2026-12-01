@@ -42,6 +42,8 @@ import type {
   ExtCountAnswer,
   ExtCountControl,
   ExtCountRequest,
+  ExtViewAnswer,
+  ExtViewRequest,
   InitInfo,
   SerialBakeOptions,
   WireInput,
@@ -60,6 +62,10 @@ interface PendingInit {
 
 interface PendingCheck {
   readonly resolve: (answer: ExtCheckAnswer) => void;
+}
+
+interface PendingView {
+  readonly resolve: (answer: ExtViewAnswer) => void;
 }
 
 /** A count that the worker has been asked for and has not answered. */
@@ -115,7 +121,7 @@ function synthesised(
   };
 }
 
-function UNAVAILABLE(reason: string): ExtCheckAnswer {
+function UNAVAILABLE(reason: string): { readonly status: "unavailable"; readonly reason: string } {
   return { status: "unavailable", reason };
 }
 
@@ -138,6 +144,8 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
   const pendingInits = new Map<number, PendingInit>();
   let nextCheck = 1;
   const pendingChecks = new Map<number, PendingCheck>();
+  let nextView = 1;
+  const pendingViews = new Map<number, PendingView>();
   let active: ActiveBake | null = null;
   let nextCount = 1;
   const pendingCounts = new Map<number, PendingCount>();
@@ -167,6 +175,8 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     pendingInits.clear();
     for (const c of pendingChecks.values()) c.resolve(UNAVAILABLE("terminated"));
     pendingChecks.clear();
+    for (const v of pendingViews.values()) v.resolve(UNAVAILABLE("terminated"));
+    pendingViews.clear();
     for (const c of pendingCounts.values()) {
       clearTimeout(c.timer as ReturnType<typeof setTimeout>);
       c.resolve({ status: "unavailable", reason: "terminated" });
@@ -240,6 +250,12 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
         pendingCounts.delete(message.reqId);
         if (c !== undefined) clearTimeout(c.timer as ReturnType<typeof setTimeout>);
         c?.resolve(message.answer);
+        return;
+      }
+      case "ext.viewed": {
+        const v = pendingViews.get(message.reqId);
+        pendingViews.delete(message.reqId);
+        v?.resolve(message.answer);
         return;
       }
       case "fatal":
@@ -443,6 +459,32 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     });
   }
 
+  /** Asks the worker's viewer (RELIX.md section 9.1). Never rejects, never starts a worker, never competes with a bake. */
+  async function extView(request: ExtViewRequest, signal?: AbortLike): Promise<ExtViewAnswer> {
+    const aborted = (): boolean => signal?.aborted === true;
+    if (host === null || lastInit === null) return UNAVAILABLE("not-ready");
+    if (active !== null) return UNAVAILABLE("busy");
+    if (aborted()) return UNAVAILABLE("aborted");
+    const h = host;
+    if (!(await hostReady) || h !== host) return UNAVAILABLE("not-ready");
+    if (active !== null) return UNAVAILABLE("busy");
+    if (aborted()) return UNAVAILABLE("aborted");
+    return new Promise<ExtViewAnswer>((resolve) => {
+      const reqId = nextView++;
+      const done = (answer: ExtViewAnswer): void => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve(answer);
+      };
+      const onAbort = (): void => {
+        pendingViews.delete(reqId);
+        done(UNAVAILABLE("aborted"));
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      pendingViews.set(reqId, { resolve: done });
+      h.postMessage({ type: "ext.view", reqId, request });
+    });
+  }
+
   /**
    * Asks the worker's counter (RELIX.md RQ2). Never rejects, never starts a worker, never competes with a bake: a bake that
    * starts stops it. It is bounded by the time of an untrusted bake (the engine stops at it; the worker is ended a grace
@@ -530,6 +572,7 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     bake,
     extCheck,
     extCount,
+    extView,
     step: () => control("step"),
     continue: () => control("continue"),
     cancel,

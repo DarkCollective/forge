@@ -26,6 +26,7 @@ import { fragmentShapeOf } from "./fragments/lookup.js";
 import { FL_FUNCTION_NAMES } from "./fl-bridge/names.generated.js";
 import { completeRelixExpr } from "./ui/complete.js";
 import { createRelationViewer } from "./viewer.js";
+import { createRelixTextView } from "./view/text-view.js";
 
 export function createExprHelper(): ParamHelper {
   return {
@@ -80,6 +81,7 @@ const pack: PagePack = {
   packApi: 1,
   viewers: { relation: createRelationViewer },
   helpers: { "relix-expr": createExprHelper },
+  textViews: { relix: createRelixTextView },
 };
 
 export default pack;

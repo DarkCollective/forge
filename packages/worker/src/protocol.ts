@@ -144,6 +144,56 @@ function isExtCheckAnswer(value: unknown): boolean {
   }
 }
 
+/** The longest `payload` of an `ext.view`, in UTF-16 units: a recipe, its options and the text of the tabs it may print. */
+export const MAX_EXT_VIEW_UNITS = 4 * 1024 * 1024;
+const MAX_VIEW_NOTES = 1000;
+const MAX_VIEW_PATHS = 1000;
+
+function isExtViewRequest(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    onlyKeys(value, ["kind", "payload"]) &&
+    isString(ownData(value, "kind"), MAX_NAME_CHARS) &&
+    isString(ownData(value, "payload"), MAX_EXT_VIEW_UNITS)
+  );
+}
+
+function isViewNotes(value: unknown): boolean {
+  if (!Array.isArray(value) || value.length > MAX_VIEW_NOTES) return false;
+  return value.every((n: unknown) => {
+    if (!isObject(n) || !onlyKeys(n, ["message", "paths"])) return false;
+    const paths = ownData(n, "paths");
+    return (
+      typeof ownData(n, "message") === "string" &&
+      Array.isArray(paths) &&
+      paths.length <= MAX_VIEW_PATHS &&
+      paths.every((p: unknown) => typeof p === "string")
+    );
+  });
+}
+
+function isExtViewAnswer(value: unknown): boolean {
+  if (!isObject(value)) return false;
+  switch (ownData(value, "status")) {
+    case "ok":
+      return (
+        onlyKeys(value, ["status", "text", "notes"]) &&
+        typeof ownData(value, "text") === "string" &&
+        isViewNotes(ownData(value, "notes"))
+      );
+    case "failed":
+      return (
+        onlyKeys(value, ["status", "message", "notes"]) &&
+        typeof ownData(value, "message") === "string" &&
+        isViewNotes(ownData(value, "notes"))
+      );
+    case "unavailable":
+      return onlyKeys(value, ["status", "reason"]) && typeof ownData(value, "reason") === "string";
+    default:
+      return false;
+  }
+}
+
 /** `request` of an `ext.count`: the kind and the JSON pointer of the step. Which kind has a counter is the worker's answer. */
 function isExtCountRequest(value: unknown): boolean {
   return (
@@ -283,6 +333,12 @@ export function isClientMessage(value: unknown): value is ClientMessage {
         (abort === undefined || isSharedArrayBuffer(abort))
       );
     }
+    case "ext.view":
+      return (
+        onlyKeys(value, ["type", "reqId", "request"]) &&
+        isId(ownData(value, "reqId")) &&
+        isExtViewRequest(ownData(value, "request"))
+      );
     default:
       return false;
   }
@@ -373,6 +429,8 @@ export function isWorkerMessage(value: unknown): value is WorkerMessage {
       return isId(ownData(value, "reqId")) && isExtCheckAnswer(ownData(value, "answer"));
     case "ext.counted":
       return isId(ownData(value, "reqId")) && isExtCountAnswer(ownData(value, "answer"));
+    case "ext.viewed":
+      return isId(ownData(value, "reqId")) && isExtViewAnswer(ownData(value, "answer"));
     default:
       return false;
   }

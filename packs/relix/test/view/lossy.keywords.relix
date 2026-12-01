@@ -1,0 +1,3 @@
+-- Calls fl.slug: this script runs in JVM Relix only with relix-fl installed.
+paid := { SELECT status = "paid" (orders) };
+query { PROJECT id (SELECT fl.slug(name) = "a" (orders)) };

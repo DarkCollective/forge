@@ -16,6 +16,10 @@
 // "View as FL" (UI.md WP 3.3): the canonical FL text of the recipe, as text only, with a Copy button.
 // The lines of the selected step are highlighted. The text form is read-only here; UI.md does not
 // specify editing it.
+//
+// "View as text" (RELIX-LANES section 5.3, R7a): when an enabled pack that the recipe uses prints a text form of its own
+// (`PagePack.textViews`), the dialog gets one tab for each, beside "FL". Without such a pack the dialog is the FL dialog
+// and nothing else. RL6 adds the recipe JSON as one more tab here.
 import { css, html, nothing } from "lit";
 import type { CSSResultGroup } from "lit";
 import { compileRecipe } from "@forge/recipe";
@@ -25,7 +29,20 @@ import { actions, store } from "../state/app.js";
 import { StoreController } from "../state/store-controller.js";
 import type { DialogId } from "../state/types.js";
 import { icons } from "../styles/icons.js";
-import { customElement } from "lit/decorators.js";
+import { customElement, state } from "lit/decorators.js";
+import { bakeController } from "../bake/service.js";
+import { loadTextViews, textViewPacks } from "../packs/text-views.js";
+import type { LoadedTextView } from "../packs/text-views.js";
+import type { TextViewResult } from "../packs/page-types.js";
+
+/** The tab that the next opening of the dialog starts on (set by `openTextView`, read once). */
+let requestedTab: string | null = null;
+
+/** Opens the "View as text" dialog on a tab: `"fl"`, the id of a pack's text view, or by default the first of the packs. */
+export function openTextView(id = "*"): void {
+  requestedTab = id;
+  actions.openDialog("fl");
+}
 
 @customElement("forge-fl-dialog")
 export class ForgeFlDialog extends ForgeDialog {
@@ -89,11 +106,70 @@ export class ForgeFlDialog extends ForgeDialog {
         font-size: var(--text-sm);
         color: var(--text-muted);
       }
+      [role="tablist"] {
+        display: flex;
+        gap: var(--space-1);
+        margin-block-end: var(--space-3);
+        border-block-end: var(--border-width) solid var(--border);
+      }
+      [role="tab"] {
+        border: 0;
+        border-block-end: 2px solid transparent;
+        border-radius: 0;
+        background: none;
+        color: var(--text-muted);
+      }
+      [role="tab"][aria-selected="true"] {
+        color: var(--text);
+        border-block-end-color: var(--accent);
+      }
+      .options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        align-items: center;
+        margin-block-end: var(--space-3);
+      }
+      .options label {
+        display: inline-flex;
+        gap: var(--space-2);
+        align-items: center;
+      }
+      .hint {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--text-muted);
+      }
+      .lost h3 {
+        margin: var(--space-3) 0 var(--space-1);
+        font-size: var(--text-base);
+      }
+      .lost ul {
+        margin: 0;
+        padding-inline-start: var(--space-4);
+      }
+      .lost code {
+        font-family: var(--font-mono);
+      }
     `,
   ];
 
   protected readonly dialogId: DialogId = "fl";
-  protected readonly heading = "Recipe as FL";
+  protected get heading(): string {
+    return this.views.length > 0 ? "View recipe as text" : "Recipe as FL";
+  }
+
+  @state() private views: readonly LoadedTextView[] = [];
+  @state() private tab = "fl";
+  @state() private shown: { readonly key: string; readonly result: TextViewResult | null } | null =
+    null;
+  private options = new Map<string, Record<string, string | boolean>>();
+  private wasOpen = false;
+  private run: AbortController | null = null;
+  private readonly packsState = new StoreController(this, store, (s) => s.packs.index);
+  private readonly inputs = new StoreController(this, store, (s) => s.inputs);
+  private readonly activeInput = new StoreController(this, store, (s) => s.activeInputId);
 
   private readonly recipe = new StoreController(this, store, (s) => s.recipe);
   private readonly cat = new StoreController(this, store, (s) => s.catalogue);
@@ -112,7 +188,233 @@ export class ForgeFlDialog extends ForgeDialog {
     this.requestUpdate();
   }
 
+  protected override willUpdate(): void {
+    const open = this.isOpen;
+    if (open && !this.wasOpen) void this.begin();
+    if (!open && this.wasOpen) {
+      this.run?.abort();
+      this.views = [];
+      this.tab = "fl";
+      this.shown = null;
+    }
+    this.wasOpen = open;
+  }
+
+  /** On opening: the text forms of the packs the recipe uses, then the tab that was asked for. */
+  private async begin(): Promise<void> {
+    const wanted = requestedTab;
+    requestedTab = null;
+    this.tab = "fl";
+    this.shown = null;
+    const packs = textViewPacks(this.recipe.value, this.packsState.value);
+    const views = (await loadTextViews(packs)).filter((v) => v.view.applies(this.recipe.value));
+    if (!this.isOpen) return;
+    this.views = views;
+    const first = views[0]?.view.id;
+    if (wanted === "*" && first !== undefined) this.tab = first;
+    else if (wanted !== null && views.some((v) => v.view.id === wanted)) this.tab = wanted;
+    void this.refresh();
+  }
+
+  private current_view(): LoadedTextView | undefined {
+    return this.views.find((v) => v.view.id === this.tab);
+  }
+
+  private optionsOf(v: LoadedTextView): Record<string, string | boolean> {
+    let o = this.options.get(v.view.id);
+    if (o === undefined) {
+      o = Object.fromEntries(v.view.options.map((x) => [x.id, x.default]));
+      this.options.set(v.view.id, o);
+    }
+    return o;
+  }
+
+  /** Asks the shown text form for its text, with the options as they stand. */
+  private async refresh(): Promise<void> {
+    this.run?.abort();
+    const v = this.current_view();
+    if (v === undefined) return;
+    const run = new AbortController();
+    this.run = run;
+    const options = { ...this.optionsOf(v) };
+    const key = `${v.view.id}:${JSON.stringify(options)}`;
+    this.shown = { key, result: null };
+    const active = this.inputs.value.find((t) => t.id === this.activeInput.value);
+    let result: TextViewResult;
+    try {
+      result = await v.view.render(
+        {
+          recipe: this.recipe.value,
+          tabs: this.inputs.value.map((t) => ({ name: t.name, bytes: t.bytes })),
+          ...(active === undefined ? {} : { activeTab: active.name }),
+          options,
+          extView: async (kind, payload, signal) => {
+            const controller = bakeController();
+            if (controller === null || controller === undefined) {
+              return { status: "unavailable", reason: "no-baker" };
+            }
+            // A text never competes with a bake: while one runs it is answered `busy`, so it waits its turn here.
+            let answer = await controller.extView({ kind, payload }, signal);
+            for (let i = 0; i < 240 && !signal.aborted; i += 1) {
+              if (answer.status !== "unavailable" || answer.reason !== "busy") break;
+              await new Promise((r) => setTimeout(r, 500));
+              if (signal.aborted) break;
+              answer = await controller.extView({ kind, payload }, signal);
+            }
+            return answer;
+          },
+        },
+        run.signal,
+      );
+    } catch (e) {
+      result = {
+        ok: false,
+        message: e instanceof Error ? e.message : String(e),
+        notes: [],
+      };
+    }
+    if (run.signal.aborted) return;
+    this.shown = { key, result };
+    actions.announce(result.ok ? `${v.view.label} text is ready` : `${v.view.label} text failed`);
+  }
+
+  private pickTab(id: string): void {
+    if (id === this.tab) return;
+    this.tab = id;
+    this.copied = "";
+    void this.refresh();
+  }
+
+  private onTabKey(e: KeyboardEvent): void {
+    const ids = ["fl", ...this.views.map((v) => v.view.id)];
+    const at = ids.indexOf(this.tab);
+    let next = at;
+    if (e.key === "ArrowRight") next = (at + 1) % ids.length;
+    else if (e.key === "ArrowLeft") next = (at - 1 + ids.length) % ids.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = ids.length - 1;
+    else return;
+    e.preventDefault();
+    this.pickTab(ids[next] as string);
+    void this.updateComplete.then(() =>
+      this.renderRoot.querySelector<HTMLElement>(`#tab-${ids[next]}`)?.focus(),
+    );
+  }
+
   protected override renderBody() {
+    if (this.views.length === 0) return this.renderFl();
+    const tabs = [
+      { id: "fl", label: "FL" },
+      ...this.views.map((v) => ({ id: v.view.id, label: v.view.label })),
+    ];
+    return html`<div role="tablist" aria-label="Text form" @keydown=${this.onTabKey}>
+        ${tabs.map(
+          (t) =>
+            html`<button
+              type="button"
+              role="tab"
+              class="ghost"
+              id="tab-${t.id}"
+              aria-selected=${t.id === this.tab ? "true" : "false"}
+              aria-controls="panel-${t.id}"
+              tabindex=${t.id === this.tab ? "0" : "-1"}
+              @click=${() => this.pickTab(t.id)}
+            >
+              ${t.label}
+            </button>`,
+        )}
+      </div>
+      <div role="tabpanel" id="panel-${this.tab}" aria-labelledby="tab-${this.tab}">
+        ${this.tab === "fl" ? this.renderFl() : this.renderView()}
+      </div>`;
+  }
+
+  private renderView() {
+    const v = this.current_view();
+    if (v === undefined) return nothing;
+    const opts = this.optionsOf(v);
+    const result = this.shown?.result ?? null;
+    return html`<div class="options">
+        ${v.view.options.map((o) =>
+          o.kind === "choice"
+            ? html`<label
+                >${o.label}
+                <select
+                  .value=${String(opts[o.id])}
+                  @change=${(e: Event) => {
+                    opts[o.id] = (e.target as HTMLSelectElement).value;
+                    void this.refresh();
+                  }}
+                >
+                  ${(o.choices ?? []).map(
+                    (c) =>
+                      html`<option value=${c.value} ?selected=${opts[o.id] === c.value}>
+                        ${c.label}
+                      </option>`,
+                  )}
+                </select></label
+              >`
+            : html`<label
+                ><input
+                  type="checkbox"
+                  .checked=${opts[o.id] === true}
+                  @change=${(e: Event) => {
+                    opts[o.id] = (e.target as HTMLInputElement).checked;
+                    void this.refresh();
+                  }}
+                />
+                ${o.label}</label
+              >`,
+        )}
+        ${v.view.options.map((o) => (o.hint === undefined ? nothing : html`<p class="hint">${o.hint}</p>`))}
+      </div>
+      ${
+        result === null
+          ? html`<p class="muted" role="status">
+              Printing the text. The first time loads the engine.
+            </p>`
+          : result.ok
+            ? this.renderText(v, result.text)
+            : html`<p role="alert">${result.message}</p>`
+      }
+      ${
+        result !== null && result.notes.length > 0
+          ? html`<div class="lost">
+              <h3>${v.view.notesHeading}</h3>
+              <ul>
+                ${result.notes.map(
+                  (n) =>
+                    html`<li>
+                      ${n.message}
+                      ${
+                        n.paths.length > 0 && n.paths.length <= 6
+                          ? html`<span class="muted">
+                              (${n.paths.map((p, i) => html`${i > 0 ? ", " : ""}<code>${p}</code>`)})</span
+                            >`
+                          : nothing
+                      }
+                    </li>`,
+                )}
+              </ul>
+            </div>`
+          : nothing
+      }`;
+  }
+
+  private renderText(v: LoadedTextView, text: string) {
+    const lines = text.split("\n");
+    if (lines.at(-1) === "") lines.pop();
+    return html`<div class="toolbar">
+        <button type="button" class="primary" @click=${() => void this.copy(text)}>
+          ${icons.copy} Copy
+        </button>
+        <span class="status" role="status">${this.copied}</span>
+      </div>
+      <pre class="code" tabindex="0" aria-label="${v.view.label} text of the recipe">
+${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>`;
+  }
+
+  private renderFl() {
     const c = this.cat.value;
     if (c.status !== "ready") {
       return html`<p class="muted">The operation catalogue is not loaded yet.</p>`;

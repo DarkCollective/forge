@@ -1,0 +1,1 @@
+query { SORT revenue DESC (GROUP region, SUM(total) -> revenue ((SELECT status = "paid" (orders)) >< customer = id (SELECT country = "NZ" (customers)))) };

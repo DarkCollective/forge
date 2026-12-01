@@ -1,0 +1,3 @@
+-- Calls fl.slug: this script runs in JVM Relix only with relix-fl installed.
+paid := { σ status = "paid" (orders) };
+query { π id (σ fl.slug(name) = "a" (orders)) };

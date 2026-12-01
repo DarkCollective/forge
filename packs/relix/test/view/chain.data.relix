@@ -1,0 +1,7 @@
+orders := csv[
+  id, total
+  1, 10
+  2, "5,5"
+  3, 7
+];
+query { LIMIT 10 (SORT total DESC (PROJECT id, total (SELECT total > 5 (orders)))) };

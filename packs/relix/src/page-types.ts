@@ -135,8 +135,73 @@ export interface ParamHelper {
 export type ParamHelperFactory = () => ParamHelper;
 
 /** What a pack's page entry default-exports (PACKS.md section 4.5). */
+/** One option of a text view, drawn by the dialog (a choice, or a switch). */
+export interface TextViewOption {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: "choice" | "bool";
+  /** The values of a choice, with the text the person reads. */
+  readonly choices?: readonly { readonly value: string; readonly label: string }[];
+  readonly default: string | boolean;
+  /** One line under the option. */
+  readonly hint?: string;
+}
+
+/** What the dialog gives a text view: the recipe, the input tabs and the options as the person set them. */
+export interface TextViewRequest {
+  readonly recipe: unknown;
+  readonly tabs: readonly { readonly name: string; readonly bytes: Uint8Array }[];
+  /** The name of the tab the recipe reads when it names none. */
+  readonly activeTab?: string;
+  readonly options: Readonly<Record<string, string | boolean>>;
+  /**
+   * Asks the bake Worker for a text (`ext.view`): the pack's kind and its JSON payload. The page holds no engine, so a text
+   * form that needs one prints through this. Absent when the page has no worker to ask.
+   */
+  readonly extView?: (
+    kind: string,
+    payload: string,
+    signal: AbortSignal,
+  ) => Promise<TextViewAnswer>;
+}
+
+/** The answer of the Worker's viewer, as the dialog passes it on. */
+export type TextViewAnswer =
+  | { readonly status: "ok"; readonly text: string; readonly notes: readonly TextViewNote[] }
+  | { readonly status: "failed"; readonly message: string; readonly notes: readonly TextViewNote[] }
+  | { readonly status: "unavailable"; readonly reason: string };
+
+/** What the text does not hold, as the dialog lists it. */
+export interface TextViewNote {
+  readonly message: string;
+  /** Recipe step paths, `/steps/3`. */
+  readonly paths: readonly string[];
+}
+
+export type TextViewResult =
+  | { readonly ok: true; readonly text: string; readonly notes: readonly TextViewNote[] }
+  | { readonly ok: false; readonly message: string; readonly notes: readonly TextViewNote[] };
+
+/** A text form of the recipe that the pack prints: a tab of the "View as text" dialog (RELIX-LANES section 5.3). */
+export interface TextView {
+  readonly id: string;
+  /** The tab's name. */
+  readonly label: string;
+  /** The label of the button that opens it, and the heading of the notes list. */
+  readonly title: string;
+  readonly notesHeading: string;
+  /** True when the recipe has something this view can print. Pure and cheap: it runs on every recipe change. */
+  applies(recipe: unknown): boolean;
+  readonly options: readonly TextViewOption[];
+  render(request: TextViewRequest, signal: AbortSignal): Promise<TextViewResult>;
+}
+
+export type TextViewFactory = () => TextView;
+
 export interface PagePack {
   readonly packApi: number;
   readonly viewers: Readonly<Record<string, ViewerFactory>>;
   readonly helpers: Readonly<Record<string, ParamHelperFactory>>;
+  /** The pack's text forms of a recipe, by id. Optional: a pack without any leaves it out. */
+  readonly textViews?: Readonly<Record<string, TextViewFactory>>;
 }

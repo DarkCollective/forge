@@ -216,6 +216,25 @@ export const attachBakerCore: AttachBakerCoreFn = (port, core) => {
         });
         return;
       }
+      case "ext.view": {
+        // As a check, a view never competes with a bake: while one is active it is answered at once, else it waits behind
+        // an `init` that is still running. Unlike a check it may load the engine.
+        const { reqId, request } = msg;
+        if (activeId !== null || core.extView === undefined) {
+          post({
+            type: "ext.viewed",
+            reqId,
+            answer: { status: "unavailable", reason: activeId !== null ? "busy" : "no-viewer" },
+          });
+          return;
+        }
+        const ask = core.extView.bind(core);
+        enqueue(async () => {
+          const answer = await ask(request);
+          post({ type: "ext.viewed", reqId, answer });
+        });
+        return;
+      }
       case "dispose":
         if (activeId !== null) void core.cancel();
         enqueue(() => core.dispose());

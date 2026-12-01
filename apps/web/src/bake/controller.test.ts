@@ -427,6 +427,80 @@ describe("extCheck", () => {
   });
 });
 
+describe("extView", () => {
+  const request = { kind: "k", payload: "{}" };
+  function withBaker(extra: Partial<Baker>) {
+    const store = createAppStore({ layout: { ...DEFAULT_LAYOUT }, theme: "system" });
+    const actions = createActions(store, false);
+    const inits: unknown[] = [];
+    const controller = createBakeController({
+      store,
+      actions,
+      createBaker: () => {
+        const base = createInProcessBaker({ loadBundle: loadBundleNode });
+        return {
+          ...base,
+          init: (r: Parameters<Baker["init"]>[0]) => {
+            inits.push(r?.vocabs);
+            return base.init(r);
+          },
+          ...extra,
+        };
+      },
+      ui: createBakeUiStore(),
+      timers: fakeTimers(),
+    });
+    actions.setCatalogue(catalogue);
+    return { store, actions, controller, inits };
+  }
+
+  it("is unavailable before the baker exists, without a viewer, and while a bake runs", async () => {
+    const early = withBaker({});
+    expect(await early.controller.extView(request)).toEqual({
+      status: "unavailable",
+      reason: "not-ready",
+    });
+    const none = withBaker({ extView: undefined });
+    await none.controller.start();
+    expect(await none.controller.extView(request)).toEqual({
+      status: "unavailable",
+      reason: "no-viewer",
+    });
+    await none.controller.dispose();
+    const { store, controller } = withBaker({
+      extView: () => Promise.resolve({ status: "ok", text: "t", notes: [] }),
+    });
+    await controller.start();
+    store.set({ bake: { ...store.get().bake, status: "baking" } });
+    expect(await controller.extView(request)).toEqual({ status: "unavailable", reason: "busy" });
+    await controller.dispose();
+  });
+
+  it("loads what the recipe needs before it asks, as a bake would, and passes the signal on", async () => {
+    const seen: unknown[] = [];
+    const { actions, controller, inits } = withBaker({
+      extView: ((r: unknown, signal?: AbortSignal) => {
+        seen.push(r, signal);
+        return Promise.resolve({ status: "ok", text: "t", notes: [] });
+      }) as Baker["extView"],
+    });
+    await controller.start();
+    const before = inits.length;
+    actions.loadDocument({
+      recipe: { forge: 1, steps: [{ kind: "op", op: "text:upper" }] } as Recipe,
+    });
+    const signal = new AbortController().signal;
+    expect(await controller.extView(request, signal)).toEqual({
+      status: "ok",
+      text: "t",
+      notes: [],
+    });
+    expect(seen).toEqual([request, signal]);
+    expect(inits.length).toBeGreaterThan(before);
+    await controller.dispose();
+  });
+});
+
 describe("extCount", () => {
   const request = { kind: "relation", path: "/steps/1" };
   function withBaker(extra: Partial<Baker>) {

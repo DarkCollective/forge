@@ -93,11 +93,71 @@ export interface ParamHelper {
 
 export type ParamHelperFactory = () => ParamHelper;
 
+/** One option of a text view: a choice or a switch, drawn by the dialog. */
+export interface TextViewOption {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: "choice" | "bool";
+  readonly choices?: readonly { readonly value: string; readonly label: string }[];
+  readonly default: string | boolean;
+  readonly hint?: string;
+}
+
+/** What the dialog gives a text view. */
+export interface TextViewRequest {
+  readonly recipe: unknown;
+  readonly tabs: readonly { readonly name: string; readonly bytes: Uint8Array }[];
+  /** The name of the tab that the recipe reads when it names none. */
+  readonly activeTab?: string;
+  readonly options: Readonly<Record<string, string | boolean>>;
+  /**
+   * Asks the bake Worker for a text (`ext.view`): the pack's kind and its JSON payload. The page holds no engine, so a text
+   * form that needs one prints through this. Absent when the page has no worker to ask.
+   */
+  readonly extView?: (
+    kind: string,
+    payload: string,
+    signal: AbortSignal,
+  ) => Promise<TextViewAnswer>;
+}
+
+/** The answer of the Worker's viewer, as the dialog passes it on. */
+export type TextViewAnswer =
+  | { readonly status: "ok"; readonly text: string; readonly notes: readonly TextViewNote[] }
+  | { readonly status: "failed"; readonly message: string; readonly notes: readonly TextViewNote[] }
+  | { readonly status: "unavailable"; readonly reason: string };
+
+/** What a text form leaves out, with the steps it is about. */
+export interface TextViewNote {
+  readonly message: string;
+  readonly paths: readonly string[];
+}
+
+export type TextViewResult =
+  | { readonly ok: true; readonly text: string; readonly notes: readonly TextViewNote[] }
+  | { readonly ok: false; readonly message: string; readonly notes: readonly TextViewNote[] };
+
+/** A text form of the recipe that a pack prints: one tab of the "View as text" dialog. */
+export interface TextView {
+  readonly id: string;
+  readonly label: string;
+  /** The button that opens it. */
+  readonly title: string;
+  readonly notesHeading: string;
+  applies(recipe: unknown): boolean;
+  readonly options: readonly TextViewOption[];
+  render(request: TextViewRequest, signal: AbortSignal): Promise<TextViewResult>;
+}
+
+export type TextViewFactory = () => TextView;
+
 /** What a pack's page entry default-exports. */
 export interface PagePack {
   readonly packApi: number;
   readonly viewers: Readonly<Record<string, ViewerFactory>>;
   readonly helpers: Readonly<Record<string, ParamHelperFactory>>;
+  /** The text forms of a recipe that the pack prints, by id (optional). */
+  readonly textViews?: Readonly<Record<string, TextViewFactory>>;
 }
 
 function isFactoryMap(x: unknown): x is Readonly<Record<string, () => unknown>> {
@@ -116,6 +176,9 @@ export function readPagePack(module: unknown): PagePack | string {
   if (p.packApi !== PAGE_PACK_API) return `the page entry is for pack API ${String(p.packApi)}`;
   if (!isFactoryMap(p.viewers) || !isFactoryMap(p.helpers)) {
     return "the page entry's viewers and helpers must be maps of functions";
+  }
+  if (p.textViews !== undefined && !isFactoryMap(p.textViews)) {
+    return "the page entry's textViews must be a map of functions";
   }
   return pack as PagePack;
 }

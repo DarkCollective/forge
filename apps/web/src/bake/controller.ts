@@ -27,6 +27,8 @@ import type {
   ExtCheckRequest,
   ExtCountAnswer,
   ExtCountRequest,
+  ExtViewAnswer,
+  ExtViewRequest,
 } from "@forge/worker";
 import type { Actions, AppStore } from "../state/actions.js";
 import { grownRequest, isCovered, neededVocabs } from "./closure.js";
@@ -71,6 +73,12 @@ export interface BakeController {
    * `signal` stops it (the Worker stops the engine through its flag). A bake that starts stops a count that is running.
    */
   extCount(request: ExtCountRequest, signal?: AbortSignal): Promise<ExtCountAnswer>;
+  /**
+   * The generic `ext.view` request to the baker's worker (RELIX.md section 9.1): a pack prints a text form of the recipe
+   * where its engine is. Never rejects. It is answered `unavailable` while a bake runs or is paused, and before the baker is
+   * ready. It may load the engine (a few seconds the first time), which a check never does.
+   */
+  extView(request: ExtViewRequest, signal?: AbortSignal): Promise<ExtViewAnswer>;
   /** Resolves when init and the bake in flight (if any) have finished. For tests. */
   idle(): Promise<void>;
   dispose(): Promise<void>;
@@ -514,6 +522,28 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       try {
         if (b.extCount === undefined) return { status: "unavailable", reason: "no-counter" };
         return await b.extCount(request, signal === undefined ? {} : { signal });
+      } catch {
+        return { status: "unavailable", reason: "error" };
+      }
+    },
+    async extView(request, signal): Promise<ExtViewAnswer> {
+      const b = baker;
+      const status = store.get().bake.status;
+      if (b === null || status === "baking" || status === "paused") {
+        return { status: "unavailable", reason: b === null ? "not-ready" : "busy" };
+      }
+      try {
+        // The viewer is the pack's worker entry, which the baker loads when a recipe needs the pack (closure loading, PACKS.md
+        // section 4.4): a recipe that has not baked yet has not loaded it. Grow the set as a bake would, behind `ready`.
+        const failure = await ensureLoaded();
+        if (failure !== null) return { status: "unavailable", reason: "not-loaded" };
+        const now = store.get().bake.status;
+        if (now === "baking" || now === "paused") return { status: "unavailable", reason: "busy" };
+        const asked = b as Baker & {
+          extView?: (r: ExtViewRequest, s?: AbortSignal) => Promise<ExtViewAnswer>;
+        };
+        if (asked.extView === undefined) return { status: "unavailable", reason: "no-viewer" };
+        return await asked.extView(request, signal);
       } catch {
         return { status: "unavailable", reason: "error" };
       }

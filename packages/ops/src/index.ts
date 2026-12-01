@@ -39,6 +39,9 @@ export type {
   ExtCountAnswer,
   ExtCountContext,
   ExtCountRequest,
+  ExtViewAnswer,
+  ExtViewNote,
+  ExtViewRequest,
   StepOutputContext,
 } from "./packs.js";
 export type { BakeContext, PackInitReason, WorkerPack, WorkerPackHost } from "./packs.js";

@@ -46,6 +46,8 @@ import type {
   ExtCountAnswer,
   ExtCountContext,
   ExtCountRequest,
+  ExtViewAnswer,
+  ExtViewRequest,
   StepOutputContext,
   VocabBundle,
   WorkerPackHost,
@@ -97,6 +99,8 @@ type Loaded = VocabBundle & {
 
 type ExtChecker = (request: ExtCheckRequest) => ExtCheckAnswer | Promise<ExtCheckAnswer>;
 
+type ExtViewer = (request: ExtViewRequest) => ExtViewAnswer | Promise<ExtViewAnswer>;
+
 type ExtCounter = (
   request: ExtCountRequest,
   context: ExtCountContext,
@@ -116,6 +120,8 @@ interface Ready {
   readonly extCheckers: ReadonlyMap<string, ExtChecker>;
   /** What the packs registered with `WorkerPackHost.onExtCount`, by kind. */
   readonly extCounters: ReadonlyMap<string, ExtCounter>;
+  /** What the packs registered with `WorkerPackHost.onExtView`, by kind. */
+  readonly extViewers: ReadonlyMap<string, ExtViewer>;
   /** What the packs registered with `WorkerPackHost.onStepOutput`, by kind. */
   readonly outputPreparers: ReadonlyMap<string, OutputPreparer>;
 }
@@ -446,6 +452,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
       const hooks: BakeHook[] = [];
       const extCheckers = new Map<string, ExtChecker>();
       const extCounters = new Map<string, ExtCounter>();
+      const extViewers = new Map<string, ExtViewer>();
       const outputPreparers = new Map<string, OutputPreparer>();
       if (bundle.activate !== undefined) {
         const host: WorkerPackHost = {
@@ -455,6 +462,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
           onBake: (start) => void hooks.push(start),
           onExtCheck: (kind, check) => void extCheckers.set(kind, check),
           onExtCount: (kind, count) => void extCounters.set(kind, count),
+          onExtView: (kind, view) => void extViewers.set(kind, view),
           onStepOutput: (kind, prepare) => void outputPreparers.set(kind, prepare),
         };
         await bundle.activate(host);
@@ -465,7 +473,16 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         vocabs: bundle.vocabs,
         packs: bundle.packs,
       };
-      ready = { runtime, catalogue, info, hooks, extCheckers, extCounters, outputPreparers };
+      ready = {
+        runtime,
+        catalogue,
+        info,
+        hooks,
+        extCheckers,
+        extCounters,
+        extViewers,
+        outputPreparers,
+      };
       lastInit = request;
       return info;
     } catch (e) {
@@ -944,6 +961,23 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     }
   }
 
+  /** The generic `ext.view` (RELIX.md section 9.1). It never competes with a bake: while one is active it is `unavailable`. */
+  async function extView(request: ExtViewRequest): Promise<ExtViewAnswer> {
+    if (ready === null) return { status: "unavailable", reason: "not-ready" };
+    if (active !== null) return { status: "unavailable", reason: "busy" };
+    const view = ready.extViewers.get(request.kind);
+    if (view === undefined) return { status: "unavailable", reason: "no-viewer" };
+    try {
+      return await view(request);
+    } catch (e) {
+      return {
+        status: "failed",
+        message: e instanceof Error ? e.message : "the text could not be made",
+        notes: [],
+      };
+    }
+  }
+
   async function extCheck(request: ExtCheckRequest): Promise<ExtCheckAnswer> {
     if (ready === null) return { status: "unavailable", reason: "not-ready" };
     if (active !== null) return { status: "unavailable", reason: "busy" };
@@ -962,6 +996,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     bake,
     extCheck,
     extCount,
+    extView,
     step: () => resume("step"),
     continue: () => resume("continue"),
     cancel: cancelActive,

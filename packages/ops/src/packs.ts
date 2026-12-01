@@ -133,6 +133,31 @@ export type ExtCountAnswer =
   | { readonly status: "failed"; readonly code: string; readonly message: string }
   | { readonly status: "unavailable"; readonly reason: string };
 
+/**
+ * The generic `ext.view` request (RELIX.md section 9.1): a pack prints a text form of the recipe, in the Worker that already
+ * holds its engine. `payload` is JSON text that the pack and its page agree on (the recipe, the options, the tabs the text
+ * may need); the protocol bounds its length, and what is in it is the pack's to read.
+ */
+export interface ExtViewRequest {
+  readonly kind: string;
+  readonly payload: string;
+}
+
+/** What a text form leaves out, with the recipe steps it is about. */
+export interface ExtViewNote {
+  readonly message: string;
+  readonly paths: readonly string[];
+}
+
+/**
+ * The answer of a pack's viewer. `failed` is a text that could not be made (the pack's message); `unavailable` is a request
+ * that could not run (no viewer, a bake running, no worker yet).
+ */
+export type ExtViewAnswer =
+  | { readonly status: "ok"; readonly text: string; readonly notes: readonly ExtViewNote[] }
+  | { readonly status: "failed"; readonly message: string; readonly notes: readonly ExtViewNote[] }
+  | { readonly status: "unavailable"; readonly reason: string };
+
 /** What `WorkerPack.activate` receives once the runtime is assembled and the catalogue is built. */
 export interface WorkerPackHost {
   readonly runtime: ForgeRuntime;
@@ -162,6 +187,11 @@ export interface WorkerPackHost {
       request: ExtCountRequest,
       context: ExtCountContext,
     ) => ExtCountAnswer | Promise<ExtCountAnswer>,
+  ): void;
+  /** Registers the viewer of a kind, answered to `ext.view` requests. It may load the pack's lazy code (the engine). */
+  onExtView?(
+    kind: string,
+    view: (request: ExtViewRequest) => ExtViewAnswer | Promise<ExtViewAnswer>,
   ): void;
 }
 

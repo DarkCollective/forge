@@ -39,6 +39,8 @@ import type {
   ExtCheckRequest,
   ExtCountAnswer,
   ExtCountRequest,
+  ExtViewAnswer,
+  ExtViewRequest,
   LoadBundleFn,
   VocabBundle,
   WorkerPackHost,
@@ -51,6 +53,9 @@ export type {
   ExtCheckRequest,
   ExtCountAnswer,
   ExtCountRequest,
+  ExtViewAnswer,
+  ExtViewNote,
+  ExtViewRequest,
 } from "@forge/ops";
 
 // ---------------------------------------------------------------------------------------------
@@ -451,6 +456,12 @@ export interface Baker {
    * bake, answers `unavailable` (`busy`) while a bake is active, and stops when `abortFlag` is set. Optional, as `extCheck`.
    */
   extCount?(request: ExtCountRequest, control?: ExtCountControl): Promise<ExtCountAnswer>;
+  /**
+   * The generic `ext.view` (RELIX.md section 9.1): asks the viewer that a pack registered for `request.kind` to print a text
+   * form of the recipe. It never rejects, runs no bake and answers `unavailable` (`busy`) while one is active. Unlike a check
+   * it may load what the pack loads lazily (the engine). Optional, as `extCheck`.
+   */
+  extView?(request: ExtViewRequest): Promise<ExtViewAnswer>;
   dispose(): Promise<void>;
 }
 
@@ -546,7 +557,9 @@ export type ClientMessage =
       readonly reqId: number;
       readonly request: ExtCountRequest;
       readonly abort?: SharedArrayBuffer;
-    };
+    }
+  /** An `ext.view` request (additive to protocol 2). */
+  | { readonly type: "ext.view"; readonly reqId: number; readonly request: ExtViewRequest };
 
 export type WorkerMessage =
   | { readonly type: "ready"; readonly reqId: number; readonly info: InitInfo }
@@ -556,7 +569,8 @@ export type WorkerMessage =
   | { readonly type: "result"; readonly id: number; readonly result: BakeResult }
   | { readonly type: "fatal"; readonly message: string }
   | { readonly type: "ext.checked"; readonly reqId: number; readonly answer: ExtCheckAnswer }
-  | { readonly type: "ext.counted"; readonly reqId: number; readonly answer: ExtCountAnswer };
+  | { readonly type: "ext.counted"; readonly reqId: number; readonly answer: ExtCountAnswer }
+  | { readonly type: "ext.viewed"; readonly reqId: number; readonly answer: ExtViewAnswer };
 
 /** A two-way message channel as the worker side sees it. A `MessagePort`, a `DedicatedWorkerGlobalScope` and a `worker_threads` port all fit through a thin adapter. */
 export interface WorkerPort {
@@ -616,6 +630,8 @@ export interface BakerClient extends Baker {
    * does not stop in time) and answers `unavailable` (`aborted`). A bake that starts aborts a count that is running.
    */
   extCount(request: ExtCountRequest, control?: ExtCountControl): Promise<ExtCountAnswer>;
+  /** As `Baker.extView`, plus an abort: an aborted request answers `unavailable` (`aborted`) and its reply is dropped. */
+  extView(request: ExtViewRequest, signal?: AbortLike): Promise<ExtViewAnswer>;
 }
 
 export type CreateBakerClientFn = (options: BakerClientOptions) => BakerClient;

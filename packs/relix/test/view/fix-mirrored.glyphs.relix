@@ -1,0 +1,1 @@
+query { FIX R (edges, π src, dst ((edges) ⋈ (R))) };

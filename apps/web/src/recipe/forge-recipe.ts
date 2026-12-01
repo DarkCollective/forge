@@ -82,6 +82,8 @@ import { recipeIcons } from "./icons.js";
 import { fieldIssues, issueCounts, stepLevelIssues } from "./issues.js";
 import { extShape } from "../io/viewers.js";
 import { extKindOf, inputMark, lastActive, needOf, opOutputType, outputBadge } from "../ops/fit.js";
+import { textViewPacks } from "../packs/text-views.js";
+import { openTextView } from "./forge-fl-dialog.js";
 import { blockedByPosition, moveTarget } from "./move.js";
 import type { MoveKey } from "./move.js";
 import { ownerOfList, pathAfterMove, stepNumber } from "./paths.js";
@@ -168,6 +170,7 @@ export class ForgeRecipe extends LitElement {
   private readonly selected = new StoreController(this, store, (s) => s.ui.selectedPath);
   private readonly view = new StoreController(this, store, (s) => s.ui.recipeView);
   private readonly compact = new StoreController(this, store, (s) => s.ui.compact);
+  private readonly packIndex = new StoreController(this, store, (s) => s.packs.index);
   private readonly canUndo = new StoreController(this, store, (s) => s.history.past.length > 0);
   private readonly canRedo = new StoreController(this, store, (s) => s.history.future.length > 0);
 
@@ -2039,6 +2042,19 @@ export class ForgeRecipe extends LitElement {
           >
             ${recipeIcons.eraser} Clear
           </button>
+          ${
+            textViewPacks(recipe, this.packIndex.value).length > 0
+              ? html`<button
+                  type="button"
+                  class="ghost"
+                  data-action="view-text"
+                  title="Show the recipe as text, as Relix or as FL"
+                  @click=${() => openTextView()}
+                >
+                  View as text
+                </button>`
+              : nothing
+          }
           <forge-menu
             label="Add block"
             .items=${this.blockItems()}

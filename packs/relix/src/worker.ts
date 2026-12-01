@@ -33,6 +33,7 @@ import { relationKind } from "./kinds/relation/kind.js";
 import type { RelationNode } from "./kinds/relation/node.js";
 import { countRows, prepareColumns } from "./session.js";
 import { checkRelixExpr } from "./ui/check.js";
+import { answerView } from "./view/worker-view.js";
 import { relixExprKind } from "./kinds/relix-expr/kind.js";
 
 const pack: WorkerPack = {
@@ -77,6 +78,8 @@ const pack: WorkerPack = {
       return countRows(node, context);
     });
     // Tier 2 of `relix-expr` (RELIX.md section 2.3): answered with the engine when a bake has loaded it, never by loading it.
+    // R7a: "View as Relix" is printed here, where the engine is, and never competes with a bake (`ext.view`).
+    host.onExtView?.("relix", answerView);
     host.onExtCheck?.("relix-expr", (request) => checkRelixExpr(request, engineIfLoaded()));
   },
 };
