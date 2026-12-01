@@ -877,8 +877,13 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
       return finish({ ok: true, output: renderValue(top) }, extra);
     }
     const err: ForgeErrorShape = res.error;
-    const errPath = attributeError(word, err.frames, map);
-    const detail = err.toJSON().detail as Record<string, unknown>;
+    const { stepPath, ...detail } = err.toJSON().detail as Record<string, unknown>;
+    // A pack may name the step whose clause caused the error (RELIX.md section 7.5: an fl error is reported at the step that
+    // calls the function, not at the terminal that ran the query). Only a step of this recipe counts; the key is not shown.
+    const errPath =
+      typeof stepPath === "string" && map.steps.some((s) => s.path === stepPath)
+        ? stepPath
+        : attributeError(word, err.frames, map);
     // A deferred check of a parameter that a register supplies: name the register (section 2.5).
     const refStep = errPath === null ? undefined : refSteps.get(errPath);
     const param = detail["param"];

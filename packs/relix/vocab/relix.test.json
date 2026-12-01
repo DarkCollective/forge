@@ -3193,5 +3193,122 @@
       "value": "",
       "enc": "utf8"
     }
+  },
+  {
+    "name": "an fl call runs once per distinct value and fills every row",
+    "ref": "R9b; RELIX.md sections 6.5, 7.5 and 12.4, worked by hand against relix-web 1.0.0-rc13+web.1",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| s |\n|---|\n| Hi |\n| ho |\n| Hi |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "s, fl.text.upper(s) → u"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"s\":\"Hi\",\"u\":\"HI\"},{\"s\":\"ho\",\"u\":\"HO\"},{\"s\":\"Hi\",\"u\":\"HI\"}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an fl call over an fl call is resolved one level per round",
+    "ref": "R9b; RELIX.md sections 6.5, 7.5 and 12.4, worked by hand against relix-web 1.0.0-rc13+web.1",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| s |\n|---|\n| Hi |\n| ho |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "fl.case.swap_case(fl.text.upper(s)) → e"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"e\":\"hi\"},{\"e\":\"ho\"}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an fl call with a NULL argument is NULL",
+    "ref": "R9b; RELIX.md sections 6.5, 7.5 and 12.4, worked by hand against relix-web 1.0.0-rc13+web.1",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| s |\n|---|\n| hi |\n| |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "s, fl.text.upper(s) → u"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"s\":\"hi\",\"u\":\"HI\"},{\"s\":null,\"u\":null}]",
+      "enc": "utf8"
+    }
   }
 ]

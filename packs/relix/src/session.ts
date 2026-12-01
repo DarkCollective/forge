@@ -26,7 +26,18 @@
 import { ForgeError } from "@forge/lang";
 import type { ExtCountAnswer, ExtCountContext } from "@forge/ops";
 import type { RelixWeb, RelixWebLimits } from "../engine/relix-web.mjs";
-import { loadEngine, runLimits } from "./engine.js";
+import { currentBake, loadEngine, runLimits } from "./engine.js";
+import {
+  declareFl,
+  discoverBatchReplay,
+  flLimits,
+  isKnownCode,
+  makeResolver,
+  noteLoop,
+  stopCheck,
+} from "./fl-bridge/batch.js";
+import type { LoopResult, StopSource } from "./fl-bridge/batch.js";
+import { stepOfCall } from "./fl-bridge/origins.js";
 import { fromEngineResult } from "./interchange/from-engine.js";
 import { engineTypeOf, toEngineTable } from "./interchange/to-engine.js";
 import { keepColumns, wasAnalysed } from "./kinds/relation/columns.js";
@@ -75,6 +86,8 @@ export function engineError(e: EngineError): ForgeError {
     message,
     detail: {
       source: "relix",
+      // A refusal of a limit names the knob (`maxFlCalls`, `timeout`, ...), as the engine's `limit` field has it.
+      ...(typeof e["limit"] === "string" ? { limit: e["limit"] } : {}),
       relix: {
         kind: e.kind ?? "internal",
         message,
@@ -91,9 +104,87 @@ function reply(text: string): { [key: string]: unknown } {
   return r;
 }
 
+/**
+ * The `ForgeError` of an FL error that the final run read (RELIX.md section 7.5): the FL error's own code and message, its
+ * detail plus `via`, `function` and `arguments`, and `stepPath`, the step whose clause holds the call (the worker puts it in
+ * the error's `path`). The function is read in the printed script, in printing order, from the relation the run was built from.
+ */
+function flFailure(e: EngineError, root: RelationNode | null): ForgeError {
+  const fe = (e["flError"] ?? {}) as { code?: unknown; message?: unknown; detail?: unknown };
+  const code = isKnownCode(fe.code) ? fe.code : isKnownCode(e.code) ? e.code : "E_USER";
+  const message =
+    typeof fe.message === "string" ? fe.message : (e.message ?? "an fl function failed");
+  const fn = typeof e["function"] === "string" ? e["function"] : "";
+  const inner =
+    typeof fe.detail === "object" && fe.detail !== null
+      ? (fe.detail as Record<string, unknown>)
+      : {};
+  const step = root === null || fn === "" ? undefined : stepOfCall(root, fn);
+  return new ForgeError({
+    code,
+    message,
+    detail: {
+      ...inner,
+      source: "relix",
+      relix: { kind: "fl", message },
+      via: "relix",
+      function: fn,
+      arguments: e["arguments"] ?? [],
+      ...(step === undefined ? {} : { stepPath: step }),
+    },
+  });
+}
+
 /** The limits of the engine for the bake in progress: its deadline, and the result cap of the pack. */
 function limitsFor(extra: RelixWebLimits = {}): RelixWebLimits {
-  return { ...runLimits(), maxResultRows: MAX_RESULT_ROWS, ...extra };
+  return {
+    ...runLimits(),
+    maxResultRows: MAX_RESULT_ROWS,
+    maxFlCalls: flLimits().maxCalls,
+    ...extra,
+  };
+}
+
+/** What stops FL calls made for the bake in progress. */
+function bakeStop(): StopSource {
+  const bake = currentBake();
+  return {
+    ...(bake === null ? {} : { signal: bake.signal }),
+    abortFlag: bake?.abortFlag ?? null,
+    deadlineAt: bake?.deadlineAt ?? null,
+    maxSteps: bake?.limits.maxSteps ?? Number.MAX_SAFE_INTEGER,
+  };
+}
+
+/**
+ * One run of a script over a session. A session that declares no `fl` function is one engine call, as it always was. One that
+ * does goes through the loop of section 6.5, and the answer is the last run's, the one with no misses; an FL error that run
+ * read is raised as the error of section 7.5.
+ */
+async function runOnce(
+  engine: Awaited<ReturnType<typeof loadEngine>>,
+  session: number,
+  plan: ScriptPlan,
+  root: RelationNode,
+  options: { limit?: number } | null,
+  fl: readonly unknown[],
+  stop: StopSource,
+): Promise<{ [key: string]: unknown }> {
+  if (fl.length === 0) return reply(engine.run(session, plan.script, options));
+  const done: LoopResult = await discoverBatchReplay({
+    run: () => engine.run(session, plan.script, { ...(options ?? {}), limits: limitsFor() }),
+    fill: (entries) => {
+      const r = JSON.parse(engine.flFill(session, entries as never)) as Reply;
+      if (!r.ok) throw engineError(r.error);
+    },
+    resolve: makeResolver(stop),
+    checkStop: () => stopCheck(stop),
+    maxRounds: flLimits().maxRounds,
+  });
+  noteLoop(done);
+  const r = done.reply as unknown as Reply;
+  if (!r.ok) throw r.error.kind === "fl" ? flFailure(r.error, root) : engineError(r.error);
+  return r;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -127,11 +218,19 @@ function registerTable(
   });
 }
 
-/** Runs `use` over an open engine session with the relation's tables registered. */
+/**
+ * Runs `use` over an open engine session with the relation's tables registered and the `fl` functions the script calls
+ * declared (RELIX.md section 6.3). The session is closed when `use` has finished, a promise included.
+ */
 async function withSession<T>(
   root: RelationNode,
   limits: RelixWebLimits,
-  use: (api: Awaited<ReturnType<typeof loadEngine>>, session: number, plan: ScriptPlan) => T,
+  use: (
+    api: Awaited<ReturnType<typeof loadEngine>>,
+    session: number,
+    plan: ScriptPlan,
+    fl: readonly unknown[],
+  ) => T | Promise<T>,
 ): Promise<T> {
   if (root.recurs.length > 0) {
     throw new ForgeError({
@@ -147,7 +246,8 @@ async function withSession<T>(
     for (const t of plan.tables) {
       registerTable(engine, opened.session, t.name, t.table);
     }
-    return use(engine, opened.session, plan);
+    const fl = declareFl(engine, opened.session, plan.script);
+    return await use(engine, opened.session, plan, fl);
   } finally {
     engine.close(opened.session);
   }
@@ -160,9 +260,11 @@ interface Result {
 
 /** `relix:run`: executes the query. `limit` 0 is the pack's row limit. */
 export function run(root: RelationNode, limit: number): Promise<unknown> {
-  return withSession(root, limitsFor(), (engine, session, plan) => {
+  return withSession(root, limitsFor(), async (engine, session, plan, fl) => {
     const options = limit > 0 ? { limit: Math.min(limit, MAX_RESULT_ROWS) } : null;
-    const r = reply(engine.run(session, plan.script, options)) as { results: Result[] };
+    const r = (await runOnce(engine, session, plan, root, options, fl, bakeStop())) as {
+      results: Result[];
+    };
     const last = r.results[r.results.length - 1];
     if (last === undefined)
       throw engineError({ kind: "internal", message: "the query gave no result" });
@@ -296,6 +398,7 @@ function analyse(engine: RelixWeb, root: RelationNode): Column[] | null {
       const stand = standInOf(t.table as Parameters<typeof standInOf>[0]);
       if (!(JSON.parse(engine.registerTable(id, t.name, stand)) as Reply).ok) return null;
     }
+    declareFl(engine, id, plan.script);
     const r = JSON.parse(engine.schema(id, plan.script)) as Reply;
     if (!r.ok) return null;
     const results = r["results"] as { columns?: { name: string; type: string }[] }[] | undefined;
@@ -359,14 +462,25 @@ export async function countRows(
     const left = Math.max(1, Math.ceil(context.deadlineAt - Date.now()));
     engine.setCancelFlag(context.abortFlag);
     try {
-      return await withSession(counted, { ...COUNT_LIMITS, timeoutMs: left }, (api, id, plan) => {
-        const r = reply(api.run(id, plan.script, { limit: 1 })) as { results: Result[] };
-        const last = r.results[r.results.length - 1];
-        const n = countOf(last?.rows[0]?.[0]);
-        if (n === null)
-          throw engineError({ kind: "internal", message: "the count was not a number" });
-        return { status: "ok", rows: n } as const;
-      });
+      const stop: StopSource = {
+        abortFlag: context.abortFlag,
+        deadlineAt: context.deadlineAt,
+        maxSteps: context.limits.maxSteps,
+      };
+      return await withSession(
+        counted,
+        { ...COUNT_LIMITS, timeoutMs: left },
+        async (api, id, plan, fl) => {
+          const r = (await runOnce(api, id, plan, counted, { limit: 1 }, fl, stop)) as {
+            results: Result[];
+          };
+          const last = r.results[r.results.length - 1];
+          const n = countOf(last?.rows[0]?.[0]);
+          if (n === null)
+            throw engineError({ kind: "internal", message: "the count was not a number" });
+          return { status: "ok", rows: n } as const;
+        },
+      );
     } finally {
       engine.setCancelFlag(null);
     }

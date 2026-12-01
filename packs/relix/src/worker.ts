@@ -26,6 +26,8 @@ import { createPackProvider } from "@forge/ops";
 import type { ExtKind } from "@forge/lang";
 import type { PrimitiveModule, WorkerPack } from "@forge/ops";
 import { beginBake, engineIfLoaded } from "./engine.js";
+import { beginFlBake, setFlHost } from "./fl-bridge/batch.js";
+import { recordOrigin } from "./fl-bridge/origins.js";
 import { forgetRelations, rememberRelation, rememberedAt } from "./kinds/relation/columns.js";
 import { relationKind } from "./kinds/relation/kind.js";
 import type { RelationNode } from "./kinds/relation/node.js";
@@ -52,14 +54,20 @@ const pack: WorkerPack = {
     register(relixExprKind as ExtKind<unknown>);
   },
   activate(host) {
+    // R9b. The runtime FL runs in, and the catalogue the `fl.*` functions are exposed from (RELIX.md section 6).
+    setFlHost({ runtime: host.runtime, catalogue: host.catalogue });
     host.onBake((bake) => {
       forgetRelations();
+      beginFlBake();
       return beginBake(bake);
     });
     // R8. A step that leaves a relation reports its columns from the engine's analysis, without running the query. The
     // engine is loaded here, by a relation, and by nothing else on account of a schema (RELIX.md RQ2, section 2.2).
     host.onStepOutput?.("relation", async (payload, context) => {
       rememberRelation(context.paths, payload as RelationNode);
+      // The innermost step that left the relation built it: where an FL error in its clauses is reported (section 7.5).
+      const innermost = context.paths[0];
+      if (innermost !== undefined) recordOrigin(payload as RelationNode, innermost);
       await prepareColumns(payload as RelationNode);
     });
     // RQ2: the rows of a step's relation, counted on request by a count query under the limits of section 8.1.
