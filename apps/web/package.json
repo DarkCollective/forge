@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "size": "node scripts/check-size.mjs",
+    "size": "node scripts/check-size.mjs && node scripts/pack-sizes.mjs reports/packs.json",
     "e2e": "playwright test",
     "build:internal": "node scripts/build-internal.mjs",
     "size:internal": "node scripts/check-size.mjs --dist internal/dist && node scripts/pack-sizes.mjs reports/packs-internal.json",

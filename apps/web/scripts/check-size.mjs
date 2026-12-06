@@ -24,19 +24,23 @@
 // (bake and console workers, op primitive chunks) and the catalogue JSON.
 //
 // Budget: 250 kB gzip, with kB = 1000 bytes. Exits 1 when the counted total is over budget.
+//
+// The pack registries (`packs/registry.generated.ts`, `bake/worker-packs.generated.ts`) are counted when the entry
+// imports them statically, as the page does; the packs themselves are lazy and are checked by pack-sizes.mjs (PACKS.md
+// section 3.5).
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, posix } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 const BUDGET_BYTES = 250_000;
 
-// `--dist <dir>` (relative to apps/web) checks another build, the one with internal packs (`npm run size:internal`).
+// `--dist <dir>` checks another build, the one with internal packs (`npm run size:internal`). A relative path is
+// relative to apps/web; an absolute one is used as it is.
+const WEB = fileURLToPath(new URL("..", import.meta.url));
 const distAt = process.argv.indexOf("--dist");
-const distDir = fileURLToPath(
-  new URL(`../${distAt >= 0 ? process.argv[distAt + 1] : "dist"}/`, import.meta.url),
-);
+const distDir = resolve(WEB, distAt >= 0 ? process.argv[distAt + 1] : "dist");
 const indexPath = join(distDir, "index.html");
 
 if (!existsSync(indexPath)) {

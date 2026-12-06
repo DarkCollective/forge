@@ -21,7 +21,8 @@ export default defineConfig({
     name: "web",
     // The GitHub runner is about 3x slower than a dev machine under full-suite load; the 5 s default caused CI run 42931777004 to fail.
     testTimeout: 30_000,
-    include: ["src/**/*.test.ts"],
+    // The size scripts (PACKS.md section 3.5) are tested beside them, under scripts/.
+    include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
     environment: "node",
   },
 });

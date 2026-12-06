@@ -21,7 +21,9 @@
  *      core entry graph into `packs/` (the only edges allowed are the dynamic imports of the two generated registries),
  *      and with `channel-production` when a production build contains an internal pack;
  *   2. measures the gzip size of each chunk at level 9, as `apps/web/scripts/check-size.mjs` does;
- *   3. writes the report `reports/packs.json` (PACKS.md section 3.5), which `npm run size` reads (P7).
+ *   3. writes the report `reports/packs.json` (PACKS.md section 3.5), which `npm run size` reads (P7);
+ *   4. emits `THIRD-PARTY-NOTICES.txt` into the output, the NOTICE and `externalCode` licence of each pack of the build
+ *      (PACKS.md decision PK24, `notices.ts`).
  *
  * The plugin is given to the page build and to the worker build (`worker.plugins`): a bake or console worker is a build of
  * its own, and its static edges are checked the same way. The two share one record, written to the report by the page
@@ -30,6 +32,7 @@
 import { mkdirSync, readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import type { Plugin } from "vite";
+import { NOTICES_FILE, gatherNotices, noticesText } from "./notices.js";
 
 export interface ForgePacksOptions {
   /** Absolute path of the repository's `packs/` directory. */
@@ -331,6 +334,11 @@ export function forgePacks(options: ForgePacksOptions): Plugin {
         workerParts.push(found.packs);
         return;
       }
+      this.emitFile({
+        type: "asset",
+        fileName: NOTICES_FILE,
+        source: noticesText(gatherNotices(options.packsDir, internal)),
+      });
       if (options.reportPath !== undefined) {
         const report = buildReport(facts, [found.packs, ...workerParts], internal);
         const path = norm(options.reportPath);
