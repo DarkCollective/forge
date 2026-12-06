@@ -311,7 +311,7 @@ export function extPrimitives(): readonly PrimitiveDef[] {
       },
     ),
     definePrimitive("fx", "media-op", "( -- int )", () => 1, {
-      // `+media` is not an EffectLabel until L8; a runtime without it rejects the primitive.
+      // `+media` became an EffectLabel with P6 (PACKS.md section 6.2); an older runtime rejects the primitive.
       effects: ["+media"] as never,
       doc: "Returns 1 and carries the label +media (conformance fixture).",
     }),

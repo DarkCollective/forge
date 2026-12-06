@@ -75,7 +75,7 @@
         },
         "effects": {
           "type": "array",
-          "items": { "enum": ["+async", "+random", "+time"] },
+          "items": { "enum": ["+async", "+random", "+time", "+media"] },
           "uniqueItems": true
         },
         "version": { "type": "string", "maxLength": 200 },

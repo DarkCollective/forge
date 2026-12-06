@@ -22,6 +22,7 @@
  * if one is returned and converts the results back. Coercing and validating the inputs against the
  * declared slots is the VM's job and has already happened by the time `callPrimitive` runs.
  */
+import { EFFECT_LABELS } from "./effects.js";
 import { ForgeError, isForgeError } from "./errors.js";
 import { isReservedWord, isVocabName, isWordName } from "./meta.js";
 import type {
@@ -39,7 +40,7 @@ import type {
 import { getExtKind } from "./ext.js";
 import { normaliseInt, num, runtimeTypeOf } from "./values.js";
 
-const EFFECT_LABELS: readonly string[] = ["+async", "+random", "+time"];
+const KNOWN_LABELS: readonly string[] = EFFECT_LABELS;
 const TAGS: ReadonlySet<string> = new Set<Tag>([
   "bytes",
   "str",
@@ -104,7 +105,7 @@ function validateDef(def: PrimitiveDef, parseHeader: HeaderParseFn): StackEffect
   if (typeof def.fn !== "function")
     throw new TypeError(`primitive ${qname}: fn must be a function`);
   for (const label of def.effects ?? []) {
-    if (!EFFECT_LABELS.includes(label)) {
+    if (!KNOWN_LABELS.includes(label)) {
       throw new TypeError(`primitive ${qname}: unknown effect label '${String(label)}'`);
     }
   }

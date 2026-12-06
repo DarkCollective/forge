@@ -230,7 +230,7 @@ describe("the section 17.0 primitives", () => {
     expect(extPrimitives().map((d) => `${d.vocab}:${d.name}`)).toEqual([...EXT_PRIMITIVE_NAMES]);
   });
 
-  it("after X1 every fixture primitive but fx:media-op (label +media, L8) is accepted", () => {
+  it("after P6 every fixture primitive is accepted, fx:media-op (label +media) included", () => {
     const { accepted, rejected } = supportedExtPrimitives(createRuntime);
     expect(accepted.map((d) => d.name)).toEqual([
       "pair",
@@ -239,8 +239,9 @@ describe("the section 17.0 primitives", () => {
       "big",
       "charge",
       "spin",
+      "media-op",
     ]);
-    expect(rejected).toEqual(["fx:media-op"]);
+    expect(rejected).toEqual([]);
   });
 
   it("fx:spin fails instead of looping when the context has no charge", () => {

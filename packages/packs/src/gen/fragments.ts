@@ -40,6 +40,7 @@ import type {
   VectorFile,
   VocabSourceProvider,
 } from "@forge/ops";
+import { checkEffects } from "../checks/effects.js";
 import { mergeCatalogues } from "../merge.js";
 import { packSourceVocabs } from "./checks.js";
 import { closureOf } from "./discover.js";
@@ -305,6 +306,7 @@ export async function buildFragments(
         warn,
       });
       catalogues.set(id, catalogue);
+      problems.push(...checkEffects(id, p.manifest.capabilities.effects, catalogue.ops));
       // `buildHelp` and `buildChecks` accept only the catalogue of the whole runtime. Give them that catalogue narrowed to
       // the pack's ops (same version, so the check passes), then stamp the documents with the fragment's own version.
       const whole = buildCatalogue(runtime, { warn });

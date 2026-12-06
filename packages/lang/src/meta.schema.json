@@ -19,7 +19,7 @@
     "seeAlso": { "type": "array", "items": { "$ref": "#/$defs/qname" }, "uniqueItems": true },
     "effects": {
       "type": "array",
-      "items": { "enum": ["+async", "+random", "+time"] },
+      "items": { "enum": ["+async", "+random", "+time", "+media"] },
       "uniqueItems": true
     },
     "version": { "type": "string", "maxLength": 200 },

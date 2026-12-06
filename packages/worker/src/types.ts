@@ -367,6 +367,12 @@ export interface BakeOptions {
    * protocol sets it from `ClientMessage.abort`; callers of a `Baker` never need it.
    */
   readonly abortFlag?: Int32Array;
+  /**
+   * Effect labels this run refuses, besides the capabilities no enabled pack requests (PACKS.md section 6.5): the
+   * baker denies `(CAPABILITY_EFFECTS minus the labels of the enabled packs) union deny`. A denied primitive raises
+   * `E_FORBIDDEN` with `detail.effect` and, for a pack's word, `detail.pack`; `try` cannot catch it.
+   */
+  readonly deny?: readonly EffectLabel[];
 }
 
 /** `BakeOptions` as sent over a message port (no functions, no typed arrays: the flag travels as `bake.abort`). */
@@ -476,6 +482,10 @@ export interface BakerPackBundle extends VocabBundle {
   readonly packs: readonly string[];
   /** The implicit conversions of the loaded packs (RECIPES-1.2.md section 6.9); absent for none. */
   readonly conversions?: readonly CatalogueConversion[];
+  /** The union of `capabilities.effects` of the loaded packs (PACKS.md section 6.5); absent for none. */
+  readonly grants?: readonly string[];
+  /** The loaded packs' vocabulary names, each with its owning pack id (`detail.pack` of `E_FORBIDDEN`); absent for none. */
+  readonly vocabPacks?: Readonly<Record<string, string>>;
   activate(host: WorkerPackHost): Promise<void>;
 }
 

@@ -58,6 +58,10 @@ export interface PackBundle extends VocabBundle {
   readonly packs: readonly string[];
   /** The implicit conversions of the loaded packs, which the worker puts into its catalogue (RECIPES-1.2.md section 6.9). */
   readonly conversions: readonly CatalogueConversion[];
+  /** The union of `capabilities.effects` of the loaded packs, sorted (PACKS.md section 6.5). */
+  readonly grants: readonly string[];
+  /** Each vocabulary of a loaded pack with the pack that owns it (PACKS.md section 6.6). */
+  readonly vocabPacks: Readonly<Record<string, string>>;
   /** Runs the `activate` of each loaded pack, in order. */
   activate(host: WorkerPackHost): Promise<void>;
 }
@@ -294,6 +298,10 @@ export function createPackLoader(options: PackLoaderOptions): PackLoader {
         ...bundle,
         packs: chosen,
         conversions: chosen.flatMap((id) => options.packs[id]?.conversions ?? []),
+        grants: [...new Set(chosen.flatMap((id) => entryOf(id).effects))].sort(),
+        vocabPacks: Object.fromEntries(
+          chosen.flatMap((id) => entryOf(id).vocabularies.map((v) => [v, id] as const)),
+        ),
         async activate(host: WorkerPackHost): Promise<void> {
           for (const [i, pack] of instances.entries()) {
             try {

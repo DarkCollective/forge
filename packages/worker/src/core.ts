@@ -18,9 +18,16 @@
  * The bake engine (RECIPES.md section 8.2): validate, compile, load, run, attribute. The same code runs
  * in process and behind the worker protocol.
  */
-import { REDACTED, bytes as bytesValue, formatErrorMessage, isForgeError } from "@forge/lang";
+import {
+  CAPABILITY_EFFECTS,
+  REDACTED,
+  bytes as bytesValue,
+  formatErrorMessage,
+  isForgeError,
+} from "@forge/lang";
 import type {
   CompiledWord,
+  EffectLabel,
   ForgeErrorShape,
   ForgeRuntime,
   RunResult,
@@ -94,6 +101,8 @@ import type {
 type Loaded = VocabBundle & {
   readonly packs: readonly string[];
   readonly conversions?: BakerPackBundle["conversions"];
+  readonly grants?: BakerPackBundle["grants"];
+  readonly vocabPacks?: BakerPackBundle["vocabPacks"];
   readonly activate?: BakerPackBundle["activate"];
 };
 
@@ -110,7 +119,24 @@ type OutputPreparer = (payload: unknown, context: StepOutputContext) => void | P
 
 type BakeHook = (bake: BakeContext) => (() => void) | void;
 
+/**
+ * The effect labels a run denies (PACKS.md section 6.5): the capabilities that no enabled pack requests, plus the caller's.
+ * `granted` is the union of `capabilities.effects` of the enabled packs. Sorted, without duplicates.
+ */
+export function computeDeny(
+  granted: readonly string[],
+  extra: readonly EffectLabel[] = [],
+): EffectLabel[] {
+  const deny = new Set<EffectLabel>(extra);
+  for (const label of CAPABILITY_EFFECTS) if (!granted.includes(label)) deny.add(label);
+  return [...deny].sort();
+}
+
 interface Ready {
+  /** The union of `capabilities.effects` of the enabled packs (PACKS.md section 6.5). */
+  readonly grants: readonly string[];
+  /** Vocabulary name to owning pack id, for `detail.pack` of `E_FORBIDDEN` (section 6.6). */
+  readonly vocabPacks: Readonly<Record<string, string>>;
   readonly runtime: ForgeRuntime;
   readonly catalogue: Catalogue;
   readonly info: InitInfo;
@@ -474,6 +500,8 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         packs: bundle.packs,
       };
       ready = {
+        grants: bundle.grants ?? [],
+        vocabPacks: bundle.vocabPacks ?? {},
         runtime,
         catalogue,
         info,
@@ -840,6 +868,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
       res = await runtime.call(word, [bytesValue(input)], {
         limits,
         signal,
+        deny: computeDeny(ready?.grants ?? [], opts.deny),
         ...(opts.abortFlag === undefined ? {} : { abortFlag: opts.abortFlag }),
         breakpoints: map.events.map((e) => ({ word, ip: e.ip })),
         onStep,
@@ -906,6 +935,9 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     const param = detail["param"];
     const register =
       refStep !== undefined && typeof param === "string" ? refStep.refs.get(param) : undefined;
+    // A denied word of a pack names the pack (PACKS.md section 6.6); the owner comes from the registry, not from the error.
+    const owner = err.code === "E_FORBIDDEN" ? ready?.vocabPacks[err.vocab ?? ""] : undefined;
+    if (owner !== undefined) detail["pack"] = owner;
     const error = bakeError(err.code, err.message, {
       path: errPath,
       // The private reader of tabs is an implementation detail: the error names the op (section 7.4).

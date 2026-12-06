@@ -20,7 +20,7 @@ import type { ManifestCheckCode, PackManifest } from "../types.js";
 /**
  * The codes of PACKS section 2.4 that the generator decides (`vocab-file`, `parser-imports`,
  * `dependency-undeclared`, `core-depends-on-pack`, `conversion-op`, `external-sha`, `external-version`,
- * `csp-unsatisfied`, `channel-production`, `fragment-drift`), the two it adds for its own steps, and the codes
+ * `csp-unsatisfied`, `effect-undeclared`, `effect-unused`, `channel-production`, `fragment-drift`), the two it adds for its own steps, and the codes
  * of `validateManifest` that it passes on.
  */
 export type GenCheckCode =
@@ -33,6 +33,8 @@ export type GenCheckCode =
   | "external-sha"
   | "external-version"
   | "csp-unsatisfied"
+  | "effect-undeclared"
+  | "effect-unused"
   | "channel-production"
   | "fragment-drift"
   /** A committed generated file differs from what the manifests produce (`--check`). */

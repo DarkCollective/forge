@@ -16,6 +16,7 @@
 export const FORGE_LANG_VERSION = "0.0.0";
 export type * from "./types.js";
 export { DEFAULT_LIMITS } from "./types.js";
+export { CAPABILITY_EFFECTS, EFFECT_LABELS } from "./effects.js";
 export {
   ERROR_CODES,
   ForgeError,

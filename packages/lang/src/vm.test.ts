@@ -72,6 +72,7 @@ const FIXTURES: PrimitiveDef[] = [
     effects: ["+async"],
   }),
   definePrimitive("fx", "now", "( -- int )", () => 42, { effects: ["+time"] }),
+  definePrimitive("fx", "snap", "( -- int )", () => 7, { effects: ["+media"] }),
   definePrimitive("fx", "roll", "( -- int )", () => 4, { effects: ["+random"] }),
   definePrimitive("fx", "throw", "( -- )", () => {
     throw new Error("kaput");
@@ -1111,6 +1112,16 @@ describe("effects and deny", () => {
     expect(await codeOf("1 2 fx:add-async", { deny: ["+async"] })).toBe("E_FORBIDDEN");
     const none = await run("fx:now", { deny: [] });
     expect(none.ok).toBe(true);
+  });
+
+  test("+media is denied like any label, and try cannot catch it", async () => {
+    const e = failure(await run("fx:snap", { deny: ["+media"] }));
+    expect(e.code).toBe("E_FORBIDDEN");
+    expect(e.word).toBe("fx:snap");
+    expect(e.detail).toEqual({ effect: "+media" });
+    expect(await codeOf("[ fx:snap ] [ drop 0 ] try", { deny: ["+media"] })).toBe("E_FORBIDDEN");
+    expect(await stackOf("[ fx:snap ] [ drop 0 ] try", {})).toBe("<1> 7");
+    expect((await run("fx:snap", {})).effects).toEqual(["+media"]);
   });
 
   test("a denied primitive does not count as called", async () => {

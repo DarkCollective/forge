@@ -336,7 +336,11 @@ export interface StackEffect {
   readonly text: string;
 }
 
-export type EffectLabel = "+async" | "+random" | "+time";
+/**
+ * The effect labels. The list is closed and defined here (PACKS.md section 6.2, decision PK11): a pack cannot invent one.
+ * `+media` is a capability: a run denies it unless an enabled pack requests it (section 6.5).
+ */
+export type EffectLabel = "+async" | "+random" | "+time" | "+media";
 
 export type WordKind = "fl" | "primitive" | "intrinsic" | "constant" | "variable";
 

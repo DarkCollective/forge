@@ -20,7 +20,7 @@
  * validator checks later, and the bake results are checked one level deep (their contents come from
  * our own code).
  */
-import { DEFAULT_LIMITS } from "@forge/lang";
+import { DEFAULT_LIMITS, EFFECT_LABELS } from "@forge/lang";
 import { MAX_PACKS, MAX_PACK_ID_CHARS } from "./types.js";
 import type { ClientMessage, WorkerMessage } from "./types.js";
 
@@ -271,13 +271,24 @@ function isLimits(value: unknown): boolean {
 }
 
 function isOptions(value: unknown): boolean {
-  if (!isObject(value) || !onlyKeys(value, ["trust", "limits", "pins", "debug"])) return false;
+  if (!isObject(value) || !onlyKeys(value, ["trust", "limits", "pins", "debug", "deny"]))
+    return false;
   const trust = ownData(value, "trust");
   if (trust !== undefined && trust !== "trusted" && trust !== "untrusted") return false;
   const pins = ownData(value, "pins");
   if (pins !== undefined && pins !== "ignore" && pins !== "warn" && pins !== "strict") return false;
   const limits = ownData(value, "limits");
   if (limits !== undefined && !isLimits(limits)) return false;
+  const deny = ownData(value, "deny");
+  if (
+    deny !== undefined &&
+    !(
+      Array.isArray(deny) &&
+      deny.every((l) => typeof l === "string" && (EFFECT_LABELS as readonly string[]).includes(l))
+    )
+  ) {
+    return false;
+  }
   const debug = ownData(value, "debug");
   if (debug === undefined) return true;
   if (!isObject(debug) || !onlyKeys(debug, ["startPaused"])) return false;
