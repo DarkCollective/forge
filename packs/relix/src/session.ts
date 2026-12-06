@@ -27,6 +27,7 @@ import { ForgeError } from "@forge/lang";
 import type { ExtCountAnswer, ExtCountContext } from "@forge/ops";
 import type { RelixWeb, RelixWebLimits } from "../engine/relix-web.mjs";
 import { currentBake, loadEngine, runLimits } from "./engine.js";
+import { assertStatements } from "./guard.js";
 import {
   declareFl,
   discoverBatchReplay,
@@ -219,6 +220,14 @@ function registerTable(
 }
 
 /**
+ * The third layer of RELIX.md section 11.2 (`guard.ts`): the printed script holds exactly the declarations the plan has and
+ * the one query, or nothing is run.
+ */
+export function assertPlannedScript(engine: RelixWeb, plan: ScriptPlan): void {
+  assertStatements(engine, plan.script, plan.declarations.length);
+}
+
+/**
  * Runs `use` over an open engine session with the relation's tables registered and the `fl` functions the script calls
  * declared (RELIX.md section 6.3). The session is closed when `use` has finished, a promise included.
  */
@@ -241,6 +250,7 @@ async function withSession<T>(
   }
   const engine = await loadEngine();
   const plan = planScript(root);
+  assertPlannedScript(engine, plan);
   const opened = reply(engine.open({ limits })) as { session: number };
   try {
     for (const t of plan.tables) {
@@ -321,6 +331,7 @@ export function schema(root: RelationNode): Promise<unknown> {
 export async function text(root: RelationNode, spelling: string): Promise<string> {
   const engine = await loadEngine();
   const plan = planScript(root);
+  assertPlannedScript(engine, plan);
   const r = reply(engine.print(plan.script, { mode: "script", spelling })) as { text: string };
   // The script's last statement is the query; an expression with no statements reads back as the query alone.
   const body = r.text.trimEnd();
@@ -387,6 +398,7 @@ function analyse(engine: RelixWeb, root: RelationNode): Column[] | null {
   let plan: ScriptPlan;
   try {
     plan = planScript(root);
+    assertPlannedScript(engine, plan);
   } catch {
     return null;
   }

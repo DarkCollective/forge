@@ -121,8 +121,25 @@ function optionalOf(
       return { expr: text };
     }
     default:
-      return text;
+      return checkChoice(op, spec, text);
   }
+}
+
+/**
+ * A choice parameter is one of its choices. The printer writes it as it is (a keyword, upper case), so a text that is not
+ * one of them would be Relix text of the caller's own, and the words of the vocabulary check the choice before they get here.
+ */
+function checkChoice(op: OperatorSpec, spec: OperatorParamSpec, value: string): string {
+  if (spec.type === "choice" && !(spec.choices ?? []).includes(value)) {
+    throw invalid(
+      spec.name,
+      `${op.word}: '${spec.name}' is not one of ${(spec.choices ?? []).join(", ")}`,
+      {
+        value,
+      },
+    );
+  }
+  return value;
 }
 
 /**
@@ -157,8 +174,9 @@ function paramOf(
         ? Number(n)
         : n;
     }
-    case "num":
     case "str":
+      return checkChoice(op, spec, item.v as string);
+    case "num":
     case "bool":
       return item.v as ParamValue;
     default:
@@ -248,6 +266,10 @@ export const primitives: readonly PrimitiveDef[] = [
     "_generate",
     "( generator:str lo:int hi:int step:int -- ext{relation} )",
     (generator: string, lo: number | bigint, hi: number | bigint, step: number | bigint) => {
+      // The name is written between quotes in a `source` statement: it is a bare word, as a generator's name is.
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(generator)) {
+        throw invalid("generator", "the name of a generator is a bare word", { value: generator });
+      }
       if (generator === "Range" && Number(step) < 1) {
         throw invalid("step", "the step of a Range is at least 1", { constraint: "step >= 1" });
       }

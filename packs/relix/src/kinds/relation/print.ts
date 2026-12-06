@@ -69,8 +69,14 @@ function argsOf(params: Readonly<Record<string, ParamValue>>): Args {
   const raw = (name: string): ParamValue | undefined => params[name];
   const text = (v: ParamValue | undefined): string =>
     v === undefined ? "" : typeof v === "object" ? v.expr : String(v);
+  // A clause that holds a `--` comment ends on a line of its own, so the comment cannot swallow what the writer puts after
+  // it (`(T) };`), which would leave the brace unclosed. The fragment wrapper does the same (`fragments/templates.ts`).
+  const clause = (v: ParamValue | undefined): string => {
+    const t = text(v).trim();
+    return typeof v === "object" && t.includes("--") ? `${t}\n` : t;
+  };
   return {
-    str: (n) => text(raw(n)).trim(),
+    str: (n) => clause(raw(n)),
     num: (n) => text(raw(n)),
     bool: (n) => raw(n) === true,
     has: (n) => raw(n) !== undefined && text(raw(n)).trim() !== "",
@@ -417,7 +423,10 @@ function leafText(w: Walk, node: RelationNode, forScript: boolean): string {
       w.done.set(node, name);
       if (forScript && !w.declarations.some((d) => d.startsWith(`${name} :=`))) {
         const body = (p["table"] as { expr: string }).expr;
-        w.declarations.push(`${name} := [ ${body}\n];`);
+        // The body is CSV rows unless it is Markdown flavour (first line starts with `|`), as the fragment wrapper reads it.
+        // A single bare word is neither (no comma, no second line): it keeps the bracket form, which the engine refuses.
+        const csv = !body.trimStart().startsWith("|") && /[,\n]/.test(body.trim());
+        w.declarations.push(csv ? `${name} := csv[\n${body}\n];` : `${name} := [ ${body}\n];`);
       }
       return name;
     }
@@ -426,11 +435,19 @@ function leafText(w: Walk, node: RelationNode, forScript: boolean): string {
       w.done.set(node, name);
       if (forScript && !w.declarations.some((d) => d.startsWith(`source ${name} `))) {
         const g = String(p["generator"]);
+        // The name and the numbers are written between quotes: a bare word and whole numbers, or nothing is written.
+        if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(g))
+          throw new Error("the name of a generator is a bare word");
+        const whole = (key: string): string => {
+          const v = String(p[key]);
+          if (!/^-?\d+$/.test(v)) throw new Error(`the '${key}' of a Range is a whole number`);
+          return v;
+        };
         const args =
           g === "Range"
-            ? `, lo: "${String(p["lo"])}", hi: "${String(p["hi"])}"${
+            ? `, lo: "${whole("lo")}", hi: "${whole("hi")}"${
                 p["step"] !== undefined && String(p["step"]) !== "1"
-                  ? `, step: "${String(p["step"])}"`
+                  ? `, step: "${whole("step")}"`
                   : ""
               }`
             : "";

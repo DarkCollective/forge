@@ -286,6 +286,19 @@ describe("the round trip of section 9.2: import(view(r)) is r", () => {
     );
   });
 
+  test("a csv inline table keeps its CSV form through View, Import and View", async () => {
+    const recipe = [
+      op("relix:inline", { table: 'a, b\n1, x\n2, "y, z"' }),
+      op("relix:select", { cond: "a > 1" }),
+    ];
+    const first = await roundTrip(recipe, decompose);
+    expect(first.text).toContain("csv[");
+    expect(first.imported[0]).toMatchObject({ op: "relix:inline" });
+    const second = await roundTrip(first.imported, decompose);
+    expect(second.text).toBe(first.text);
+    expect(second.imported).toEqual(first.imported);
+  });
+
   test("normalise swaps a mirror back and leaves a left-piped step as it is", () => {
     const a = normalise([
       op("relix:input", { tab: "a" }),

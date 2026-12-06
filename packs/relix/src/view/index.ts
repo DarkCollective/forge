@@ -22,7 +22,8 @@
  * This is the pack's `TextView` for the app's "View as text" dialog (RELIX-LANES section 5.3, RL6): the dialog asks the
  * page entry for the views of the enabled packs and shows one tab for each.
  */
-import { loadEngine } from "../engine.js";
+import { engineIfLoaded, loadEngine } from "../engine.js";
+import { assertStatements } from "../guard.js";
 import { ident, planScript } from "../kinds/relation/print.js";
 import { MAX_DATA_ROWS, csvTable, readTable } from "./data.js";
 import type { DataFormat } from "./data.js";
@@ -166,6 +167,16 @@ export async function viewAsRelix(
   let printed: string;
   try {
     printed = await print(script, spelling);
+    // The text shown is what the recipe says and no more (RELIX.md section 11.2): the engine, which printed it, is asked
+    // to count its statements, and a clause that closed its place early shows as one more.
+    const engine = engineIfLoaded();
+    if (engine !== null) {
+      assertStatements(
+        engine,
+        script,
+        dataDecls.length + viewDecls.length + plan.declarations.length,
+      );
+    }
   } catch (e) {
     return {
       ok: false,
