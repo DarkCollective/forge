@@ -798,7 +798,7 @@ The P rows are PACKS §13, which holds their files and checks and wins if they d
 
 The R-rows are refined in RELIX.md §15, which holds the files, sizes and "done when" checks. R1, R2, R5, R7 and R9 split into a and b; R13 (manifest and cancellation) and R14 (security tests) are new; **R12 (the TypeScript fallback engine) is dropped**, because R0 passed (T9).
 
-**Gate T4.** In the browser, under the production CSP: a recipe decodes Base64, parses CSV, filters, joins a second input tab, groups, shows a table, and round-trips through "view as Relix"; and a Relix query calls an FL op. The J packages complete after Relix 1.0.
+**Gate T4.** In the browser, under the production CSP: a recipe decodes Base64, parses CSV, filters, joins a second input tab, groups, shows a table, and round-trips through "view as Relix"; and a Relix query calls an FL op. The J packages complete after Relix 1.0. **Done 2026-12-06 (rl7), the browser half:** `apps/web/e2e/gate-t4-packs.spec.ts` builds the recipe (Base64 of CSV, Decode, Parse, Select, Join with a second input tab, Group), by pointer and by keyboard alone, and checks the table, the Tree view, the "View as Relix" round trip through Import text, and axe in Lanes and Tree (RELIX-LANES.md section 11.3). The "Relix query calls an FL op" clause is not covered by it.
 
 ### 13.7 Phase T5: symbolic pack
 
