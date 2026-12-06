@@ -15,6 +15,7 @@
  */
 // Pure helpers of the URL state (UI.md WP 3.6; RECIPES.md section 7). No DOM, no I/O.
 import type { EncodeShareResult, RecipeIssue, ShareError } from "@forge/recipe";
+import { describeIssue } from "../params/issues.js";
 import type { LinkNotice } from "./ui-state.js";
 
 /** The recipe-only fragment follows recipe edits after this quiet period. */
@@ -73,7 +74,7 @@ export function shareUrl(
 }
 
 function issueLine(issue: RecipeIssue): string {
-  return `${issue.code}${issue.path === "" ? "" : ` at ${issue.path}`}: ${issue.message}`;
+  return `${issue.code}${issue.path === "" ? "" : ` at ${issue.path}`}: ${describeIssue(issue)}`;
 }
 
 const MAX_DETAILS = 12;

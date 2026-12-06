@@ -25,7 +25,8 @@ import { FORGE_EVENTS, emit } from "../state/events.js";
 import type { FocusPaneDetail, MenuSelectDetail } from "../state/events.js";
 import { getStep } from "../state/recipe-ops.js";
 import { StoreController } from "../state/store-controller.js";
-import { describeValue } from "../bake/format.js";
+import { bakeErrorText, describeValue } from "../bake/format.js";
+import { describeIssue } from "../params/issues.js";
 import { bakeUi } from "../bake/ui-state.js";
 import { baseStyles, paneStyles } from "../styles/shared.js";
 import { icons } from "../styles/icons.js";
@@ -596,7 +597,7 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
     }
     return html`<li>
       <span class="sev">${issue.severity}</span> <code>${issue.code}</code>
-      ${issue.path === "" ? "" : html`at <code>${issue.path}</code>`}: ${issue.message}
+      ${issue.path === "" ? "" : html`at <code>${issue.path}</code>`}: ${describeIssue(issue)}
       ${
         step === null
           ? nothing
@@ -619,7 +620,7 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
       id,
       html`<section class="error-panel" role="alert" aria-labelledby="err-title">
         <h3 id="err-title">Bake failed: <code>${error.code}</code></h3>
-        <p class="msg">${error.message}</p>
+        <p class="msg">${bakeErrorText(error)}</p>
         ${
           typeof error.detail?.["register"] === "string"
             ? html`<p class="note">

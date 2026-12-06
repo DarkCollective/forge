@@ -32,6 +32,7 @@ import type { DialogId } from "../state/types.js";
 import { icons } from "../styles/icons.js";
 import { customElement, state } from "lit/decorators.js";
 import { bakeController } from "../bake/service.js";
+import { describeIssue } from "../params/issues.js";
 import { loadTextViews, textViewPacks } from "../packs/text-views.js";
 import type { LoadedTextView } from "../packs/text-views.js";
 import type { TextViewResult } from "../packs/page-types.js";
@@ -448,7 +449,7 @@ ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>
     if (!outcome.ok) {
       return html`<p>The recipe cannot be shown as FL until these problems are fixed.</p>
         <ul class="problems">
-          ${outcome.issues.map((i) => html`<li><code>${i.path || "/"}</code>: ${i.message}</li>`)}
+          ${outcome.issues.map((i) => html`<li><code>${i.path || "/"}</code>: ${describeIssue(i)}</li>`)}
         </ul>`;
     }
     const sel = this.selected.value;
@@ -476,7 +477,7 @@ ${lines.map((text, i) => {
       ${
         outcome.issues.length > 0
           ? html`<ul class="problems">
-              ${outcome.issues.map((i) => html`<li>${i.message}</li>`)}
+              ${outcome.issues.map((i) => html`<li>${describeIssue(i)}</li>`)}
             </ul>`
           : nothing
       }

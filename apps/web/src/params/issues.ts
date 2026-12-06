@@ -60,10 +60,51 @@ const KIND_WORDS: Readonly<Record<string, string>> = {
   if: "If",
 };
 
+function str(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+/** The plain text of the slot codes (RECIPES-1.2.md section 5.2): what is wrong, and what to do about it. */
+function slotText(issue: RecipeIssue): string | undefined {
+  const d = issue.detail ?? {};
+  const op = str(d["op"], "This operation");
+  const slot = str(d["slot"], "lane");
+  if (issue.code === "bad-slot") {
+    switch (d["reason"]) {
+      case "not-slot-op":
+        return `${op} has no lanes, so this step cannot have any. Remove its lanes and its pipe.`;
+      case "mixed-slots":
+        return "This step mixes the lanes of a two-input operation (left and right) with those of a base-and-step operation (base and step). Keep one set.";
+      case "wrong-slots":
+        return `${op} takes the lanes ${str(d["expected"], "of the other kind").split(",").join(" and ")}, not the ones this step has. Use those lanes.`;
+      case "piped-slot-present":
+        return `The "${slot}" lane takes the data from the step above, so it must have no steps of its own. Remove the lane, or remove the pipe.`;
+      case "slot-in-params":
+        return `"${slot}" of ${op} is a lane, not a parameter. Build it as a lane of the step.`;
+      default:
+        return undefined;
+    }
+  }
+  if (issue.code === "missing-slot") {
+    switch (d["reason"]) {
+      case "absent":
+        return `The "${slot}" lane is missing. Add it with at least one step, or pipe the data from the step above into it.`;
+      case "empty":
+        return `The "${slot}" lane has no enabled step. Add a step to it or enable one. A comment does not count.`;
+      case "no-slots":
+        return `${op} needs its lanes (left and right, or base and step). Add them.`;
+      default:
+        return undefined;
+    }
+  }
+  return undefined;
+}
+
 /**
- * The text to show for an issue. The register and return codes of RECIPES-1.1.md section 4.3 get plain
- * English that says what to do (the validator's own message is the fallback, and the only text for every
- * other code). The result is always rendered as text.
+ * The text to show for an issue. The register and return codes of RECIPES-1.1.md section 4.3 and the slot,
+ * `unused-pipe`, `pack-not-enabled` and `relix:recur` issues of RECIPES-1.2.md get plain English that says what to
+ * do (the validator's own message is the fallback, and the only text for every other code). The result is always
+ * rendered as text.
  */
 export function describeIssue(issue: RecipeIssue): string {
   const d = issue.detail ?? {};
@@ -84,7 +125,20 @@ export function describeIssue(issue: RecipeIssue): string {
       }
     case "duplicate-register":
       return `A register named "${name}" already exists here (step ${stepNo(d["first"])}). Give this one another name.`;
+    case "bad-slot":
+    case "missing-slot":
+      return slotText(issue) ?? issue.message;
+    case "unused-pipe":
+      return "This step has its own lane for every input, so the data from the step above is not used. If that is not what you meant, pipe it into one of the lanes.";
+    case "pack-not-enabled":
+      return `The operation ${str(d["op"], "of this step")} belongs to the ${str(d["pack"], "named")} pack, which is turned off. Turn the pack on in Packs to use it.`;
     case "bad-position": {
+      if (d["kind"] === "relix:recur") {
+        return "Recur can be used only inside the step lane of Fix or Iterate. Move it into that lane.";
+      }
+      if (typeof d["slot"] === "string") {
+        return `A Return cannot go inside the "${d["slot"]}" lane of a step. Move it to the top of the recipe or into an If branch.`;
+      }
       const kind =
         typeof d["containerKind"] === "string"
           ? (KIND_WORDS[d["containerKind"]] ?? d["containerKind"])

@@ -116,6 +116,8 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
               recipe,
               ...(error.input === undefined ? {} : { input: error.input }),
               ...(error.inputEncoding === undefined ? {} : { inputEncoding: error.inputEncoding }),
+              ...(error.inputName === undefined ? {} : { inputName: error.inputName }),
+              ...(error.tabs === undefined ? {} : { tabs: error.tabs }),
             });
             actions.announce("Opened the recipe from the link.");
           },
@@ -134,6 +136,8 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
       recipe: result.recipe,
       ...(result.input === undefined ? {} : { input: result.input }),
       inputEncoding: result.inputEncoding,
+      ...(result.inputName === undefined ? {} : { inputName: result.inputName }),
+      ...(result.tabs === undefined ? {} : { tabs: result.tabs }),
     });
     const notice = describeWarnings(result.warnings);
     ui.set({ notice });

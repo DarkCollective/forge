@@ -41,6 +41,7 @@ import type {
   Step,
 } from "@forge/recipe";
 import { describeIssue } from "../params/issues.js";
+import { bakeErrorText } from "../bake/format.js";
 import { actions, store } from "../state/app.js";
 import {
   beginPointerDrag,
@@ -1698,7 +1699,7 @@ export class ForgeRecipe extends LitElement {
                 ${
                   failed !== null
                     ? html`<p class="bake-error" id=${errId}>
-                        <strong>${failed.code}:</strong> ${failed.message}
+                        <strong>${failed.code}:</strong> ${bakeErrorText(failed)}
                       </p>`
                     : nothing
                 }

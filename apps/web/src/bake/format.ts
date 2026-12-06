@@ -34,6 +34,21 @@ export function stepLabel(path: string): string {
   return parts.join(".") || path;
 }
 
+/**
+ * The text of a bake error. The error of a step that reads a tab that is not there (`detail.reason` `no-such-input`,
+ * RECIPES-1.2.md section 7.4) says what to do; every other error keeps the baker's message.
+ */
+export function bakeErrorText(error: {
+  readonly message: string;
+  readonly detail?: Readonly<Record<string, unknown>>;
+}): string {
+  const d = error.detail;
+  if (d !== undefined && d["reason"] === "no-such-input" && typeof d["tab"] === "string") {
+    return `This recipe reads the tab "${d["tab"]}". There is no such tab. Add one with that name, or change the step.`;
+  }
+  return error.message;
+}
+
 function clip(text: string, max: number): string {
   const flat = Array.from(text, (c) => {
     const code = c.codePointAt(0) as number;

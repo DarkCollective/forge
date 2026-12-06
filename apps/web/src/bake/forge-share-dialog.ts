@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { encodeShare, recipeUsesV11, recipeUsesV12, registerInfo } from "@forge/recipe";
+import { encodeShare, inputNames, recipeUsesV11, recipeUsesV12, registerInfo } from "@forge/recipe";
 import type { EncodeShareResult } from "@forge/recipe";
 import { css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
@@ -21,6 +21,7 @@ import { usedPackNames } from "../packs/offer/plan.js";
 import { shareNote } from "../packs/offer/wording.js";
 import { PACKS } from "../packs/registry.generated.js";
 import { packOptions, recipeCatalogue } from "../packs/view.js";
+import { describeIssue } from "../params/issues.js";
 import { ForgeDialog } from "../shell/forge-dialog.js";
 import { actions, store } from "../state/app.js";
 import type { DialogId } from "../state/types.js";
@@ -63,6 +64,23 @@ export class ForgeShareDialog extends ForgeDialog {
       .field {
         margin-block: var(--space-3);
       }
+      fieldset.tabs {
+        border: var(--border-width) solid var(--border-strong);
+        border-radius: var(--radius-m);
+        margin: var(--space-3) 0;
+        padding: var(--space-2) var(--space-3);
+      }
+      fieldset.tabs ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      fieldset.tabs li {
+        margin-block: var(--space-1);
+      }
+      .mono {
+        font-family: var(--font-mono);
+      }
       label.check {
         display: flex;
         align-items: flex-start;
@@ -96,6 +114,8 @@ export class ForgeShareDialog extends ForgeDialog {
   protected readonly heading = "Share";
 
   @state() private includeInput = false;
+  /** Names of the tabs the person left out of the link (RECIPES-1.2.md section 11.3, rule 4). */
+  @state() private leftOut: ReadonlySet<string> = new Set();
   @state() private confirmed = false;
   @state() private result: EncodeShareResult | null = null;
 
@@ -107,6 +127,7 @@ export class ForgeShareDialog extends ForgeDialog {
     super.updated();
     if (this.isOpen && !this.wasOpen) {
       this.includeInput = false;
+      this.leftOut = new Set();
       this.confirmed = false;
       this.result = null;
       void this.compute();
@@ -123,8 +144,12 @@ export class ForgeShareDialog extends ForgeDialog {
       {
         recipe: s.recipe,
         ...(this.includeInput && tab !== undefined
-          ? { input: tab.bytes, inputEncoding: tab.encoding }
+          ? { input: tab.bytes, inputEncoding: tab.encoding, inputName: tab.name }
           : {}),
+        // The encoder carries only the tabs that a step reads by name, and never the main tab twice.
+        tabs: s.inputs
+          .filter((t) => !this.leftOut.has(t.name))
+          .map((t) => ({ name: t.name, bytes: t.bytes })),
       },
       { ...(catalogue === undefined ? {} : { catalogue }), ...packOptions(s) },
     );
@@ -137,6 +162,61 @@ export class ForgeShareDialog extends ForgeDialog {
     this.includeInput = (e.target as HTMLInputElement).checked;
     this.result = null;
     void this.compute();
+  }
+
+  private onTab(name: string, e: Event): void {
+    const next = new Set(this.leftOut);
+    if ((e.target as HTMLInputElement).checked) next.delete(name);
+    else next.add(name);
+    this.leftOut = next;
+    this.result = null;
+    void this.compute();
+  }
+
+  /**
+   * The tabs that the recipe reads by name (`inputNames`), each with its size and a check box, so the person sees what
+   * the link would carry and can leave a tab out (RECIPES-1.2.md section 11.3, rule 4). The tabs are written in the
+   * clear, like the input. A name with no tab is said so: the link then opens with a missing tab (section 7.4).
+   */
+  private renderTabs() {
+    const s = store.get();
+    const names = [...new Set(inputNames(s.recipe).map((n) => n.name))];
+    if (names.length === 0) return nothing;
+    const main = s.inputs.find((t) => t.id === s.activeInputId);
+    return html`<fieldset class="tabs">
+      <legend>Tabs this recipe reads</legend>
+      <ul>
+        ${names.map((name) => {
+          const tab = s.inputs.find((t) => t.name === name);
+          if (tab === undefined) {
+            return html`<li data-tab=${name}>
+              <span class="mono">${name}</span>: there is no tab of this name, so the link opens
+              with a missing tab.
+            </li>`;
+          }
+          const size = `${tab.bytes.length} byte${tab.bytes.length === 1 ? "" : "s"}`;
+          if (main !== undefined && this.includeInput && tab.id === main.id) {
+            return html`<li data-tab=${name}>
+              <span class="mono">${name}</span> (${size}): the input above, which is included.
+            </li>`;
+          }
+          return html`<li data-tab=${name}>
+            <label class="check">
+              <input
+                type="checkbox"
+                .checked=${!this.leftOut.has(name)}
+                @change=${(e: Event) => this.onTab(name, e)}
+              />
+              <span>Include <span class="mono">${name}</span> (${size}).</span>
+            </label>
+          </li>`;
+        })}
+      </ul>
+      <p class="muted">
+        A tab is written in clear text in the link, as the input is. A tab left out is missing when
+        the link is opened.
+      </p>
+    </fieldset>`;
   }
 
   private async copy(url: string): Promise<void> {
@@ -180,7 +260,7 @@ export class ForgeShareDialog extends ForgeDialog {
         ${
           result.error.issues !== undefined && result.error.issues.length > 0
             ? html`<ul>
-                ${result.error.issues.slice(0, 10).map((i) => html`<li>${i.path} ${i.message}</li>`)}
+                ${result.error.issues.slice(0, 10).map((i) => html`<li>${i.path} ${describeIssue(i)}</li>`)}
               </ul>`
             : nothing
         }`;
@@ -275,7 +355,7 @@ export class ForgeShareDialog extends ForgeDialog {
           default: a link without the input is shorter and reveals less.
         </span>
       </label>
-      ${this.renderLink()}`;
+      ${this.renderTabs()} ${this.renderLink()}`;
   }
 }
 

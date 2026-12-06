@@ -323,12 +323,16 @@ export function createActions(store: AppStore, persist = true) {
       recipe: Recipe;
       input?: Uint8Array;
       inputEncoding?: EncodingName;
+      /** The name of the tab that `input` goes in (a share link's `n`): the active tab takes it. */
+      inputName?: string;
+      /** The other tabs of a share link (RECIPES-1.2.md section 11): a tab of that name gets the bytes, else one is added. */
+      tabs?: readonly { readonly name: string; readonly bytes: Uint8Array }[];
       savedId?: string | null;
     }): void {
       const s = get();
       const encoding =
         doc.inputEncoding ?? s.inputs.find((t) => t.id === s.activeInputId)?.encoding ?? "utf8";
-      const inputs =
+      let inputs =
         doc.input === undefined
           ? s.inputs
           : s.inputs.map((t) =>
@@ -341,6 +345,21 @@ export function createActions(store: AppStore, persist = true) {
                   }
                 : t,
             );
+      if (doc.input !== undefined && doc.inputName !== undefined) {
+        const name = doc.inputName;
+        inputs = inputs.map((t) => (t.id === s.activeInputId ? { ...t, name } : t));
+      }
+      for (const tab of doc.tabs ?? []) {
+        const at = inputs.findIndex((t) => t.name === tab.name && t.id !== s.activeInputId);
+        if (at >= 0) {
+          const old = inputs[at] as InputTab;
+          inputs = inputs.map((t, i) =>
+            i === at ? { ...old, bytes: tab.bytes, eol: inferEol(tab.bytes, old.encoding) } : t,
+          );
+        } else {
+          inputs = [...inputs, newInputTab(tab.name, tab.bytes)];
+        }
+      }
       store.set({
         recipe: doc.recipe,
         issues: issuesFor(doc.recipe),

@@ -17,10 +17,12 @@
 // writes. The baker is injected through `createBaker`, so tests use the in-process baker and the
 // app uses the Web Worker client (see `web-baker.ts`).
 import { catalogueVersionOf } from "@forge/ops";
+import { inputNames } from "@forge/recipe";
 import type { RecipeIssue } from "@forge/recipe";
 import type {
   Baker,
   BakeEvent,
+  BakeInput,
   BakeResult,
   DebugOptions,
   ExtCheckAnswer,
@@ -88,6 +90,8 @@ export interface BakeController {
 interface Content {
   readonly recipe: AppState["recipe"];
   readonly bytes: Uint8Array | undefined;
+  /** The tabs the recipe reads by name (`input:tab`, `relix:input`), each under its tab name. */
+  readonly named: readonly BakeInput[];
   readonly userSource: string;
 }
 
@@ -100,16 +104,40 @@ interface Trigger extends Content {
   readonly packsKey: string;
 }
 
+/**
+ * The tabs a recipe reads by name (RECIPES-1.2.md section 7.4), in the order the steps read them: the first tab of
+ * that name, once. A name that no tab has is left out, so the baker reports it ("no input tab named ...").
+ */
+export function namedInputsOf(s: Pick<AppState, "recipe" | "inputs">): BakeInput[] {
+  const out: BakeInput[] = [];
+  for (const { name } of inputNames(s.recipe)) {
+    if (out.some((i) => i.name === name)) continue;
+    const tab = s.inputs.find((t) => t.name === name);
+    if (tab !== undefined) out.push({ name, bytes: tab.bytes });
+  }
+  return out;
+}
+
 function contentOf(s: AppState): Content {
   return {
     recipe: s.recipe,
     bytes: s.inputs.find((t) => t.id === s.activeInputId)?.bytes,
+    named: namedInputsOf(s),
     userSource: s.user.source,
   };
 }
 
 function sameContent(a: Content, b: Content): boolean {
-  return a.recipe === b.recipe && a.bytes === b.bytes && a.userSource === b.userSource;
+  return (
+    a.recipe === b.recipe &&
+    a.bytes === b.bytes &&
+    a.userSource === b.userSource &&
+    a.named.length === b.named.length &&
+    a.named.every((n, i) => {
+      const m = b.named[i] as BakeInput;
+      return n.name === m.name && n.bytes === m.bytes;
+    })
+  );
 }
 
 /** True when an enabled step of the recipe has a breakpoint. */
@@ -409,6 +437,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
         if (failure !== null) throw new Error(failure);
         result = await b.bake(s.recipe, input, {
           trust: "untrusted",
+          ...(snapshot.named.length === 0 ? {} : { inputs: snapshot.named }),
           onEvent: (e) => onEvent(mySeq, e),
           ...(debug === undefined ? {} : { debug }),
         });

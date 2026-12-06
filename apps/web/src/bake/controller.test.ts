@@ -23,7 +23,12 @@ import type { Baker, BakerInit } from "@forge/worker";
 import { describe, expect, it } from "vitest";
 import { createActions, createAppStore } from "../state/actions.js";
 import { DEFAULT_LAYOUT } from "../state/layout.js";
-import { createBakeController, debugOptionsFor, hasBreakpoints } from "./controller.js";
+import {
+  createBakeController,
+  debugOptionsFor,
+  hasBreakpoints,
+  namedInputsOf,
+} from "./controller.js";
 import { fakeTimers } from "./fake-timers.js";
 import { createBakeUiStore } from "./ui-state.js";
 
@@ -575,6 +580,64 @@ describe("extCount", () => {
     controller.bakeNow();
     await controller.idle();
     expect(asked).toBe(0);
+    await controller.dispose();
+  });
+});
+
+describe("named input tabs reach the bake", () => {
+  const READ: Recipe = {
+    forge: 1,
+    steps: [{ kind: "op", op: "input:tab", params: { tab: "Key" } }],
+  };
+
+  it("passes the tabs the recipe reads, by name, and rebakes when one changes", async () => {
+    const { store, actions, timers, controller } = setup();
+    actions.addInput("Key", enc("abc"));
+    actions.addInput("Unread", enc("zzz"));
+    actions.selectInput(store.get().inputs[0]!.id);
+    actions.loadDocument({ recipe: READ });
+    await controller.start();
+    timers.advance(300);
+    await controller.idle();
+    expect(store.get().bake.status).toBe("done");
+    expect(textOf(store.get().bake.result)).toBe("abc");
+    const key = store.get().inputs.find((t) => t.name === "Key")!;
+    actions.setInputBytes(key.id, enc("xyz"));
+    expect(store.get().bake.status).toBe("queued");
+    timers.advance(300);
+    await controller.idle();
+    expect(textOf(store.get().bake.result)).toBe("xyz");
+    await controller.dispose();
+  });
+
+  it("names each tab once, skips names no tab has, and ignores a disabled step", () => {
+    const { store, actions } = setup();
+    actions.addInput("Key", enc("abc"));
+    actions.loadDocument({
+      recipe: {
+        forge: 1,
+        steps: [
+          { kind: "op", op: "input:tab", params: { tab: "Key" } },
+          { kind: "op", op: "input:tab", params: { tab: "Key" } },
+          { kind: "op", op: "input:tab", params: { tab: "Gone" } },
+          { kind: "op", op: "input:tab", params: { tab: "Input 1" }, disabled: true },
+        ],
+      },
+    });
+    expect(namedInputsOf(store.get()).map((n) => n.name)).toEqual(["Key"]);
+  });
+
+  it("a missing tab is reported by the baker, not swallowed", async () => {
+    const { actions, store, timers, controller } = setup();
+    actions.loadDocument({
+      recipe: { forge: 1, steps: [{ kind: "op", op: "input:tab", params: { tab: "Nope" } }] },
+    });
+    await controller.start();
+    timers.advance(300);
+    await controller.idle();
+    const r = store.get().bake.result as { ok: boolean; error?: { message: string } } | null;
+    expect(r?.ok).toBe(false);
+    expect(r?.error?.message).toMatch(/no input tab named/);
     await controller.dispose();
   });
 });
