@@ -21,11 +21,13 @@
 //   npm run gen:relix            write the three generated files
 //   npm run gen:relix -- --check  regenerate in memory and fail if a committed file differs (CI runs this)
 //
-// Inputs: packs/relix/gen/operators.json (checked against operators.schema.json) and packs/relix/gen/words.fth, the
-// hand-written sources and terminals (RELIX.md 3.2, 3.6, 4.8; TOOLKIT T54). Outputs:
+// Inputs: packs/relix/gen/operators.json (checked against operators.schema.json), packs/relix/gen/relix-reference.json (the
+// Relix reference pages as plain text, written by `npm run gen:relix:reference` from a relix-core source tree; this generator
+// never reads that tree, RELIX.md 10.1) and packs/relix/gen/words.fth, the hand-written sources and terminals (RELIX.md
+// 3.2, 3.6, 4.8; TOOLKIT T54). Outputs:
 //   packs/relix/vocab/relix.fth       one FL word per operator row, plus the words.fth body
 //   packs/relix/gen/printer-table.json how each row prints as Relix text (keyword, glyph, parameter order)
-//   packs/relix/gen/help-source.json  the index of doc keys to words (the text comes from relix-docs later, RELIX.md 10)
+//   packs/relix/gen/help-source.json  the index of doc keys to words, and where each word's `doc` and `use-when` came from
 //   packs/relix/src/operators.generated.ts  the rows as a typed table, for the primitives (`_node` reads each row's
 //                                       children and parameters from it, the printer its spelling)
 //
@@ -37,6 +39,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import prettier from "prettier";
+import { firstParagraph } from "./reference.mjs";
 
 const GEN_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(GEN_DIR, "..", "..", "..");
@@ -165,6 +168,78 @@ function operatorEffect(row) {
 /** The locals a body pushes, in the header's order. */
 function effectLocals(row) {
   return [...dataInputs(row).map((i) => i.name), ...row.params.map((p) => kebab(p.name))];
+}
+
+/** Cuts `text` at the last sentence end that fits in `max` code points; at the last space when there is none. */
+export function cutAtSentence(text, max) {
+  const cps = [...text];
+  if (cps.length <= max) return text;
+  const head = cps.slice(0, max).join("");
+  const ends = [...head.matchAll(/[.!?](?=\s|$)/g)];
+  if (ends.length > 0) {
+    const last = ends[ends.length - 1];
+    return head.slice(0, last.index + 1);
+  }
+  return head.slice(0, head.lastIndexOf(" ")).trimEnd();
+}
+
+/**
+ * The `doc` of a row (RELIX.md 10.2): the first paragraph of the `Description` section of its page, as one line, cut at a
+ * sentence end to at most 2,000 code points.
+ */
+export function docFromPage(page) {
+  const description = page.sections.find((s) => s.name === "Description");
+  if (description === undefined) throw new Error("the page has no Description section");
+  const text = firstParagraph(description.text);
+  if (text === "") throw new Error("the Description section is empty");
+  return cutAtSentence(text, 2000);
+}
+
+/**
+ * The `use-when` of a row (RELIX.md 10.2): its question in `operators-by-task.md`, which is already in a question's words, at
+ * most 160 code points. A question that is longer is cut at its first colon. A page that no task names has none, and the
+ * row's own Forge-written line stands.
+ */
+export function useWhenFromTasks(tasks) {
+  for (const q of tasks ?? []) {
+    const one = q.replace(/\s+/g, " ").trim();
+    if (cpLength(one) <= 160) return one;
+    const colon = one.indexOf(": ");
+    if (colon >= 10 && cpLength(one.slice(0, colon)) <= 160) return one.slice(0, colon);
+  }
+  return undefined;
+}
+
+/**
+ * The rows with `help` (the `doc` clause) and `useWhen` taken from the reference where the reference has them. Each row
+ * gets `docFrom` and `useWhenFrom` ("reference", or "table" for the Forge-written line) for the help index. A row whose page
+ * is not in the reference is an error: every word has a page.
+ */
+export function resolveRows(rows, reference) {
+  const stale = [];
+  for (const r of rows) {
+    const cited = reference.words[r.word];
+    if (JSON.stringify(cited) !== JSON.stringify(r.docKeys)) stale.push(r.word);
+  }
+  if (stale.length > 0 || Object.keys(reference.words).length !== rows.length) {
+    throw new Error(
+      `relix-reference.json is out of date with operators.json (${stale.join(", ") || "the set of words"}): run npm run gen:relix:reference`,
+    );
+  }
+  return rows.map((r) => {
+    const key = r.docKeys[0];
+    const page = reference.pages[key];
+    if (page === undefined)
+      throw new Error(`row '${r.word}': no page '${key}' in relix-reference.json`);
+    const useWhen = useWhenFromTasks(reference.tasks[key]);
+    return {
+      ...r,
+      help: docFromPage(page),
+      useWhen: useWhen ?? r.useWhen,
+      docFrom: "reference",
+      useWhenFrom: useWhen === undefined ? "table" : "reference",
+    };
+  });
 }
 
 /** The FL word of one operator row: header, doc, category, the body that builds the node, and its META block. */
@@ -354,8 +429,11 @@ export function renderOperatorsModule(rows) {
   ].join("\n");
 }
 
-/** The help index: doc key to the words that cite it, and each word to its doc keys (RELIX.md 10). */
-export function renderHelp(rows) {
+/**
+ * The help index: doc key to the words that cite it, each word to its doc keys and the source of its `doc` and `use-when`
+ * (RELIX.md 10). `reference` is the relix-core version and commit the text was read from.
+ */
+export function renderHelp(rows, reference) {
   const byDocKey = {};
   for (const r of rows) {
     for (const k of r.docKeys) (byDocKey[k] ??= []).push(r.word);
@@ -364,10 +442,19 @@ export function renderHelp(rows) {
   return {
     generatedFrom: "packs/relix/gen/operators.json",
     generator: "npm run gen:relix",
-    note: "Index and keys only. The page text comes from the relix-docs reference (RELIX.md 10.1).",
+    note: "Index and provenance. The page text is in relix-reference.json (RELIX.md 10.1); doc is the first paragraph of the page's Description, use-when is the page's line in operators-by-task.md or, where it has none, the Forge-written line of the table.",
+    reference,
     byDocKey: Object.fromEntries(sortedKeys.map((k) => [k, byDocKey[k]])),
     byWord: Object.fromEntries(
-      rows.map((r) => [r.word, { category: r.category, docKeys: r.docKeys }]),
+      rows.map((r) => [
+        r.word,
+        {
+          category: r.category,
+          docKeys: r.docKeys,
+          doc: r.docFrom,
+          useWhen: r.useWhenFrom,
+        },
+      ]),
     ),
   };
 }
@@ -383,7 +470,9 @@ export function loadInputs(genDir = GEN_DIR) {
     throw new Error(`operators.json fails its schema: ${errs.join("; ")}`);
   }
   const fth = handWritten(genDir);
-  return { rows: table.rows, fth };
+  const reference = JSON.parse(readFileSync(join(genDir, "relix-reference.json"), "utf8"));
+  if (reference.format !== 1) throw new Error("relix-reference.json has an unknown format");
+  return { rows: resolveRows(table.rows, reference), fth, reference };
 }
 
 async function formatTs(text, file) {
@@ -398,11 +487,21 @@ async function formatJson(value, file) {
 
 /** Everything the generator writes, as a map from repository-relative path to its exact text. */
 export async function generate(genDir = GEN_DIR) {
-  const { rows, fth } = loadInputs(genDir);
+  const { rows, fth, reference } = loadInputs(genDir);
   return new Map([
     [OUTPUTS.vocab, renderVocab(rows, fth)],
     [OUTPUTS.printer, await formatJson(renderPrinter(rows), OUTPUTS.printer)],
-    [OUTPUTS.help, await formatJson(renderHelp(rows), OUTPUTS.help)],
+    [
+      OUTPUTS.help,
+      await formatJson(
+        renderHelp(rows, {
+          name: reference.source.name,
+          version: reference.source.version,
+          commit: reference.source.commit,
+        }),
+        OUTPUTS.help,
+      ),
+    ],
     [OUTPUTS.table, await formatTs(renderOperatorsModule(rows), OUTPUTS.table)],
   ]);
 }

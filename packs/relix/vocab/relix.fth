@@ -179,7 +179,7 @@ META: parse
 \ ---- The operator words: one per row of operators.json (RELIX.md section 4) ----
 
 : select ( r:ext{relation} cond:ext{relix-expr} -- ext{relation} )
-  "Keep the rows for which a condition holds." doc
+  "Selection keeps only the rows that match a condition and throws the rest away. Think of it as the filter on a spreadsheet: \"show me only the rows where…\". The relation that comes out has exactly the same columns as the one that went in — just fewer rows." doc
   "Relix: rows" category
   { r cond } "select" relix:_node ;
 
@@ -190,7 +190,7 @@ META: select
 ;
 
 : project ( r:ext{relation} columns:ext{relix-expr} -- ext{relation} )
-  "Keep some columns, or compute new ones." doc
+  "Projection chooses which columns appear in the result, in what order, and lets you rename or compute new ones. It is the \"pick / rearrange / calculate columns\" operator — the SELECT list of SQL. The number of rows is unchanged; only the shape of each row changes." doc
   "Relix: columns" category
   { r columns } "project" relix:_node ;
 
@@ -201,7 +201,7 @@ META: project
 ;
 
 : rename ( r:ext{relation} spec:ext{relix-expr} -- ext{relation} )
-  "Change the names of columns, or of the relation." doc
+  "Rename gives a relation — and optionally some or all of its columns — new names. It is most useful when you need to join a relation to itself, or when two relations have clashing column names and you want to tell them apart." doc
   "Relix: columns" category
   { r spec } "rename" relix:_node ;
 
@@ -212,7 +212,7 @@ META: rename
 ;
 
 : group ( r:ext{relation} spec:ext{relix-expr} -- ext{relation} )
-  "Group rows by some columns and summarise each group." doc
+  "Group is how you summarise data: collapse many rows into one row per group and compute totals, averages, counts, minimums, maximums and more. It answers questions like \"total sales per region\" or \"how many orders did each customer place\". List the keys to group by first, then the aggregate calculations." doc
   "Relix: groups" category
   { r spec } "group" relix:_node ;
 
@@ -223,7 +223,7 @@ META: group
 ;
 
 : sort ( r:ext{relation} keys:ext{relix-expr} -- ext{relation} )
-  "Put the rows in order." doc
+  "Sort orders the rows of a relation by one or more keys. Each sort key can go ascending (ASC, the default) or descending (DESC). When you sort by several keys, the first is the primary order, the next breaks ties, and so on — just like sorting a spreadsheet by multiple columns." doc
   "Relix: rows" category
   { r keys } "sort" relix:_node ;
 
@@ -234,7 +234,7 @@ META: sort
 ;
 
 : limit ( r:ext{relation} count:int[0..] offset:int[0..]=0 ties:bool=false -- ext{relation} )
-  "Keep only the first rows, optionally skipping some." doc
+  "Limit restricts how many rows come out. The one-number form keeps the first N rows; the two-number form skips some rows first and then keeps the next batch — exactly what you need for paging through results a screenful at a time." doc
   "Relix: rows" category
   { r count offset ties } "limit" relix:_node ;
 
@@ -247,7 +247,7 @@ META: limit
 ;
 
 : distinct ( r:ext{relation} -- ext{relation} )
-  "Remove duplicate rows." doc
+  "Distinct removes duplicate rows, so each unique row appears exactly once. It is the de-duplication step you reach for after a projection or a join has produced repeated rows — for example, \"the list of distinct cities our customers live in\"." doc
   "Relix: rows" category
   { r } "distinct" relix:_node ;
 
@@ -257,45 +257,45 @@ META: distinct
 ;
 
 : unnest ( r:ext{relation} column:str ordinality:str="" -- ext{relation} )
-  "Turn a column that holds a list into one row per item." doc
+  "Unnest takes a column that holds an array and expands it into one row per element — flattening nested data back into flat rows. If an order row has a list of three items, unnesting the items column turns it into three rows, one per item. It is the inverse of COLLECT (which gathers values into an array)." doc
   "Relix: columns" category
   { r column ordinality } "unnest" relix:_node ;
 
 META: unnest
-  use-when "A column holds several values and you want a row for each." ;
+  use-when "One row per element of a list held in a column" ;
   param column "The column that holds the list." ;
   param ordinality "Name for a new column with each item's position. Empty means none." ;
   see-also group ;
 ;
 
 : why ( r:ext{relation} -- ext{relation} )
-  "Add a column that says where each row came from." doc
+  "WHY **reifies a tuple's lineage provenance as ordinary data**: it emits every result tuple of its input unchanged, plus one added nested column, `provenance`, that records *which source rows produced that tuple and how they combined*. Provenance is thereby promoted from a terminal side-channel report (`relix provenance` JSON) to a first-class `relation → relation` operator, so the rest of the algebra — `σ`, `π`, `μ` — can slice lineage like any other column." doc
   "Relix: results" category
   { r } "why" relix:_node ;
 
 META: why
-  use-when "You want to see which source rows produced each result row." ;
+  use-when "Which input rows produced each result row" ;
 ;
 
 : forall ( r:ext{relation} keys:ext{relix-expr} cond:ext{relix-expr} -- ext{relation} )
-  "Keep the groups in which every row meets a condition." doc
+  "For-all keeps a group only when EVERY row in that group satisfies the condition. It answers questions of the form \"which customers have ALL their orders completed?\" or \"which departments have every member active?\" — the cases SQL expresses awkwardly with NOT EXISTS (… NOT …). The result is just the grouping keys of the qualifying groups." doc
   "Relix: groups" category
   { r keys cond } "forall" relix:_node ;
 
 META: forall
-  use-when "You want groups where all rows pass, such as customers with only completed orders." ;
+  use-when "Rows related to every one of something: students who took all the required courses" ;
   param keys "Columns that define the groups. Empty means the whole relation is one group." ;
   param cond "The condition every row of a group must meet." ;
   see-also group select ;
 ;
 
 : closure ( r:ext{relation} from:str to:str reflexive:bool=false undirected:bool=false -- ext{relation} )
-  "Find every pair of nodes connected by one or more edges." doc
+  "Closure follows a relationship over and over until it can go no further, giving you everything reachable. Over an edge relation like (parent, child) it computes all ancestor/descendant pairs; over (manager, report) it gives the full management chain; over (part, subpart) it gives a complete bill-of-materials explosion. CLOSURE gives pairs that are one or more hops apart; RCLOSURE also includes each node paired with itself. Two rows linked through a chain of pairs are a pair of the closure; read both ways, `CLOSURE a ↔ b (Edges)`, the chain may run in either direction." doc
   "Relix: graphs" category
   { r from to reflexive undirected } "closure" relix:_node ;
 
 META: closure
-  use-when "You have edges and want everything reachable from everything else." ;
+  use-when "Every pair linked through a chain of any length: ancestors, descendants, everyone under a manager, everything reachable" ;
   param from "The column an edge starts at." ;
   param to "The column an edge ends at." ;
   param reflexive "Also pair every node with itself." ;
@@ -304,12 +304,12 @@ META: closure
 ;
 
 : cluster ( r:ext{relation} from:str to:str label:str -- ext{relation} )
-  "Label each node with the connected group it belongs to." doc
+  "CLUSTER finds the \"islands\" in a graph: it groups together every node that is connected — directly or through any chain of intermediate nodes — and stamps each node with the id of the island it belongs to. It is the operator behind fraud-ring detection, duplicate-account / entity resolution, and network isolation, where the question is *\"which of these things are tied together into one cluster?\"* — work that otherwise needs a hand-rolled recursive self-join." doc
   "Relix: graphs" category
   { r from to label } "cluster" relix:_node ;
 
 META: cluster
-  use-when "You want to find islands of connected nodes." ;
+  use-when "Group rows that are linked, directly or through others" ;
   param from "The column an edge starts at." ;
   param to "The column an edge ends at." ;
   param label "Name for the new group number column." ;
@@ -317,12 +317,12 @@ META: cluster
 ;
 
 : path ( r:ext{relation} from:str to:str undirected:bool=false min-hops:int[1..]=1 max-hops:int[1..] depth:str -- ext{relation} )
-  "Find pairs of nodes that are a limited number of edges apart, and how far apart." doc
+  "PATH answers *\"what is reachable within N hops, and how far away is it?\"* over a directed graph. It is the bounded, distance-aware companion to CLOSURE: where CLOSURE returns every reachable pair with no notion of distance, PATH returns only the pairs connected by a path whose length falls inside an explicit hop window, and stamps each with its shortest hop distance. It is the operator behind \"accounts within N transfer hops of a flagged account\" (AML tracing), \"people within 3 introductions\" (networking), and \"components within K dependency levels\" (impact analysis) — work that otherwise needs a `WITH RECURSIVE` CTE plus a depth guard. Ask it how many levels below a node something sits, or what is reached in at most two steps: a hop is a step, or one level down a hierarchy." doc
   "Relix: graphs" category
   { r from to undirected min-hops max-hops depth } "path" relix:_node ;
 
 META: path
-  use-when "You want who is within a few steps of whom, with the shortest distance." ;
+  use-when "Routes between nodes: the shortest path, how many steps apart two nodes are, what is reachable within N steps" ;
   param from "The column an edge starts at." ;
   param to "The column an edge ends at." ;
   param undirected "Read each edge both ways." ;
@@ -333,7 +333,7 @@ META: path
 ;
 
 : trace ( r:ext{relation} from:str to:str undirected:bool=false weight:str sense:choice{minimize|maximize} path:str -- ext{relation} )
-  "Find the cheapest or best route between nodes, with the route itself." doc
+  "TRACE finds the cheapest (or highest-score) path between every pair of reachable nodes in a directed weighted graph and returns the path itself as a first-class ordered array value. It answers the question *\"what is the optimal route between these two nodes, and exactly which nodes does it pass through?\"* — work that `CLOSURE`/`RCLOSURE` cannot do (they produce only reachability, not paths or costs)." doc
   "Relix: graphs" category
   { r from to undirected weight sense path } "trace" relix:_node ;
 
@@ -349,31 +349,31 @@ META: trace
 ;
 
 : sample ( r:ext{relation} probability:num[0..1] seed:str[/[0-9]*/]="" -- ext{relation} )
-  "Keep each row with a given chance." doc
+  "SAMPLE p keeps each row independently with the given probability (between 0 and 1). With `SAMPLE 0.1` each row has a 1-in-10 chance of being kept, so you get roughly 10% of the data — handy for quick exploration of a huge table without processing all of it. The exact number of rows varies run to run because it is random." doc
   "Relix: sampling and solving" category
   { r probability seed } "sample" relix:_node ;
 
 META: sample
-  use-when "You want roughly a fraction of the rows, such as a tenth." ;
+  use-when "A random sample of the rows" ;
   param probability "The chance of keeping each row, from 0 to 1." ;
   param seed "A number that makes the sample repeat. Leave empty for a different sample each time." ;
   see-also sample-rows shuffle ;
 ;
 
 : sample-rows ( r:ext{relation} count:int[0..] seed:str[/[0-9]*/]="" -- ext{relation} )
-  "Keep a fixed number of rows chosen at random." doc
+  "SAMPLE n ROWS keeps exactly n rows chosen uniformly at random (or all rows when the relation has fewer than n). Unlike SAMPLE p, where the count varies, this gives you a precise sample size — the fixed-count version of \"give me 100 random rows\". Perfect for building a representative fixed-size sample for testing or preview." doc
   "Relix: sampling and solving" category
   { r count seed } "sample-rows" relix:_node ;
 
 META: sample-rows
-  use-when "You want exactly this many random rows." ;
+  use-when "A random sample of the rows" ;
   param count "How many rows to keep." ;
   param seed "A number that makes the sample repeat. Leave empty for a different sample each time." ;
   see-also sample shuffle ;
 ;
 
 : shuffle ( r:ext{relation} seed:str[/[0-9]*/]="" -- ext{relation} )
-  "Put the rows in a random order." doc
+  "SHUFFLE returns every row of its input exactly once, in a uniformly random order — a random permutation. It is the random-ordering sibling of SORT (τ): where sort imposes a deterministic key order, shuffle imposes a random one." doc
   "Relix: sampling and solving" category
   { r seed } "shuffle" relix:_node ;
 
@@ -384,7 +384,7 @@ META: shuffle
 ;
 
 : roll ( r:ext{relation} weight:str="" seed:str[/[0-9]*/]="" -- ext{relation} )
-  "Draw rows at random for ever, like rolling a die." doc
+  "ROLL turns a finite relation of \"faces\" into an **endless** stream of uniformly random draws **with replacement** — a die roll. Each row of the input is a face; each pull of the result rolls the die again and emits one face, chosen uniformly at random, forever. A six-row input is a six-sided die." doc
   "Relix: sampling and solving" category
   { r weight seed } "roll" relix:_node ;
 
@@ -396,12 +396,12 @@ META: roll
 ;
 
 : solve ( r:ext{relation} equations:ext{relix-expr} per:str="" within:str[/[0-9.]*/]="" max-rounds:str[/[0-9]*/]="" start:str="" -- ext{relation} )
-  "Fill in the missing value in an equation." doc
+  "SOLVE fills in missing (NULL) values in an arithmetic equation, per row, by rearranging the formula. Give it an equation like `total = principal * rate` and for each row it figures out whichever single value is blank — if `total` is missing it multiplies, if `rate` is missing it divides. It is a spreadsheet-style goal-seek applied across every row at once." doc
   "Relix: sampling and solving" category
   { r equations per within max-rounds start } "solve" relix:_node ;
 
 META: solve
-  use-when "A column is empty and an equation over the other columns defines it." ;
+  use-when "Values that satisfy a set of constraints: a puzzle, an assignment" ;
   param equations "One or more equations, such as `total = price * qty`." ;
   param per "Columns that split the rows into separate problems." ;
   param within "How close two rounds must be to stop. Above 0." ;
@@ -411,23 +411,23 @@ META: solve
 ;
 
 : optimize ( r:ext{relation} spec:ext{relix-expr} -- ext{relation} )
-  "Pick the rows or amounts that give the best total within limits." doc
+  "OPTIMIZE solves an optimisation problem directly in a query. In its default mode it picks the best SUBSET of rows that maximises or minimises a total subject to limits — the classic \"knapsack\": choose items to maximise value while staying under a weight budget. In ALLOCATE mode it instead assigns each row a continuous weight (e.g. a portfolio allocation) to optimise a goal under constraints. Add PER to solve a separate problem for each group." doc
   "Relix: sampling and solving" category
   { r spec } "optimize" relix:_node ;
 
 META: optimize
-  use-when "You must choose among rows or split an amount to get the best result under constraints." ;
+  use-when "The best choice or quantities under limits: maximise or minimise an objective" ;
   param spec "The goal and its limits: objective, `SUBJECT TO`, `PER`, `ALLOCATE`." ;
   see-also solve cover ;
 ;
 
 : top ( r:ext{relation} count:int[0..] offset:int[0..]=0 ties:bool=false keys:ext{relix-expr} per:str="" -- ext{relation} )
-  "Keep the best few rows, for each group if you want." doc
+  "TOP keeps the highest (or lowest) N rows within each group. It answers \"the 3 biggest orders for each customer\", \"the 5 most recent events per device\", \"the top earner in each department\" — the per-group ranking that SQL needs a window function for. You give the number to keep, how to rank (a sort spec), and the column(s) that define each group (PER)." doc
   "Relix: groups" category
   { r count offset ties keys per } "top" relix:_node ;
 
 META: top
-  use-when "You want the top rows overall or the top rows per group." ;
+  use-when "The top N rows of each group: the latest per customer, the three biggest per category" ;
   param count "How many rows to keep." ;
   param offset "How many rows to skip first." ;
   param ties "Also keep rows tied with the last one kept." ;
@@ -437,24 +437,24 @@ META: top
 ;
 
 : cover ( r:ext{relation} strength:int[1..] exact:bool=false -- ext{relation} )
-  "Pick a small set of rows that still shows every combination of values up to a given size." doc
+  "COVER picks a small subset of rows that still covers every combination of values up to a chosen \"strength\" — the technique behind all-pairs (pairwise) coverage. Whenever you face an exploding number of combinations but can only afford to try a few, COVER keeps just enough rows that every PAIR of values still appears together at least once. Think of a coatings lab that can run only a handful of expensive physical trials: rather than build all 3 × 3 × 3 = 27 combinations of substrate, curing temperature and coating, COVER 2 finds a far smaller set in which every pair of factor levels is still exercised at least once." doc
   "Relix: sampling and solving" category
   { r strength exact } "cover" relix:_node ;
 
 META: cover
-  use-when "You want a short test list that still covers every pair of settings." ;
+  use-when "The fewest combinations that still cover every pair of values" ;
   param strength "The size of the combinations to cover: 2 means every pair." ;
   param exact "Find the smallest possible set. Not available in the browser." ;
   see-also distinct sample-rows ;
 ;
 
 : downsample ( r:ext{relation} timestamp:str interval:str function:choice{avg|sum|min|max|count} per:str="" rows:str[/[0-9]*/]="" -- ext{relation} )
-  "Reduce a time series to one value per time interval." doc
+  "DOWNSAMPLE is the time-series aggregation operator. It groups rows into fixed-width time windows (buckets) and consolidates columns within each window using the chosen function. It answers questions like \"give me the average CPU per 5-minute window\" or \"total sales per hour, per region\"." doc
   "Relix: windows" category
   { r timestamp interval function per rows } "downsample" relix:_node ;
 
 META: downsample
-  use-when "You have readings over time and want one per hour, day or minute." ;
+  use-when "One row per time bucket: per hour, per day, fewer points over a long series" ;
   param timestamp "The column that holds the time." ;
   param interval "The length of each interval, such as 5m, 1h, 1d or PT5M." ;
   param function "How to combine the readings in an interval." ;
@@ -464,12 +464,12 @@ META: downsample
 ;
 
 : rolling ( r:ext{relation} aggregate:ext{relix-expr} frame:ext{relix-expr} sort:str="" per:str="" as:str -- ext{relation} )
-  "Add a running or moving total, average or count." doc
+  "A window computes a per-row value over a group of neighbouring rows and **adds it as a new column without collapsing or filtering any rows**. It is the composable, algebraic form of SQL's `OVER (PARTITION BY … ORDER BY … ROWS …)` clause — the tool for moving averages, running totals, and other \"value computed over an ordered window\" questions." doc
   "Relix: windows" category
   { r aggregate frame sort per as } "rolling" relix:_node ;
 
 META: rolling
-  use-when "You want a running total, or an average of the last few rows." ;
+  use-when "Running totals, cumulative sums, moving averages over an ordered sequence" ;
   param aggregate "What to compute, such as `AVG(price)`." ;
   param frame "Which rows to include: `3 ROWS`, `ALL ROWS`, `PARTITION` or `ROWS BETWEEN a AND b`." ;
   param sort "The order of the rows. May be empty when the frame is the whole group." ;
@@ -479,12 +479,12 @@ META: rolling
 ;
 
 : window ( r:ext{relation} function:ext{relix-expr} frame:str="" sort:ext{relix-expr} per:str="" as:str -- ext{relation} )
-  "Add a rank, row number, or a value from a nearby row." doc
+  "An offset window reads a value from **another row** within the same ordered partition and **adds it as a new column without collapsing or filtering any rows**. The five functions differ only in which row they read:" doc
   "Relix: windows" category
   { r function frame sort per as } "window" relix:_node ;
 
 META: window
-  use-when "You want a ranking, the previous row's value or the first value in a group." ;
+  use-when "A value from another row of the same group: the previous or next row, the first or last in order" ;
   param function "The window function, such as `RANK()`, `LAG(price, 1)` or `NTILE(4)`." ;
   param frame "Which rows to read, for FIRST_VALUE, LAST_VALUE and NTH_VALUE only." ;
   param sort "The order of the rows." ;
@@ -494,12 +494,12 @@ META: window
 ;
 
 : sessionize ( r:ext{relation} order:str gap:ext{relix-expr} per:str="" as:str -- ext{relation} )
-  "Number the bursts of activity, starting a new one after a long enough pause." doc
+  "SESSIONIZE solves the famous \"gap-and-island\" / sessionization problem: it walks an ordered stream and splits it into **sessions** wherever there is an idle gap. It is the operator behind \"group these clicks into browsing sessions\", \"collapse these sensor pings into bursts of activity\", and \"find runs of consecutive events\" — work that in SQL is a multi-CTE `LAG`/running-sum incantation. Every input row is kept; SESSIONIZE only *adds* a session-id column, so it composes cleanly with the rest of your query." doc
   "Relix: windows" category
   { r order gap per as } "sessionize" relix:_node ;
 
 META: sessionize
-  use-when "You have events over time and want to group them into visits or sessions." ;
+  use-when "Split each group's ordered rows into sessions wherever the gap between two rows exceeds a limit: gaps and islands" ;
   param order "The column that holds the time." ;
   param gap "How long a pause starts a new session, such as `DURATION 'PT30M'`." ;
   param per "Columns that split the rows, such as the user." ;
@@ -508,12 +508,12 @@ META: sessionize
 ;
 
 : pivot ( r:ext{relation} value:str by:str per:str="" -- ext{relation} )
-  "Turn the values of one column into columns." doc
+  "PIVOT rotates rows into columns: it groups the input by the optional PER keys (or treats the whole relation as one group when PER is absent), then turns each distinct value of keyColumn into a new output column whose cell is taken from valueColumn for the matching row. When a group has no row for a particular key value the cell is NULL." doc
   "Relix: columns" category
   { r value by per } "pivot" relix:_node ;
 
 META: pivot
-  use-when "You want quarters or categories side by side as columns." ;
+  use-when "Turn the values of a column into columns of their own" ;
   param value "The column whose values fill the new columns." ;
   param by "The column whose values become the new column names." ;
   param per "Columns that identify each output row." ;
@@ -521,7 +521,7 @@ META: pivot
 ;
 
 : unpivot ( r:ext{relation} columns:ext{relix-expr} name:str value:str -- ext{relation} )
-  "Turn several columns into rows." doc
+  "UNPIVOT folds a set of named columns into rows: for each input row it emits one output row per listed column. The output contains all the non-listed input columns unchanged, plus two new columns: one for the source column name (a STRING) and one for the cell value (ANY)." doc
   "Relix: columns" category
   { r columns name value } "unpivot" relix:_node ;
 
@@ -534,12 +534,12 @@ META: unpivot
 ;
 
 : tree ( r:ext{relation} key:str parent:str order:str="" children:str -- ext{relation} )
-  "Nest rows under their parents to make a tree." doc
+  "TREE folds a self-referential **adjacency relation** into a **forest of nested documents**: one output row per *root*, each carrying its whole subtree in an added nested array column. It is the recursive generalisation of COLLECT — where COLLECT (NEST) gathers a single level of children into an array, TREE follows the `key → parentKey` edge to fixpoint and assembles an unbounded-depth tree in one pass." doc
   "Relix: groups" category
   { r key parent order children } "tree" relix:_node ;
 
 META: tree
-  use-when "Each row names its parent and you want the whole family as nested rows." ;
+  use-when "A hierarchy as nested documents, each item with its children inside it" ;
   param key "The column that identifies a row." ;
   param parent "The column that holds the parent's key." ;
   param order "How to order the children." ;
@@ -548,23 +548,23 @@ META: tree
 ;
 
 : fix ( base:ext{relation} step:ext{relation} name:str -- ext{relation} )
-  "Repeat a step on its own result until nothing new appears." doc
+  "FIX is the general recursive query operator — the equivalent of SQL's WITH RECURSIVE or a single Datalog rule. You give it a starting relation (the base) and a rule that derives more rows from what it has so far (the step), and it repeats the rule until nothing new appears. Use it for graph reachability, hierarchy traversal, parts explosions, and any \"keep expanding until done\" computation that a plain join can't express." doc
   "Relix: recursion" category
   { base step name } "fix" relix:_node ;
 
 META: fix
-  use-when "You want everything reachable by following a rule again and again." ;
+  use-when "A recursion the two above do not fit, built up until nothing new appears" ;
   param name "The name the step uses to read its own result." ;
   see-also iterate closure ;
 ;
 
 : iterate ( base:ext{relation} step:ext{relation} name:str rounds:str[/[0-9]*/]="" until:choice{rounds|stable|converged}=rounds max:str[/[0-9]*/]="" within:str[/[0-9.]*/]="" columns:str="" per:str="" -- ext{relation} )
-  "Repeat a step a set number of times, or until the values settle." doc
+  "ITERATE repeats a computation, each round starting from what the previous round produced. You give it a starting relation (the base) and a rule for turning one round into the next (the step), and say when to stop: after a fixed number of rounds, when a round changes nothing, or when the numbers it computes stop moving." doc
   "Relix: recursion" category
   { base step name rounds until max within columns per } "iterate" relix:_node ;
 
 META: iterate
-  use-when "You want a repeating calculation, such as a game of life or a score that settles." ;
+  use-when "Repeat a computation until it settles: PageRank, a state machine, a value that converges" ;
   param name "The name the step uses to read its own result." ;
   param rounds "How many rounds to run, when `until` is `rounds`." ;
   param until "When to stop: after a set number of rounds, when nothing changes, or when values settle." ;
@@ -576,7 +576,7 @@ META: iterate
 ;
 
 : join ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Combine two relations on the columns they share." doc
+  "A natural join stitches two relations together by matching rows that agree on every column they share by name. If Users and Orders both have a `user_id` column, `Users ⋈ Orders` pairs each user with their orders automatically — no condition needed. The shared column appears once in the result." doc
   "Relix: joins" category
   { left right } "join" relix:_node ;
 
@@ -586,7 +586,7 @@ META: join
 ;
 
 : join-using ( left:ext{relation} right:ext{relation} kind:choice{inner|left|right|full}=inner columns:ext{relix-expr} -- ext{relation} )
-  "Join on named columns, keeping all rows from one or both sides if you want." doc
+  "A USING join joins two relations on the columns you name, which both of them have. Each named column appears once in the result, first, and every other column of both sides follows. It is the natural join with a say in which columns it matches on: where two tables both have a `city`, a natural join would insist the cities agree, and `USING (customer_id)` matches on the customer alone." doc
   "Relix: joins" category
   { left right kind columns } "join-using" relix:_node ;
 
@@ -598,7 +598,7 @@ META: join-using
 ;
 
 : theta-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
-  "Join on any condition." doc
+  "A theta join combines two relations using an explicit condition that you write out — most often \"this column equals that column\", but it can be any comparison. Use it when the matching columns have different names, or when matching is not a simple equality (e.g. a price within a range). Unlike a natural join it never guesses; you state exactly how the two sides line up." doc
   "Relix: joins" category
   { left right on } "theta-join" relix:_node ;
 
@@ -609,7 +609,7 @@ META: theta-join
 ;
 
 : left-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
-  "Keep every left row, with the matching right row if there is one." doc
+  "A left outer join keeps every row from the left relation, attaching matching rows from the right where they exist and filling the right-hand columns with NULL where they don't. It answers \"list all customers, with their orders if they have any\" — including customers who have placed no orders at all." doc
   "Relix: joins" category
   { left right on } "left-join" relix:_node ;
 
@@ -620,7 +620,7 @@ META: left-join
 ;
 
 : right-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
-  "Keep every right row, with the matching left row if there is one." doc
+  "A right outer join keeps every row from the right relation, attaching matching rows from the left where they exist and filling the left-hand columns with NULL where they don't. It is the mirror image of a left outer join — use whichever reads more naturally for the relation you want to preserve in full." doc
   "Relix: joins" category
   { left right on } "right-join" relix:_node ;
 
@@ -631,29 +631,29 @@ META: right-join
 ;
 
 : full-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
-  "Keep every row from both sides, matched where possible." doc
+  "A full outer join keeps every row from BOTH relations: matched rows are paired, and any row without a partner on the other side is kept with the other side's columns filled with NULL. It is the join to use when you want a complete picture that loses nothing — for example, reconciling two lists to see what is in each, in both, or in only one: the devices that appear in only one of the two tables, in either table, or in both tables." doc
   "Relix: joins" category
   { left right on } "full-join" relix:_node ;
 
 META: full-join
-  use-when "You want everything from both sides, even rows with no match." ;
+  use-when "Keep the rows of both sides, matched or not" ;
   param on "The condition that decides which rows match." ;
   see-also left-join right-join outer-union ;
 ;
 
 : semi-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
-  "Keep the left rows that have a match on the right." doc
+  "A semi join keeps rows from the left relation that HAVE a match on the right — but it does not bring any of the right relation's columns along. It answers \"which customers have placed at least one order?\" without duplicating a customer once per order. The result is a filtered version of the left relation, same columns, no fan-out." doc
   "Relix: joins" category
   { left right on } "semi-join" relix:_node ;
 
 META: semi-join
-  use-when "You want rows that appear in another relation, without its columns." ;
+  use-when "Keep the rows that have a match in another relation" ;
   param on "The condition that decides which rows match." ;
   see-also anti-join theta-join ;
 ;
 
 : anti-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
-  "Keep the left rows that have no match on the right." doc
+  "An anti join keeps rows from the left relation that have NO match on the right. It is the direct way to ask \"which customers have never placed an order?\" or \"which products have never sold?\" — the things that are missing. The result has the left relation's columns and only its unmatched rows." doc
   "Relix: joins" category
   { left right on } "anti-join" relix:_node ;
 
@@ -664,23 +664,23 @@ META: anti-join
 ;
 
 : universal-semi-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
-  "Keep the left rows for which every right row meets a condition." doc
+  "A universal semi join keeps a row from the left relation only when EVERY row of the right relation matches it. It answers \"which products are cheap enough for every department's budget?\" or \"which candidates meet every requirement?\" — a question SQL writes as a double negative, `NOT EXISTS (… WHERE NOT …)`." doc
   "Relix: joins" category
   { left right on } "universal-semi-join" relix:_node ;
 
 META: universal-semi-join
-  use-when "You want left rows that satisfy a test against all rows on the right." ;
+  use-when "Keep the rows that match *every* row of another relation: the products affordable within every department's budget" ;
   param on "The condition each right row must meet." ;
   see-also semi-join forall divide ;
 ;
 
 : asof-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} inner:bool=false within:str="" ties:choice{first|last}=last -- ext{relation} )
-  "Match each left row with the closest earlier right row in time." doc
+  "An AS-OF join matches each left row to the single nearest right row in time rather than to an exact match. It answers the classic time-series question \"for each trade, what was the most recent quote at-or-before it?\" — pairing each event with the latest (or earliest) related record. It is the relational form of kdb's AS-OF / \"by\" join." doc
   "Relix: joins" category
   { left right on inner within ties } "asof-join" relix:_node ;
 
 META: asof-join
-  use-when "You want the latest quote before each trade." ;
+  use-when "Match each row to the nearest earlier row in time: the price in force when an order was placed" ;
   param on "Equality keys plus one ordering test, such as `Trades.sym = Quotes.sym ∧ Trades.ts >= Quotes.ts`." ;
   param inner "Drop left rows that find no match." ;
   param within "The longest gap allowed, such as `DURATION 'PT1H'`." ;
@@ -689,12 +689,12 @@ META: asof-join
 ;
 
 : interval-join ( left:ext{relation} right:ext{relation} relation:choice{precedes|preceded_by|meets|met_by|overlaps|overlapped_by|starts|started_by|during|contains|finishes|finished_by|equals|intersects} left-start:str left-end:str right-start:str right-end:str -- ext{relation} )
-  "Join rows whose time spans relate in a chosen way, such as overlapping." doc
+  "An interval join matches two relations where each row carries a temporal (or numeric) interval `[start, end)` and the two intervals satisfy a named geometric relationship. Rather than writing a multi-condition theta join, you state the relationship by name — one of Allen's thirteen interval relations (`OVERLAPS`, `DURING`, `CONTAINS`, `MEETS`, `PRECEDES`, `STARTS`, `FINISHES`, `EQUALS`, and their converses) or the symmetric convenience `INTERSECTS` — and Relix applies the right predicate for you." doc
   "Relix: joins" category
   { left right relation left-start left-end right-start right-end } "interval-join" relix:_node ;
 
 META: interval-join
-  use-when "You want stays that overlap bookings, or events that fall inside a window." ;
+  use-when "Rows whose time ranges overlap, or one inside another" ;
   param relation "How the left span relates to the right span." ;
   param left-start "The left column that holds the start." ;
   param left-end "The left column that holds the end." ;
@@ -704,7 +704,7 @@ META: interval-join
 ;
 
 : lateral ( left:ext{relation} right:ext{relation} outer:bool=false -- ext{relation} )
-  "For each left row, run a query that can read that row." doc
+  "A LATERAL join invokes a table-valued function (TVF) once per row of the left relation, with arguments that may reference columns from that row. The output is the left row concatenated with every row the TVF returns for it. A left row that matches no TVF rows simply produces no output rows (inner-join semantics)." doc
   "Relix: joins" category
   { left right outer } "lateral" relix:_node ;
 
@@ -715,7 +715,7 @@ META: lateral
 ;
 
 : cross ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Pair every left row with every right row." doc
+  "A cross product pairs every row of the left relation with every row of the right — all possible combinations. With 4 colours and 3 sizes you get 12 colour/size pairs. It is how you generate combinations from scratch, and it is the raw material a join is built from (a join is a cross product followed by a filter)." doc
   "Relix: sets" category
   { left right } "cross" relix:_node ;
 
@@ -725,7 +725,7 @@ META: cross
 ;
 
 : union ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Combine the rows of two relations, without duplicates." doc
+  "Union stacks two relations on top of each other into one, and removes duplicate rows. Both relations must have the same shape (same columns). Use it to combine records from two sources into a single list — for example active and archived customers — without listing anyone twice." doc
   "Relix: sets" category
   { left right } "union" relix:_node ;
 
@@ -735,17 +735,17 @@ META: union
 ;
 
 : union-all ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Combine the rows of two relations, keeping duplicates." doc
+  "Union all stacks two relations into one and KEEPS every row, including duplicates. It is the right choice when you are concatenating data that is already distinct (e.g. monthly partitions) and you do not want to pay for de-duplication, or when duplicate counts actually matter." doc
   "Relix: sets" category
   { left right } "union-all" relix:_node ;
 
 META: union-all
-  use-when "You want to stack two lists and keep every row." ;
+  use-when "Put two relations' rows together, keeping the repeats" ;
   see-also union outer-union ;
 ;
 
 : outer-union ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Combine two relations that have different columns, filling gaps with empty values." doc
+  "Outer-union merges two relations that need **not** have the same columns. Columns that appear in both inputs are lined up by name; a column that appears in only one input is filled with NULL for the rows that came from the other input. Duplicate result rows are removed. Use it to stack records from differently-shaped sources into one table — exactly the situation a plain UNION rejects." doc
   "Relix: sets" category
   { left right } "outer-union" relix:_node ;
 
@@ -755,7 +755,7 @@ META: outer-union
 ;
 
 : difference ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Keep the rows of the first relation that are not in the second." doc
+  "Difference keeps the rows that are in the first relation but NOT in the second. It is the \"what's left after removing these\" operator — for example all customers minus those who ordered gives customers who never ordered. Both relations must have the same number of columns, with compatible types position by position; what the columns are called need not match." doc
   "Relix: sets" category
   { left right } "difference" relix:_node ;
 
@@ -765,7 +765,7 @@ META: difference
 ;
 
 : intersect ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Keep the rows that appear in both relations." doc
+  "Intersection keeps only the rows that appear in BOTH relations. It answers \"what do these two lists have in common\" — for example customers who are both premium and active. Both relations must have the same number of columns, with compatible types position by position; what the columns are called need not match." doc
   "Relix: sets" category
   { left right } "intersect" relix:_node ;
 
@@ -775,27 +775,27 @@ META: intersect
 ;
 
 : divide ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Keep the values of R that go with every row of S." doc
+  "Division answers \"which X are related to ALL of the Y?\" — the textbook example being \"which students are enrolled in every required course?\" or \"which suppliers can supply all the parts we need?\". You divide a relation of pairs (student, course) by a relation of the required courses, and you get back the students that cover the entire set." doc
   "Relix: sets" category
   { left right } "divide" relix:_node ;
 
 META: divide
-  use-when "You want students who took every course, or suppliers who supply every part." ;
+  use-when "Rows related to every one of something: students who took all the required courses" ;
   see-also forall universal-semi-join ;
 ;
 
 : symmetric-difference ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Keep the rows that are in one relation but not both." doc
+  "Symmetric difference keeps the rows that are in exactly one of the two relations — in the first or the second, but not in both. It is the natural \"what's different between these two lists\" operator, ideal for reconciling two snapshots and surfacing only the discrepancies." doc
   "Relix: sets" category
   { left right } "symmetric-difference" relix:_node ;
 
 META: symmetric-difference
-  use-when "You want to see what changed between two lists." ;
+  use-when "Rows in one of two relations but not both" ;
   see-also difference union ;
 ;
 
 : compose ( left:ext{relation} right:ext{relation} -- ext{relation} )
-  "Join two relations on their shared columns and drop those columns." doc
+  "Composition joins two relations on the columns they share and then DROPS those shared columns, keeping only the outer ends. The classic use is chaining relationships: if `Manages(manager, employee)` says who manages whom, composing it with itself links each manager to the people their reports manage — a \"manager → grand-report\" relation, with the middle person removed." doc
   "Relix: sets" category
   { left right } "compose" relix:_node ;
 

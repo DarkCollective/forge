@@ -244,6 +244,31 @@ export interface TextImporter {
 
 export type TextImporterFactory = () => TextImporter;
 
+/** One section of a help page: the reference's own heading and its text, shown as plain text. */
+export interface HelpPageSection {
+  readonly name: string;
+  readonly text: string;
+}
+
+/** The page of a pack's reference that an op cites. */
+export interface HelpPage {
+  readonly key: string;
+  readonly sections: readonly HelpPageSection[];
+}
+
+export interface HelpPages {
+  /** Where the text is from and under what licence, for the line under the pages. */
+  readonly attribution: string;
+  readonly pages: readonly HelpPage[];
+}
+
+/** The reference pages of the ops of one vocabulary (RELIX.md section 10.2). May reject. */
+export interface HelpPageSource {
+  pages(qname: string): Promise<HelpPages>;
+}
+
+export type HelpPageSourceFactory = () => HelpPageSource;
+
 /** What a pack's page entry default-exports. */
 export interface PagePack {
   readonly packApi: number;
@@ -253,6 +278,8 @@ export interface PagePack {
   readonly textViews?: Readonly<Record<string, TextViewFactory>>;
   /** The text forms the pack reads into recipe steps, by id (optional). */
   readonly textImporters?: Readonly<Record<string, TextImporterFactory>>;
+  /** The reference pages that the help dialog shows for the pack's ops, by vocabulary name (optional). */
+  readonly helpPages?: Readonly<Record<string, HelpPageSourceFactory>>;
 }
 
 function isFactoryMap(x: unknown): x is Readonly<Record<string, () => unknown>> {
@@ -277,6 +304,9 @@ export function readPagePack(module: unknown): PagePack | string {
   }
   if (p.textImporters !== undefined && !isFactoryMap(p.textImporters)) {
     return "the page entry's textImporters must be a map of functions";
+  }
+  if (p.helpPages !== undefined && !isFactoryMap(p.helpPages)) {
+    return "the page entry's helpPages must be a map of functions";
   }
   return pack as PagePack;
 }

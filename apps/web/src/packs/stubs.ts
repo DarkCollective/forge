@@ -24,6 +24,7 @@ import { registerHelperLoader, removeHelper } from "./helpers.js";
 import { readPagePack } from "./page-types.js";
 import { registerImporterSource, removeImporterSource } from "./importers.js";
 import { registerTextViewSource, removeTextViewSource } from "./text-views.js";
+import { registerHelpPageSource, removeHelpPageSource } from "./help-pages.js";
 import type { PagePack } from "./page-types.js";
 
 /** What the stubs need of a pack of the build. */
@@ -35,6 +36,8 @@ export interface StubPack {
     readonly paramHelper: boolean;
   }[];
   readonly loadPage: (() => Promise<unknown>) | undefined;
+  /** The vocabularies of the pack, for the help pages of their ops. */
+  readonly vocabularies: readonly { readonly name: string; readonly internal: boolean }[];
 }
 
 export type FailureReporter = (pack: string, message: string) => void;
@@ -73,6 +76,10 @@ export function registerStubs(pack: StubPack, onFailure: FailureReporter): void 
   if (pack.loadPage !== undefined) {
     registerTextViewSource(pack.id, () => pageOf(pack));
     registerImporterSource(pack.id, () => pageOf(pack));
+    registerHelpPageSource(
+      pack.vocabularies.map((v) => v.name),
+      () => pageOf(pack),
+    );
   }
   for (const kind of pack.kinds) {
     if (kind.viewer) {
@@ -116,6 +123,7 @@ export function removeStubs(pack: StubPack): void {
   active.delete(pack.id);
   removeTextViewSource(pack.id);
   removeImporterSource(pack.id);
+  removeHelpPageSource(pack.vocabularies.map((v) => v.name));
   for (const kind of pack.kinds) {
     removeViewer(kind.name);
     removeHelper(kind.name);

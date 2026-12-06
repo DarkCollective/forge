@@ -18,7 +18,8 @@
  * The page entry of the relix pack (PACKS.md section 4.5): the viewer of `relation` and the tier-1 parameter helper of
  * `relix-expr`. The helper reads the text with the module the worker's `fromText` uses (`kinds/relix-expr/shape.ts`), so a
  * text it accepts is a text the bake accepts at tier 1; the engine's own syntax check (tier 2, R5b) is the worker's. The
- * page imports no engine.
+ * page imports no engine. The reference pages of the help dialog are a file that the page fetches when help is first asked
+ * for (`help/pages.ts`), not a chunk of the page.
  */
 import type { CheckResult, PagePack, ParamHelper } from "./page-types.js";
 import { checkShape } from "./kinds/relix-expr/shape.js";
@@ -28,6 +29,7 @@ import { completeRelixExpr } from "./ui/complete.js";
 import { createRelationViewer } from "./viewer.js";
 import { createRelixImporter } from "./import/page-import.js";
 import { createRelixTextView } from "./view/text-view.js";
+import { createHelpPages } from "./help/pages.js";
 
 export function createExprHelper(): ParamHelper {
   return {
@@ -84,6 +86,7 @@ const pack: PagePack = {
   helpers: { "relix-expr": createExprHelper },
   textViews: { relix: createRelixTextView },
   textImporters: { relix: createRelixImporter },
+  helpPages: { relix: () => createHelpPages() },
 };
 
 export default pack;

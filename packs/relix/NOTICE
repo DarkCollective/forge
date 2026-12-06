@@ -9,6 +9,13 @@ The pack runs the Relix engine in the browser. The engine is the file engine/rel
 against the Relix engine, relix-core 1.0.0-rc13 (https://github.com/DarkCollective/relix-core),
 Copyright 2026 Darkcollective, LLC, licensed under the Apache License, Version 2.0.
 
+The help text of the pack is the Relix reference. The file gen/relix-reference.json holds the text of 53 pages of the reference
+(docs/reference of relix-core 1.0.0-rc13, commit 1758be6e8f4c959a109c7fc91f5602cf1d8a6a86, tag v1.0.0-rc13,
+https://github.com/DarkCollective/relix-core), split into the pages' own sections and otherwise unchanged. The reference is
+Copyright 2026 Darkcollective, LLC, licensed under the Apache License, Version 2.0. The first paragraph of each page's
+Description and the page's line in operators-by-task.md are copied into the doc and use-when clauses of the words in
+vocab/relix.fth, and the help dialog shows each page as plain text with this attribution.
+
 relix-web is compiled with TeaVM 0.17.0 (https://teavm.org), Copyright Alexey Andreev, licensed
 under the Apache License, Version 2.0. The module contains TeaVM's runtime and the parts of its
 class library that the engine uses. Two files in it are modified copies of TeaVM 0.17.0 class

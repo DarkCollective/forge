@@ -43,6 +43,8 @@ import type { ValueView } from "./help-view.js";
 import { planTryIt } from "./try-it.js";
 import { applyTryIt } from "./try-it-apply.js";
 import { hasReferencePage, opPath } from "../pages/slug.js";
+import { loadHelpPages, mayHaveHelpPages } from "../packs/help-pages.js";
+import type { HelpPages } from "../packs/page-types.js";
 
 @customElement("forge-op-help")
 export class ForgeOpHelp extends ForgeDialog {
@@ -174,6 +176,14 @@ export class ForgeOpHelp extends ForgeDialog {
       .ext {
         font-size: var(--text-xs);
       }
+      .reference pre {
+        margin: 0;
+        padding: var(--space-1) var(--space-2);
+        background: var(--surface-2);
+        border-radius: var(--radius-s);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
       .problem {
         padding: var(--space-2) var(--space-3);
         border: var(--border-width) solid var(--border-strong);
@@ -194,6 +204,12 @@ export class ForgeOpHelp extends ForgeDialog {
   @state() private help: HelpState = { status: "idle" };
   @state() private confirming: number | null = null;
   @state() private problem: string | null = null;
+  /** The reference pages of a pack's op (RELIX.md section 10.2): loaded with the pack's page entry, as plain text. */
+  @state() private pages:
+    | { readonly status: "loading" }
+    | { readonly status: "ready"; readonly pages: HelpPages }
+    | { readonly status: "failed"; readonly message: string }
+    | null = null;
 
   /** The operation the last update was prepared for (null while closed), to notice a change. */
   private shown: string | null = null;
@@ -216,8 +232,53 @@ export class ForgeOpHelp extends ForgeDialog {
     this.shown = qname;
     this.confirming = null;
     this.problem = null;
+    this.pages = null;
     if (qname === null) this.previous = null;
-    else void this.loadHelp();
+    else {
+      void this.loadHelp();
+      void this.loadPages(qname);
+    }
+  }
+
+  private async loadPages(qname: string): Promise<void> {
+    if (!mayHaveHelpPages(qname)) return;
+    this.pages = { status: "loading" };
+    try {
+      const pages = await loadHelpPages(qname);
+      if (this.shown !== qname) return;
+      this.pages = pages === null || pages.pages.length === 0 ? null : { status: "ready", pages };
+    } catch (e) {
+      if (this.shown !== qname) return;
+      this.pages = { status: "failed", message: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  private renderReference(qname: string): TemplateResult | typeof nothing {
+    const state = this.pages;
+    if (state === null) return nothing;
+    if (state.status === "loading") {
+      return html`<p class="muted" role="status">Loading the reference page...</p>`;
+    }
+    if (state.status === "failed") {
+      return html`<div class="problem" role="alert">
+        <p>
+          The reference page could not be loaded (${state.message}). The help above is complete
+          without it.
+        </p>
+        <button type="button" @click=${() => void this.loadPages(qname)}>Try again</button>
+      </div>`;
+    }
+    return html`<section class="reference" aria-label="Reference page">
+      ${state.pages.pages.map(
+        (page) =>
+          html`${page.sections.map(
+            (section) =>
+              html`<h3>${section.name}</h3>
+                <pre>${section.text}</pre>`,
+          )}`,
+      )}
+      <p class="muted">${state.pages.attribution}</p>
+    </section>`;
   }
 
   private async loadHelp(): Promise<void> {
@@ -302,6 +363,7 @@ export class ForgeOpHelp extends ForgeDialog {
       }
       ${h.aliases === "" ? nothing : html`<p><span class="label">Aliases:</span> ${h.aliases}</p>`}
       ${h.seeAlso === "" ? nothing : html`<p><span class="label">See also:</span> ${h.seeAlso}</p>`}
+      ${this.renderReference(op.qname)}
       ${
         hasReferencePage(op)
           ? html`<p>

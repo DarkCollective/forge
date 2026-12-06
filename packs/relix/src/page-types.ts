@@ -291,6 +291,32 @@ export interface TextImporter {
 
 export type TextImporterFactory = () => TextImporter;
 
+/** One section of a help page: the reference's own heading and its text, as plain text. */
+export interface HelpPageSection {
+  readonly name: string;
+  readonly text: string;
+}
+
+/** The page of the reference that an op cites, as plain text in sections. */
+export interface HelpPage {
+  readonly key: string;
+  readonly sections: readonly HelpPageSection[];
+}
+
+export interface HelpPages {
+  /** Where the text is from, for the line under the page. */
+  readonly attribution: string;
+  /** The pages of the op, in order; none for an op the reference has no page for. */
+  readonly pages: readonly HelpPage[];
+}
+
+/** The reference pages of the ops of one vocabulary (RELIX.md section 10.2). May reject: the dialog then says the text is unavailable. */
+export interface HelpPageSource {
+  pages(qname: string): Promise<HelpPages>;
+}
+
+export type HelpPageSourceFactory = () => HelpPageSource;
+
 export interface PagePack {
   readonly packApi: number;
   readonly viewers: Readonly<Record<string, ViewerFactory>>;
@@ -299,4 +325,6 @@ export interface PagePack {
   readonly textViews?: Readonly<Record<string, TextViewFactory>>;
   /** The text forms the pack reads into recipe steps, by id (optional). */
   readonly textImporters?: Readonly<Record<string, TextImporterFactory>>;
+  /** The reference pages shown by the help dialog, by vocabulary name (optional). */
+  readonly helpPages?: Readonly<Record<string, HelpPageSourceFactory>>;
 }

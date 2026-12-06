@@ -44,6 +44,9 @@ export interface OperatorRow {
   readonly docKeys: readonly string[];
   readonly help: string;
   readonly useWhen: string;
+  /** Set by `resolveRows`: where the row's `doc` and `use-when` came from. */
+  readonly docFrom?: "reference";
+  readonly useWhenFrom?: "reference" | "table";
   readonly seeAlso: readonly string[];
   readonly sides?: string;
   readonly mirror?: string | null;
@@ -58,8 +61,50 @@ export const OUTPUTS: {
   readonly table: string;
 };
 
-/** The operator rows of operators.json, after the schema check, and the words.fth body. */
-export function loadInputs(genDir?: string): { rows: OperatorRow[]; fth: string };
+export interface ReferenceSection {
+  readonly name: string;
+  readonly text: string;
+}
+
+/** The content of relix-reference.json (RELIX.md 10.1). */
+export interface RelixReference {
+  readonly format: 1;
+  readonly source: {
+    readonly name: string;
+    readonly repository: string;
+    readonly version: string;
+    readonly tag: string;
+    readonly commit: string;
+    readonly path: string;
+    readonly licence: string;
+    readonly copyright: string;
+  };
+  readonly words: Readonly<Record<string, readonly string[]>>;
+  readonly tasks: Readonly<Record<string, readonly string[]>>;
+  readonly pages: Readonly<Record<string, { readonly sections: readonly ReferenceSection[] }>>;
+}
+
+/**
+ * The operator rows of operators.json after the schema check, with `help` and `useWhen` taken from the reference where it
+ * has them (`resolveRows`), the words.fth body and the reference.
+ */
+export function loadInputs(genDir?: string): {
+  rows: OperatorRow[];
+  fth: string;
+  reference: RelixReference;
+};
+
+/** The rows with `doc` and `use-when` from the reference; throws when the reference is out of date or lacks a page. */
+export function resolveRows(rows: readonly OperatorRow[], reference: RelixReference): OperatorRow[];
+
+/** The `doc` of a page: its Description's first paragraph, cut at a sentence end to at most 2,000 code points. */
+export function docFromPage(page: { readonly sections: readonly ReferenceSection[] }): string;
+
+/** The `use-when` of a page from its task lines, or undefined when none fits in 160 code points. */
+export function useWhenFromTasks(tasks: readonly string[] | undefined): string | undefined;
+
+/** `text` cut at the last sentence end within `max` code points. */
+export function cutAtSentence(text: string, max: number): string;
 
 /** The names of the hand-written words in a words.fth body, in file order. */
 export function handWrittenWords(fthBody: string): string[];
@@ -74,7 +119,10 @@ export function renderPrinter(rows: readonly OperatorRow[]): unknown;
 export function renderOperatorsModule(rows: readonly OperatorRow[]): string;
 
 /** The help index as a JSON value. */
-export function renderHelp(rows: readonly OperatorRow[]): unknown;
+export function renderHelp(
+  rows: readonly OperatorRow[],
+  reference: { readonly name: string; readonly version: string; readonly commit: string },
+): unknown;
 
 /** Every generated file's exact text, keyed by repository-relative path. */
 export function generate(genDir?: string): Promise<Map<string, string>>;
