@@ -104,6 +104,13 @@ test.describe("the examples of a Relix word", () => {
     await expect(out).toContainText("burst", { timeout: 60_000 });
     await expect(out).toContainText("delivered");
     await expect(out).toContainText("2026-03-01T10:30:00Z");
+    // no parameter field reports the `fl.*` call as unknown (ex3)
+    await expect(page.locator("forge-param-form .ext-status", { hasText: "Checking" })).toHaveCount(
+      0,
+      { timeout: 60_000 },
+    );
+    await expect(page.locator("forge-param-form .ext-status .bad")).toHaveCount(0);
+    await expect(page.locator("forge-param-form", { hasText: "Check:" })).toHaveCount(0);
   });
 
   test("a word with a lane shows the lane and Try it loads it", async ({ page }) => {

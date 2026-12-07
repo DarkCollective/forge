@@ -745,6 +745,8 @@ An error is not turned into NULL. A row-level "try" form (NULL on failure) would
 
 **Loading the vocabularies of `fl.*` calls (ex2, 2026-12-07).** The page decides which vocabularies the bake Worker loads from the op steps of the recipe, so a call such as `fl.charset.decode(...)` inside a Relix parameter used to fail with "Unknown function" unless some step used that vocabulary. `neededVocabs` (`apps/web/src/bake/closure.ts`, `flCallVocabs`) now reads the parameters the catalogue declares as `relix-expr`, in every step including slot lanes, finds `fl.<vocab>.<word>(` and adds the vocabulary, matching `_` against the catalogue's own names so that `fl.my_vocab.word(` loads `my-vocab`. A name the catalogue does not know is left out, and the engine reports it as before. The vector harness loads every vocabulary, so it never showed the problem.
 
+**The field check declares the FL functions (ex3, 2026-12-07).** The schema tier of the field check (`schemaCheck`, `packs/relix/src/ui/check.ts`) opened a session and ran `schema` on the clause without declaring the `fl.*` functions it calls, so a parameter that the bake ran correctly showed "Check: Unknown function: 'fl.base64.decode'". It now declares them with `declareFl`, the same call the bake uses, before `schema`. A name that is not an exposed op is still reported at its position. With no exposure report (no runtime handed over yet) an error that names an `fl.*` call is dropped, and so is the whole answer if declaring fails: the check says no more than it knows. The e2e tests of the Examples page and of the sessionize example now also assert that no parameter field shows a "Check:" error.
+
 ## 8. Limits and cancellation
 
 ### 8.1 Limits

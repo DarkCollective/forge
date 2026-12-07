@@ -27,10 +27,13 @@
  *  2. Schema: only when the syntax is right, the step has one data input whose columns are known, and the shape reads
  *     nothing but those columns. The clause is wrapped in the `script` form over an empty stand-in table with the input's
  *     columns, and `schema` analyses it. An analysis error is reported when the engine points inside the clause; one in the
- *     template, or with no position, is dropped, so that a check never says more than it knows.
+ *     template, or with no position, is dropped, so that a check never says more than it knows. The `fl.*` functions the
+ *     clause calls are declared on the check's session as the bake does (`declareFl`), so that they are not reported as
+ *     unknown; with no exposure report an error that names one of them is dropped, and so is any answer when declaring fails.
  */
 import type { ExtCheckAnswer, ExtCheckInput, ExtCheckRequest } from "@forge/ops";
 import type { RelixWeb } from "../../engine/relix-web.mjs";
+import { declareFl, flNamesIn, flReport } from "../fl-bridge/batch.js";
 import { fragmentShapeOf } from "../fragments/lookup.js";
 import { clausePosition, fromFragmentAnswer } from "../fragments/positions.js";
 import { wrapFragment } from "../fragments/templates.js";
@@ -119,6 +122,12 @@ function inputWithSchema(request: ExtCheckRequest): ExtCheckInput | undefined {
   return only.schema !== undefined && only.schema.length > 0 ? only : undefined;
 }
 
+/** Whether an engine message names one of the `fl.*` functions the clause calls. */
+function namesFlCall(message: string, text: string): boolean {
+  const lower = message.toLowerCase();
+  return flNamesIn(text).some((n) => lower.includes(n));
+}
+
 /** The analysis of the clause over the columns of its input: an answer only when the engine points inside the clause. */
 function schemaCheck(
   engine: RelixWeb,
@@ -139,9 +148,17 @@ function schemaCheck(
       if (!have.has(name)) columns.push({ name, type: "NUMBER" });
     if (!parseReply(engine.registerTable(session, STAND_IN, { columns, rows: [] })).ok) return null;
     const wrapped = wrapFragment(shape, request.text, { form: "script", input: STAND_IN });
+    // The `fl.*` functions the clause calls are declared as the bake does; a name that is not an exposed op stays unknown.
+    try {
+      declareFl(engine, session, request.text);
+    } catch {
+      return null;
+    }
     const reply = parseReply(engine.schema(session, wrapped.source));
     if (reply.ok) return { status: "ok" };
     const e = reply.error ?? {};
+    // With no exposure report (no runtime yet) every `fl.*` call is undeclared: an error about one says nothing.
+    if (flReport() === null && namesFlCall(e.message ?? "", request.text)) return null;
     if (e.kind !== "analysis" || e.line === undefined || e.column === undefined) return null;
     const at = clausePosition(wrapped, request.text, e.line, e.column);
     if (at.region !== "inside") return null;

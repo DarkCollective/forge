@@ -88,6 +88,13 @@ test.describe("the Examples page", () => {
       }
     }
     await expect(page.locator("forge-output")).not.toContainText("example.com");
+    // No parameter field reports an error once the checks are done: the `fl.*` calls are not unknown (ex3).
+    await expect(page.locator("forge-param-form .ext-status", { hasText: "Checking" })).toHaveCount(
+      0,
+      { timeout: 60_000 },
+    );
+    await expect(page.locator("forge-param-form .ext-status .bad")).toHaveCount(0);
+    await expect(page.locator("forge-param-form", { hasText: "Check:" })).toHaveCount(0);
   });
 
   test("with the pack already on, the link opens straight away", async ({ page }) => {
