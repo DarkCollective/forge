@@ -16,3 +16,6 @@
 {"event_id":"e16","customer_id":104,"ts":"2026-12-01T14:20:00Z","payload":"ZmFpbGVk"}
 {"event_id":"e17","customer_id":101,"ts":"2026-12-01T15:30:00Z","payload":"ZmFpbGVk"}
 {"event_id":"e18","customer_id":101,"ts":"2026-12-01T15:36:00Z","payload":"ZGVsaXZlcmVk"}
+{"event_id":"e19","customer_id":103,"ts":"2026-12-01T16:00:00Z","payload":"ZmFpbGVk"}
+{"event_id":"e20","customer_id":103,"ts":"2026-12-01T16:05:00Z","payload":"ZmFpbGVk"}
+{"event_id":"e21","customer_id":103,"ts":"2026-12-01T16:09:00Z","payload":"ZmFpbGVk"}
