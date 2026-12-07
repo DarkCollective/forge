@@ -47,6 +47,8 @@ export interface OperatorRow {
   /** Set by `resolveRows`: where the row's `doc` and `use-when` came from. */
   readonly docFrom?: "reference";
   readonly useWhenFrom?: "reference" | "table";
+  readonly seeAlsoFrom?: "reference";
+  readonly seeAlsoFrom?: "reference";
   readonly seeAlso: readonly string[];
   readonly sides?: string;
   readonly mirror?: string | null;
@@ -96,6 +98,18 @@ export function loadInputs(genDir?: string): {
 
 /** The rows with `doc` and `use-when` from the reference; throws when the reference is out of date or lacks a page. */
 export function resolveRows(rows: readonly OperatorRow[], reference: RelixReference): OperatorRow[];
+
+/** The doc keys that a page's `See Also` section links, resolved against the page's directory. */
+export function seeAlsoKeys(
+  pageKey: string,
+  page: { readonly sections: readonly ReferenceSection[] },
+): string[];
+
+/** The words of the operator pages that the row's page links under `See Also` (RELIX.md 10.2). */
+export function seeAlsoFromPage(
+  row: Pick<OperatorRow, "word"> & { readonly docKeys: readonly string[] },
+  reference: RelixReference,
+): string[];
 
 /** The `doc` of a page: its Description's first paragraph, cut at a sentence end to at most 2,000 code points. */
 export function docFromPage(page: { readonly sections: readonly ReferenceSection[] }): string;

@@ -1,7 +1,7 @@
 {
   "generatedFrom": "packs/relix/gen/operators.json",
   "generator": "npm run gen:relix",
-  "note": "Index and provenance. The page text is in relix-reference.json (RELIX.md 10.1); doc is the first paragraph of the page's Description, use-when is the page's line in operators-by-task.md or, where it has none, the Forge-written line of the table.",
+  "note": "Index and provenance. The page text is in relix-reference.json (RELIX.md 10.1); doc is the first paragraph of the page's Description, use-when is the page's line in operators-by-task.md or, where it has none, the Forge-written line of the table; see-also is the words of the operator pages that the page's See Also section links.",
   "reference": {
     "name": "relix-core",
     "version": "1.0.0-rc13",
@@ -67,313 +67,365 @@
       "category": "Relix: rows",
       "docKeys": ["operators/select.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "project": {
       "category": "Relix: columns",
       "docKeys": ["operators/project.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "rename": {
       "category": "Relix: columns",
       "docKeys": ["operators/rename.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "group": {
       "category": "Relix: groups",
       "docKeys": ["operators/group.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "sort": {
       "category": "Relix: rows",
       "docKeys": ["operators/sort.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "limit": {
       "category": "Relix: rows",
       "docKeys": ["operators/limit.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "distinct": {
       "category": "Relix: rows",
       "docKeys": ["operators/distinct.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "unnest": {
       "category": "Relix: columns",
       "docKeys": ["operators/unnest.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "why": {
       "category": "Relix: results",
       "docKeys": ["operators/why.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "forall": {
       "category": "Relix: groups",
       "docKeys": ["operators/forall.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "closure": {
       "category": "Relix: graphs",
       "docKeys": ["advanced/closure.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "cluster": {
       "category": "Relix: graphs",
       "docKeys": ["advanced/cluster.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "path": {
       "category": "Relix: graphs",
       "docKeys": ["advanced/path.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "trace": {
       "category": "Relix: graphs",
       "docKeys": ["advanced/trace.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "sample": {
       "category": "Relix: sampling and solving",
       "docKeys": ["advanced/sample-bernoulli.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "sample-rows": {
       "category": "Relix: sampling and solving",
       "docKeys": ["advanced/sample-reservoir.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "shuffle": {
       "category": "Relix: sampling and solving",
       "docKeys": ["operators/shuffle.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "roll": {
       "category": "Relix: sampling and solving",
       "docKeys": ["operators/roll.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "solve": {
       "category": "Relix: sampling and solving",
       "docKeys": ["advanced/solve.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "optimize": {
       "category": "Relix: sampling and solving",
       "docKeys": ["advanced/optimize.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "top": {
       "category": "Relix: groups",
       "docKeys": ["advanced/top.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "cover": {
       "category": "Relix: sampling and solving",
       "docKeys": ["advanced/cover.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "downsample": {
       "category": "Relix: windows",
       "docKeys": ["advanced/downsample.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "rolling": {
       "category": "Relix: windows",
       "docKeys": ["operators/rolling.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "window": {
       "category": "Relix: windows",
       "docKeys": ["operators/window-offset.md", "operators/window-ranking.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "sessionize": {
       "category": "Relix: windows",
       "docKeys": ["advanced/sessionize.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "pivot": {
       "category": "Relix: columns",
       "docKeys": ["operators/pivot.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "unpivot": {
       "category": "Relix: columns",
       "docKeys": ["operators/unpivot.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "tree": {
       "category": "Relix: groups",
       "docKeys": ["operators/tree.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "fix": {
       "category": "Relix: recursion",
       "docKeys": ["advanced/fix.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "iterate": {
       "category": "Relix: recursion",
       "docKeys": ["advanced/iterate.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "join": {
       "category": "Relix: joins",
       "docKeys": ["joins/natural-join.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "join-using": {
       "category": "Relix: joins",
       "docKeys": ["joins/using-join.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "theta-join": {
       "category": "Relix: joins",
       "docKeys": ["joins/theta-join.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "left-join": {
       "category": "Relix: joins",
       "docKeys": ["joins/left-outer-join.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "right-join": {
       "category": "Relix: joins",
       "docKeys": ["joins/right-outer-join.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "full-join": {
       "category": "Relix: joins",
       "docKeys": ["joins/full-outer-join.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "semi-join": {
       "category": "Relix: joins",
       "docKeys": ["joins/semi-join.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "anti-join": {
       "category": "Relix: joins",
       "docKeys": ["joins/anti-join.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "universal-semi-join": {
       "category": "Relix: joins",
       "docKeys": ["joins/universal-semi-join.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "asof-join": {
       "category": "Relix: joins",
       "docKeys": ["joins/asof-join.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "interval-join": {
       "category": "Relix: joins",
       "docKeys": ["joins/interval-join.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "lateral": {
       "category": "Relix: joins",
       "docKeys": ["joins/lateral-join.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "cross": {
       "category": "Relix: sets",
       "docKeys": ["set-operations/cross.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "union": {
       "category": "Relix: sets",
       "docKeys": ["set-operations/union.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "union-all": {
       "category": "Relix: sets",
       "docKeys": ["set-operations/union-all.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "outer-union": {
       "category": "Relix: sets",
       "docKeys": ["set-operations/outer-union.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "difference": {
       "category": "Relix: sets",
       "docKeys": ["set-operations/difference.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "intersect": {
       "category": "Relix: sets",
       "docKeys": ["set-operations/intersection.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     },
     "divide": {
       "category": "Relix: sets",
       "docKeys": ["set-operations/division.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "symmetric-difference": {
       "category": "Relix: sets",
       "docKeys": ["set-operations/symmetric-difference.md"],
       "doc": "reference",
-      "useWhen": "reference"
+      "useWhen": "reference",
+      "seeAlso": "reference"
     },
     "compose": {
       "category": "Relix: sets",
       "docKeys": ["set-operations/composition.md"],
       "doc": "reference",
-      "useWhen": "table"
+      "useWhen": "table",
+      "seeAlso": "reference"
     }
   }
 }

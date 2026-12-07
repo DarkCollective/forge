@@ -284,16 +284,22 @@ export class ForgeOpHelp extends ForgeDialog {
   private async loadHelp(): Promise<void> {
     const cat = this.catalogue.value;
     if (cat.status !== "ready") return;
+    const qname = this.shown;
+    // The help fragment of the pack that owns the word, if any, is fetched with the core document (PACKS.md section 5.1).
+    const vocab = qname === null ? "" : qname.slice(0, Math.max(qname.indexOf(":"), 0));
     const cached = helpLoader.cached(cat.catalogue);
-    if (cached !== null) {
+    if (cached !== null && helpLoader.vocabReady(vocab)) {
       this.help = { status: "ready", index: cached };
       return;
     }
     this.help = { status: "loading" };
     try {
-      const index = await helpLoader.load(cat.catalogue);
-      this.help = { status: "ready", index };
+      await Promise.all([helpLoader.load(cat.catalogue), helpLoader.loadVocab(vocab)]);
+      if (this.shown !== qname) return;
+      const index = helpLoader.cached(cat.catalogue);
+      this.help = index === null ? { status: "idle" } : { status: "ready", index };
     } catch (e) {
+      if (this.shown !== qname) return;
       this.help = { status: "failed", message: e instanceof Error ? e.message : String(e) };
     }
   }

@@ -186,7 +186,7 @@ META: parse
 META: select
   use-when "You want only the rows that meet a condition." ;
   param cond "A condition on each row, such as amount > 100." ;
-  see-also project top limit ;
+  see-also project theta-join semi-join ;
 ;
 
 : project ( r:ext{relation} columns:ext{relix-expr} -- ext{relation} )
@@ -197,7 +197,7 @@ META: select
 META: project
   use-when "You want fewer columns, or a column worked out from others." ;
   param columns "Columns or expressions to keep. Write `expression → name` to name a computed column." ;
-  see-also rename select group ;
+  see-also select rename distinct group ;
 ;
 
 : rename ( r:ext{relation} spec:ext{relix-expr} -- ext{relation} )
@@ -208,7 +208,7 @@ META: project
 META: rename
   use-when "A column has the wrong name, or two inputs use different names for the same thing." ;
   param spec "What to rename, such as `(old → new)`." ;
-  see-also project ;
+  see-also project join theta-join union ;
 ;
 
 : group ( r:ext{relation} spec:ext{relix-expr} -- ext{relation} )
@@ -219,7 +219,7 @@ META: rename
 META: group
   use-when "You want totals, counts or averages per group." ;
   param spec "Grouping columns and aggregates, such as `region, SUM(amount) → total`." ;
-  see-also distinct top forall ;
+  see-also top forall sort ;
 ;
 
 : sort ( r:ext{relation} keys:ext{relix-expr} -- ext{relation} )
@@ -230,7 +230,7 @@ META: group
 META: sort
   use-when "You want the rows in a given order, or need an order for LIMIT or a window." ;
   param keys "Columns to sort by, each with ASC or DESC, such as `amount DESC`." ;
-  see-also limit top ;
+  see-also limit top group distinct ;
 ;
 
 : limit ( r:ext{relation} count:int[0..] offset:int[0..]=0 ties:bool=false -- ext{relation} )
@@ -243,7 +243,7 @@ META: limit
   param count "How many rows to keep." ;
   param offset "How many rows to skip first." ;
   param ties "Also keep rows tied with the last one kept." ;
-  see-also sort top ;
+  see-also sort top sample sample-rows ;
 ;
 
 : distinct ( r:ext{relation} -- ext{relation} )
@@ -253,7 +253,7 @@ META: limit
 
 META: distinct
   use-when "The same row appears more than once and you want it once." ;
-  see-also group union ;
+  see-also project group union sort ;
 ;
 
 : unnest ( r:ext{relation} column:str ordinality:str="" -- ext{relation} )
@@ -275,6 +275,7 @@ META: unnest
 
 META: why
   use-when "Which input rows produced each result row" ;
+  see-also unnest project select ;
 ;
 
 : forall ( r:ext{relation} keys:ext{relix-expr} cond:ext{relix-expr} -- ext{relation} )
@@ -286,7 +287,7 @@ META: forall
   use-when "Rows related to every one of something: students who took all the required courses" ;
   param keys "Columns that define the groups. Empty means the whole relation is one group." ;
   param cond "The condition every row of a group must meet." ;
-  see-also group select ;
+  see-also semi-join universal-semi-join anti-join divide group ;
 ;
 
 : closure ( r:ext{relation} from:str to:str reflexive:bool=false undirected:bool=false -- ext{relation} )
@@ -300,7 +301,7 @@ META: closure
   param to "The column an edge ends at." ;
   param reflexive "Also pair every node with itself." ;
   param undirected "Read each edge both ways." ;
-  see-also path cluster fix ;
+  see-also fix compose join ;
 ;
 
 : cluster ( r:ext{relation} from:str to:str label:str -- ext{relation} )
@@ -313,7 +314,7 @@ META: cluster
   param from "The column an edge starts at." ;
   param to "The column an edge ends at." ;
   param label "Name for the new group number column." ;
-  see-also closure path ;
+  see-also closure fix group ;
 ;
 
 : path ( r:ext{relation} from:str to:str undirected:bool=false min-hops:int[1..]=1 max-hops:int[1..] depth:str -- ext{relation} )
@@ -329,7 +330,7 @@ META: path
   param min-hops "Fewest edges to count." ;
   param max-hops "Most edges to follow." ;
   param depth "Name for the new distance column." ;
-  see-also closure trace ;
+  see-also closure cluster trace fix ;
 ;
 
 : trace ( r:ext{relation} from:str to:str undirected:bool=false weight:str sense:choice{minimize|maximize} path:str -- ext{relation} )
@@ -345,7 +346,7 @@ META: trace
   param weight "The column that holds the cost of an edge." ;
   param sense "Whether the best route has the lowest or the highest total." ;
   param path "Name for the new route column." ;
-  see-also path closure ;
+  see-also closure cluster fix ;
 ;
 
 : sample ( r:ext{relation} probability:num[0..1] seed:str[/[0-9]*/]="" -- ext{relation} )
@@ -357,7 +358,7 @@ META: sample
   use-when "A random sample of the rows" ;
   param probability "The chance of keeping each row, from 0 to 1." ;
   param seed "A number that makes the sample repeat. Leave empty for a different sample each time." ;
-  see-also sample-rows shuffle ;
+  see-also sample-rows limit ;
 ;
 
 : sample-rows ( r:ext{relation} count:int[0..] seed:str[/[0-9]*/]="" -- ext{relation} )
@@ -369,7 +370,7 @@ META: sample-rows
   use-when "A random sample of the rows" ;
   param count "How many rows to keep." ;
   param seed "A number that makes the sample repeat. Leave empty for a different sample each time." ;
-  see-also sample shuffle ;
+  see-also sample limit ;
 ;
 
 : shuffle ( r:ext{relation} seed:str[/[0-9]*/]="" -- ext{relation} )
@@ -380,7 +381,7 @@ META: sample-rows
 META: shuffle
   use-when "You want the rows in random order." ;
   param seed "A number that makes the order repeat. Leave empty for a different order each time." ;
-  see-also sample-rows sort ;
+  see-also sort sample-rows limit ;
 ;
 
 : roll ( r:ext{relation} weight:str="" seed:str[/[0-9]*/]="" -- ext{relation} )
@@ -392,7 +393,7 @@ META: roll
   use-when "You want an endless stream of random rows, optionally favouring some." ;
   param weight "A number per row that sets how likely it is to be drawn. Leave empty for equal chances." ;
   param seed "A number that makes the draw repeat. Leave empty for a different draw each time." ;
-  see-also sample-rows limit ;
+  see-also shuffle sample-rows limit ;
 ;
 
 : solve ( r:ext{relation} equations:ext{relix-expr} per:str="" within:str[/[0-9.]*/]="" max-rounds:str[/[0-9]*/]="" start:str="" -- ext{relation} )
@@ -418,7 +419,7 @@ META: solve
 META: optimize
   use-when "The best choice or quantities under limits: maximise or minimise an objective" ;
   param spec "The goal and its limits: objective, `SUBJECT TO`, `PER`, `ALLOCATE`." ;
-  see-also solve cover ;
+  see-also solve group top ;
 ;
 
 : top ( r:ext{relation} count:int[0..] offset:int[0..]=0 ties:bool=false keys:ext{relix-expr} per:str="" -- ext{relation} )
@@ -433,7 +434,7 @@ META: top
   param ties "Also keep rows tied with the last one kept." ;
   param keys "What makes a row better, such as `amount DESC`." ;
   param per "Columns that split the rows into groups. Empty means one group." ;
-  see-also limit sort group ;
+  see-also group sort limit ;
 ;
 
 : cover ( r:ext{relation} strength:int[1..] exact:bool=false -- ext{relation} )
@@ -445,7 +446,7 @@ META: cover
   use-when "The fewest combinations that still cover every pair of values" ;
   param strength "The size of the combinations to cover: 2 means every pair." ;
   param exact "Find the smallest possible set. Not available in the browser." ;
-  see-also distinct sample-rows ;
+  see-also cross distinct sort difference ;
 ;
 
 : downsample ( r:ext{relation} timestamp:str interval:str function:choice{avg|sum|min|max|count} per:str="" rows:str[/[0-9]*/]="" -- ext{relation} )
@@ -460,7 +461,7 @@ META: downsample
   param function "How to combine the readings in an interval." ;
   param per "Columns that split the rows into separate series." ;
   param rows "Most rows to keep (`FOR n ROWS`)." ;
-  see-also group rolling ;
+  see-also group sort limit ;
 ;
 
 : rolling ( r:ext{relation} aggregate:ext{relix-expr} frame:ext{relix-expr} sort:str="" per:str="" as:str -- ext{relation} )
@@ -475,7 +476,7 @@ META: rolling
   param sort "The order of the rows. May be empty when the frame is the whole group." ;
   param per "Columns that split the rows into groups." ;
   param as "Name for the new column." ;
-  see-also window group ;
+  see-also group sort top window ;
 ;
 
 : window ( r:ext{relation} function:ext{relix-expr} frame:str="" sort:ext{relix-expr} per:str="" as:str -- ext{relation} )
@@ -490,7 +491,7 @@ META: window
   param sort "The order of the rows." ;
   param per "Columns that split the rows into groups." ;
   param as "Name for the new column." ;
-  see-also rolling top ;
+  see-also rolling sort group top ;
 ;
 
 : sessionize ( r:ext{relation} order:str gap:ext{relix-expr} per:str="" as:str -- ext{relation} )
@@ -504,7 +505,7 @@ META: sessionize
   param gap "How long a pause starts a new session, such as `DURATION 'PT30M'`." ;
   param per "Columns that split the rows, such as the user." ;
   param as "Name for the new session number column." ;
-  see-also window downsample ;
+  see-also window downsample group ;
 ;
 
 : pivot ( r:ext{relation} value:str by:str per:str="" -- ext{relation} )
@@ -517,7 +518,7 @@ META: pivot
   param value "The column whose values fill the new columns." ;
   param by "The column whose values become the new column names." ;
   param per "Columns that identify each output row." ;
-  see-also unpivot group ;
+  see-also unpivot group unnest ;
 ;
 
 : unpivot ( r:ext{relation} columns:ext{relix-expr} name:str value:str -- ext{relation} )
@@ -530,7 +531,7 @@ META: unpivot
   param columns "The columns to turn into rows." ;
   param name "Name for the new column that holds the old column names." ;
   param value "Name for the new column that holds the values." ;
-  see-also pivot unnest ;
+  see-also pivot ;
 ;
 
 : tree ( r:ext{relation} key:str parent:str order:str="" children:str -- ext{relation} )
@@ -544,7 +545,7 @@ META: tree
   param parent "The column that holds the parent's key." ;
   param order "How to order the children." ;
   param children "Name for the new column that holds the children." ;
-  see-also closure fix ;
+  see-also unnest ;
 ;
 
 : fix ( base:ext{relation} step:ext{relation} name:str -- ext{relation} )
@@ -555,7 +556,7 @@ META: tree
 META: fix
   use-when "A recursion the two above do not fit, built up until nothing new appears" ;
   param name "The name the step uses to read its own result." ;
-  see-also iterate closure ;
+  see-also closure iterate compose join union ;
 ;
 
 : iterate ( base:ext{relation} step:ext{relation} name:str rounds:str[/[0-9]*/]="" until:choice{rounds|stable|converged}=rounds max:str[/[0-9]*/]="" within:str[/[0-9.]*/]="" columns:str="" per:str="" -- ext{relation} )
@@ -572,7 +573,7 @@ META: iterate
   param within "How far a value may move and still count as settled." ;
   param columns "The columns that must settle, for `converged`." ;
   param per "The key columns that pair a row with its earlier self, for `converged`." ;
-  see-also fix solve ;
+  see-also fix closure path left-join group ;
 ;
 
 : join ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -582,7 +583,7 @@ META: iterate
 
 META: join
   use-when "Two relations have columns with the same name and you want matching rows together." ;
-  see-also join-using theta-join cross ;
+  see-also join-using theta-join left-join semi-join compose rename ;
 ;
 
 : join-using ( left:ext{relation} right:ext{relation} kind:choice{inner|left|right|full}=inner columns:ext{relix-expr} -- ext{relation} )
@@ -594,7 +595,7 @@ META: join-using
   use-when "You want to join on specific columns and keep unmatched rows." ;
   param kind "Which unmatched rows to keep." ;
   param columns "The columns to match on." ;
-  see-also join left-join theta-join ;
+  see-also join left-join right-join full-join theta-join ;
 ;
 
 : theta-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
@@ -605,7 +606,7 @@ META: join-using
 META: theta-join
   use-when "You need to match rows by something other than equal column names." ;
   param on "The condition that decides which rows match." ;
-  see-also join left-join semi-join ;
+  see-also join left-join right-join full-join asof-join ;
 ;
 
 : left-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
@@ -616,7 +617,7 @@ META: theta-join
 META: left-join
   use-when "You want all rows on the left even when nothing matches on the right." ;
   param on "The condition that decides which rows match." ;
-  see-also right-join join-using anti-join ;
+  see-also right-join full-join theta-join anti-join ;
 ;
 
 : right-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
@@ -627,7 +628,7 @@ META: left-join
 META: right-join
   use-when "You want all rows on the right even when nothing matches on the left." ;
   param on "The condition that decides which rows match." ;
-  see-also left-join full-join ;
+  see-also left-join full-join theta-join ;
 ;
 
 : full-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
@@ -638,7 +639,7 @@ META: right-join
 META: full-join
   use-when "Keep the rows of both sides, matched or not" ;
   param on "The condition that decides which rows match." ;
-  see-also left-join right-join outer-union ;
+  see-also left-join right-join symmetric-difference ;
 ;
 
 : semi-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
@@ -649,7 +650,7 @@ META: full-join
 META: semi-join
   use-when "Keep the rows that have a match in another relation" ;
   param on "The condition that decides which rows match." ;
-  see-also anti-join theta-join ;
+  see-also anti-join universal-semi-join theta-join join forall distinct ;
 ;
 
 : anti-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
@@ -660,7 +661,7 @@ META: semi-join
 META: anti-join
   use-when "You want rows that do not appear in another relation." ;
   param on "The condition that decides which rows match." ;
-  see-also semi-join difference ;
+  see-also semi-join left-join difference ;
 ;
 
 : universal-semi-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )
@@ -671,7 +672,7 @@ META: anti-join
 META: universal-semi-join
   use-when "Keep the rows that match *every* row of another relation: the products affordable within every department's budget" ;
   param on "The condition each right row must meet." ;
-  see-also semi-join forall divide ;
+  see-also semi-join anti-join forall ;
 ;
 
 : asof-join ( left:ext{relation} right:ext{relation} on:ext{relix-expr} inner:bool=false within:str="" ties:choice{first|last}=last -- ext{relation} )
@@ -685,7 +686,7 @@ META: asof-join
   param inner "Drop left rows that find no match." ;
   param within "The longest gap allowed, such as `DURATION 'PT1H'`." ;
   param ties "Which row to take when several are equally close." ;
-  see-also interval-join left-join ;
+  see-also interval-join theta-join top sort ;
 ;
 
 : interval-join ( left:ext{relation} right:ext{relation} relation:choice{precedes|preceded_by|meets|met_by|overlaps|overlapped_by|starts|started_by|during|contains|finishes|finished_by|equals|intersects} left-start:str left-end:str right-start:str right-end:str -- ext{relation} )
@@ -700,7 +701,7 @@ META: interval-join
   param left-end "The left column that holds the end." ;
   param right-start "The right column that holds the start." ;
   param right-end "The right column that holds the end." ;
-  see-also asof-join theta-join ;
+  see-also asof-join theta-join select ;
 ;
 
 : lateral ( left:ext{relation} right:ext{relation} outer:bool=false -- ext{relation} )
@@ -711,7 +712,7 @@ META: interval-join
 META: lateral
   use-when "You want, for each customer, their top three orders." ;
   param outer "Keep left rows even when the right side returns nothing (`OUTER LATERAL`)." ;
-  see-also left-join theta-join ;
+  see-also join theta-join semi-join ;
 ;
 
 : cross ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -721,7 +722,7 @@ META: lateral
 
 META: cross
   use-when "You want all combinations of two lists." ;
-  see-also join union ;
+  see-also theta-join join cover ;
 ;
 
 : union ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -731,7 +732,7 @@ META: cross
 
 META: union
   use-when "You want everything from two lists, each row once." ;
-  see-also union-all outer-union distinct ;
+  see-also union-all intersect difference symmetric-difference distinct ;
 ;
 
 : union-all ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -741,7 +742,7 @@ META: union
 
 META: union-all
   use-when "Put two relations' rows together, keeping the repeats" ;
-  see-also union outer-union ;
+  see-also union distinct difference ;
 ;
 
 : outer-union ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -751,7 +752,7 @@ META: union-all
 
 META: outer-union
   use-when "You want to stack two lists whose columns only partly match." ;
-  see-also union union-all ;
+  see-also union union-all intersect difference distinct ;
 ;
 
 : difference ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -761,7 +762,7 @@ META: outer-union
 
 META: difference
   use-when "You want what is in one list but not the other." ;
-  see-also anti-join symmetric-difference intersect ;
+  see-also anti-join union intersect symmetric-difference ;
 ;
 
 : intersect ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -771,7 +772,7 @@ META: difference
 
 META: intersect
   use-when "You want what two lists have in common." ;
-  see-also difference semi-join ;
+  see-also union difference semi-join ;
 ;
 
 : divide ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -781,7 +782,7 @@ META: intersect
 
 META: divide
   use-when "Rows related to every one of something: students who took all the required courses" ;
-  see-also forall universal-semi-join ;
+  see-also forall semi-join group ;
 ;
 
 : symmetric-difference ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -791,7 +792,7 @@ META: divide
 
 META: symmetric-difference
   use-when "Rows in one of two relations but not both" ;
-  see-also difference union ;
+  see-also difference union full-join ;
 ;
 
 : compose ( left:ext{relation} right:ext{relation} -- ext{relation} )
@@ -801,5 +802,5 @@ META: symmetric-difference
 
 META: compose
   use-when "You want to chain two links, such as person to team and team to site." ;
-  see-also join closure ;
+  see-also join closure fix project ;
 ;

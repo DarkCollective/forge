@@ -212,6 +212,49 @@ export function useWhenFromTasks(tasks) {
 }
 
 /**
+ * The links of a page's `See Also` section, as doc keys of the reference: `[name](path)` with the path resolved against the
+ * page's own directory. A link that leaves the reference tree is dropped.
+ */
+export function seeAlsoKeys(pageKey, page) {
+  const section = page.sections.find((s) => s.name === "See Also");
+  if (section === undefined) return [];
+  const dir = pageKey.split("/").slice(0, -1);
+  const keys = [];
+  for (const m of section.text.matchAll(/\[[^\]]*\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(m[1])) continue;
+    const parts = [...dir];
+    let outside = false;
+    for (const seg of m[1].split("/")) {
+      if (seg === "" || seg === ".") continue;
+      if (seg === "..") {
+        if (parts.pop() === undefined) outside = true;
+      } else parts.push(seg);
+    }
+    if (!outside) keys.push(parts.join("/"));
+  }
+  return keys;
+}
+
+/**
+ * The `see-also` of a row (RELIX.md 10.2): the words of the operator pages that the page's `See Also` section links, in the
+ * page's order, once each, without the word itself. A link to a page that is not an operator page (a predicate, a function,
+ * a guide) names no word and is left out.
+ */
+export function seeAlsoFromPage(row, reference) {
+  const byKey = new Map();
+  for (const [word, keys] of Object.entries(reference.words))
+    for (const k of keys) byKey.set(k, [...(byKey.get(k) ?? []), word]);
+  const out = [];
+  for (const key of row.docKeys) {
+    const page = reference.pages[key];
+    if (page === undefined) continue;
+    for (const k of seeAlsoKeys(key, page))
+      for (const w of byKey.get(k) ?? []) if (w !== row.word && !out.includes(w)) out.push(w);
+  }
+  return out;
+}
+
+/**
  * The rows with `help` (the `doc` clause) and `useWhen` taken from the reference where the reference has them. Each row
  * gets `docFrom` and `useWhenFrom` ("reference", or "table" for the Forge-written line) for the help index. A row whose page
  * is not in the reference is an error: every word has a page.
@@ -235,9 +278,11 @@ export function resolveRows(rows, reference) {
     const useWhen = useWhenFromTasks(reference.tasks[key]);
     return {
       ...r,
+      seeAlso: seeAlsoFromPage(r, reference),
       help: docFromPage(page),
       useWhen: useWhen ?? r.useWhen,
       docFrom: "reference",
+      seeAlsoFrom: "reference",
       useWhenFrom: useWhen === undefined ? "table" : "reference",
     };
   });
@@ -443,7 +488,7 @@ export function renderHelp(rows, reference) {
   return {
     generatedFrom: "packs/relix/gen/operators.json",
     generator: "npm run gen:relix",
-    note: "Index and provenance. The page text is in relix-reference.json (RELIX.md 10.1); doc is the first paragraph of the page's Description, use-when is the page's line in operators-by-task.md or, where it has none, the Forge-written line of the table.",
+    note: "Index and provenance. The page text is in relix-reference.json (RELIX.md 10.1); doc is the first paragraph of the page's Description, use-when is the page's line in operators-by-task.md or, where it has none, the Forge-written line of the table; see-also is the words of the operator pages that the page's See Also section links.",
     reference,
     byDocKey: Object.fromEntries(sortedKeys.map((k) => [k, byDocKey[k]])),
     byWord: Object.fromEntries(
@@ -454,6 +499,7 @@ export function renderHelp(rows, reference) {
           docKeys: r.docKeys,
           doc: r.docFrom,
           useWhen: r.useWhenFrom,
+          seeAlso: r.seeAlsoFrom,
         },
       ]),
     ),

@@ -30,6 +30,11 @@
 //     `help.catalogue`, the document is used for every op that is not a user word; if not, or if it
 //     cannot be read, the document is ignored.
 // A user word never gets help from the document, whatever its name.
+//
+// Pack help. The help fragment of an enabled pack (PACKS.md section 5.1) is a document of the same format, built against
+// the pack's own catalogue fragment, so the version rule above does not apply to it: it is fetched the first time help for
+// one of the pack's words is opened (`loadVocab`), and its entries are used for the ops of that vocabulary only. A document
+// that names an op of another vocabulary is rejected as a whole. A failed load is not kept.
 import type { Catalogue, HelpDoc, HelpOp } from "@forge/ops";
 
 export type { HelpDoc, HelpOp };
@@ -99,6 +104,11 @@ export function indexHelp(
 }
 
 export interface HelpSources {
+  /**
+   * Loads the help fragment of the pack that owns `vocab`; resolves to null when no pack does (core and user words). Only
+   * called by `loadVocab`.
+   */
+  readonly loadPackDoc?: (vocab: string) => Promise<unknown>;
   /** Loads the document (a dynamic import of `@forge/ops/help.json`). */
   readonly loadDoc: () => Promise<unknown>;
   /** The version of the bundled catalogue (only called when the rule above needs it). */
@@ -110,6 +120,27 @@ export interface HelpLoader {
   load(catalogue: Catalogue): Promise<HelpIndex>;
   /** The index for `catalogue` if it has already been loaded, without loading anything. */
   cached(catalogue: Pick<Catalogue, "version">): HelpIndex | null;
+  /**
+   * Loads the help fragment of the pack that owns `vocab` (once; a failure is not kept). Resolves when the entries of the
+   * vocabulary are available through the indexes of `load` and `cached`. A vocabulary that no pack owns resolves at once.
+   */
+  loadVocab(vocab: string): Promise<void>;
+  /** True when `loadVocab(vocab)` has completed, so the indexes already hold the vocabulary's entries. */
+  vocabReady(vocab: string): boolean;
+}
+
+const vocabOf = (qname: string): string => qname.slice(0, Math.max(qname.indexOf(":"), 0));
+
+/** The entries of a pack's help document as an index; throws when an entry is not a word of `vocab`. */
+export function indexPackHelp(doc: HelpDoc, vocab: string): HelpIndex {
+  const map = new Map<string, HelpOp>();
+  for (const op of doc.ops) {
+    if (vocabOf(op.qname) !== vocab) {
+      throw new Error(`the help fragment names ${op.qname}, which is not a word of ${vocab}`);
+    }
+    map.set(op.qname, op);
+  }
+  return { get: (qname) => map.get(qname), size: map.size };
 }
 
 /** A loader with a one-time, cached document load. The index is memoised per catalogue version. */
@@ -118,6 +149,27 @@ export function createHelpLoader(sources: HelpSources): HelpLoader {
   let bundled: Promise<string | null> | null = null;
   const indexes = new Map<string, Promise<HelpIndex>>();
   const resolved = new Map<string, HelpIndex>();
+  const vocabs = new Map<string, Promise<void>>();
+  const vocabsDone = new Set<string>();
+  const packIndexes = new Map<string, HelpIndex>();
+
+  /** The index of the core document, widened with the pack fragments loaded so far. */
+  const widened = new WeakMap<HelpIndex, HelpIndex>();
+  const withPacks = (core: HelpIndex): HelpIndex => {
+    let wide = widened.get(core);
+    if (wide === undefined) {
+      wide = {
+        get: (qname) => core.get(qname) ?? packIndexes.get(vocabOf(qname))?.get(qname),
+        get size() {
+          let n = core.size;
+          for (const i of packIndexes.values()) n += i.size;
+          return n;
+        },
+      };
+      widened.set(core, wide);
+    }
+    return wide;
+  };
 
   const doc = (): Promise<HelpDoc> => {
     if (docPromise === null) {
@@ -144,7 +196,30 @@ export function createHelpLoader(sources: HelpSources): HelpLoader {
   };
 
   return {
-    cached: (catalogue) => resolved.get(catalogue.version) ?? null,
+    cached(catalogue) {
+      const core = resolved.get(catalogue.version);
+      return core === undefined ? null : withPacks(core);
+    },
+    vocabReady: (vocab) => vocabsDone.has(vocab),
+    loadVocab(vocab) {
+      const hit = vocabs.get(vocab);
+      if (hit !== undefined) return hit;
+      const load = sources.loadPackDoc;
+      if (load === undefined) {
+        vocabsDone.add(vocab);
+        return Promise.resolve();
+      }
+      const pending = load(vocab).then((raw) => {
+        if (raw !== null) {
+          if (!isHelpDoc(raw)) throw new Error("the pack's help document has an unexpected format");
+          packIndexes.set(vocab, indexPackHelp(raw, vocab));
+        }
+        vocabsDone.add(vocab);
+      });
+      vocabs.set(vocab, pending);
+      pending.catch(() => vocabs.delete(vocab));
+      return pending;
+    },
     async load(catalogue) {
       const hit = indexes.get(catalogue.version);
       if (hit !== undefined) return hit;
@@ -160,7 +235,7 @@ export function createHelpLoader(sources: HelpSources): HelpLoader {
         (index) => resolved.set(catalogue.version, index),
         () => indexes.delete(catalogue.version),
       );
-      return pending;
+      return pending.then(withPacks);
     },
   };
 }

@@ -107,3 +107,61 @@ describe("createHelpLoader", () => {
     expect((await bad.load(withUser)).size).toBe(0);
   });
 });
+
+describe("pack help fragments", () => {
+  const core = async () => doc("v1", "core:a");
+
+  test("a pack's entries join the index once its vocabulary is loaded, and core is unchanged", async () => {
+    const loadPackDoc = vi.fn(async (v: string) => (v === "pk" ? doc("p1", "pk:w") : null));
+    const loader = createHelpLoader({
+      loadDoc: core,
+      bundledVersion: async () => "v1",
+      loadPackDoc,
+    });
+    const index = await loader.load(catalogue("v1", op("core:a", "core"), op("pk:w", "pk")));
+    expect(index.get("pk:w")).toBeUndefined();
+    expect(loader.vocabReady("pk")).toBe(false);
+    await loader.loadVocab("pk");
+    await loader.loadVocab("pk");
+    expect(loadPackDoc).toHaveBeenCalledTimes(1);
+    expect(loader.vocabReady("pk")).toBe(true);
+    expect(index.get("pk:w")?.qname).toBe("pk:w");
+    expect(index.get("core:a")?.qname).toBe("core:a");
+    expect(index.size).toBe(2);
+    expect(loader.cached(catalogue("v1"))?.get("pk:w")).toBeDefined();
+  });
+
+  test("a vocabulary no pack owns resolves without help; a failed load is tried again", async () => {
+    const loadPackDoc = vi
+      .fn<(v: string) => Promise<unknown>>()
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(doc("p1", "pk:w"));
+    const loader = createHelpLoader({
+      loadDoc: core,
+      bundledVersion: async () => "v1",
+      loadPackDoc,
+    });
+    await loader.loadVocab("core");
+    expect(loader.vocabReady("core")).toBe(true);
+    await expect(loader.loadVocab("pk")).rejects.toThrow("offline");
+    expect(loader.vocabReady("pk")).toBe(false);
+    await loader.loadVocab("pk");
+    expect(loader.vocabReady("pk")).toBe(true);
+  });
+
+  test("a fragment with a word of another vocabulary, or of the wrong shape, is refused", async () => {
+    const stray = createHelpLoader({
+      loadDoc: core,
+      bundledVersion: async () => "v1",
+      loadPackDoc: async () => doc("p1", "pk:w", "core:a"),
+    });
+    await expect(stray.loadVocab("pk")).rejects.toThrow(/not a word of pk/);
+    const bad = createHelpLoader({
+      loadDoc: core,
+      bundledVersion: async () => "v1",
+      loadPackDoc: async () => ({}),
+    });
+    await expect(bad.loadVocab("pk")).rejects.toThrow(/unexpected format/);
+  });
+});
