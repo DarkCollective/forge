@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-// A tiny static server for apps/web/dist that mimics production: the security headers of infra/site.tf (the
-// CSP string is read from there so the two cannot drift) and CloudFront's rewrite of directory URLs to
+// A tiny static server for apps/web/dist that mimics production: every header of the CloudFront response-headers
+// policy in infra/site.tf (the CSP, Permissions-Policy, HSTS, frame, referrer, cross-origin and cache headers are all
+// read from there so the two cannot drift) and CloudFront's rewrite of directory URLs to
 // index.html, with missing paths answered by /404.html with status 404.
 //
 //   node scripts/serve-prod.mjs [port] [--dist <dir>]
@@ -38,6 +39,79 @@ export function readCsp() {
   const match = /^\s*csp\s*=\s*"([^"\n]+)"/m.exec(text);
   if (!match) throw new Error(`serve-prod: no csp = "..." local found in ${siteTf}`);
   return match[1];
+}
+
+/** The text of a `name { ... }` block (balanced braces) starting at `from`, or throws. */
+function block(text, name, from = 0) {
+  const open = new RegExp(`\\b${name}\\s*=?\\s*\\{`, "g");
+  open.lastIndex = from;
+  const m = open.exec(text);
+  if (!m) throw new Error(`serve-prod: no ${name} { ... } block found in ${siteTf}`);
+  let depth = 1;
+  let i = m.index + m[0].length;
+  const begin = i;
+  for (; i < text.length && depth > 0; i++) {
+    if (text[i] === "{") depth++;
+    else if (text[i] === "}") depth--;
+  }
+  if (depth !== 0) throw new Error(`serve-prod: unbalanced ${name} block in ${siteTf}`);
+  return text.slice(begin, i - 1);
+}
+
+function attr(text, name, what) {
+  const m = new RegExp(`^\\s*${name}\\s*=\\s*(?:"([^"\\n]*)"|(\\S+))`, "m").exec(text);
+  if (!m) throw new Error(`serve-prod: ${what ?? name} not found in ${siteTf}`);
+  return m[1] ?? m[2];
+}
+
+/**
+ * Every header the production response-headers policy sets, read from infra/site.tf: `{ default, assets }`, each a
+ * header-name -> value map. Fails loudly if the Terraform no longer has the expected shape.
+ */
+export function readProductionHeaders() {
+  const text = readFileSync(siteTf, "utf8");
+  const locals = {
+    csp: readCsp(),
+    permissions_policy: attr(text, "permissions_policy", 'local "permissions_policy"'),
+  };
+  const policies = block(text, "response_headers_policies");
+  const resource = block(text, 'resource\\s+"aws_cloudfront_response_headers_policy"\\s+"site"');
+  const custom = block(resource, "custom_headers_config");
+  const security = block(resource, "security_headers_config");
+
+  const out = {};
+  for (const kind of ["default", "assets"]) {
+    const cacheControl = attr(block(policies, kind), "cache_control", `${kind} cache_control`);
+    const headers = {};
+    const items = /items\s*\{([^}]*)\}/g;
+    let item;
+    while ((item = items.exec(custom))) {
+      const name = attr(item[1], "header");
+      const raw = attr(item[1], "value", `value of ${name}`);
+      const local = /^local\.(\w+)$/.exec(raw);
+      if (local) {
+        if (!(local[1] in locals)) throw new Error(`serve-prod: unknown local ${raw} for ${name}`);
+        headers[name] = locals[local[1]];
+      } else if (raw === "each.value.cache_control") headers[name] = cacheControl;
+      else if (/^(local|each|var)\./.test(raw))
+        throw new Error(`serve-prod: cannot resolve ${raw} for ${name}`);
+      else headers[name] = raw;
+    }
+    headers["X-Frame-Options"] = attr(block(security, "frame_options"), "frame_option");
+    headers["Referrer-Policy"] = attr(block(security, "referrer_policy"), "referrer_policy");
+    block(security, "content_type_options");
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["Content-Security-Policy"] = locals.csp;
+    // Browsers ignore Strict-Transport-Security over plain HTTP (this server is on localhost); it is sent only for
+    // parity with production, where CloudFront serializes it in this order.
+    const hsts = block(security, "strict_transport_security");
+    if (attr(hsts, "include_subdomains") !== "true" || attr(hsts, "preload") !== "true")
+      throw new Error("serve-prod: expected HSTS include_subdomains and preload to be true");
+    headers["Strict-Transport-Security"] =
+      `max-age=${attr(hsts, "access_control_max_age_sec")}; includeSubDomains; preload`;
+    out[kind] = headers;
+  }
+  return out;
 }
 
 const TYPES = {
@@ -75,7 +149,7 @@ function resolveFile(dist, pathname) {
 
 export function startServer(port, distDir = "dist") {
   const dist = resolve(webRoot, distDir);
-  const csp = readCsp();
+  const headers = readProductionHeaders();
   const server = createServer((req, res) => {
     const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
     let file = resolveFile(dist, pathname);
@@ -84,18 +158,10 @@ export function startServer(port, distDir = "dist") {
       file = join(dist, "404.html");
       status = 404;
     }
-    const immutable = pathname.startsWith("/assets/");
+    const policy = pathname.startsWith("/assets/") ? headers.assets : headers.default;
     res.writeHead(status, {
       "Content-Type": TYPES[extname(file)] ?? "application/octet-stream",
-      "Content-Security-Policy": csp,
-      "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "require-corp",
-      "Cross-Origin-Resource-Policy": "same-origin",
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer",
-      "Cache-Control": immutable
-        ? "public, max-age=31536000, immutable"
-        : "public, max-age=0, must-revalidate",
+      ...policy,
     });
     if (req.method === "HEAD") res.end();
     else res.end(readFileSync(file));
