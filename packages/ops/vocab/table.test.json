@@ -436,5 +436,521 @@
       "enc": "hex"
     },
     "expect": "fail"
+  },
+  {
+    "name": "a list of mappings with a null and a nested list in one cell",
+    "ref": "hand-written from the YAML 1.2 and JSON rules, round-tripped through table:to-json (D4)",
+    "op": "table:from-yaml",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "- id: 1\n  name: Ada\n  tags: [x, y]\n- id: 2\n  name: ~\n  tags: []\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\",\"tags\":[\"x\",\"y\"]},{\"id\":2,\"name\":null,\"tags\":[]}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "one mapping with a nested mapping is one row",
+    "ref": "hand-written from the YAML 1.2 and JSON rules, round-tripped through table:to-json (D4)",
+    "op": "table:from-yaml",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "name: Ada\naddress:\n  city: Oslo\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"name\":\"Ada\",\"address\":{\"city\":\"Oslo\"}}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a list of lists with a header row, and a null",
+    "ref": "hand-written from the YAML 1.2 and JSON rules, round-tripped through table:to-json (D4)",
+    "op": "table:from-yaml",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "- [id, name]\n- [1, Ada]\n- [2, ~]\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\"},{\"id\":2,\"name\":null}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a list of lists without a header names the columns c1 and c2",
+    "ref": "hand-written from the YAML 1.2 and JSON rules, round-tripped through table:to-json (D4)",
+    "op": "table:from-yaml",
+    "params": {
+      "header": false
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "- [1, Ada]\n- [2, ~]\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"c1\":1,\"c2\":\"Ada\"},{\"c1\":2,\"c2\":null}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a column of nulls only is a str column",
+    "ref": "hand-written from the YAML 1.2 and JSON rules, round-tripped through table:to-json (D4)",
+    "op": "table:from-yaml",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "- a: ~\n- a: ~\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"a\":null},{\"a\":null}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a column of nested values and scalars is E_COERCE",
+    "ref": "hand-written from the YAML 1.2 and JSON rules, round-tripped through table:to-json (D4)",
+    "op": "table:from-yaml",
+    "params": {
+      "header": true
+    },
+    "input": {
+      "value": "- a: [1]\n- a: 2\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a scalar is not a table",
+    "ref": "hand-written from the YAML 1.2 and JSON rules, round-tripped through table:to-json (D4)",
+    "op": "table:from-yaml",
+    "params": {
+      "header": true
+    },
+    "input": {
+      "value": "42\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "an array of one map with an int and a str, read back",
+    "ref": "hand-written from the MessagePack specification (msgpack.org), read back through table:to-json (D4)",
+    "op": "table:from-msgpack",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "9182a2696401a46e616d65a3416461",
+      "enc": "hex"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\"}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a nested array in a cell is a json column",
+    "ref": "hand-written from the MessagePack specification (msgpack.org), read back through table:to-json (D4)",
+    "op": "table:from-msgpack",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "9182a2696401a47461677391a178",
+      "enc": "hex"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"tags\":[\"x\"]}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a nil is a null cell",
+    "ref": "hand-written from the MessagePack specification (msgpack.org), read back through table:to-json (D4)",
+    "op": "table:from-msgpack",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "9182a2696401a46e616d65c0",
+      "enc": "hex"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":null}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a MessagePack integer is not a table",
+    "ref": "hand-written from the MessagePack specification (msgpack.org), read back through table:to-json (D4)",
+    "op": "table:from-msgpack",
+    "params": {
+      "header": true
+    },
+    "input": {
+      "value": "01",
+      "enc": "hex"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "an array of one map with an int and a str, read back",
+    "ref": "hand-written from RFC 8949 (CBOR), read back through table:to-json (D4)",
+    "op": "table:from-cbor",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "81a262696401646e616d6563416461",
+      "enc": "hex"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\"}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a nested array in a cell is a json column",
+    "ref": "hand-written from RFC 8949 (CBOR), read back through table:to-json (D4)",
+    "op": "table:from-cbor",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "81a2626964016474616773816178",
+      "enc": "hex"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"tags\":[\"x\"]}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a CBOR null is a null cell",
+    "ref": "hand-written from RFC 8949 (CBOR), read back through table:to-json (D4)",
+    "op": "table:from-cbor",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "81a262696401646e616d65f6",
+      "enc": "hex"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":null}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a CBOR integer is not a table",
+    "ref": "hand-written from RFC 8949 (CBOR), read back through table:to-json (D4)",
+    "op": "table:from-cbor",
+    "params": {
+      "header": true
+    },
+    "input": {
+      "value": "01",
+      "enc": "hex"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a table with a nested cell and a null, written as YAML and read back",
+    "ref": "round trip through the YAML reader and table:to-json (D4)",
+    "op": "table:to-yaml",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "table:from-yaml",
+        "params": {
+          "header": true
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:from-yaml",
+        "params": {
+          "header": true
+        }
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "- id: 1\n  name: Ada\n  tags: [x]\n- id: 2\n  name: ~\n  tags: []\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\",\"tags\":[\"x\"]},{\"id\":2,\"name\":null,\"tags\":[]}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a table written as MessagePack and read back",
+    "ref": "hand-written from the MessagePack specification (msgpack.org), read back through table:to-json (D4)",
+    "op": "table:to-msgpack",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "table:from-yaml",
+        "params": {
+          "header": true
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:from-msgpack",
+        "params": {
+          "header": true
+        }
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "- id: 1\n  name: Ada\n  tags: [x]\n- id: 2\n  name: ~\n  tags: []\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\",\"tags\":[\"x\"]},{\"id\":2,\"name\":null,\"tags\":[]}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a table written as CBOR and read back",
+    "ref": "hand-written from RFC 8949 (CBOR), read back through table:to-json (D4)",
+    "op": "table:to-cbor",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "table:from-yaml",
+        "params": {
+          "header": true
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:from-cbor",
+        "params": {
+          "header": true
+        }
+      },
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "- id: 1\n  name: Ada\n  tags: [x]\n- id: 2\n  name: ~\n  tags: []\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\",\"tags\":[\"x\"]},{\"id\":2,\"name\":null,\"tags\":[]}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "table:to-yaml needs a table, and a recipe input is text",
+    "ref": "round trip through the YAML reader and table:to-json (D4)",
+    "op": "table:to-yaml",
+    "params": {},
+    "input": {
+      "value": "a,b\n1,2\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "table:to-msgpack needs a table, and a recipe input is text",
+    "ref": "hand-written from the MessagePack specification (msgpack.org), read back through table:to-json (D4)",
+    "op": "table:to-msgpack",
+    "params": {},
+    "input": {
+      "value": "a,b\n1,2\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "table:to-cbor needs a table, and a recipe input is text",
+    "ref": "hand-written from RFC 8949 (CBOR), read back through table:to-json (D4)",
+    "op": "table:to-cbor",
+    "params": {},
+    "input": {
+      "value": "a,b\n1,2\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "an Avro record file read as a table and written back",
+    "ref": "built by hand from the Apache Avro 1.11 container specification (null codec); the rows are the ones shown",
+    "op": "table:from-avro",
+    "params": {
+      "header": true
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "4f626a0104166176726f2e736368656d61da017b2274797065223a227265636f7264222c226e616d65223a22526f77222c226669656c6473223a5b7b226e616d65223a226964222c2274797065223a22696e74227d2c7b226e616d65223a226e616d65222c2274797065223a5b226e756c6c222c22737472696e67225d7d5d7d146176726f2e636f646563086e756c6c00111111111111111111111111111111110410020206416461040011111111111111111111111111111111",
+      "enc": "hex"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\"},{\"id\":2,\"name\":null}]",
+      "enc": "utf8"
+    }
   }
 ]

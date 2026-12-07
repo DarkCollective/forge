@@ -35,7 +35,14 @@
  *    read as the elements of such an array. The lines are read one at a time, so the whole text is never a tree.
  *    A JSON null is a null cell, and a nested array or record is E_COERCE (a cell is a scalar).
  */
-import { ForgeError, definePrimitive, jsonToValue, nullValue, valueHelpers } from "@forge/lang";
+import {
+  ForgeError,
+  definePrimitive,
+  jsonToValue,
+  nullValue,
+  valueHelpers,
+  valueToJson,
+} from "@forge/lang";
 import type { PrimitiveContext, PrimitiveDef, Value } from "@forge/lang";
 import { limitFailure, rangeFailure } from "../prim-util.js";
 import { ColumnAccumulator } from "../table/builder.js";
@@ -198,6 +205,7 @@ class Shaper {
   constructor(
     header: boolean,
     private readonly what: string,
+    private readonly nestedText?: (v: Value) => string,
   ) {
     this.headerPending = header;
   }
@@ -209,7 +217,7 @@ class Shaper {
       if (this.mode === "list")
         throw jsonCoerce(`${where} is a record but the first one is a list`);
       this.mode ??= "record";
-      this.acc ??= new ColumnAccumulator();
+      this.acc ??= new ColumnAccumulator(this.nestedText);
       this.acc.addRecord(v.v.entries());
     } else if (v.tag === "list") {
       if (this.mode === "record")
@@ -222,11 +230,14 @@ class Shaper {
               throw jsonCoerce(`the name of column ${k + 1} in the header is not a str`);
             return n.v;
           });
-          this.acc = ColumnAccumulator.withNames(names);
+          this.acc = ColumnAccumulator.withNames(names, this.nestedText);
           this.headerPending = false;
           return;
         }
-        this.acc = ColumnAccumulator.withNames(v.v.map((_c, k) => `c${k + 1}`));
+        this.acc = ColumnAccumulator.withNames(
+          v.v.map((_c, k) => `c${k + 1}`),
+          this.nestedText,
+        );
       }
       this.acc.addRow(v.v);
     } else {
@@ -235,13 +246,18 @@ class Shaper {
   }
 
   done(ctx: PrimitiveContext): TablePayload {
-    return finishJson(this.acc ?? new ColumnAccumulator(), ctx);
+    return finishJson(this.acc ?? new ColumnAccumulator(this.nestedText), ctx);
   }
 }
 
-function parseJsonTable(text: string, header: boolean, ctx: PrimitiveContext): TablePayload {
+function parseJsonTable(
+  text: string,
+  header: boolean,
+  ctx: PrimitiveContext,
+  nested = false,
+): TablePayload {
   const v = jsonToValue(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text, ctx);
-  const shaper = new Shaper(header, "element");
+  const shaper = new Shaper(header, "element", nested ? (x) => valueToJson(x, 0, ctx) : undefined);
   if (v.tag === "list") for (const item of v.v) shaper.add(item);
   else if (v.tag === "record") shaper.add(v);
   else
@@ -374,6 +390,16 @@ export const primitives: readonly PrimitiveDef[] = [
     (data: string, header: boolean, ctx: PrimitiveContext) => parseJsonTable(data, header, ctx),
     {
       doc: "Private. JSON text as a table: an array of records (the columns are every key, first seen first), an array of arrays (the first is the header row when header is true, else the columns are c1, c2, and so on) or one record (one row). A column takes the one type its cells have (an int and a num make a num, only nulls make a str); a JSON null is a null cell. Any other mix, a nested array or record in a cell, a ragged row or text that is not JSON is E_COERCE.",
+    },
+  ),
+  definePrimitive(
+    "table",
+    "_from-json-cells",
+    "( data:str header:bool -- ext{table} )",
+    (data: string, header: boolean, ctx: PrimitiveContext) =>
+      parseJsonTable(data, header, ctx, true),
+    {
+      doc: "Private. As _from-json, except that a nested array or record in a cell is kept as the canonical JSON text of a json column (str, with the flag set) rather than E_COERCE. A column of nested values and scalars is E_COERCE. The bridges from YAML, MessagePack, CBOR and Avro read through this.",
     },
   ),
   definePrimitive(

@@ -495,3 +495,34 @@ describe("the limit", () => {
     expect(code(r)).toBe("E_LIMIT_VALUE");
   });
 });
+
+describe("the nested-value cells of the bridges (D4), through table:from-yaml", () => {
+  // JSON is flow YAML, so the bridge reads these texts as it reads a YAML file.
+  const cells = (data: string) => runtime.call("table:from-yaml", [str(data), bool(true)]);
+
+  test("a nested list or record in a cell is a json column; a null stays null", async () => {
+    const p = await P(
+      cells('[{"id":1,"tags":["x"],"m":{"k":1}},{"id":2,"tags":null,"m":{"k":2}}]'),
+    );
+    expect(p.columns.map((c) => [c.name, c.type, "json" in c && c.json === true])).toEqual([
+      ["id", "int", false],
+      ["tags", "str", true],
+      ["m", "str", true],
+    ]);
+    expect(shape(p)[2]).toEqual([
+      [1n, '["x"]', '{"k":1}'],
+      [2n, null, '{"k":2}'],
+    ]);
+  });
+
+  test("a column of nested values and scalars is E_COERCE", async () => {
+    expect(code(await cells('[{"a":[1]},{"a":2}]'))).toBe("E_COERCE");
+    expect(message(await cells('[{"a":[1]},{"a":"x"}]'))).toContain("column 'a' mixes");
+  });
+
+  test("the same scalars as table:from-json", async () => {
+    expect(shape(await P(cells('[{"a":1},{"a":null}]')))).toEqual(
+      shape(await P(json('[{"a":1},{"a":null}]'))),
+    );
+  });
+});

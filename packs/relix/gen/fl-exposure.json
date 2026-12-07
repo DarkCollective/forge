@@ -1,14 +1,14 @@
 {
-  "catalogueVersion": "ce514ab8915ee8c9",
+  "catalogueVersion": "1e133c978a117a35",
   "symbolic": false,
   "counts": {
-    "ops": 534,
-    "exposed": 382,
-    "excluded": 152,
+    "ops": 541,
+    "exposed": 386,
+    "excluded": 155,
     "byReason": {
       "effect-random": 17,
       "effect-time": 6,
-      "input-type": 68,
+      "input-type": 71,
       "name": 1,
       "output-type": 60,
       "param-key": 106,
@@ -1850,6 +1850,15 @@
       ]
     },
     {
+      "qname": "table:to-cbor",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{table}"
+        }
+      ]
+    },
+    {
       "qname": "table:to-csv",
       "reasons": [
         {
@@ -1860,6 +1869,24 @@
     },
     {
       "qname": "table:to-json",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{table}"
+        }
+      ]
+    },
+    {
+      "qname": "table:to-msgpack",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{table}"
+        }
+      ]
+    },
+    {
+      "qname": "table:to-yaml",
       "reasons": [
         {
           "code": "input-type",
@@ -4488,9 +4515,33 @@
       "returns": "STRING"
     },
     {
+      "name": "fl.table.from_avro",
+      "op": "table:from-avro",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY",
+      "tableValued": true
+    },
+    {
+      "name": "fl.table.from_cbor",
+      "op": "table:from-cbor",
+      "args": ["ANY", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY",
+      "tableValued": true
+    },
+    {
       "name": "fl.table.from_json",
       "op": "table:from-json",
       "args": ["STRING", "BOOLEAN"],
+      "required": 1,
+      "returns": "ANY",
+      "tableValued": true
+    },
+    {
+      "name": "fl.table.from_msgpack",
+      "op": "table:from-msgpack",
+      "args": ["ANY", "BOOLEAN"],
       "required": 1,
       "returns": "ANY",
       "tableValued": true
@@ -4507,6 +4558,14 @@
       "name": "fl.table.from_text",
       "op": "table:from-text",
       "args": ["STRING"],
+      "required": 1,
+      "returns": "ANY",
+      "tableValued": true
+    },
+    {
+      "name": "fl.table.from_yaml",
+      "op": "table:from-yaml",
+      "args": ["STRING", "BOOLEAN"],
       "required": 1,
       "returns": "ANY",
       "tableValued": true

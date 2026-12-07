@@ -22,7 +22,7 @@
 \ A table is also read from CSV (csv:parse), from JSON (table:from-json) and from NDJSON (table:from-ndjson).
 IN: table
 
-USING: list ;
+USING: list yaml msgpack cbor avro ;
 
 \ ---- build ----
 
@@ -169,4 +169,91 @@ META: to-csv
   checks output utf8 ;
   checks output printable ;
   see-also to-json ;
+;
+
+\ ---- bridges to the data formats (D4) ----
+\ Each from-word reads the format to JSON text with that format's own codec and reads the text as table:from-json,
+\ except that a nested list or mapping in a cell is kept as a json column (R4, RELIX.md section 2.1) rather than
+\ E_COERCE. Each to-word writes the table as JSON text (to-json, indent 0) and hands it to the codec's writer. Avro
+\ has a reader only (avro:to-json), so there is no table:to-avro.
+
+: from-yaml ( data:str header:bool=true -- ext{table} )
+  "Read YAML text into a table: the YAML is read as JSON (yaml:to-json), so the records of a list of mappings are the rows, and the columns, their names and their types are those of table:from-json. A nested list or mapping in a cell is a json column holding its JSON text, not an error. Anchors, tags and multiple documents are as yaml:to-json reads them." doc
+  "Data format" category
+  data 0 yaml:to-json header table:_from-json-cells ;
+
+META: from-yaml
+  use-when "You have a YAML file, such as a list of records from a configuration or an export, and want a table with typed columns." ;
+  param header "For a list of lists, read the first list as the column names; off, the columns are c1, c2 and so on." ;
+  expects "YAML: a list of mappings, a list of lists or one mapping" ;
+  see-also to-yaml from-json ;
+;
+
+: to-yaml ( t:ext{table} -- str )
+  "Write a table as YAML text: the table is written as JSON (one mapping for each row, keyed by the column names, a null cell as null, a json column as its value) and that JSON is written as YAML (yaml:from-json)." doc
+  "Data format" category
+  t 0 to-json yaml:from-json ;
+
+META: to-yaml
+  use-when "You have a table and want it as YAML, for a configuration file or for a tool that reads YAML." ;
+  expects "A table" ;
+  see-also from-yaml to-json ;
+;
+
+: from-msgpack ( data:bytes header:bool=true -- ext{table} )
+  "Read MessagePack bytes into a table: the value is read as JSON (msgpack:decode), so an array of maps gives one row for each map, and the columns, types and nested cells are those of from-yaml. A map key that is not text is as msgpack:decode writes it." doc
+  "Data format" category
+  data 0 msgpack:decode header table:_from-json-cells ;
+
+META: from-msgpack
+  use-when "You have MessagePack records, for example from a service or a log, and want a table with typed columns." ;
+  param header "For an array of arrays, read the first array as the column names; off, the columns are c1, c2 and so on." ;
+  expects "MessagePack: an array of maps, an array of arrays or one map" ;
+  see-also to-msgpack from-cbor ;
+;
+
+: to-msgpack ( t:ext{table} -- bytes )
+  "Write a table as MessagePack bytes: the table is written as JSON (one map for each row, keyed by the column names) and that JSON is encoded with msgpack:encode in its default form (maps, not typed objects)." doc
+  "Data format" category
+  t 0 to-json false msgpack:encode ;
+
+META: to-msgpack
+  use-when "You have a table and need MessagePack bytes, for a service that expects them." ;
+  expects "A table" ;
+  see-also from-msgpack to-json ;
+;
+
+: from-cbor ( data:bytes header:bool=true -- ext{table} )
+  "Read CBOR bytes into a table: the value is read as JSON (cbor:decode), so an array of maps gives one row for each map, and the columns, types and nested cells are those of from-yaml." doc
+  "Data format" category
+  data 0 cbor:decode header table:_from-json-cells ;
+
+META: from-cbor
+  use-when "You have CBOR records, for example from a constrained device or a COSE or CWT payload, and want a table with typed columns." ;
+  param header "For an array of arrays, read the first array as the column names; off, the columns are c1, c2 and so on." ;
+  expects "CBOR: an array of maps, an array of arrays or one map" ;
+  see-also to-cbor from-msgpack ;
+;
+
+: to-cbor ( t:ext{table} -- bytes )
+  "Write a table as CBOR bytes: the table is written as JSON (one map for each row, keyed by the column names) and that JSON is encoded with cbor:encode in its default form (maps, not typed objects)." doc
+  "Data format" category
+  t 0 to-json false cbor:encode ;
+
+META: to-cbor
+  use-when "You have a table and need CBOR bytes, for a device or a protocol that expects them." ;
+  expects "A table" ;
+  see-also from-cbor to-msgpack ;
+;
+
+: from-avro ( data:bytes header:bool=true -- ext{table} )
+  "Read an Avro Object Container File into a table: its records are read as JSON (avro:to-json, with the null and deflate codecs), so each record is a row, and the columns, types and nested cells are those of from-yaml. The schema comes from the file." doc
+  "Data format" category
+  data true 0 avro:to-json header table:_from-json-cells ;
+
+META: from-avro
+  use-when "You have an Avro file, such as a data export, and want a table with typed columns." ;
+  param header "For records that are not maps, read the first array as the column names." ;
+  expects "An Avro Object Container File (null or deflate codec)" ;
+  see-also from-msgpack ;
 ;

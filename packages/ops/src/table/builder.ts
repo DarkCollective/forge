@@ -157,6 +157,7 @@ const T_STR = 1;
 const T_INT = 2;
 const T_NUM = 4;
 const T_BOOL = 8;
+const T_JSON = 16;
 
 function coerce(reason: string): ForgeError {
   return new ForgeError({
@@ -175,9 +176,15 @@ export class ColumnAccumulator {
   private readonly tags: number[] = [];
   private readonly stamp: number[] = [];
 
+  /**
+   * `nestedText` turns a nested list or record into the canonical JSON text of a `json` column (RELIX.md
+   * section 2.1, R4). Without it a nested value is E_COERCE, as D1 and D2 give it.
+   */
+  constructor(private readonly nestedText?: (v: Value) => string) {}
+
   /** A table whose columns are fixed from the start (an array of arrays with a header). */
-  static withNames(names: readonly string[]): ColumnAccumulator {
-    const acc = new ColumnAccumulator();
+  static withNames(names: readonly string[], nestedText?: (v: Value) => string): ColumnAccumulator {
+    const acc = new ColumnAccumulator(nestedText);
     for (const name of names) {
       if (acc.index.has(name)) throw coerce(`the column name '${name}' is repeated`);
       acc.column(name);
@@ -228,6 +235,11 @@ export class ColumnAccumulator {
   }
 
   private put(k: number, v: Value): void {
+    if (this.nestedText !== undefined && (v.tag === "list" || v.tag === "record")) {
+      (this.cols[k] as Cell[]).push(this.nestedText(v));
+      this.tags[k] = (this.tags[k] as number) | T_JSON;
+      return;
+    }
     const cell = this.cellOf(v, this.names[k] as string);
     (this.cols[k] as Cell[]).push(cell);
     if (cell !== null) {
@@ -272,6 +284,10 @@ export class ColumnAccumulator {
     const columns = this.cols.map((cells, k): ColumnInput => {
       const name = this.names[k] as string;
       const tags = this.tags[k] as number;
+      if (tags & T_JSON) {
+        if (tags !== T_JSON) throw coerce(`column '${name}' mixes a nested value with a scalar`);
+        return { name, type: "str", cells, json: true };
+      }
       let type: ColumnType;
       if (tags === 0 || tags === T_STR) type = "str";
       else if (tags === T_BOOL) type = "bool";

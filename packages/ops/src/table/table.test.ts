@@ -622,11 +622,18 @@ describe("the catalogue", () => {
       outputKind: "table",
     });
     expect(ops.map((o) => o.qname).sort()).toEqual([
+      "table:from-avro",
+      "table:from-cbor",
       "table:from-json",
+      "table:from-msgpack",
       "table:from-ndjson",
       "table:from-text",
+      "table:from-yaml",
+      "table:to-cbor",
       "table:to-csv",
       "table:to-json",
+      "table:to-msgpack",
+      "table:to-yaml",
     ]);
   });
 });
