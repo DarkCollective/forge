@@ -23,7 +23,9 @@
  * `table` kind carry the types that a plain column cannot, and the column table is at the head of `to-engine.ts` and
  * `from-engine.ts`.
  */
-import { ForgeError } from "@forge/lang";
+import { ForgeError, bool, str } from "@forge/lang";
+import type { ErrorCode, ForgeRuntime } from "@forge/lang";
+import { noSuchInputDetail, noSuchInputMessage } from "@forge/ops";
 import type { ExtCountAnswer, ExtCountContext } from "@forge/ops";
 import type { RelixWeb, RelixWebLimits } from "../engine/relix-web.mjs";
 import { currentBake, loadEngine, runLimits } from "./engine.js";
@@ -38,11 +40,12 @@ import {
   stopCheck,
 } from "./fl-bridge/batch.js";
 import type { LoopResult, StopSource } from "./fl-bridge/batch.js";
-import { siteOfColumn, stepOfCall, unknownColumnOf } from "./fl-bridge/origins.js";
+import { originOf, siteOfColumn, stepOfCall, unknownColumnOf } from "./fl-bridge/origins.js";
 import { fromEngineResult } from "./interchange/from-engine.js";
 import { engineTypeOf, toEngineTable } from "./interchange/to-engine.js";
 import { keepColumns, wasAnalysed } from "./kinds/relation/columns.js";
 import type { Column } from "./kinds/relation/columns.js";
+import { tabNamesOf } from "./kinds/relation/free-names.js";
 import { makeNode } from "./kinds/relation/node.js";
 import { planScript } from "./kinds/relation/print.js";
 import type { ScriptPlan } from "./kinds/relation/print.js";
@@ -126,6 +129,106 @@ function reply(text: string): { [key: string]: unknown } {
   const r = JSON.parse(text) as Reply;
   if (!r.ok) throw engineError(r.error);
   return r;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Input tabs (RELIX.md sections 3.1 and 7.4)
+// ---------------------------------------------------------------------------------------------
+
+let tabRuntime: ForgeRuntime | null = null;
+
+/** Called by `activate`: the runtime that reads an input tab, with the word `relix:input`, for a `tab` leaf. */
+export function setTabHost(runtime: ForgeRuntime | null): void {
+  tabRuntime = runtime;
+}
+
+/** What a leaf read of its tab: kept with the leaf, so that a count after the bake reads nothing again. */
+const tabTables = new WeakMap<RelationNode, Map<string, unknown>>();
+
+/** The error of a tab that could not be read, at the step that built the leaf (RELIX.md section 7.4). */
+function tabError(
+  name: string,
+  leaf: RelationNode,
+  e: { code: string; message: string; detail?: unknown },
+): ForgeError {
+  const inner =
+    typeof e.detail === "object" && e.detail !== null ? (e.detail as Record<string, unknown>) : {};
+  const step = originOf(leaf);
+  return new ForgeError({
+    code: e.code as ErrorCode,
+    message: e.message,
+    detail: {
+      ...inner,
+      source: "relix",
+      param: "tab",
+      tab: name,
+      ...(step === undefined ? {} : { stepPath: step }),
+    },
+  });
+}
+
+/** Reads one input tab as `relix:input` does (CSV with a header row), and answers its table. */
+async function readTab(name: string, leaf: RelationNode): Promise<unknown> {
+  if (tabRuntime === null) {
+    throw tabError(name, leaf, {
+      code: "E_PARAM_INVALID",
+      message: noSuchInputMessage(name),
+      detail: noSuchInputDetail(name, []),
+    });
+  }
+  const bake = currentBake();
+  const res = await tabRuntime.call("relix:input", [str(""), str(name), str("csv"), bool(true)], {
+    ...(bake === null
+      ? {}
+      : {
+          signal: bake.signal,
+          ...(bake.abortFlag === null ? {} : { abortFlag: bake.abortFlag }),
+          limits: { maxSteps: bake.limits.maxSteps },
+        }),
+  });
+  if (!res.ok) throw tabError(name, leaf, res.error);
+  const top = res.stack[res.stack.length - 1];
+  const node = top?.tag === "ext" && top.kind === "relation" ? (top.v as RelationNode) : null;
+  if (node === null || node.table === null) {
+    throw tabError(name, leaf, {
+      code: "E_INTERNAL",
+      message: `relix:input left no table for the tab '${name}'`,
+    });
+  }
+  return node.table;
+}
+
+/**
+ * The input tabs a relation reads, by the name its text uses: every `tab` leaf and every free name of a `text` leaf, unless
+ * a table of the relation has that name. A name that no tab has is `E_PARAM_INVALID` (`param: "tab"`, `reason:
+ * "no-such-input"`), reported at the step that built the leaf.
+ */
+async function resolveTabs(root: RelationNode): Promise<Map<string, unknown>> {
+  const out = new Map<string, unknown>();
+  const seen = new Set<RelationNode>();
+  const leaves: { name: string; leaf: RelationNode }[] = [];
+  const visit = (n: RelationNode): void => {
+    if (seen.has(n)) return;
+    seen.add(n);
+    for (const name of tabNamesOf(n)) leaves.push({ name, leaf: n });
+    for (const c of n.children) visit(c);
+  };
+  visit(root);
+  for (const { name, leaf } of leaves) {
+    if (root.named.has(name)) continue;
+    let kept = tabTables.get(leaf);
+    if (kept === undefined) {
+      kept = new Map();
+      tabTables.set(leaf, kept);
+    }
+    let table = kept.get(name) ?? out.get(name);
+    if (table === undefined) {
+      table = await readTab(name, leaf);
+      kept.set(name, table);
+    }
+    out.set(name, table);
+  }
+  return out;
 }
 
 /**
@@ -274,11 +377,13 @@ async function withSession<T>(
   const engine = await loadEngine();
   const plan = planScript(root);
   assertPlannedScript(engine, plan);
+  const tabs = await resolveTabs(root);
   const opened = reply(engine.open({ limits })) as { session: number };
   try {
     for (const t of plan.tables) {
       registerTable(engine, opened.session, t.name, t.table);
     }
+    for (const [name, table] of tabs) registerTable(engine, opened.session, name, table);
     const fl = declareFl(engine, opened.session, plan.script);
     return await use(engine, opened.session, plan, fl);
   } catch (e) {
@@ -418,7 +523,11 @@ function standInOf(table: {
  * columns and no rows, so nothing is read and nothing runs. Null when the engine says no (an unknown name, a name that is
  * an input tab, an error): a schema that is not known is not an error of the step.
  */
-function analyse(engine: RelixWeb, root: RelationNode): Column[] | null {
+function analyse(
+  engine: RelixWeb,
+  root: RelationNode,
+  tabs: ReadonlyMap<string, unknown>,
+): Column[] | null {
   if (root.recurs.length > 0) return null;
   let plan: ScriptPlan;
   try {
@@ -434,6 +543,10 @@ function analyse(engine: RelixWeb, root: RelationNode): Column[] | null {
     for (const t of plan.tables) {
       const stand = standInOf(t.table as Parameters<typeof standInOf>[0]);
       if (!(JSON.parse(engine.registerTable(id, t.name, stand)) as Reply).ok) return null;
+    }
+    for (const [name, table] of tabs) {
+      const stand = standInOf(table as Parameters<typeof standInOf>[0]);
+      if (!(JSON.parse(engine.registerTable(id, name, stand)) as Reply).ok) return null;
     }
     declareFl(engine, id, plan.script);
     const r = JSON.parse(engine.schema(id, plan.script)) as Reply;
@@ -461,7 +574,14 @@ export async function prepareColumns(root: RelationNode): Promise<void> {
   } catch {
     return; // not kept: a later bake asks again
   }
-  keepColumns(root, analyse(engine, root));
+  let tabs: Map<string, unknown>;
+  try {
+    tabs = await resolveTabs(root);
+  } catch {
+    keepColumns(root, null); // a tab that is not there is the run's error, not the schema's
+    return;
+  }
+  keepColumns(root, analyse(engine, root, tabs));
 }
 
 /** The limits of RELIX.md section 8.1 for an untrusted bake, which a count is held to (the time is the deadline's). */

@@ -31,7 +31,7 @@ import { recordOrigin } from "./fl-bridge/origins.js";
 import { forgetRelations, rememberRelation, rememberedAt } from "./kinds/relation/columns.js";
 import { relationKind } from "./kinds/relation/kind.js";
 import type { RelationNode } from "./kinds/relation/node.js";
-import { countRows, prepareColumns } from "./session.js";
+import { countRows, prepareColumns, setTabHost } from "./session.js";
 import { checkRelixExpr } from "./ui/check.js";
 import { IMPORT_KIND } from "./import/wire.js";
 import { answerImport } from "./import/worker-import.js";
@@ -59,6 +59,8 @@ const pack: WorkerPack = {
   activate(host) {
     // R9b. The runtime FL runs in, and the catalogue the `fl.*` functions are exposed from (RELIX.md section 6).
     setFlHost({ runtime: host.runtime, catalogue: host.catalogue });
+    // The runtime that reads the input tabs a `tab` leaf names (RELIX.md sections 3.1 and 7.4).
+    setTabHost(host.runtime);
     host.onBake((bake) => {
       forgetRelations();
       beginFlBake();

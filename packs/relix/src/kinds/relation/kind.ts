@@ -26,6 +26,7 @@ import type { ExtKind } from "@forge/lang";
 import { engineIfLoaded } from "../../engine.js";
 import { cutText } from "../relix-expr/kind.js";
 import { knownColumns } from "./columns.js";
+import { freeNamesOf } from "./free-names.js";
 import type { Column } from "./columns.js";
 import { MAX_PARAM_CHARS, makeNode, sameNode } from "./node.js";
 import type { RelationNode } from "./node.js";
@@ -59,8 +60,14 @@ export function textOf(node: RelationNode): string {
 }
 
 /** A leaf for Relix text that is parsed later (or, when the engine is loaded, already checked). */
-export function textLeaf(text: string): RelationNode {
-  return makeNode({ op: "text", params: { text: { expr: text } } });
+export function textLeaf(text: string, tabs: readonly string[] = []): RelationNode {
+  return makeNode({
+    op: "text",
+    params: {
+      text: { expr: text },
+      ...(tabs.length === 0 ? {} : { tabs: JSON.stringify(tabs) }),
+    },
+  });
 }
 
 function coerceError(
@@ -131,7 +138,8 @@ export const relationKind: RelationKind = {
         });
       }
     }
-    return textLeaf(text);
+    // The free names are the input tabs the text reads (RELIX.md section 3.1); they are found when the engine is there.
+    return textLeaf(text, engine === null ? [] : freeNamesOf(engine, text));
   },
   view(p): RelationView {
     const tables: { name: string; rows: number; columns: string[] }[] = [];

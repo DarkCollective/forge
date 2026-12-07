@@ -33,6 +33,7 @@
  * and read back by `print` of the engine.
  */
 import type { TableLike as TablePayload } from "./table-like.js";
+import { tabNamesOf } from "./free-names.js";
 import { LEAF_OPS } from "./node.js";
 import type { ExprParam, ParamValue, RelationNode } from "./node.js";
 
@@ -416,8 +417,10 @@ function leafText(w: Walk, node: RelationNode, forScript: boolean): string {
       w.tabs.add(name);
       return ident(name);
     }
-    case "text":
+    case "text": {
+      for (const name of tabNamesOf(node)) w.tabs.add(name);
       return (p["text"] as ExprParam).expr;
+    }
     case "inline": {
       const name = w.done.get(node) ?? fresh(w, "I");
       w.done.set(node, name);

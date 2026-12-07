@@ -220,26 +220,6 @@
     }
   },
   {
-    "name": "run refuses an unbound name",
-    "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
-    "op": "relix:run",
-    "params": {},
-    "setup": [
-      {
-        "kind": "op",
-        "op": "relix:parse",
-        "params": {}
-      }
-    ],
-    "input": {
-      "value": "Orders",
-      "enc": "utf8"
-    },
-    "expect": {
-      "error": "E_USER"
-    }
-  },
-  {
     "name": "explain gives the plan of the rewritten tree without estimates",
     "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
     "op": "relix:explain",

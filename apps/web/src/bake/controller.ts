@@ -104,12 +104,29 @@ interface Trigger extends Content {
   readonly packsKey: string;
 }
 
+/** True when a `relix:parse` step is anywhere in the recipe (lanes, slots and containers included). */
+function usesRelixParse(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(usesRelixParse);
+  if (typeof node !== "object" || node === null) return false;
+  const o = node as Record<string, unknown>;
+  if (o["kind"] === "op" && o["op"] === "relix:parse" && o["disabled"] !== true) return true;
+  return Object.values(o).some(usesRelixParse);
+}
+
 /**
  * The tabs a recipe reads by name (RECIPES-1.2.md section 7.4), in the order the steps read them: the first tab of
  * that name, once. A name that no tab has is left out, so the baker reports it ("no input tab named ...").
  */
 export function namedInputsOf(s: Pick<AppState, "recipe" | "inputs">): BakeInput[] {
   const out: BakeInput[] = [];
+  // RELIX.md section 3: the free names of a relix:parse expression become tab leaves, bound to input tabs at run. Those
+  // names live in expression text that only the engine can read, so such a recipe gets every tab.
+  if (usesRelixParse(s.recipe.steps)) {
+    for (const t of s.inputs) {
+      if (!out.some((i) => i.name === t.name)) out.push({ name: t.name, bytes: t.bytes });
+    }
+    return out;
+  }
   for (const { name } of inputNames(s.recipe)) {
     if (out.some((i) => i.name === name)) continue;
     const tab = s.inputs.find((t) => t.name === name);

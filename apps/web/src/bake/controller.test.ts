@@ -627,6 +627,41 @@ describe("named input tabs reach the bake", () => {
     expect(namedInputsOf(store.get()).map((n) => n.name)).toEqual(["Key"]);
   });
 
+  it("a recipe with a relix:parse step sends every tab, also from inside a lane", () => {
+    const { store, actions } = setup();
+    actions.addInput("Key", enc("abc"));
+    actions.addInput("Other", enc("zzz"));
+    actions.loadDocument({
+      recipe: {
+        forge: 1,
+        steps: [
+          { kind: "op", op: "input:tab", params: { tab: "Key" } },
+          {
+            kind: "op",
+            op: "relix:join",
+            pipe: "left",
+            right: { steps: [{ kind: "op", op: "relix:parse" }] },
+          },
+        ],
+      } as never,
+    });
+    expect(
+      namedInputsOf(store.get())
+        .map((n) => n.name)
+        .sort(),
+    ).toEqual(["Input 1", "Key", "Other"]);
+  });
+
+  it("without a relix:parse step only the tabs the steps name are sent", () => {
+    const { store, actions } = setup();
+    actions.addInput("Key", enc("abc"));
+    actions.addInput("Other", enc("zzz"));
+    actions.loadDocument({
+      recipe: { forge: 1, steps: [{ kind: "op", op: "input:tab", params: { tab: "Key" } }] },
+    });
+    expect(namedInputsOf(store.get()).map((n) => n.name)).toEqual(["Key"]);
+  });
+
   it("a missing tab is reported by the baker, not swallowed", async () => {
     const { actions, store, timers, controller } = setup();
     actions.loadDocument({
