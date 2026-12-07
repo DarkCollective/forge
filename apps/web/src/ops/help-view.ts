@@ -203,6 +203,88 @@ export function exampleStep(qname: string, example: Pick<HelpExample, "params">)
     : ({ kind: "op", op: qname, params: example.params } as unknown as Step);
 }
 
+/** The fields of an example that put steps around the op or give it lanes (RECIPES-1.2.md section 10.3). */
+export type AroundFields = Pick<
+  HelpExample,
+  "setup" | "finish" | "inputs" | "pipe" | "left" | "right" | "base" | "step"
+>;
+
+const LANE_SLOTS = ["left", "right", "base", "step"] as const;
+
+/**
+ * The steps an example runs, in order: its `setup`, the op with its parameters and slot lanes, then its `finish`. This is the
+ * recipe the op test vector runner bakes (`runOpVectors` of @forge/worker), so Try it and the vector cannot differ. An example
+ * with none of the fields is the one step of `exampleStep`.
+ */
+export function exampleSteps(
+  qname: string,
+  example: Pick<HelpExample, "params"> & AroundFields,
+): Step[] {
+  const under: Record<string, unknown> = { ...exampleStep(qname, example) };
+  for (const slot of ["pipe", ...LANE_SLOTS] as const) {
+    if (example[slot] !== undefined) under[slot] = example[slot];
+  }
+  return [
+    ...((example.setup ?? []) as Step[]),
+    under as unknown as Step,
+    ...((example.finish ?? []) as Step[]),
+  ];
+}
+
+/** One step of an example's surroundings, for display: the word and its parameters as text. */
+export interface StepView {
+  readonly op: string;
+  readonly params: readonly ParamLine[];
+}
+
+/** A lane of the op under test: its title as the Lanes view names it, whether the data above enters it, and its steps. */
+export interface LaneView {
+  readonly title: string;
+  readonly piped: boolean;
+  readonly steps: readonly StepView[];
+}
+
+/** What an example does around its op: the steps before it, its lanes, and the steps after it. */
+export interface AroundView {
+  readonly start: readonly StepView[];
+  readonly lanes: readonly LaneView[];
+  readonly then: readonly StepView[];
+}
+
+const LANE_TITLE = {
+  left: "Left side",
+  right: "Right side",
+  base: "Base",
+  step: "Loop step",
+} as const;
+
+function viewStep(step: unknown): StepView {
+  const s = isRecord(step) ? step : {};
+  const params = isRecord(s["params"]) ? s["params"] : {};
+  return { op: typeof s["op"] === "string" ? s["op"] : "?", params: viewParams(params) };
+}
+
+/** The plain-text view of an example's `setup`, `finish` and lanes; all three lists are empty for an example with none. */
+export function viewAround(example: AroundFields): AroundView {
+  const lanes: LaneView[] = [];
+  for (const slot of LANE_SLOTS) {
+    const lane = example[slot];
+    const steps =
+      isRecord(lane) && Array.isArray(lane["steps"]) ? (lane["steps"] as unknown[]) : [];
+    if (lane === undefined) continue;
+    lanes.push({
+      title: LANE_TITLE[slot],
+      piped: example.pipe === slot,
+      steps: steps.map(viewStep),
+    });
+  }
+  return {
+    start: (example.setup ?? []).map(viewStep),
+    lanes,
+    then: (example.finish ?? []).map(viewStep),
+  };
+}
+
 export type BytesResult =
   | { readonly ok: true; readonly bytes: Uint8Array; readonly encoding: EncodingName }
   | { readonly ok: false; readonly message: string };

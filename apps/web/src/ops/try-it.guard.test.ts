@@ -32,10 +32,13 @@
 // 2.5 s + 1,500 x 4 ms + the slow KDFs, so 10 to 20 s; the timeout is 240 s like the vector test.
 // The data is the build output (`npm run build` first), like the other tests that read dist/.
 import { readFileSync } from "node:fs";
-import { loadBundleNode } from "@forge/ops/node";
+import { createPackLoader } from "@forge/packs";
+import type { WorkerPackEntry } from "@forge/packs";
+import { assembleRuntime, buildCatalogue } from "@forge/ops";
+import { createNodeProvider, loadBundleNode } from "@forge/ops/node";
 import type { Catalogue, HelpDoc } from "@forge/ops";
 import { validateRecipe } from "@forge/recipe";
-import { createInProcessBaker, runOpVectors } from "@forge/worker";
+import { createBakerCore, createInProcessBaker, runOpVectors } from "@forge/worker";
 import type { Baker, OpTestVector } from "@forge/worker";
 import { describe, expect, test } from "vitest";
 import { planTryIt } from "./try-it.js";
@@ -53,6 +56,8 @@ interface Case {
   readonly qname: string;
   readonly plan: Extract<TryItPlan, { ok: true }>;
   readonly expect: OpTestVector["expect"];
+  /** The example's setup, so the runner expects an error at the op's own step (RECIPES-1.2.md section 10.3). */
+  readonly setup: OpTestVector["setup"];
 }
 
 const cases: Case[] = [];
@@ -62,7 +67,13 @@ for (const op of help.ops) {
     const label = `${op.qname}: ${ex.title}`;
     const plan = planTryIt(op.qname, ex);
     if (plan.ok)
-      cases.push({ label, qname: op.qname, plan, expect: ex.expect as OpTestVector["expect"] });
+      cases.push({
+        label,
+        qname: op.qname,
+        plan,
+        expect: ex.expect as OpTestVector["expect"],
+        setup: ex.setup as OpTestVector["setup"],
+      });
     else unreadable.push(`${label}: ${plan.message}`);
   }
 }
@@ -90,29 +101,100 @@ describe("every help example works through Try it", () => {
     async () => {
       const real = createInProcessBaker({ loadBundle: loadBundleNode });
       await real.init({ vocabs: "all" });
-      // The runner bakes the cases in order, one vector each; the wrapper swaps in what Try it builds.
-      let next = 0;
-      const baker: Baker = {
-        ...real,
-        bake: (recipe, _input, options) => {
-          const c = cases[next++];
-          if (c === undefined) throw new Error("more bakes than examples");
-          const first = (recipe as { steps: { op?: string }[] }).steps[0];
-          if (first?.op !== c.qname) throw new Error(`order mismatch: ${first?.op} for ${c.label}`);
-          return real.bake(c.plan.recipe, c.plan.bytes, options);
-        },
-      };
-      const vectors: OpTestVector[] = cases.map((c) => ({
-        name: c.label,
-        op: c.qname,
-        params: {},
-        input: { value: "", enc: "utf8" },
-        expect: c.expect,
-      }));
-      const report = await runOpVectors({ baker, catalogue, files: { "help.json": vectors } });
+      await expectTryItResults(real, catalogue, cases);
       await real.dispose();
-      expect(report.failures.map((f) => f.message)).toEqual([]);
-      expect(report.passed).toBe(cases.length);
+    },
+  );
+});
+
+/**
+ * Bakes the recipe that Try it builds for each case (not the one the vector runner builds from the vector) and compares the
+ * result with the example's expected value. The comparer is the runner's own: a thin baker wrapper swaps in the Try it recipe and
+ * input, so what is compared is what Try it would put in the app.
+ */
+async function expectTryItResults(
+  real: Baker,
+  cat: Catalogue,
+  list: readonly Case[],
+): Promise<void> {
+  let next = 0;
+  const baker: Baker = {
+    ...real,
+    bake: (_recipe, _input, options) => {
+      const c = list[next++];
+      if (c === undefined) throw new Error("more bakes than examples");
+      return real.bake(c.plan.recipe, c.plan.bytes, options);
+    },
+  };
+  const vectors: OpTestVector[] = list.map((c) => ({
+    name: c.label,
+    op: c.qname,
+    params: {},
+    input: { value: "", enc: "utf8" },
+    ...(c.setup === undefined ? {} : { setup: c.setup }),
+    expect: c.expect,
+  }));
+  const report = await runOpVectors({ baker, catalogue: cat, files: { "help.json": vectors } });
+  expect(report.failures.map((f) => f.message)).toEqual([]);
+  expect(report.passed).toBe(list.length);
+}
+
+// The examples of a pack's help fragment (the Relix words carry `setup`, `finish` and lanes): the same two checks, over a
+// bundle with the pack loaded, as the app builds it.
+describe("every pack help example works through Try it", () => {
+  const root = new URL("../../../../packs/relix/", import.meta.url);
+  const packHelp = JSON.parse(readFileSync(new URL("dist/help.json", root), "utf8")) as HelpDoc;
+  const manifest = JSON.parse(readFileSync(new URL("manifest.json", root), "utf8")) as {
+    conversions?: WorkerPackEntry["conversions"];
+  };
+  const entry: WorkerPackEntry = {
+    requires: [],
+    vocabularies: ["relix"],
+    kinds: ["relation", "relix-expr"],
+    effects: [],
+    conversions: manifest.conversions ?? [],
+    load: () => import("@forge/pack-relix/worker") as never,
+  };
+  const loader = createPackLoader({
+    core: createNodeProvider(new URL("../../../../packages/ops", import.meta.url).pathname),
+    packs: { relix: entry },
+  });
+
+  test(
+    "every example validates, and its recipe bakes to the expected value",
+    { timeout: 300_000 },
+    async () => {
+      const bundle = await loader.loadBundle("all", ["relix"]);
+      const cat = buildCatalogue(assembleRuntime(bundle), { warn: () => undefined });
+      const list: Case[] = [];
+      const bad: string[] = [];
+      for (const op of packHelp.ops) {
+        for (const ex of op.examples) {
+          const label = `${op.qname}: ${ex.title}`;
+          const plan = planTryIt(op.qname, ex);
+          if (!plan.ok) {
+            bad.push(`${label}: ${plan.message}`);
+            continue;
+          }
+          const issues = validateRecipe(plan.recipe, cat).issues;
+          if (issues.length > 0) {
+            bad.push(`${label}: ${issues.map((i) => `${i.path} ${i.message}`).join("; ")}`);
+            continue;
+          }
+          list.push({
+            label,
+            qname: op.qname,
+            plan,
+            expect: ex.expect as OpTestVector["expect"],
+            setup: ex.setup as OpTestVector["setup"],
+          });
+        }
+      }
+      expect(bad).toEqual([]);
+      const baker = createBakerCore({ packLoader: loader });
+      await baker.init({ packs: ["relix"] });
+      await expectTryItResults(baker, cat, list);
+      await baker.dispose();
     },
   );
 });

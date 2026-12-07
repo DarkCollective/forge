@@ -20,7 +20,8 @@ import type { Recipe } from "@forge/recipe";
 import type { HelpExample } from "@forge/ops";
 import { detectEol } from "../io/codec.js";
 import type { EncodingName, EolName } from "../io/codec.js";
-import { exampleInput, exampleStep } from "./help-view.js";
+import { exampleInput, exampleSteps } from "./help-view.js";
+import type { AroundFields } from "./help-view.js";
 
 export type TryItPlan =
   | {
@@ -33,14 +34,21 @@ export type TryItPlan =
     }
   | { readonly ok: false; readonly message: string };
 
-/** The recipe (the op with the example's parameters as its only step) and the input of an example. */
+/** The recipe (the example's setup, the op with its parameters and lanes, then its finish) and the input of an example. */
 export function planTryIt(
   qname: string,
-  example: Pick<HelpExample, "params" | "input">,
+  example: Pick<HelpExample, "params" | "input"> & AroundFields,
 ): TryItPlan {
   const input = exampleInput(example);
   if (!input.ok) return input;
-  const recipe = { forge: 1, steps: [exampleStep(qname, example)] } as unknown as Recipe;
+  // Named input tabs of an example (`inputs`) are not created yet: refuse it rather than load a recipe that cannot run.
+  if (example.inputs !== undefined && example.inputs.length > 0) {
+    return {
+      ok: false,
+      message: "the example needs named input tabs, which Try it does not create",
+    };
+  }
+  const recipe = { forge: 1, steps: exampleSteps(qname, example) } as unknown as Recipe;
   const text = input.encoding === "utf8" || input.encoding === "latin1";
   const eol = text ? detectEol(example.input.value) : "lf";
   return { ok: true, recipe, bytes: input.bytes, encoding: input.encoding, eol };

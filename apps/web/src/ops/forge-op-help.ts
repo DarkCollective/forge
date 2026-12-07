@@ -38,8 +38,16 @@ import type { DialogId } from "../state/types.js";
 import { helpFor } from "./help.js";
 import type { HelpState } from "./help-data.js";
 import { helpLoader } from "./help-loader.js";
-import { exampleTabName, viewExpect, viewLink, viewParams, viewValue } from "./help-view.js";
-import type { ValueView } from "./help-view.js";
+import {
+  exampleSteps,
+  exampleTabName,
+  viewAround,
+  viewExpect,
+  viewLink,
+  viewParams,
+  viewValue,
+} from "./help-view.js";
+import type { StepView, ValueView } from "./help-view.js";
 import { planTryIt } from "./try-it.js";
 import { applyTryIt } from "./try-it-apply.js";
 import { hasReferencePage, opPath } from "../pages/slug.js";
@@ -115,6 +123,13 @@ export class ForgeOpHelp extends ForgeDialog {
         padding: var(--space-3);
         border: var(--border-width) solid var(--border);
         border-radius: var(--radius-m);
+      }
+      .example .around code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .example .around-param {
+        margin-inline-start: 1rem;
       }
       .example dl {
         display: grid;
@@ -408,15 +423,38 @@ export class ForgeOpHelp extends ForgeDialog {
       ${v.reading === null ? nothing : html`<p class="reading">As text: ${v.reading}</p>`}`;
   }
 
+  /** The steps around an example's op, as text: the word, then its parameters one to a line. */
+  private renderSteps(steps: readonly StepView[]): TemplateResult {
+    return html`${steps.map(
+      (st) =>
+        html`<div class="around">
+          <code>${st.op}</code>
+          ${st.params.map(
+            (p) =>
+              html`<div class="around-param">
+                <code>${p.name}</code> = <code>${p.value.text}</code>
+              </div>`,
+          )}
+        </div>`,
+    )}`;
+  }
+
   private renderExample(op: CatalogueOp, ex: HelpExample, i: number): TemplateResult {
     const params = viewParams(ex.params);
     const input = viewValue(ex.input.value, ex.input.enc);
     const out = viewExpect(ex.expect);
+    const around = viewAround(ex);
     const titleId = `op-ex-${i}`;
     return html`<section class="example" aria-labelledby=${titleId}>
       <h4 id=${titleId}>${ex.title}</h4>
       ${ex.note === null ? nothing : html`<p>${ex.note}</p>`}
       <dl>
+        ${
+          around.start.length === 0
+            ? nothing
+            : html`<dt>Start with</dt>
+                <dd>${this.renderSteps(around.start)}</dd>`
+        }
         <dt>Parameters</dt>
         <dd>
           ${
@@ -432,11 +470,25 @@ export class ForgeOpHelp extends ForgeDialog {
                 )
           }
         </dd>
+        ${around.lanes.map(
+          (lane) =>
+            html`<dt>${lane.title}</dt>
+              <dd>
+                ${lane.piped ? html`<p class="reading">The data above enters here.</p>` : nothing}
+                ${lane.steps.length === 0 ? nothing : this.renderSteps(lane.steps)}
+              </dd>`,
+        )}
         <dt>Input</dt>
         <dd>
           <span class="kind">${input.label}</span>
           ${this.renderValue(input)}
         </dd>
+        ${
+          around.then.length === 0
+            ? nothing
+            : html`<dt>Then</dt>
+                <dd>${this.renderSteps(around.then)}</dd>`
+        }
         <dt>Result</dt>
         <dd>
           ${
@@ -457,8 +509,13 @@ export class ForgeOpHelp extends ForgeDialog {
               <p>
                 Your recipe has ${this.steps.value} ${this.steps.value === 1 ? "step" : "steps"}.
                 Trying this example replaces ${this.steps.value === 1 ? "it" : "them"} with
-                ${op.qname}. Your input is kept: the example opens in its own input tab. Undo
-                (Ctrl+Z) brings the recipe back.
+                ${
+                  exampleSteps(op.qname, ex).length === 1
+                    ? op.qname
+                    : `its ${exampleSteps(op.qname, ex).length} steps`
+                }.
+                Your input is kept: the example opens in its own input tab. Undo (Ctrl+Z) brings the
+                recipe back.
               </p>
               <div class="actions">
                 <button
@@ -585,8 +642,13 @@ export class ForgeOpHelp extends ForgeDialog {
         : plan.kind === "select"
           ? ` Its input is in the tab "${name}".`
           : "";
+    const count = bytes.recipe.steps.length;
+    const what =
+      count === 1
+        ? `${op.qname} is now the only step.`
+        : `the recipe is now its ${count} steps, with ${op.qname} among them.`;
     this.closeThenAnnounce(
-      `Loaded the example "${ex.title}": ${op.qname} is now the only step.${where}` +
+      `Loaded the example "${ex.title}": ${what}${where}` +
         (hadWork ? " Undo brings your previous recipe back." : "") +
         (issues > 0 ? ` The recipe has ${issues} ${issues === 1 ? "issue" : "issues"}.` : ""),
     );
