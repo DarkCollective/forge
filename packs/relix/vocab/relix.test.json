@@ -3290,5 +3290,46 @@
       "value": "[{\"s\":\"hi\",\"u\":\"HI\"},{\"s\":null,\"u\":null}]",
       "enc": "utf8"
     }
+  },
+  {
+    "name": "sessionize splits webhook events after decoding their payload with an fl call",
+    "ref": "ex2; worked against relix-web 1.0.0-rc13+web.1 (the engine of R1a), the fl bridge of RELIX.md sections 6 and 7",
+    "op": "relix:sessionize",
+    "params": {
+      "order": "at",
+      "gap": "DURATION 'PT10M'",
+      "per": "customer_id",
+      "as": "burst"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| customer_id | ts | payload |\n|---|---|---|\n| 1 | 2026-03-01T10:00:00Z | ZmFpbGVk |\n| 1 | 2026-03-01T10:04:00Z | ZmFpbGVk |\n| 1 | 2026-03-01T10:30:00Z | ZGVsaXZlcmVk |\n| 1 | 2026-03-01T10:33:00Z | ZmFpbGVk |\n| 2 | 2026-03-01T09:00:00Z | ZmFpbGVk |\n| 2 | 2026-03-01T09:02:00Z | ZGVsaXZlcmVk |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "customer_id, CAST(ts AS TIMESTAMP) → at, fl.charset.decode(fl.base64.decode(payload, 'standard'), 'utf-8', TRUE) → status"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"customer_id\",\"type\":\"int\"},{\"name\":\"at\",\"type\":\"str\",\"origin\":\"TIMESTAMP\"},{\"name\":\"status\",\"type\":\"str\"},{\"name\":\"burst\",\"type\":\"int\"}],\"rows\":[[1,\"2026-03-01T10:00:00Z\",\"failed\",1],[1,\"2026-03-01T10:04:00Z\",\"failed\",1],[1,\"2026-03-01T10:30:00Z\",\"delivered\",2],[1,\"2026-03-01T10:33:00Z\",\"failed\",2],[2,\"2026-03-01T09:00:00Z\",\"failed\",1],[2,\"2026-03-01T09:02:00Z\",\"delivered\",1]]}"
+      }
+    },
+    "example": {
+      "title": "Group webhook retries into bursts",
+      "note": "Forge decodes the payload bytes and Relix splits each customer's events where the gap exceeds ten minutes."
+    }
   }
 ]

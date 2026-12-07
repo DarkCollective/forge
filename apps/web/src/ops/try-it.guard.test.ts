@@ -191,6 +191,7 @@ describe("every pack help example works through Try it", () => {
         }
       }
       expect(bad).toEqual([]);
+      expect(list.length).toBeGreaterThan(0);
       const baker = createBakerCore({ packLoader: loader });
       await baker.init({ packs: ["relix"] });
       await expectTryItResults(baker, cat, list);
