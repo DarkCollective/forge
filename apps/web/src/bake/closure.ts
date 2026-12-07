@@ -67,6 +67,51 @@ export function conversionVocabs(
   return out;
 }
 
+/** Matches the head of an `fl.<vocab>.<word>(` call in the text of a `relix-expr` parameter (RELIX.md section 6.2). */
+const FL_CALL = /\bfl\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_.-]*\(/g;
+
+/**
+ * The vocabularies that `fl.<vocab>.<word>(` calls name in the parameters of a recipe's steps (RELIX.md section 7, rule 3). A
+ * Relix step calls FL by name inside a parameter of kind `relix-expr`, which `opVocabs` cannot see, so the baker would not have
+ * the vocabulary loaded. Only parameters the catalogue declares as `relix-expr` are read, the lanes of slot steps and any other
+ * nesting included. The call spells `-` of a vocabulary name as `_`, so the name is matched against the catalogue's own list;
+ * a name the catalogue does not know is left out (the engine reports the unknown function).
+ */
+export function flCallVocabs(recipe: Recipe, catalogue: Catalogue | null): ReadonlySet<string> {
+  const out = new Set<string>();
+  if (catalogue === null) return out;
+  const byFlat = new Map<string, string>();
+  for (const v of catalogue.vocabs) byFlat.set(v.replace(/-/g, "_").toLowerCase(), v);
+  const exprParams = new Map<string, string[]>();
+  for (const op of catalogue.ops) {
+    const names = op.params.filter((p) => p.kind === "relix-expr").map((p) => p.name);
+    if (names.length === 0) continue;
+    exprParams.set(op.qname, names);
+    for (const alias of op.aliases) exprParams.set(`${op.vocab}:${alias}`, names);
+  }
+  if (exprParams.size === 0) return out;
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) return void node.forEach(walk);
+    if (typeof node !== "object" || node === null) return;
+    const rec = node as Record<string, unknown>;
+    const names = rec["kind"] === "op" ? exprParams.get(String(rec["op"])) : undefined;
+    const params = rec["params"];
+    if (names !== undefined && typeof params === "object" && params !== null) {
+      for (const n of names) {
+        const text = (params as Record<string, unknown>)[n];
+        if (typeof text !== "string") continue;
+        for (const m of text.matchAll(FL_CALL)) {
+          const vocab = byFlat.get((m[1] as string).replace(/-/g, "_").toLowerCase());
+          if (vocab !== undefined) out.add(vocab);
+        }
+      }
+    }
+    for (const v of Object.values(rec)) walk(v);
+  };
+  walk(recipe);
+  return out;
+}
+
 /** True when the set holds a vocabulary that searches the catalogue (`CATALOGUE_WIDE_VOCABS`, decision PK8). */
 export function needsAllOfCore(vocabs: ReadonlySet<string>): boolean {
   return CATALOGUE_WIDE_VOCABS.some((v) => vocabs.has(v));
@@ -87,6 +132,7 @@ export function neededVocabs(input: ClosureInput): readonly string[] | "all" {
   }
   if (input.withoutSource !== true) for (const v of sourceVocabs(input.userSource)) s0.add(v);
   for (const v of conversionVocabs(input.catalogue, s0, input.packs)) s0.add(v);
+  for (const v of flCallVocabs(input.recipe, input.catalogue)) s0.add(v);
   if (needsAllOfCore(s0)) {
     const packVocabs = input.packs?.vocabs;
     if (input.catalogue === null || packVocabs === undefined || packVocabs.size === 0) return "all";
