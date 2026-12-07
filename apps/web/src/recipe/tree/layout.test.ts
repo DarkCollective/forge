@@ -21,6 +21,7 @@ import { DEFAULT_LAYOUT } from "../../state/layout.js";
 import type { SlotOf } from "../../state/slot-normal.js";
 import {
   COL_W,
+  LINE_H,
   NODE_H,
   NODE_W,
   PAD,
@@ -114,6 +115,16 @@ describe("a linear recipe", () => {
 
   it("is a pure function: the same recipe gives an equal layout", () => {
     expect(layoutRecipe(recipe, slotOf)).toEqual(l);
+  });
+
+  it("makes room for the columns line: the node is taller by that line and the gap between nodes is unchanged", () => {
+    expect(LINE_H).toBeGreaterThan(0);
+    expect(NODE_H).toBe(144 + LINE_H);
+    // the connector between two nodes is as long as it was without the line
+    const to = byId(l, "/steps/2");
+    const from = byId(l, "/steps/1");
+    expect(to.y - (from.y + NODE_H)).toBe(40);
+    expect(ROW_H - NODE_H).toBe(40);
   });
 });
 

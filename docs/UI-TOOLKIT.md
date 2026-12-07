@@ -501,8 +501,28 @@ The Tree is the query plan: sources at the top, the result at the bottom, data f
 - **It is read-only in v1** (Q6 in §11, which is RELIX-LANES Q4). Editing stays in Lanes. Each binary node shows its two **sockets** L and R as buttons that swap sides (the filled one holds the pipe), and the node carries **Swap sides** and **Make main line** with the same rules as the card. **Enter** or a click on a node selects the step (`actions.selectStep`) and switches to Lanes with focus on that card. There is no drag in the Tree.
 - **Structure for assistive technology.** The Tree is a nested list, not a picture: a `role="tree"` whose items carry `aria-level`, root first. The root is the last step (the result). A unary node has one child, the step above it; a binary node has two children, one per input. The SVG that draws the connectors is one `aria-hidden` layer. A node's name reads "Join, 2 inputs, takes the data above on the left". Arrow keys follow the tree pattern: Up and Down move among visible nodes, Right opens and enters, Left closes and leaves, Home and End jump.
 - **Layout** is a pure function of the recipe (a depth-first layout with a fixed column width), tested without a DOM. A node is an element, not a drawing primitive with its own hit model.
-- **Room for R8.** Each node and edge reserves a line for the per-step schema ("4 columns") and the on-demand row count (R8, T34). The count is a **Count rows** button on the node, never automatic (RQ2).
+- **Room for R8.** Each node reserves a line for the per-step schema and the row count. §4.6.1 says what the line holds. The count is a **Count rows** button on the node, never automatic (RQ2).
 - A saved relation used twice is drawn as two source nodes (RELIX-LANES §8.1).
+
+### 4.6.1 Tree view: schema and count line
+
+Each step node of the Tree shows, under the operator, what the step left, from the last bake (RX3). A placeholder, a comment and a disabled step have no line. The detail line above it keeps the type badge and the number of columns ("table · 4 columns"). Nothing is read or run to draw the columns line: the columns are `StepReport.out.schema` (§3.4), the same per-step schema that fields use.
+
+**The columns line.** Up to two lines of text under the node's title and type badge, with no label:
+
+- A known schema lists the column **names** in order and stops when the next name would not fit in 48 characters with its tail. The tail is `+N more`, and at least one name is always shown. A schema cut at 256 columns says `+N+ more`. A schema with no column says "No columns." The title (hover) and the node's `aria-description` carry the full list as §3.4 words it: "Columns: id num, total num", at most 12 columns and then "and N more", with "The first 256 columns." when cut.
+- Before the first bake: "Run the recipe to see the columns." A step that failed, and every step after it that has no report: "Columns are not known: step 3 failed." (the number is the step that failed, as in §3.4). A step that left a query that could not be analysed: "Columns are not known: the query could not be analysed." A step that left something with no columns (bytes, text) has no line.
+- When the recipe has changed since the bake (the bake is stale), the schema of the last bake is kept and the line starts "From the last run:" in italics. Its title says "Columns from the last run." as §3.4 does. The type badge, which depends on the bake, is not shown while stale (as before).
+
+**The rows.** Shown on the node's count row, below the actions:
+
+- The **result** (the root, the last step) is a table, so its rows are known: "1,204 rows." This is the `total` of the table viewer, not the rows held. Only the last step's value reaches the page, so no other node has a known count. When stale it reads "1,204 rows, from the last run."
+- A step that left a query (a value of an `ext` kind other than `table`) has a **Count rows** button, and **Cancel count** while it runs. It sends R8's request for that node's path (`extCount`, RELIX.md R8) and only on a click, never on a bake. While it runs the node says "Counting rows."; the answer reads "2 rows."; a failure reads "The rows could not be counted: ..." with the reasons of the field (§3.5). A new bake forgets every count, and the button is not offered while the bake is stale.
+- A count that has been made is part of the node's accessible name (the columns are in its description, not its name, so the name stays short) ("..., 2 rows"), and the count itself is a polite live region.
+
+**Layout.** The line is part of the node box: `NODE_H` is the old 144 px plus `LINE_H` (32 px, two lines of the small text), and `ROW_H` is `NODE_H` plus the same 40 px of connector as before, so the geometry stays a pure function of the recipe (layout.ts) and a test checks both. The line is clamped to two lines with an ellipsis; the title has the rest. Its text is `textContent`, and its colour is the muted text token, and the axe check of §10.2 stays clean.
+
+**Files.** `apps/web/src/recipe/tree/schema-line.ts` (the pure part: `nodeColumns`, `columnsLine`, `columnsView`, `knownRows`) with `schema-line.test.ts`; `count.ts` still decides which node offers the button; `forge-recipe-tree.ts` draws the line. End to end: `e2e/rx3-tree-schema-packs.spec.ts`.
 
 ### 4.7 Issues, timings and texts
 

@@ -111,6 +111,20 @@ export const treeStyles = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .node-columns {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
+  .node-columns.stale {
+    font-style: italic;
+  }
   .node-note.wrap {
     white-space: normal;
   }

@@ -42,6 +42,7 @@ import { stepNumber } from "../paths.js";
 import { nodeCountOffer } from "./count.js";
 import type { NodeCountOffer } from "./count.js";
 import { NODE_H, NODE_W, buildPlan, layoutPlan } from "./layout.js";
+import { columnsView, knownRows, knownRowsText, nodeColumns } from "./schema-line.js";
 import type { Plan, TreeLayout, TreeNode } from "./layout.js";
 import { detailText, nodeName, placeholderText, socketLabel } from "./text.js";
 import type { NodeFacts } from "./text.js";
@@ -311,13 +312,46 @@ export class ForgeRecipeTree extends LitElement {
     const path = t.node.path;
     const step = getStep(this.recipe.value, path);
     if (step === undefined) return NO_FACTS;
+    const bake = this.bake.value;
     const counted = this.counts.get(path);
-    return { ...this.facts(step, path), rows: counted?.phase === "done" ? counted.rows : null };
+    const known = bake.stale ? null : knownRows(bake.result, path, t.parent === null);
+    return {
+      ...this.facts(step, path),
+      rows: counted?.phase === "done" ? counted.rows : known,
+    };
+  }
+
+  /** The columns line of a node: none for a comment or a disabled step, which leave nothing. */
+  private columnsOf(t: TreeNode) {
+    const step = t.node.step;
+    if (step === undefined || step.kind === "comment" || step.disabled === true) return null;
+    const bake = this.bake.value;
+    return columnsView(nodeColumns(bake.result, bake.stale, t.node.path));
+  }
+
+  /** The columns line: the names (cut, "+N more"), or why they are not known. The full text is its title. */
+  private renderColumns(t: TreeNode) {
+    const view = this.columnsOf(t);
+    if (view === null) return nothing;
+    return html`<p
+      class=${classMap({ "node-columns": true, stale: view.stale })}
+      data-line="columns"
+      title=${view.full}
+    >
+      ${view.text}
+    </p>`;
   }
 
   /** The Count rows button and what it says (R8). Only on a node whose step left a lazy query in the last bake. */
   private renderCount(t: TreeNode, active: boolean) {
     const bake = this.bake.value;
+    const known = knownRows(bake.result, t.node.path, t.parent === null);
+    if (known !== null) {
+      const text = knownRowsText(known, bake.stale);
+      return html`<div class="node-count">
+        <span class="rows" data-line="rows" title=${text}>${text}</span>
+      </div>`;
+    }
     const offer = nodeCountOffer(bake.result, bake.stale, t.node.path);
     if (offer === null) return nothing;
     const state: CountState = this.counts.get(offer.path) ?? { phase: "idle" };
@@ -332,7 +366,7 @@ export class ForgeRecipeTree extends LitElement {
       >
         ${state.phase === "counting" ? "Cancel count" : "Count rows"}
       </button>
-      <span class="rows" role="status" aria-live="polite" title=${countText(state)}
+      <span class="rows" data-line="rows" role="status" aria-live="polite" title=${countText(state)}
         >${countText(state)}</span
       >
     </div>`;
@@ -426,6 +460,7 @@ export class ForgeRecipeTree extends LitElement {
       aria-expanded=${t.expandable ? String(t.expanded) : nothing}
       aria-selected=${placeholder ? nothing : String(selected === node.path)}
       aria-label=${nodeName(t, facts)}
+      aria-description=${this.columnsOf(t)?.full ?? nothing}
       tabindex=${active ? "0" : "-1"}
       @keydown=${(e: KeyboardEvent) => this.onKey(e, t)}
       @focusin=${() => this.onFocusIn(t)}
@@ -440,6 +475,7 @@ export class ForgeRecipeTree extends LitElement {
                 <span class="node-title" title=${facts.title}>${facts.title}</span>
               </div>
               ${detail !== "" ? html`<p class="node-detail">${detail}</p>` : nothing}
+              ${this.renderColumns(t)}
               ${
                 node.inside > 0
                   ? html`<p class="node-note">

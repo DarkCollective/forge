@@ -32,10 +32,14 @@ import type { SlotFamilyKey, SlotOf } from "../../state/slot-normal.js";
 
 // ---- geometry (CSS pixels; the component sets these through the CSSOM) -----------------------
 
+/** The line under the operator that holds the output columns or why they are not known (UI-TOOLKIT.md section 4.6.1). */
+export const LINE_H = 32;
+/** The node box: the operator, its sockets and actions, and the columns line. */
 export const NODE_W = 200;
-export const NODE_H = 144;
+export const NODE_H = 144 + LINE_H;
 export const COL_W = 224;
-export const ROW_H = 184;
+/** The distance between rows of nodes: a node, and the 40 px of connector between it and the next. */
+export const ROW_H = NODE_H + 40;
 export const PAD = 16;
 
 // ---- the model ------------------------------------------------------------------------------
