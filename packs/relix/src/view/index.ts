@@ -28,6 +28,7 @@ import { ident, planScript } from "../kinds/relation/print.js";
 import { MAX_DATA_ROWS, csvTable, readTable } from "./data.js";
 import type { DataFormat } from "./data.js";
 import { walkRecipe } from "./build.js";
+import { createShield } from "./shield.js";
 import type { LostItem, ViewRecipe } from "./build.js";
 
 export { MAX_DATA_ROWS } from "./data.js";
@@ -164,9 +165,19 @@ export async function viewAsRelix(
     ...plan.declarations,
     `query { ${plan.expression} };`,
   ].join("\n");
+  // What `print` is given has the names it would write wrongly (a dotted name, the names of a rename clause) hidden; the
+  // guard below reads the script as written (`shield.ts`).
+  const shield = createShield(script);
+  const shielded = [
+    ...dataDecls,
+    ...viewDecls.map((d) => shield.apply(d)),
+    // a view declaration holds an expression; an inline table or a generator source holds data the engine reads as it is
+    ...plan.declarations.map((d) => (/^\w+ := \{/.test(d) ? shield.apply(d) : d)),
+    `query { ${shield.apply(plan.expression)} };`,
+  ].join("\n");
   let printed: string;
   try {
-    printed = await print(script, spelling);
+    printed = shield.restore(await print(shielded, spelling));
     // The text shown is what the recipe says and no more (RELIX.md section 11.2): the engine, which printed it, is asked
     // to count its statements, and a clause that closed its place early shows as one more.
     const engine = engineIfLoaded();

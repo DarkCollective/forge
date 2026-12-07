@@ -441,7 +441,8 @@ test.describe("Gate T4: the recipe", () => {
     await expect(code).toContainText("GROUP region, SUM(total) -> revenue", { timeout: 30_000 });
     const text = (await code.evaluate((e) => e.textContent ?? "")).replace(/^\s*1\s*/, "").trim();
     expect(text).toContain('(SELECT status = "paid" (`Input 1`))');
-    expect(text).toContain("JOIN (customers.csv)");
+    // a tab name with a dot is one name between backticks, not the qualified name `customers` then `csv`
+    expect(text).toContain("JOIN (`customers.csv`)");
     // what the text cannot say: the tab read, the Base64 and the CSV reading before the first Relix step
     await expect(dialog.locator(".lost")).toContainText("3 steps before `Input 1` are not Relix");
     await page.keyboard.press("Escape");

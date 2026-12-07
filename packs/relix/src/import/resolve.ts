@@ -32,6 +32,7 @@
 import { OPERATORS } from "../operators.generated.js";
 import type { OperatorParamSpec, OperatorSpec } from "../operators.generated.js";
 import type { DNode, DStatement, Decomposed } from "./decompose.js";
+import { requoteRenameSpec } from "./rename-spec.js";
 import type { WireBinding, WireName, WireQuery, WireRefused } from "./wire.js";
 
 type Step = Record<string, unknown>;
@@ -180,6 +181,10 @@ function operatorStep(c: Ctx, spec: OperatorSpec, n: DNode, slots: Step): Step |
       return null;
     }
     if (r.value !== undefined) params[p.name] = r.value;
+  }
+  // `decompose` gives the names of a rename clause without their backticks (`rename-spec.ts`).
+  if (spec.word === "rename" && typeof params["spec"] === "string") {
+    params["spec"] = requoteRenameSpec(params["spec"]);
   }
   if (spec.word === "cover" && n.params["exact"] === true) {
     c.notes.add(

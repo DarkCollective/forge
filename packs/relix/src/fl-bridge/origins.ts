@@ -77,3 +77,81 @@ export function stepOfCall(root: RelationNode, fn: string): string | undefined {
   visit(root);
   return found === undefined ? undefined : originOf(found);
 }
+
+/** The first word of an engine message ("Projection π: ...") that each operator's analysis begins with. */
+const ANALYSIS_WORD: Readonly<Record<string, string>> = {
+  project: "projection",
+  select: "selection",
+  rename: "rename",
+  sort: "sort",
+  group: "group",
+};
+
+/** The column an engine analysis error names: `attribute 'X' not found`, `unknown source column 'X'`. */
+export function unknownColumnOf(message: string): string | undefined {
+  const m =
+    /(?:attribute|column) '([^']+)' not found/i.exec(message) ??
+    /unknown (?:source |target )?(?:column|attribute) '([^']+)'/i.exec(message);
+  return m === null ? undefined : (m[1] as string);
+}
+
+/** True when `text` holds `name` as a whole name, bare or between backticks, in any letter case. */
+function mentionsName(text: string, name: string): boolean {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(
+    `(?<![A-Za-z0-9_])${escaped}(?![A-Za-z0-9_])|\`${escaped.replace(/`/g, "``")}\``,
+    "i",
+  ).test(text);
+}
+
+export interface ColumnSite {
+  /** The step that built the node, when the worker saw it. */
+  readonly step: string | undefined;
+  /** The operator word of the node: `project`. */
+  readonly op: string;
+  /** The parameter that holds the name: `columns`. */
+  readonly param: string;
+}
+
+/**
+ * Where a column that the engine reports as unknown is written: the first clause, in printing order, that holds the name,
+ * preferring the operator the engine's message names. The engine reports a position in the printed script, not a step, so
+ * this is a reading of the text and not a proof; the message names the parameter as well as the step.
+ */
+export function siteOfColumn(
+  root: RelationNode,
+  name: string,
+  message: string,
+): ColumnSite | undefined {
+  const seen = new Set<RelationNode>();
+  const sites: { node: RelationNode; param: string }[] = [];
+  const visit = (n: RelationNode): void => {
+    if (seen.has(n)) return;
+    seen.add(n);
+    const own = (): void => {
+      for (const [key, v] of Object.entries(n.params)) {
+        if (typeof v === "object" && v !== null && "expr" in v && mentionsName(v.expr, name)) {
+          sites.push({ node: n, param: key });
+        }
+      }
+    };
+    if (n.children.length >= 2) {
+      visit(n.children[0] as RelationNode);
+      own();
+      for (const c of n.children.slice(1)) visit(c);
+    } else {
+      own();
+      for (const c of n.children) visit(c);
+    }
+  };
+  visit(root);
+  const lead = message.trimStart().toLowerCase();
+  const site =
+    sites.find((s) => {
+      const word = ANALYSIS_WORD[s.node.op];
+      return word !== undefined && lead.startsWith(word);
+    }) ?? sites[0];
+  return site === undefined
+    ? undefined
+    : { step: originOf(site.node), op: site.node.op, param: site.param };
+}

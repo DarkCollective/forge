@@ -38,7 +38,7 @@ import {
   stopCheck,
 } from "./fl-bridge/batch.js";
 import type { LoopResult, StopSource } from "./fl-bridge/batch.js";
-import { stepOfCall } from "./fl-bridge/origins.js";
+import { siteOfColumn, stepOfCall, unknownColumnOf } from "./fl-bridge/origins.js";
 import { fromEngineResult } from "./interchange/from-engine.js";
 import { engineTypeOf, toEngineTable } from "./interchange/to-engine.js";
 import { keepColumns, wasAnalysed } from "./kinds/relation/columns.js";
@@ -95,6 +95,29 @@ export function engineError(e: EngineError): ForgeError {
         ...(e.line !== undefined ? { line: e.line } : {}),
         ...(e.column !== undefined ? { column: e.column } : {}),
       },
+    },
+  });
+}
+
+/**
+ * An analysis error that names a column which is not there says which operator found it and not which step wrote it: the
+ * engine reads the printed script. The step and the parameter that hold the name are added to the message and to the detail
+ * (`stepPath`, `param`, `column`), so the user sees where to look.
+ */
+export function locateColumn(e: unknown, root: RelationNode): unknown {
+  if (!(e instanceof ForgeError) || e.detail["source"] !== "relix") return e;
+  const column = unknownColumnOf(e.message);
+  if (column === undefined) return e;
+  const site = siteOfColumn(root, column, e.message);
+  if (site === undefined) return e;
+  const where = `in the "${site.param}" parameter of the relix:${site.op} step`;
+  return e.with({
+    message: `${e.message} (${where})`,
+    detail: {
+      ...e.detail,
+      column,
+      param: site.param,
+      ...(site.step === undefined ? {} : { stepPath: site.step }),
     },
   });
 }
@@ -258,6 +281,8 @@ async function withSession<T>(
     }
     const fl = declareFl(engine, opened.session, plan.script);
     return await use(engine, opened.session, plan, fl);
+  } catch (e) {
+    throw locateColumn(e, root);
   } finally {
     engine.close(opened.session);
   }
