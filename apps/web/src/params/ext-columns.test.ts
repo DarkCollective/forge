@@ -20,8 +20,10 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   FailureAnnouncer,
   applyCompletion,
+  columnsGroups,
   columnsInfo,
   columnsText,
+  groupText,
   countOffer,
   countStateOf,
   rowsText,
@@ -288,5 +290,154 @@ describe("FailureAnnouncer", () => {
     a.dispose();
     vi.advanceTimersByTime(2000);
     expect(said).toEqual([]);
+  });
+});
+
+describe("columnsGroups", () => {
+  // csv:parse, then a join that takes the data above on its left and a lane on its right
+  const join = {
+    forge: 1,
+    steps: [
+      { kind: "op", op: "csv:parse" },
+      { kind: "op", op: "table:filter", params: { expr: "x" } },
+      {
+        kind: "op",
+        op: "relix:join",
+        pipe: "left",
+        right: {
+          steps: [
+            { kind: "op", op: "relix:input", params: { tab: "customers.csv" } },
+            { kind: "op", op: "relix:select", params: { cond: "a" } },
+            { kind: "comment", text: "note" },
+            { kind: "op", op: "relix:limit", disabled: true },
+          ],
+        },
+      },
+    ],
+  } as unknown as Recipe;
+  const left = [
+    { name: "id", type: "num" },
+    { name: "total", type: "num" },
+  ];
+  const right = [
+    { name: "id", type: "num" },
+    { name: "name", type: "str" },
+  ];
+  const both = ok([
+    { path: "/steps/1", out: { tag: "ext", kind: "relation", schema: left } },
+    { path: "/steps/2/right/steps/1", out: { tag: "ext", kind: "relation", schema: right } },
+  ]);
+
+  test("a unary step has one group with no heading", () => {
+    const groups = columnsGroups(
+      recipe,
+      "/steps/1",
+      ok([{ path: "/steps/0", out: { tag: "ext", schema } }]),
+      on,
+    );
+    expect(groups).toEqual([
+      { heading: null, info: { kind: "known", columns: schema, truncated: false, stale: false } },
+    ]);
+    expect(groupText(groups[0] as (typeof groups)[number])).toBe("Columns: id int, status str");
+  });
+
+  test("a binary step lists both inputs, each under its source", () => {
+    const groups = columnsGroups(join, "/steps/2", both, on);
+    expect(groups.map((g) => g.heading)).toEqual(["Left: from step 2", "Right: customers.csv"]);
+    expect(groups.map((g) => groupText(g))).toEqual([
+      "Left: from step 2. Columns: id num, total num",
+      "Right: customers.csv. Columns: id num, name str",
+    ]);
+  });
+
+  test("a column on both sides is in both groups", () => {
+    const groups = columnsGroups(join, "/steps/2", both, on);
+    for (const g of groups) {
+      expect(g.info.kind === "known" && g.info.columns.some((c) => c.name === "id")).toBe(true);
+    }
+  });
+
+  test("a lane that does not begin with a source is named by its last step", () => {
+    const lane = {
+      forge: 1,
+      steps: [
+        { kind: "op", op: "csv:parse" },
+        {
+          kind: "op",
+          op: "relix:join",
+          pipe: "left",
+          right: {
+            steps: [
+              { kind: "op", op: "csv:parse" },
+              { kind: "op", op: "table:filter" },
+            ],
+          },
+        },
+      ],
+    } as unknown as Recipe;
+    expect(columnsGroups(lane, "/steps/1", null, on).map((g) => g.heading)).toEqual([
+      "Left: from step 1",
+      "Right: from step 2.right.2",
+    ]);
+  });
+
+  test("the piped side may be the right one", () => {
+    const flipped = {
+      forge: 1,
+      steps: [
+        { kind: "op", op: "csv:parse" },
+        {
+          kind: "op",
+          op: "relix:join",
+          pipe: "right",
+          left: { steps: [{ kind: "op", op: "relix:input", params: { tab: "a.csv" } }] },
+        },
+      ],
+    } as unknown as Recipe;
+    expect(columnsGroups(flipped, "/steps/1", null, on).map((g) => g.heading)).toEqual([
+      "Left: a.csv",
+      "Right: from step 1",
+    ]);
+  });
+
+  test("a side whose columns are not known says why, and the other side is still listed", () => {
+    const groups = columnsGroups(
+      join,
+      "/steps/2",
+      failed(
+        [{ path: "/steps/1", out: { tag: "ext", schema: left } }],
+        "/steps/2/right/steps/1/params/cond",
+      ),
+      on,
+    );
+    expect(groups.map((g) => groupText(g))).toEqual([
+      "Left: from step 2. Columns: id num, total num",
+      "Right: customers.csv. Columns are not known: step 3.right.2 failed.",
+    ]);
+  });
+
+  test("before a bake both sides say to run the recipe", () => {
+    const groups = columnsGroups(join, "/steps/2", null, { ...on, autoBake: false });
+    expect(groups.map((g) => g.info)).toEqual([
+      { kind: "run", offerBake: true },
+      { kind: "run", offerBake: true },
+    ]);
+  });
+
+  test("a side with no data says so", () => {
+    const empty = {
+      forge: 1,
+      steps: [{ kind: "op", op: "relix:join", left: { steps: [] }, right: { steps: [] } }],
+    } as unknown as Recipe;
+    const groups = columnsGroups(empty, "/steps/0", ok([]), on);
+    expect(groups.map((g) => groupText(g))).toEqual([
+      "Left: empty. No columns.",
+      "Right: empty. No columns.",
+    ]);
+  });
+
+  test("a relation input lists its columns, on either side", () => {
+    const groups = columnsGroups(join, "/steps/2", both, on);
+    expect(groups.every((g) => g.info.kind === "known")).toBe(true);
   });
 });

@@ -235,16 +235,31 @@ describe("completion", () => {
     expect(got.map((c) => c.insert)).toEqual(["fl.base64.decode("]);
   });
 
-  test("a column in two inputs is listed once", () => {
+  test("a column in two inputs is listed under each, and the list names the input", () => {
     const two = {
       ...ctx,
       inputs: [
-        { name: "a", schema: [{ name: "id", type: "int" }] },
-        { name: "b", schema: [{ name: "id", type: "int" }] },
-        { name: "c" },
+        { name: "Left: from step 2", schema: [{ name: "id", type: "int" }] },
+        {
+          name: "Right: customers.csv",
+          schema: [
+            { name: "id", type: "int" },
+            { name: "x", type: "str" },
+          ],
+        },
+        { name: "none" },
       ],
     };
-    expect(completeRelixExpr("id", 2, two).filter((c) => c.label === "id")).toHaveLength(1);
+    const ids = completeRelixExpr("id", 2, two).filter((c) => c.label === "id");
+    expect(ids.map((c) => c.detail)).toEqual([
+      "int, Left: from step 2",
+      "int, Right: customers.csv",
+    ]);
+    // one input with a schema needs no name
+    expect(
+      completeRelixExpr("id", 2, { ...ctx, inputs: [two.inputs[0] as never, { name: "none" }] })[0]
+        ?.detail,
+    ).toBe("int");
   });
 });
 

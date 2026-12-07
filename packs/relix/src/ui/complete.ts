@@ -19,7 +19,8 @@
  * engine: it offers
  *
  *  - the columns of the data entering the step (`HelperContext.inputs`, from the last bake), a name that is not a plain
- *    identifier written in backticks (RELIX.md section 4.2);
+ *    identifier written in backticks (RELIX.md section 4.2). A binary step has two inputs, and a column of both is offered
+ *    under each, with the input's name in its detail;
  *  - the functions of the engine's catalogue (`functions.ts`), written with the opening parenthesis;
  *  - the `fl.*` names of `ctx.flFunctions` when the page supplies them. The `fl` library is R9a's, and no page supplies
  *    the list yet, so none is offered today.
@@ -187,16 +188,25 @@ export function completeRelixExpr(
   const to = inBacktick && text[at] === "`" ? at + 1 : at;
 
   const ranked: { readonly rank: number; readonly group: number; readonly item: Completion }[] = [];
-  const seen = new Set<string>();
-  for (const input of ctx.inputs ?? []) {
+  // A column of two inputs is listed under each, and the list names the input when there are two (UI-TOOLKIT.md section 3.4).
+  const inputs = ctx.inputs ?? [];
+  const named = inputs.filter((i) => i.schema !== undefined).length > 1;
+  for (const [index, input] of inputs.entries()) {
+    const seen = new Set<string>();
     for (const c of input.schema ?? []) {
       const rank = matches(c.name, prefix);
       if (rank < 0 || seen.has(c.name)) continue;
       seen.add(c.name);
       ranked.push({
         rank,
-        group: 0,
-        item: { label: c.name, insert: columnInsert(c.name), detail: c.type, from, to },
+        group: index,
+        item: {
+          label: c.name,
+          insert: columnInsert(c.name),
+          detail: named ? `${c.type}, ${input.name}` : c.type,
+          from,
+          to,
+        },
       });
     }
   }
@@ -212,7 +222,7 @@ export function completeRelixExpr(
             : `${min} to ${max} args`;
       ranked.push({
         rank,
-        group: 1,
+        group: inputs.length,
         item: { label: `${name}()`, insert: `${name}(`, detail: `${category}, ${args}`, from, to },
       });
     }
@@ -221,7 +231,7 @@ export function completeRelixExpr(
       if (rank < 0) continue;
       ranked.push({
         rank,
-        group: 2,
+        group: inputs.length + 1,
         item: { label: `${name}()`, insert: `${name}(`, detail: "fl", from, to },
       });
     }

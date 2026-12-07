@@ -42,8 +42,8 @@ import { ExtChecker, countText, inputsFor, spanOf, type ExtStatus } from "./ext-
 import {
   FailureAnnouncer,
   applyCompletion,
-  columnsInfo,
-  columnsText,
+  columnsGroups,
+  groupText,
   countOffer,
   countStateOf,
   isIdentifierChar,
@@ -214,6 +214,9 @@ export class ForgeParamForm extends LitElement {
         font-size: var(--text-xs);
         color: var(--text-muted);
         overflow-wrap: anywhere;
+      }
+      .ext-columns .group {
+        flex-basis: 100%;
       }
       .ext-columns:empty {
         display: none;
@@ -971,16 +974,18 @@ export class ForgeParamForm extends LitElement {
     const canTidy = helper?.tidy !== undefined && text !== "";
     const completes = helper?.complete !== undefined;
     const open = this.combo?.param === spec.name ? this.combo : undefined;
-    const columns =
+    const groups =
       completes && modeOf(this.params()[spec.name]) !== "register"
-        ? columnsInfo(this.recipe.value, this.path, this.lastBake.value, {
+        ? columnsGroups(this.recipe.value, this.path, this.lastBake.value, {
             stale: this.bakeStale.value,
             autoBake: this.autoBake.value,
           })
         : undefined;
-    const columnsLine = columns === undefined ? "" : columnsText(columns);
+    const lines = (groups ?? []).map(groupText).filter((l) => l !== "");
+    const columnsLine = lines.join(" ");
+    const offerBake = (groups ?? []).some((g) => g.info.kind === "run" && g.info.offerBake);
     const offer =
-      columns === undefined ? null : countOffer(this.recipe.value, this.path, this.lastBake.value);
+      groups === undefined ? null : countOffer(this.recipe.value, this.path, this.lastBake.value);
     const counted: CountState = (offer && this.counts.get(offer.path)) || { phase: "idle" };
     const comboAttrs = completes
       ? {
@@ -1078,9 +1083,9 @@ export class ForgeParamForm extends LitElement {
       ${
         completes
           ? html`<p class="ext-columns" id=${columnsId}>
-              ${columnsLine === "" ? nothing : html`<span>${columnsLine}</span>`}
+              ${lines.map((line) => html`<span class=${lines.length > 1 ? "group" : ""}>${line}</span>`)}
               ${
-                columns?.kind === "run" && columns.offerBake
+                offerBake
                   ? html`<button
                       type="button"
                       class="ghost"

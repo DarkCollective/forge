@@ -23,6 +23,7 @@
 import { RECIPE_LIMITS, dataSourcePath } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
 import type { BakeResult } from "@forge/worker";
+import { inputSources } from "./ext-columns.js";
 import type { CheckResult, HelperContext, HelperInput, ParamHelper } from "../packs/page-types.js";
 
 /** Tier 2 is asked this long after typing stops (UI-TOOLKIT.md section 3.5, rule 2). */
@@ -211,7 +212,9 @@ export class ExtChecker {
 
 /**
  * The inputs of the step at `path` that the bake's per-step schema knows (UI-TOOLKIT.md section 3.4): the data that enters
- * it, from the last bake. The list is empty before a bake, and a step after a failed one has an input with no schema.
+ * it, from the last bake. A binary step has two, named by their headings ("Left: from step 3"), a unary step one, named
+ * by the path of the step that feeds it. The list is empty before a bake, and a step after a failed one has an input with
+ * no schema.
  */
 export function inputsFor(
   recipe: Recipe,
@@ -219,14 +222,18 @@ export function inputsFor(
   result: BakeResult | null,
 ): readonly HelperInput[] {
   if (result === null) return [];
-  const from = dataSourcePath(recipe, path);
-  if (from === null) return [];
-  const out = result.steps.find((s) => s.path === from)?.out;
-  return [
-    {
-      name: from,
+  const sources = inputSources(recipe, path) ?? [
+    { heading: null, from: dataSourcePath(recipe, path) },
+  ];
+  const inputs: HelperInput[] = [];
+  for (const source of sources) {
+    if (source.from === null) continue;
+    const out = result.steps.find((s) => s.path === source.from)?.out;
+    inputs.push({
+      name: source.heading ?? source.from,
       ...(out?.schema !== undefined ? { schema: out.schema } : {}),
       ...(out?.schemaTruncated === true ? { truncated: true } : {}),
-    },
-  ];
+    });
+  }
+  return inputs;
 }
