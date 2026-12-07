@@ -143,7 +143,6 @@ async function expectTryItResults(
 // bundle with the pack loaded, as the app builds it.
 describe("every pack help example works through Try it", () => {
   const root = new URL("../../../../packs/relix/", import.meta.url);
-  const packHelp = JSON.parse(readFileSync(new URL("dist/help.json", root), "utf8")) as HelpDoc;
   const manifest = JSON.parse(readFileSync(new URL("manifest.json", root), "utf8")) as {
     conversions?: WorkerPackEntry["conversions"];
   };
@@ -164,6 +163,16 @@ describe("every pack help example works through Try it", () => {
     "every example validates, and its recipe bakes to the expected value",
     { timeout: 300_000 },
     async () => {
+      // The pack's help fragment is built here, by the generator `npm run packs:gen` runs, so that this test does not depend on
+      // that script having run (CI runs the tests before the build). It writes nothing: `generate` returns the texts.
+      const { generate } =
+        (await import("../../../../packages/packs/dist/gen/generate.js")) as typeof import("../../../../packages/packs/src/gen/generate.js");
+      const repoRoot = new URL("../../../../", import.meta.url).pathname.replace(/\/$/, "");
+      const generated = await generate({ repoRoot, corePinsRoot: `${repoRoot}/packages/ops` });
+      expect(generated.problems).toEqual([]);
+      const fragment = generated.fragments.find((f) => f.id === "relix");
+      if (fragment === undefined) throw new Error("the generator made no fragment for relix");
+      const packHelp = JSON.parse(fragment.help) as HelpDoc;
       const bundle = await loader.loadBundle("all", ["relix"]);
       const cat = buildCatalogue(assembleRuntime(bundle), { warn: () => undefined });
       const list: Case[] = [];
