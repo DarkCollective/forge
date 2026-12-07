@@ -465,7 +465,7 @@ Announcements (all through `actions.announce`, all plain text):
 | Swap, left join | "Swapped sides. Left join now keeps every row of `<new left>`." |
 | Swap, anti join | "Swapped sides. Anti join now returns rows of `<new left>` that have no match." |
 | Swap, minus | "Swapped sides. Minus now takes the data above away from `<new left>`." |
-| Main line | "Redrew the recipe with `<name>` as the main line. The result is unchanged; the steps that were above are now the left side." |
+| Main line | When the steps that move begin with a source: "Redrew the recipe with `<name>` as the main line. The result is unchanged; the steps that were above are now the left side." Otherwise: "Redrew the recipe with `<name>` as the main line. The steps that were above now read the `<name>` data, so the result may change." (RELIX-LANES.md §3.2; 2026-12-07) |
 | Join it in | "Joined `<table>` to the data above. The data above is on the left. Press Swap sides to put `<table>` on the left." |
 
 `<name>` is the lane's source (the tab name, or the saved relation's name), or "the right side" when the lane has no source. The Swap texts for the order-sensitive operators come from RELIX-LANES §3.1.
