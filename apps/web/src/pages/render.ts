@@ -49,6 +49,7 @@ export interface PageParts {
 
 const NAV: readonly { readonly href: string; readonly label: string }[] = [
   { href: "/ops/", label: "Operations" },
+  { href: "/examples/", label: "Examples" },
   { href: "/about/", label: "About" },
   { href: "/privacy/", label: "Privacy" },
   { href: "/terms/", label: "Terms" },

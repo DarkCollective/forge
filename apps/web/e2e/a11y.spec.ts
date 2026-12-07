@@ -235,7 +235,14 @@ test.describe("compact layout", () => {
 });
 
 test.describe("site pages", () => {
-  for (const path of ["/about/", "/privacy/", "/terms/", "/security/", "/accessibility/"]) {
+  for (const path of [
+    "/about/",
+    "/examples/",
+    "/privacy/",
+    "/terms/",
+    "/security/",
+    "/accessibility/",
+  ]) {
     test(`${path}`, async ({ page }) => {
       await page.goto(path);
       await audit(page, path);

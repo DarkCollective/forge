@@ -18,6 +18,7 @@
 // apps/web. The shell's vite.config.ts feeds this to rollup.
 export const pageInputs: Record<string, string> = {
   about: "./pages/about/index.html",
+  examples: "./pages/examples/index.html",
   privacy: "./pages/privacy/index.html",
   terms: "./pages/terms/index.html",
   security: "./pages/security/index.html",

@@ -67,6 +67,7 @@ test("a reference page renders its content", async ({ page }) => {
   await expect(page.getByRole("contentinfo")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link")).toHaveText([
     "Operations",
+    "Examples",
     "About",
     "Privacy",
     "Terms",
@@ -310,6 +311,7 @@ test("the sitemap lists the pages and keeps the existing entries", async ({ requ
   for (const p of [
     "/",
     "/about/",
+    "/examples/",
     "/privacy/",
     "/terms/",
     "/security/",
@@ -323,7 +325,7 @@ test("the sitemap lists the pages and keeps the existing entries", async ({ requ
       `<loc>https://forge.darkcollective.com/ops/${op.vocab}/${op.name}/</loc>`,
     );
   }
-  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 7);
+  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 8);
 });
 
 test("the site navigation and the More menu reach the index", async ({ page }) => {

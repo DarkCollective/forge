@@ -1,0 +1,51 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "relix:input",
+      "params": { "tab": "events", "format": "ndjson" }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "event_id, customer_id, CAST(ts AS TIMESTAMP) -> at, fl.charset.decode(fl.base64.decode(payload, 'standard'), 'utf-8', true) -> status"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:theta-join",
+      "params": { "on": "customer_id = id" },
+      "pipe": "left",
+      "right": {
+        "steps": [{ "kind": "op", "op": "relix:input", "params": { "tab": "customers" } }]
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:sessionize",
+      "params": { "order": "at", "gap": "DURATION 'PT10M'", "per": "customer_id", "as": "burst" }
+    },
+    {
+      "kind": "op",
+      "op": "relix:group",
+      "params": {
+        "spec": "region, email, burst, COUNT(*) FILTER (WHERE status = 'failed') -> failures, COUNT(*) -> attempts, MIN(at) -> started"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:top",
+      "params": { "count": 2, "keys": "failures DESC", "per": "region" }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "region, LEFT(fl.hex.encode(fl.sha2.digest(email, '256'), 'none', 'lower'), 12) -> customer, burst, failures, attempts, started"
+      }
+    },
+    { "kind": "op", "op": "relix:sort", "params": { "keys": "region, failures DESC" } }
+  ]
+}

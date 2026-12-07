@@ -17,6 +17,7 @@ import { test, expect } from "./fixtures";
 
 const PAGES = [
   ["/about/", /About/i],
+  ["/examples/", /Examples/i],
   ["/privacy/", /Privacy/i],
   ["/terms/", /Terms/i],
   ["/security/", /Security/i],

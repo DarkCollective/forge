@@ -79,7 +79,15 @@ describe("real pages", () => {
 
   test("every internal link of every page resolves to a generated page or an anchor on one", () => {
     const paths = new Set(pages.map((p) => p.path));
-    const site = new Set(["/", "/about/", "/privacy/", "/terms/", "/security/", "/accessibility/"]);
+    const site = new Set([
+      "/",
+      "/about/",
+      "/examples/",
+      "/privacy/",
+      "/terms/",
+      "/security/",
+      "/accessibility/",
+    ]);
     for (const page of pages) {
       const ids = new Set([...page.html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
       for (const href of hrefs(page.html)) {

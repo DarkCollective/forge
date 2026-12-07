@@ -1,0 +1,210 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="A worked example of Forge and its Relix pack: find the customers behind bursts of failed webhooks, with a link that opens the whole recipe in Forge."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Examples | Forge</title>
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="page">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <h1>Examples</h1>
+      <p class="lead">
+        Worked examples of Forge and its packs working together. Each one opens in the app with its
+        recipe and its data loaded, so you can read it, change it and run it.
+      </p>
+
+      <h2 id="webhook-bursts">Which customers are behind the failed webhook bursts?</h2>
+      <p>
+        A service sends webhooks and logs every attempt. A failed webhook is retried a few minutes
+        later, so one outage shows up as a burst of failures. The question: for each region, which
+        customers had the worst bursts, and when did they start? The log has the status of each
+        attempt as Base64 text, and the customers' addresses must not appear in the answer.
+      </p>
+      <p>
+        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        runs in your browser.
+      </p>
+      <!-- prettier-ignore -->
+      <p class="action"><!--example:link--><a class="button" href="/#v=1&amp;r=1tVRdb9s2FP0rgl7sDE4gfpMGNiBoXSxAkxaJiz0UxXBJXtpKbUkQqa1dkP8-yo1au8PyUGyAIJGXHzrnnnPvQxnafoPlkizKmLCL5fL9Q_mxbny5LNuuXIyvZdnjrv60rJtuSDnUQQ_7vPNhPLyHlDc0_j62TV5LYPMU_8AmxfJxUW4hbnNAKOSMa1JJJN4y7xUwGwyhIIixRDHHwRvCBASgMmhfURq8DFyi8pySfNW_wur69h7dKTDX7oZ9Eycov9d-UbghpnaP_WHy4vJuPU-xuLwr1lfXq7v15fXbs-L8lwLSogi7C7eFPmK68Ohaj_McsRBR8inQweddC_miWUzQeOj97CxPhhTO9WxRpH7Aw3V5NQ3HmVAGCEHJKFBToaisg8pILSVzihHOOUqhiLBGgZVoKuG4E8ahYd4gA_FcJtIWE5zft3VzkowszLI8Yl_8XNT-CFJVWS6DACKJUePjJVGCokYB2gVBM04ngVOKhFKm0FATrNBIHCGBivFndZdNVO4wjDr09Wabxj__gKW-GGhC-9966MPjM8mLGGPdNvVfeIIHRhPZoY8jzA2M-1--u71cX725KWZv16S6no339B77vAQHMofhUcKPSFiuMlqAESGlXAUQTnvFWbBBK19pLa1VxLGQM5w_BEimB9oKSYXX1XPyb_p26E7Axw7dYXmTmS0K3EO9WxQHNrkE3ry7Wc9_OiteXb1er26L-W-_rm5XT47NHpmFvBuzr0cfj-Ohx3h07FAsCfddytHrq5s5pMnyfcJj0sJnpRC9tcYGVrGKe4VgvBRMao5ZJWCVQaBWeJ9DyJwT3gVJKuKFhmc933bfVf7QZO_RRfkRP4_aTciLl6u7F1_V-ZKSI4wUwphvaZkW6LVgKstggDoudQAShKe5GJyj1GpOjGPMCy68CWAqm4_9eIea1Hm9erUeG80WP11gM7WduAV64esNxjR_0m9GhTx0m6ZtMDeb2a79E_sxQuhBgcl6X6X-pt43xf4p0__ZmmLbn_J_Umcif6rSESbMLkDF0ORyyKVTGSoVepllyN0HKo6O24qBJMwFRQULnmrpFBltpMZ6-fD4Nw&amp;t=1ldXNToQwEAdwTpvIM3jquWs65WMXThKjezMedGO4mC5UQ4SFLGgkxifxZaWbeFg7xE7CgUzhl2bKf_AW-l3vh97zFuef7Hj_VJUsZVoA46x464e20YdjDUTE2dBPi1LIeAlyKeBeyFSI6cqnpzs11q0yb-fNTbfbbF_Zl_9Hlc5qRFADV1Uie91se_WY10WDyaEtx4gc0LoQ2SogakJTY2c1JKgrZ3VNUNeuKgDxxBJbDmwZBKm3IJzVgKAiGZtRVwQVydiMmhBUJGMSUWnzAJB8zaiEeQBIvnD1uF3C1wVIxkJEDtFJM7tft4xBlAYU1S1jRo3_64J39gtNvwrvuyq5blRV84N-qdq9b2BVqkv9oZqu1hdF2_DrB990fdfa1YAX40n1NvNNH8vKrkZc16fl7C678s0YflajvfAD">Open in Forge</a><!--/example:link--></p>
+      <p class="notice">
+        The link carries the sample data in the clear: the two tabs below are written into the
+        address, compressed but not encrypted. They are made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+
+      <h3>The two input tabs</h3>
+      <p>
+        The recipe reads two named input tabs. <code>events</code> holds one JSON object per line.
+        <code>customers</code> is a CSV table.
+      </p>
+      <!-- prettier-ignore -->
+      <div class="sample"><!--example:events--><table>
+  <caption>Tab events: the first 6 of 18 rows</caption>
+  <thead>
+    <tr><th scope="col">event_id</th><th scope="col">customer_id</th><th scope="col">ts</th><th scope="col">payload</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>e01</td><td>105</td><td>2026-12-01T02:00:00Z</td><td>ZmFpbGVk</td></tr>
+    <tr><td>e02</td><td>105</td><td>2026-12-01T02:05:00Z</td><td>ZmFpbGVk</td></tr>
+    <tr><td>e03</td><td>105</td><td>2026-12-01T02:20:00Z</td><td>ZGVsaXZlcmVk</td></tr>
+    <tr><td>e04</td><td>106</td><td>2026-12-01T03:00:00Z</td><td>ZmFpbGVk</td></tr>
+    <tr><td>e05</td><td>101</td><td>2026-12-01T09:00:00Z</td><td>ZmFpbGVk</td></tr>
+    <tr><td>e06</td><td>101</td><td>2026-12-01T09:04:00Z</td><td>ZmFpbGVk</td></tr>
+  </tbody>
+</table><!--/example:events--></div>
+      <!-- prettier-ignore -->
+      <div class="sample"><!--example:customers--><table>
+  <caption>Tab customers: all 6 rows</caption>
+  <thead>
+    <tr><th scope="col">id</th><th scope="col">email</th><th scope="col">region</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>101</td><td>ada@example.com</td><td>EU</td></tr>
+    <tr><td>102</td><td>bo@example.com</td><td>EU</td></tr>
+    <tr><td>103</td><td>cy@example.com</td><td>NA</td></tr>
+    <tr><td>104</td><td>di@example.com</td><td>NA</td></tr>
+    <tr><td>105</td><td>eli@example.com</td><td>APAC</td></tr>
+    <tr><td>106</td><td>fay@example.com</td><td>APAC</td></tr>
+  </tbody>
+</table><!--/example:customers--></div>
+
+      <h3>The steps</h3>
+      <p>
+        Forge does the byte work and Relix does the table work. A Relix step calls a Forge operation
+        by its name with <code>fl.</code> in front, so <code>base64:decode</code> is
+        <code>fl.base64.decode</code>.
+      </p>
+      <ol class="steps">
+        <li>
+          <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads
+          <code>events</code> as NDJSON.
+        </li>
+        <li>
+          <strong>Decode the status</strong> (Forge, called from Relix).
+          <code>fl.base64.decode</code> and <code>fl.charset.decode</code> turn each
+          <code>payload</code> into the word <code>failed</code> or <code>delivered</code>. Relix
+          turns <code>ts</code> into a timestamp.
+        </li>
+        <li>
+          <strong>Join the customers</strong> (Relix). A theta join on
+          <code>customer_id = id</code>. Its right side is a lane of its own that reads the
+          <code>customers</code> tab.
+        </li>
+        <li>
+          <strong>Find the bursts</strong> (Relix). Sessionize cuts each customer's events into
+          bursts: a quiet gap of ten minutes starts a new one.
+        </li>
+        <li>
+          <strong>Count</strong> (Relix). Group by region, address and burst. Count the failed
+          attempts with a <code>FILTER</code>, count all attempts, and keep the first time.
+        </li>
+        <li><strong>Keep the worst two</strong> (Relix). Top 2 by failures in each region.</li>
+        <li>
+          <strong>Hide the address</strong> (Forge, called from Relix).
+          <code>fl.sha2.digest</code> and <code>fl.hex.encode</code> make a SHA-256 in hex, and
+          Relix keeps its first 12 digits as the customer.
+        </li>
+        <li><strong>Sort</strong> (Relix) by region, then failures, most first.</li>
+      </ol>
+
+      <h3>The result</h3>
+      <p>
+        Each region keeps two bursts. In the EU the second burst of the first customer is dropped:
+        it had fewer failures than another customer's.
+      </p>
+      <!-- prettier-ignore -->
+      <div class="sample"><!--example:result--><table>
+  <caption>The result: the two worst bursts of each region</caption>
+  <thead>
+    <tr><th scope="col">region</th><th scope="col">customer</th><th scope="col">burst</th><th scope="col">failures</th><th scope="col">attempts</th><th scope="col">started</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>APAC</td><td>e245111f6151</td><td>1</td><td>2</td><td>2</td><td>2026-12-01T02:00:00Z</td></tr>
+    <tr><td>APAC</td><td>f9dc7ba56872</td><td>1</td><td>1</td><td>1</td><td>2026-12-01T03:00:00Z</td></tr>
+    <tr><td>EU</td><td>b5fc85e55755</td><td>1</td><td>3</td><td>4</td><td>2026-12-01T09:00:00Z</td></tr>
+    <tr><td>EU</td><td>c828d6b93b6a</td><td>1</td><td>2</td><td>3</td><td>2026-12-01T12:00:00Z</td></tr>
+    <tr><td>NA</td><td>c42f5d0033a8</td><td>1</td><td>4</td><td>4</td><td>2026-12-01T10:00:00Z</td></tr>
+    <tr><td>NA</td><td>284db338c689</td><td>1</td><td>1</td><td>1</td><td>2026-12-01T14:20:00Z</td></tr>
+  </tbody>
+</table><!--/example:result--></div>
+
+      <h3>The same recipe as Relix text</h3>
+      <p>
+        In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+        recipe as one Relix query. This is what it prints for this recipe, in keyword spelling. The
+        two input tabs are the tables named <code>events</code> and <code>customers</code>. The
+        printer writes the <code>FILTER</code> count as an <code>IIf</code>, and its first line says
+        that the <code>fl.</code> calls need Forge to run.
+      </p>
+      <!-- prettier-ignore -->
+      <div class="sample"><!--example:relix--><pre class="code">-- Calls fl.base64, fl.charset, fl.hex, fl.sha2: this script runs in JVM Relix only with relix-fl installed.
+query { SORT region, failures DESC (PROJECT region, LEFT(fl.hex.encode(fl.sha2.digest(email, &quot;256&quot;), &quot;none&quot;, &quot;lower&quot;), 12) -&gt; customer, burst, failures, attempts, started (TOP 2 failures DESC PER region (GROUP region, email, burst, COUNT(IIf((status = &quot;failed&quot;), 1, NULL)) -&gt; failures, COUNT(1) -&gt; attempts, MIN(at) -&gt; started (SESSIONIZE at GAP DURATION &#39;PT10M&#39; PER customer_id AS burst ((PROJECT event_id, customer_id, to_timestamp(ts) -&gt; at, fl.charset.decode(fl.base64.decode(payload, &quot;standard&quot;), &quot;utf-8&quot;, true) -&gt; status (events)) &gt;&lt; customer_id = id (customers)))))) };
+</pre><!--/example:relix--></div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>
