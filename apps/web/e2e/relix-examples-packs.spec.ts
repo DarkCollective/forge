@@ -105,4 +105,19 @@ test.describe("the examples of a Relix word", () => {
     await expect(out).toContainText("delivered");
     await expect(out).toContainText("2026-03-01T10:30:00Z");
   });
+
+  test("a word with a lane shows the lane and Try it loads it", async ({ page }) => {
+    await open(page);
+    await openHelp(page, "relix:join");
+    const example = dialog(page).locator("section.example").first();
+    await expect(example.getByText("Start with", { exact: true })).toBeVisible();
+    await example.getByRole("button", { name: /^Try it:/ }).click();
+    await dialog(page).getByRole("button", { name: "Replace the recipe" }).click();
+    await expect(dialog(page)).toBeHidden();
+    // step 1 is the left table, step 2 the join; its right side is a lane of its own (Step 2.1)
+    await expect(page.locator('forge-recipe .card[data-path="/steps/1"]')).toContainText("join");
+    await expect(
+      page.locator('forge-recipe .card[data-path="/steps/1/right/steps/0"]'),
+    ).toContainText("inline");
+  });
 });
