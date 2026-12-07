@@ -67,9 +67,7 @@ async function openHelp(page: Page, qname: string): Promise<void> {
 test.describe("the help fragment of a pack word", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
-  test("shows use-when (the pack has no examples yet), fetched when help is first opened", async ({
-    page,
-  }) => {
+  test("shows use-when, fetched when help is first opened", async ({ page }) => {
     const fetched: string[] = [];
     page.on("request", (r) => {
       if (/assets\/help-[^/]*\.json$/.test(r.url())) fetched.push(r.url());
