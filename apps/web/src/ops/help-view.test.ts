@@ -19,9 +19,11 @@ import {
   describeLineBreaks,
   exampleInput,
   exampleStep,
+  exampleSteps,
   exampleTabName,
   planInput,
   showControls,
+  viewAround,
   viewExpect,
   viewLink,
   viewParams,
@@ -156,5 +158,41 @@ describe("CR LF in an example (WP 6.18)", () => {
     expect(describeLineBreaks("a\r\nb\n")).toBe(
       "Line breaks: mixed (CR LF, LF alone). Each CR is shown as \\r.",
     );
+  });
+});
+
+describe("an example with steps around its op", () => {
+  const inline = { kind: "op", op: "relix:inline", params: { table: "| a |\n|---|\n| 1 |" } };
+  const json = { kind: "op", op: "table:to-json", params: { indent: 0 } };
+  const lane = { steps: [{ kind: "op", op: "relix:inline", params: { table: "| b |" } }] };
+
+  test("without the fields it is the one step, as before", () => {
+    expect(exampleSteps("base64:decode", { params: {} })).toEqual([
+      { kind: "op", op: "base64:decode" },
+    ]);
+    expect(viewAround({})).toEqual({ start: [], lanes: [], then: [] });
+  });
+  test("setup, the op with its lanes, then finish, as the vector runner chains them", () => {
+    const steps = exampleSteps("relix:join", {
+      params: { cond: "a = b" },
+      setup: [inline],
+      pipe: "left",
+      right: lane,
+      finish: [json],
+    });
+    expect(steps).toEqual([
+      inline,
+      { kind: "op", op: "relix:join", params: { cond: "a = b" }, pipe: "left", right: lane },
+      json,
+    ]);
+  });
+  test("the text view names the steps, the lanes and where the data enters", () => {
+    const v = viewAround({ setup: [inline], pipe: "left", right: lane, finish: [json] });
+    expect(v.start.map((s) => s.op)).toEqual(["relix:inline"]);
+    expect(v.start[0]?.params[0]?.name).toBe("table");
+    expect(v.then.map((s) => s.op)).toEqual(["table:to-json"]);
+    expect(v.lanes).toHaveLength(1);
+    expect(v.lanes[0]).toMatchObject({ title: "Right side", piped: false });
+    expect(v.lanes[0]?.steps.map((s) => s.op)).toEqual(["relix:inline"]);
   });
 });

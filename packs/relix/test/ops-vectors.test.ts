@@ -54,6 +54,9 @@ const entry: WorkerPackEntry = {
   load: () => import("../src/worker.js"),
 };
 
+const reference = JSON.parse(readFileSync(`${root}/gen/relix-reference.json`, "utf8")) as {
+  pages: Record<string, { sections: { name: string; text: string }[] }>;
+};
 const corpus = JSON.parse(
   readFileSync(`${root}/test/corpus/reference-corpus.json`, "utf8"),
 ) as CorpusExample[];
@@ -74,7 +77,10 @@ describe("the operator vectors of RELIX.md section 12.3", () => {
     const engine = await loadEngine();
     const pages: Record<string, readonly string[]> = {};
     for (const row of loadInputs().rows) pages[row.word] = row.docKeys;
-    return generateOpVectors(corpus, engine, pages);
+    const names: Record<string, string> = {};
+    for (const [key, page] of Object.entries(reference.pages))
+      names[key] = page.sections.find((x) => x.name === "Name")?.text ?? "";
+    return generateOpVectors(corpus, engine, pages, names);
   }
 
   test("the committed generated vectors are what the generator writes now", async () => {

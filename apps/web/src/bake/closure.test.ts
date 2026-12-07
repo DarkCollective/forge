@@ -18,7 +18,13 @@ import { fileURLToPath } from "node:url";
 import type { Catalogue } from "@forge/ops";
 import type { Recipe } from "@forge/recipe";
 import { describe, expect, it } from "vitest";
-import { conversionVocabs, grownRequest, isCovered, neededVocabs } from "./closure.js";
+import {
+  conversionVocabs,
+  flCallVocabs,
+  grownRequest,
+  isCovered,
+  neededVocabs,
+} from "./closure.js";
 
 const catalogue = JSON.parse(
   readFileSync(fileURLToPath(import.meta.resolve("@forge/ops/catalogue.json")), "utf8"),
@@ -104,5 +110,63 @@ describe("grow-only", () => {
     expect(grownRequest(["text"], loaded)).toEqual(["base64", "hex", "recipe", "text"]);
     expect(grownRequest(["text"], null)).toEqual(["text"]);
     expect(grownRequest("all", loaded)).toBe("all");
+  });
+});
+
+describe("fl calls in Relix parameters (RELIX.md section 7)", () => {
+  const exprOp = (name: string, params: string[]) =>
+    ({
+      qname: `relix:${name}`,
+      name,
+      vocab: "relix",
+      aliases: [],
+      params: params.map((p) => ({ name: p, type: "ext", kind: "relix-expr" })),
+    }) as unknown as Catalogue["ops"][number];
+  const cat = {
+    ...catalogue,
+    vocabs: [...catalogue.vocabs, "relix", "my-vocab"],
+    ops: [
+      ...catalogue.ops,
+      exprOp("project", ["columns"]),
+      exprOp("select", ["cond"]),
+      { ...exprOp("join", []), params: [{ name: "label", type: "str" }] } as never,
+    ],
+  } as Catalogue;
+  const step = (op: string, params: Record<string, unknown>, extra: object = {}) => ({
+    kind: "op",
+    op,
+    params,
+    ...extra,
+  });
+  const rec = (...steps: unknown[]) => ({ forge: 1, steps }) as unknown as Recipe;
+
+  it("adds the vocabularies the calls name, and nothing for text outside a relix-expr parameter", () => {
+    const r = rec(
+      step("relix:project", {
+        columns: "fl.charset.decode(fl.base64.decode(payload, 'standard'), 'utf-8', TRUE) → status",
+      }),
+      step("relix:join", { label: "fl.hex.encode(x)" }),
+    );
+    expect([...flCallVocabs(r, cat)].sort()).toEqual(["base64", "charset"]);
+    expect(neededVocabs({ recipe: r, userSource: "", catalogue: cat })).toEqual([
+      "base64",
+      "charset",
+      "relix",
+    ]);
+  });
+  it("finds calls in slot lanes, nested, and maps _ back to - through the catalogue", () => {
+    const r = rec(
+      step(
+        "relix:join",
+        {},
+        { right: { steps: [step("relix:select", { cond: "fl.my_vocab.word(a) = 1" })] } },
+      ),
+    );
+    expect([...flCallVocabs(r, cat)]).toEqual(["my-vocab"]);
+  });
+  it("leaves out a vocabulary the catalogue does not know, and does nothing without a catalogue", () => {
+    const r = rec(step("relix:select", { cond: "fl.nosuch.word(a) = 1" }));
+    expect(flCallVocabs(r, cat).size).toBe(0);
+    expect(flCallVocabs(r, null).size).toBe(0);
   });
 });

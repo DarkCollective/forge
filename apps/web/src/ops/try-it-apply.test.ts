@@ -64,3 +64,31 @@ describe("applyTryIt", () => {
     expect(Array.from(b.bytes)).toEqual([97, 13, 10, 98, 10]);
   });
 });
+
+describe("planTryIt with steps around the op", () => {
+  test("the recipe is the setup, the op and the finish; the input is the example's", () => {
+    const setup = [{ kind: "op", op: "csv:parse" }];
+    const finish = [{ kind: "op", op: "table:to-json" }];
+    const plan = planTryIt("table:sort", {
+      params: { by: "a" },
+      input: { value: "a\n1\n", enc: "utf8" },
+      setup,
+      finish,
+    });
+    if (!plan.ok) throw new Error(plan.message);
+    expect(plan.recipe.steps).toEqual([
+      setup[0],
+      { kind: "op", op: "table:sort", params: { by: "a" } },
+      finish[0],
+    ]);
+    expect(plan.bytes.length).toBe(4);
+  });
+  test("named input tabs are refused, not half loaded", () => {
+    const plan = planTryIt("x:y", {
+      params: {},
+      input: { value: "", enc: "utf8" },
+      inputs: [{ name: "t", value: "", enc: "utf8" }],
+    });
+    expect(plan.ok).toBe(false);
+  });
+});
