@@ -113,9 +113,15 @@ function vectorsOf(pack: SelectedPack): VectorFile[] {
     .filter((f) => f.endsWith(".test.json"))
     .sort(cpCompare)
     .flatMap((f) => {
-      const vocab = f.slice(0, -".test.json".length);
-      return own.has(vocab)
-        ? [{ vocab, vectors: JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as unknown[] }]
+      // `<vocab>.test.json`, or `<vocab>-<part>.test.json` for vectors kept in a second file (a pack's generated vectors beside
+      // its hand-written ones). A part belongs to the longest own vocabulary that is a prefix followed by `-`, so a vocabulary
+      // whose name has a hyphen is not misread. `vocab` names the file in an error message.
+      const stem = f.slice(0, -".test.json".length);
+      const owner = [...own]
+        .filter((v) => stem === v || stem.startsWith(`${v}-`))
+        .sort((a, b) => b.length - a.length)[0];
+      return owner !== undefined
+        ? [{ vocab: stem, vectors: JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as unknown[] }]
         : [];
     });
 }

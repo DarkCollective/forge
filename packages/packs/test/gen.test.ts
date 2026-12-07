@@ -115,6 +115,30 @@ describe("the generator on the fixture tree", () => {
     }
   });
 
+  test("help examples come from `<vocab>.test.json` and from `<vocab>-<part>.test.json`, not from another name", async () => {
+    const t = tree();
+    const vector = (title: string) => [
+      {
+        name: title,
+        op: "a1:plain",
+        params: {},
+        input: { value: "x", enc: "utf8" },
+        expect: { value: "x", enc: "utf8" },
+        example: { title },
+      },
+    ];
+    t.write("packs/alpha/vocab/a1.test.json", JSON.stringify(vector("own file")));
+    t.write("packs/alpha/vocab/a1-generated.test.json", JSON.stringify(vector("split file")));
+    t.write("packs/alpha/vocab/other.test.json", JSON.stringify(vector("unrelated name")));
+    const r = await t.run();
+    const alpha = r.fragments.find((f) => f.id === "alpha") as { help: string };
+    const help = JSON.parse(alpha.help) as {
+      ops: { qname: string; examples: { title: string }[] }[];
+    };
+    const plain = help.ops.find((o) => o.qname === "a1:plain");
+    expect(plain?.examples.map((e) => e.title)).toEqual(["split file", "own file"]);
+  });
+
   test("the merge of core and the fragments is what one runtime gives (the check ran)", async () => {
     const t = tree();
     const r = await t.run();
