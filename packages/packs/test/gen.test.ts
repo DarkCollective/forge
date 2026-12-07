@@ -20,7 +20,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { packProvider } from "../src/gen/fragments.js";
 import { generate, staleFiles, writeGenerated } from "../src/gen/generate.js";
 import { renderPageRegistry, renderWorkerRegistry } from "../src/gen/registry.js";
@@ -161,7 +161,7 @@ describe("the generator on the fixture tree", () => {
     expect(staleFiles(await t.run()).length).toBe(2);
   });
 
-  test("with no packs the registries are empty but valid, and equal the committed files", async () => {
+  test("with no packs the registries are empty but valid", async () => {
     const t = tree();
     t.remove("packs");
     const r = await t.run();
@@ -175,13 +175,6 @@ describe("the generator on the fixture tree", () => {
       "export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {};",
     );
     expect(page).not.toMatch(/^import /m);
-    // the committed files in the repository are the empty ones, until the first real pack lands
-    expect(readFileSync(`${REPO_ROOT}/apps/web/src/packs/registry.generated.ts`, "utf8")).toBe(
-      page,
-    );
-    expect(readFileSync(`${REPO_ROOT}/apps/web/src/bake/worker-packs.generated.ts`, "utf8")).toBe(
-      worker,
-    );
   });
 
   test("the unformatted renderers are deterministic", () => {

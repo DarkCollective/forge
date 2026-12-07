@@ -21,8 +21,8 @@ import { cards, expect, openApp, test } from "./fixtures";
 
 // The enable offer and the pack notice (PACKS.md section 7.4, UI-TOOLKIT.md section 6.5; PK15).
 //
-// The production build has no packs, so the first test runs in the production project: a link that names a pack op there
-// is an unknown op, no offer, and the store is not touched. The others need the build that contains the internal demo pack
+// The production build has no demo pack (it is internal; the stable Relix pack is there, off), so the first test runs in
+// the production project: a link that names a demo op there is an unknown op, no offer, and the store is not touched. The others need the build that contains the internal demo pack
 // (`npm run build:internal`, PACKS.md section 3.6) and run in the project `packs`, which serves it (playwright.config.ts).
 
 const THEMES = [
@@ -69,7 +69,7 @@ const offer = (page: Page) => page.locator("forge-pack-offer-dialog");
 const openOffer = (page: Page) => page.locator("forge-pack-offer-dialog dialog[open]");
 const banner = (page: Page) => page.locator("forge-pack-banner");
 
-test("in a build with no packs a link that names a pack op is an unknown op: no offer, nothing stored", async ({
+test("in a build without the demo pack a link that names a demo op is an unknown op: no offer, nothing stored", async ({
   page,
   internalBuild,
 }) => {

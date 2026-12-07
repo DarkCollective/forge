@@ -75,8 +75,11 @@ describe("noticesText", () => {
 });
 
 describe("gatherNotices over the repository's packs", () => {
-  test("the production selection lists no packs, since every pack is internal", () => {
-    expect(gatherNotices(REAL_PACKS, false)).toEqual([]);
+  test("the production selection lists relix (stable) and not the internal demo pack", () => {
+    const packs = gatherNotices(REAL_PACKS, false);
+    expect(packs.map((p) => p.id)).toEqual(["relix"]);
+    expect(packs[0]?.notice).toContain("relix-web");
+    expect(packs[0]?.externalCode.map((e) => e.id)).toEqual(["relix-web"]);
   });
 
   test("the build with internal packs lists demo and relix, with relix's NOTICE and externalCode", () => {

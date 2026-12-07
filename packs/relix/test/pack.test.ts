@@ -75,8 +75,8 @@ describe("the manifest", () => {
     expect(manifestJson.requires).toEqual({ packApi: 1 });
   });
 
-  test("the channel is internal until R3 supplies the primitives: a stable pack would enter the production build", () => {
-    expect(manifestJson.channel).toBe("internal");
+  test("the channel is stable (owner decision 2026-12-07, RELIX.md RQ11): the pack ships in the production build, off by default", () => {
+    expect(manifestJson.channel).toBe("stable");
   });
 
   test("externalCode names the engine file, its SHA-256, its version and every primitive of the pack", () => {

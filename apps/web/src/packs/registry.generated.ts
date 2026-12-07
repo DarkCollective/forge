@@ -66,4 +66,37 @@ export interface PackInfo {
   readonly loadPage: (() => Promise<unknown>) | undefined;
 }
 
-export const PACKS: readonly PackInfo[] = [];
+export const PACKS: readonly PackInfo[] = [
+  {
+    id: "relix",
+    name: "Relix",
+    summary: "Build and run relational queries on your tables.",
+    description:
+      "Relational algebra on tables: build queries as recipe steps and run them in the browser.",
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [{ name: "relix", internal: false }],
+    kinds: [
+      { name: "relation", label: "relation", viewer: true, paramHelper: false },
+      { name: "relix-expr", label: "Relix expression", viewer: false, paramHelper: true },
+    ],
+    conversions: [
+      { from: "table", to: "relation", op: "relix:from" },
+      { from: "relation", to: "table", op: "relix:run", atEnd: true },
+    ],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-relix/catalogue.json?url"),
+        import("@forge/pack-relix/help.json?url"),
+        import("@forge/pack-relix/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-relix/page"),
+  },
+];

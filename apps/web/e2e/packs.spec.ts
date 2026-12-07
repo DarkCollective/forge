@@ -405,7 +405,8 @@ test("5. a link that uses demo:tally opens with the offer, in any form, and enab
 test("6. the production build has no demo pack and treats a link with a demo op as unknown-op", async ({
   browser,
 }) => {
-  // the files: no chunk or fragment of the production build names a pack, and its size report lists none
+  // the files: no chunk or fragment of the production build names the demo pack, and its size report lists the
+  // stable pack (relix) only
   expect(existsSync(`${PROD_DIST}index.html`), "run `npm run build` first").toBe(true);
   const files = readdirSync(`${PROD_DIST}assets`).filter((f) => /\.(js|json)$/.test(f));
   for (const f of files) {
@@ -416,7 +417,7 @@ test("6. the production build has no demo pack and treats a link with a demo op 
   const prodReport = JSON.parse(
     readFileSync(new URL("../reports/packs.json", import.meta.url), "utf8"),
   ) as PackReport;
-  expect(prodReport.packs).toEqual([]);
+  expect(prodReport.packs.map((p) => p.id)).toEqual(["relix"]);
 
   // the app, served with the same headers, with a link that names a demo op
   const context = await browser.newContext({ baseURL: `http://127.0.0.1:${PROD_PORT}` });
@@ -433,9 +434,11 @@ test("6. the production build has no demo pack and treats a link with a demo op 
     expect(await storedPacks(page)).toBeNull();
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "Packs..." }).click();
-    await expect(page.locator("forge-packs-dialog")).toContainText(
-      "This version of Forge has no packs.",
-    );
+    // the manager lists the stable pack, off, and has no row for the demo pack
+    const manager = page.locator("forge-packs-dialog");
+    await expect(manager.locator("li[data-pack=relix]")).toHaveAttribute("data-status", "off");
+    await expect(manager.locator("li[data-pack=demo]")).toHaveCount(0);
+    expect(await storedPacks(page)).toBeNull();
     expect(problems).toEqual([]);
   } finally {
     await context.close();

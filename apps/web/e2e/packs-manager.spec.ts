@@ -17,9 +17,10 @@ import type { Page } from "@playwright/test";
 import { audit } from "./audit";
 import { test, expect, openApp } from "./fixtures";
 
-// The pack manager (PACKS.md section 7.2; UI-TOOLKIT.md section 6.2). The production build has no packs (the demo is
-// internal), so the manager's own rows are tested in unit tests; here the dialog is opened in the real app under the
-// production headers, once with nothing in the store and once with a record of a pack this build does not have.
+// The pack manager (PACKS.md section 7.2; UI-TOOLKIT.md section 6.2). The production build has one pack, Relix (stable,
+// off by default; the demo is internal), so the manager's own rows are mostly tested in unit tests; here the dialog is
+// opened in the real app under the production headers, once with nothing in the store and once with a record of a
+// pack this build does not have.
 
 const THEMES = [
   ["Light", "light"],
@@ -80,19 +81,24 @@ const GHOST = {
   pending: null,
 };
 
-test("the manager opens from the More menu and says this build has no packs", async ({ page }) => {
+test("the manager opens from the More menu and lists the stable pack, off", async ({ page }) => {
   await openApp(page);
   await openPacks(page);
   const dialog = page.locator("forge-packs-dialog");
   await expect(dialog.getByRole("heading", { name: "Packs", level: 2 })).toBeVisible();
-  await expect(dialog).toContainText("This version of Forge has no packs.");
+  await expect(dialog).not.toContainText("This version of Forge has no packs.");
   await expect(dialog).toContainText("cannot reach any other site");
-  await expect(dialog.getByRole("switch")).toHaveCount(0);
+  const row = dialog.locator("li[data-pack=relix]");
+  await expect(row).toHaveAttribute("data-status", "off");
+  await expect(row).toContainText("Relix");
+  await expect(row.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(dialog.locator("li[data-pack=demo]")).toHaveCount(0);
+  await expect(dialog.getByRole("switch")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(page.locator("forge-packs-dialog dialog[open]")).toHaveCount(0);
 });
 
-test("with no packs and an empty store, the app writes nothing to the store and behaves as before", async ({
+test("with every pack off and an empty store, the app writes nothing to the store and behaves as before", async ({
   page,
 }) => {
   await openApp(page);
@@ -133,7 +139,7 @@ test("a damaged store is dropped without a message and the app still starts", as
   await page.reload();
   await expect(page.getByText(/\d+ operations/)).toBeVisible();
   await openPacks(page);
-  await expect(page.locator("forge-packs-dialog")).toContainText(
-    "This version of Forge has no packs.",
-  );
+  const row = page.locator("forge-packs-dialog li[data-pack=relix]");
+  await expect(row).toHaveAttribute("data-status", "off");
+  await expect(page.locator("forge-packs-dialog li[data-pack=ghost]")).toHaveCount(0);
 });

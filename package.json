@@ -17,7 +17,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build -w @forge/lang && npm run build -w @forge/ops && npm run build -w @forge/recipe && npm run build -w @forge/packs && npm run build -w @forge/worker && npm run build -w @forge/web",
+    "build": "npm run build -w @forge/lang && npm run build -w @forge/ops && npm run build -w @forge/recipe && npm run build -w @forge/packs && npm run build -w @forge/worker && node scripts/build-packs.mjs --gen && npm run build -w @forge/web",
     "test": "vitest run",
     "size": "npm run size -w @forge/web",
     "build:internal": "npm run build:internal -w @forge/web",
@@ -25,7 +25,7 @@
     "e2e:packs": "npm run e2e:packs -w @forge/web",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "npm run build -w @forge/lang && npm run build -w @forge/ops && npm run build -w @forge/recipe && npm run build -w @forge/packs && npm run build -w @forge/worker && npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run build -w @forge/lang && npm run build -w @forge/ops && npm run build -w @forge/recipe && npm run build -w @forge/packs && npm run build -w @forge/worker && node scripts/build-packs.mjs && npm run typecheck --workspaces --if-present",
     "dev": "npm run dev -w @forge/web",
     "e2e": "npm run e2e -w @forge/web",
     "packs:gen": "npm run packs:gen -w @forge/packs",

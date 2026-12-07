@@ -37,4 +37,17 @@ export interface WorkerPackEntry {
   readonly load: () => Promise<unknown>;
 }
 
-export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {};
+export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
+  relix: {
+    id: "relix",
+    requires: [],
+    vocabularies: ["relix"],
+    kinds: ["relation", "relix-expr"],
+    effects: [],
+    conversions: [
+      { from: "table", to: "relation", op: "relix:from" },
+      { from: "relation", to: "table", op: "relix:run", atEnd: true },
+    ],
+    load: () => import("@forge/pack-relix/worker"),
+  },
+};
