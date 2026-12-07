@@ -26,6 +26,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createPackLoader } from "@forge/packs";
+import { generate } from "../../../../packages/packs/dist/gen/generate.js";
 import type { PackManifest, WorkerPackEntry } from "@forge/packs";
 import type { Catalogue } from "@forge/ops";
 import { createNodeProvider } from "@forge/ops/node";
@@ -66,9 +67,15 @@ const sources: ExampleSources = {
 const core = JSON.parse(
   readFileSync(requireFromHere.resolve("@forge/ops/catalogue.json"), "utf8"),
 ) as Catalogue;
-const fragment = JSON.parse(
-  readFileSync(requireFromHere.resolve("@forge/pack-relix/catalogue.json"), "utf8"),
-) as Catalogue;
+// The pack's catalogue fragment is made here, by the generator `npm run packs:gen` runs, so that this test needs no
+// `npm run build` (CI runs the tests before it): only the built packages and packs that `npm run typecheck` leaves.
+const repoRoot = here("../../../../").replace(/\/$/, "");
+const generated = await generate({ repoRoot, corePinsRoot: `${repoRoot}/packages/ops` });
+const relixFragment = generated.fragments.find((f) => f.id === "relix");
+if (relixFragment === undefined) {
+  throw new Error(`no relix fragment: ${JSON.stringify(generated.problems)}`);
+}
+const fragment = JSON.parse(relixFragment.catalogue) as Catalogue;
 const catalogue = catalogueWithPack(core, fragment);
 
 /** What the example is meant to show: the two worst bursts of each region, the customers pseudonymised. */
