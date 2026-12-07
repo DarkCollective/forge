@@ -17,8 +17,12 @@
 // sentence, the keyboard.
 import { describe, expect, test } from "vitest";
 import {
+  DECIMAL_NOTE,
   WHOLE_CELL_LIMIT,
   cellCopyText,
+  columnOrigins,
+  dataHereNote,
+  decimalColumns,
   escapeCell,
   gridLabel,
   gridTemplate,
@@ -159,5 +163,53 @@ describe("the keyboard", () => {
   test("other keys are not grid keys", () => {
     expect(moveFocus({ row: 1, col: 1 }, size, key("a"))).toBeNull();
     expect(moveFocus({ row: 1, col: 1 }, size, key("Tab"))).toBeNull();
+  });
+});
+
+describe("decimal precision kept as text", () => {
+  // The header of the faithful text form (packages/ops table/text.ts): one object a column, then the rows.
+  const text =
+    '{"columns":[{"name":"id","type":"int"},{"name":"amount","type":"str","origin":"NUMBER"},' +
+    '{"name":"when","type":"str","origin":"DATE"}],"rows":[[1,"0.1234567890123456789","2026-01-01"]]}';
+  const view: TableViewData = {
+    columns: [
+      { name: "id", type: "int" },
+      { name: "amount", type: "str" },
+      { name: "when", type: "str" },
+    ],
+    rows: [["1", "0.1234567890123456789", "2026-01-01"]],
+    total: 1,
+  };
+
+  test("the origin of each column is read from the header; nothing is claimed for a cut header", () => {
+    expect(columnOrigins(text)).toEqual([undefined, "NUMBER", "DATE"]);
+    expect(columnOrigins('{"columns":[{"name":"a","type":"str"}],"rows":[]}')).toEqual([undefined]);
+    expect(columnOrigins('{"columns":[{"name":"amount","type":"str","origin":"NUM')).toBeNull();
+    expect(columnOrigins("not a table")).toBeNull();
+  });
+
+  test("a column name that looks like the end of the header does not end it early", () => {
+    const tricky =
+      '{"columns":[{"name":"],\\"rows\\":[","type":"str","origin":"NUMBER"}],"rows":[]}';
+    expect(columnOrigins(tricky)).toEqual(["NUMBER"]);
+  });
+
+  test("only a str column with origin NUMBER holds a decimal kept as text", () => {
+    expect(decimalColumns(view.columns, columnOrigins(text))).toEqual([false, true, false]);
+    expect(decimalColumns(view.columns, null)).toEqual([false, false, false]);
+    expect(decimalColumns([{ name: "x", type: "num" }], ["NUMBER"])).toEqual([false]);
+  });
+
+  test("the Data here suffix names the note when such a column is there, and is empty otherwise", () => {
+    const ext = { kind: "ext", extKind: "table", text, truncated: false, view };
+    expect(dataHereNote(ext)).toBe(`; ${DECIMAL_NOTE}`);
+    expect(`Data here: table (3 columns, 1 row)${dataHereNote(ext)}`).toBe(
+      "Data here: table (3 columns, 1 row); decimal precision kept as text",
+    );
+    const plain = { ...ext, text: text.replace('"origin":"NUMBER"', '"origin":"STRING"') };
+    expect(dataHereNote(plain)).toBe("");
+    expect(dataHereNote({ ...ext, extKind: "relation" })).toBe("");
+    expect(dataHereNote({ kind: "bytes", text: null })).toBe("");
+    expect(dataHereNote({ ...ext, view: undefined })).toBe("");
   });
 });

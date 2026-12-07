@@ -421,6 +421,38 @@ describe("main line (section 3.2)", () => {
       "Redrew the recipe with customers.csv as the main line. The result is unchanged; the steps that were above are now the left side.",
     );
   });
+  it("keeps the result-unchanged text when the moved steps begin with a Relix source", () => {
+    const r = rec([table("orders.csv"), joinStep({ pipe: "left", right: lane(nz) })]);
+    const m = mainLine(r, "/steps/1", env);
+    expect(m.ok).toBe(true);
+    expect(text(m)).toBe(
+      "Redrew the recipe with customers.csv as the main line. The result is unchanged; the steps that were above are now the left side.",
+    );
+  });
+  it("announces that the result may change when the moved steps do not begin with a source", () => {
+    const r = rec([
+      op("relix:select", { cond: "status = 'paid'" }),
+      joinStep({ pipe: "left", right: lane(nz) }),
+    ]);
+    const m = mainLine(r, "/steps/1", env);
+    expect(m.ok).toBe(true);
+    expect(text(m)).toBe(
+      "Redrew the recipe with customers.csv as the main line. The steps that were above now read the customers.csv data, so the result may change.",
+    );
+  });
+  it("judges the first enabled moved step, so a disabled source above a non-source is not a source", () => {
+    const disabledSource = { ...op("input:tab", { tab: "orders.b64" }), disabled: true } as Step;
+    const r = rec([
+      disabledSource,
+      op("relix:select", { cond: "a = 1" }),
+      joinStep({ pipe: "left", right: lane(nz) }),
+    ]);
+    const m = mainLine(r, "/steps/2", env);
+    expect(m.ok).toBe(true);
+    expect(text(m)).toBe(
+      "Redrew the recipe with customers.csv as the main line. The steps that were above now read the customers.csv data, so the result may change.",
+    );
+  });
   it("is an involution", () => {
     const once = mainLine(orders(), "/steps/4", env).recipe;
     expect(mainLine(once, "/steps/2", env).recipe).toEqual(orders());

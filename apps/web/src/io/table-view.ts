@@ -20,10 +20,13 @@
 // attribute). DOM is built by script and text goes in through textContent. The only style is one adopted
 // stylesheet over the tokens: no `<style>` element, because `style-src 'self'` blocks it.
 import {
+  DECIMAL_NOTE,
   HEADER_PX,
   OVERSCAN,
   ROW_PX,
   cellCopyText,
+  columnOrigins,
+  decimalColumns,
   escapeCell,
   gridLabel,
   gridTemplate,
@@ -41,12 +44,19 @@ import type { GridPos, TableViewData } from "./table-model.js";
 import { registerViewer } from "./viewers.js";
 import type { ExtOutput, Viewer, ViewerContext } from "./viewers.js";
 
+const DECIMAL_NOTE_ID = "decimal-note";
+
 const SHEET_TEXT = `
 :host { display: block; min-width: 0; }
 .summary {
   margin: 0 0 var(--space-2);
   font-size: var(--text-sm);
   color: var(--text);
+}
+.note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 .hint {
   margin: var(--space-2) 0 0;
@@ -179,6 +189,8 @@ class TableGrid {
 
   constructor(
     private readonly view: TableViewData,
+    /** Per column: true when it holds a decimal kept as text (`str`, origin `NUMBER`). */
+    private readonly decimal: readonly boolean[],
     signal: AbortSignal,
   ) {
     this.rows = view.rows.length;
@@ -212,7 +224,13 @@ class TableGrid {
     spacer.append(this.windowEl);
     this.scroll.append(spacer);
 
-    root.append(summary, this.scroll);
+    root.append(summary);
+    if (this.decimal.some(Boolean)) {
+      const note = el("p", "note", DECIMAL_NOTE);
+      note.id = DECIMAL_NOTE_ID;
+      root.append(note);
+    }
+    root.append(this.scroll);
     const hint = limitHint(view);
     if (hint !== "") root.append(el("p", "hint", hint));
 
@@ -251,6 +269,7 @@ class TableGrid {
       head.setAttribute("aria-colindex", String(i + 2));
       const name = c.name === "" ? '""' : escapeCell(c.name);
       head.setAttribute("aria-label", `${name}, ${c.type}`);
+      if (this.decimal[i] === true) head.setAttribute("aria-describedby", DECIMAL_NOTE_ID);
       head.append(el("span", "name", name), el("span", "type", escapeCell(c.type)));
       this.mark(head, 0, i + 1);
       row.append(head);
@@ -389,7 +408,8 @@ class TableGrid {
 /** `render` of the viewer: a host element with a shadow root. Throws when the output holds no table view. */
 export function renderTable(output: ExtOutput, ctx: ViewerContext): HTMLElement {
   if (!isTableView(output.view)) throw new TypeError("the table has no view data");
-  return new TableGrid(output.view, ctx.signal).host;
+  const origins = columnOrigins(output.text);
+  return new TableGrid(output.view, decimalColumns(output.view.columns, origins), ctx.signal).host;
 }
 
 export const tableViewer: Viewer = {

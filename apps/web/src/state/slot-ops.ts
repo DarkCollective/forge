@@ -326,11 +326,15 @@ export function mainLine(recipe: Recipe, stepPath: StepPath, env: SlotEnv = {}):
   const steps = [...other.steps, next, ...list.slice(index + 1)];
   const result = normaliseRecipe(setAt(recipe, listPath, steps), env.slotOf);
   const name = laneName(other);
-  return done(
-    result,
-    `Redrew the recipe with ${name} as the main line. The result is unchanged; the steps that were above are now the ${pipeSlot} side.`,
-    childPath(listPath, other.steps.length),
-  );
+  // RELIX-LANES 3.2: the result stays the same only if the moved steps begin with their own source.
+  const firstEnabled = list
+    .slice(0, index)
+    .find((s) => s.kind !== "comment" && s.disabled !== true);
+  const sourceFirst = firstEnabled !== undefined && isSource(firstEnabled, env);
+  const announcement = sourceFirst
+    ? `Redrew the recipe with ${name} as the main line. The result is unchanged; the steps that were above are now the ${pipeSlot} side.`
+    : `Redrew the recipe with ${name} as the main line. The steps that were above now read the ${name} data, so the result may change.`;
+  return done(result, announcement, childPath(listPath, other.steps.length));
 }
 
 // ---- filling a slot --------------------------------------------------------------------------

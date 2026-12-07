@@ -244,3 +244,57 @@ export function moveFocus(pos: GridPos, size: GridSize, input: KeyInput): GridPo
   }
   return { row: clamp(row, 0, size.rows), col: clamp(col, 0, size.cols) };
 }
+
+// ---- decimal precision kept as text -------------------------------------------------------------
+// A NUMBER that does not round-trip through a double becomes a `str` column whose `origin` is `NUMBER`
+// (RELIX.md section 5.1). The view does not carry the origin; the text form does, in the header that the
+// faithful form starts with: `{"columns":[{"name":..,"type":..,"origin":..},..],"rows":[`.
+
+/** The note on such a column (RELIX.md section 5.1, the owner's decision of 2026-12-07). */
+export const DECIMAL_NOTE = "decimal precision kept as text";
+const DECIMAL_ORIGIN = "NUMBER";
+const HEADER_END = '],"rows":[';
+
+/**
+ * The origin of each column, read from the header of a table's text form. Null when the header is not whole
+ * in `text` (a cut text may end inside it), so that nothing is claimed about the columns.
+ */
+export function columnOrigins(text: string): (string | undefined)[] | null {
+  const end = text.indexOf(HEADER_END);
+  if (!text.startsWith('{"columns":[') || end < 0) return null;
+  try {
+    const head = JSON.parse(`${text.slice(0, end)}]}`) as { columns?: unknown };
+    if (!Array.isArray(head.columns)) return null;
+    return head.columns.map((c: unknown) => {
+      const origin = (c as { origin?: unknown } | null)?.origin;
+      return typeof origin === "string" ? origin : undefined;
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Which columns hold a decimal kept as text: a `str` column whose origin is `NUMBER`. */
+export function decimalColumns(
+  columns: readonly { readonly name: string; readonly type: string }[],
+  origins: readonly (string | undefined)[] | null,
+): boolean[] {
+  return columns.map((c, i) => c.type === "str" && origins?.[i] === DECIMAL_ORIGIN);
+}
+
+/**
+ * The suffix of the "Data here" line for a value: "; decimal precision kept as text" when the value at the end
+ * of the recipe is a table with such a column, else "". `output` is the bake's output (an ext value has `text`).
+ */
+export function dataHereNote(output: {
+  readonly kind: string;
+  readonly extKind?: string;
+  readonly text?: string | null;
+  readonly view?: unknown;
+}): string {
+  if (output.kind !== "ext" || output.extKind !== "table" || typeof output.text !== "string")
+    return "";
+  if (!isTableView(output.view)) return "";
+  const flags = decimalColumns(output.view.columns, columnOrigins(output.text));
+  return flags.some(Boolean) ? `; ${DECIMAL_NOTE}` : "";
+}

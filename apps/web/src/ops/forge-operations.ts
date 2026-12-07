@@ -49,6 +49,7 @@ import type { TemplateResult } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import type { CatalogueOp } from "@forge/ops";
 import { loadCatalogue } from "../catalogue.js";
+import { dataHereNote } from "../io/table-model.js";
 import { onViewersChanged } from "../io/viewers.js";
 import { actions, store } from "../state/app.js";
 import { activeDrag, beginPointerDrag, onDragChange, onDragHover } from "../state/dnd.js";
@@ -369,6 +370,13 @@ export class ForgeOperations extends LitElement {
     (s): DataFacts => dataFactsAtEnd(dataInput(s)),
     sameFacts,
   );
+  /** "; decimal precision kept as text" when the value at the end is a table with such a column, else "". */
+  private readonly decimalNote = new StoreController(this, store, (s): string => {
+    const { bake } = dataInput(s);
+    return bake.result !== null && bake.result.ok && !bake.stale
+      ? dataHereNote(bake.result.output)
+      : "";
+  });
   /** The bytes the content tier looks at, or null when they are not known (WP 6.28). */
   private readonly contentSource = new StoreController(
     this,
@@ -435,7 +443,7 @@ export class ForgeOperations extends LitElement {
 
   /** The "Data here" line; while an operation is dragged over a lane or slot it also says what the data is there. */
   private dataTypeText(): string {
-    const line = `Data here: ${headerLine(this.dataFacts.value, this.contentView())}`;
+    const line = `Data here: ${headerLine(this.dataFacts.value, this.contentView())}${this.decimalNote.value}`;
     const here = this.hover;
     return here === null ? line : `${line}. Over ${here.label}: ${dataLabel(here.type)}`;
   }
