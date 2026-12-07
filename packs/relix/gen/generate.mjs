@@ -31,8 +31,9 @@
 //   packs/relix/src/operators.generated.ts  the rows as a typed table, for the primitives (`_node` reads each row's
 //                                       children and parameters from it, the printer its spelling)
 //
-// This is a plain .mjs file rather than .ts because the CI runs Node 20, which does not strip types, and no TypeScript
-// runner is a dependency of the repository. `generate.d.mts` declares its exports for the type checker.
+// This is a plain .mjs file rather than .ts because CI runs Node 22, where the repository does not rely on type
+// stripping, and no TypeScript runner is a dependency of the repository. `generate.d.mts` declares its exports for the
+// type checker.
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
