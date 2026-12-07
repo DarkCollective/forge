@@ -1,6 +1,6 @@
-# Recipes, operations and the bake host: Phase 2 specification, v1 and v1.1
+# Recipes, operations and the bake host: Phase 2 specification, v1, v1.1 and v1.2
 
-Status: v1 drafted 2026-11-09 and normative for Phase 2 (PLAN §7: WPs 2.1 to 2.5, Gate 2). Version 1.1 (`register` and `return`, Appendix A) was folded in by WP 6.41 on 2026-11-21 from [RECIPES-1.1.md](RECIPES-1.1.md), the approved proposal, which is now a historical note. Where that note and this file differ, this file describes the code. It builds on
+Status: v1 drafted 2026-11-09 and normative for Phase 2 (PLAN §7: WPs 2.1 to 2.5, Gate 2). Version 1.1 (`register` and `return`, Appendix A) was folded in by WP 6.41 on 2026-11-21 from [RECIPES-1.1.md](RECIPES-1.1.md), the approved proposal, which is now a historical note. Version 1.2 (the Relix wave: ext parameters, slots, named inputs, pack ops, pins across hash changes, vectors with setup steps, Appendix B) was folded in by work package RW9 on 2026-12-07 from [RECIPES-1.2.md](RECIPES-1.2.md), the approved proposal, which is likewise a historical note. Where a note and this file differ, this file describes the code. It builds on
 [LANGUAGE.md](LANGUAGE.md) (FL v0.2, which is additive over the v0.1 that this document was written against) and the principles in [PLAN.md](PLAN.md) §1, §3.6, §4, §5 and §10.
 Type contracts: `packages/ops/src/types.ts`, `packages/recipe/src/types.ts`, `packages/worker/src/types.ts`.
 
@@ -16,7 +16,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 1. Overview and design decisions
 2. Operations and the catalogue
-3. Recipe JSON v1.1
+3. Recipe JSON v1.2
 4. The `regex`, `recipe` and `magic` vocabularies
 5. Recipe to FL compilation
 6. The canonical text form
@@ -27,6 +27,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 11. Work packages and file layout
 12. Conformance examples
 13. Appendix A: Changes in v1.1
+14. Appendix B: Changes in v1.2
 
 ---
 
@@ -89,6 +90,11 @@ compile without loading any operation code.
 | R28 | **Return ends the whole recipe** and is valid only at the root and in `if` branches, compiled to `core:exit` in a lowered `if`. | It is where FL can jump; a scoped return needs an FL change. |
 | R29 | `forge` stays 1; a v1 reader rejects the new kinds. | Goldens keep their meaning; the schema stays one file. |
 | R30 | The step to ip map uses **line membership**, not monotonic lines. | Lowered `if` code is not in line order. |
+| R31 | `forge` stays 1 for v1.2 too: slots, ext parameters, named inputs and pack ops are additive, and an older reader fails closed with `unknown-field`, `unknown-op` or `bad-value`. | The test of R29 (does any older recipe change meaning, and does an old reader fail closed) holds for each item (Appendix B.1). |
+| R32 | **A slot is a named lane on an op step.** A binary op has the slots `left` and `right`, a base-and-step op `base` and `step`. `pipe` names the slot that the data above feeds, and that slot is absent. The catalogue says which op has slots (`CatalogueOp.slot`), derived from its header. | One step kind covers joins, unions and `FIX`/`ITERATE` without a second path through every consumer (§3.2, §4.5). |
+| R33 | **An ext parameter is a JSON string** holding the text form of a value of an ext kind. `@forge/recipe` never parses it: the baker coerces it with the kind's `fromText`. | The recipe layer stays kind-blind (§3.4). |
+| R34 | **A recipe names a pack op by its qualified name.** There is no `pack` field. `PackIndex` tells the validator which vocabularies belong to a pack that is off (`pack-not-enabled`), and a link that needs a pack is a `packs-needed` failure that carries the recipe. | The vocabulary already identifies the pack; a header list would be a second source of truth (§8.2, §7.3). |
+| R35 | **The compiler inserts the conversions between ext kinds** that the catalogue declares (`relix:from`, `relix:run`), writes them as lines marked `@implicit`, and the parser drops them. | A conversion that is a word in the text is visible and debuggable; the VM cannot await (§5.3). |
 
 ---
 
@@ -105,6 +111,11 @@ A **vocabulary** is a wordlist (LANGUAGE §6). In `@forge/ops` each vocabulary i
 A vocabulary needs at least one of the two. The vocabulary name is the file name without extension and MUST be a
 `vocab-name` (LANGUAGE §2.11), not `core` and not `user`.
 
+(v1.2) The **core vocabulary `input`** holds one op, `input:tab ( any tab:str -- bytes )`, which reads an input tab of the bake as raw
+bytes (§8.2). It lives in `packages/ops/vocab/input.fth` over one private primitive (`src/prims/input.ts`), works with no pack enabled,
+and is a source (its data input is `any`). Pack vocabularies live in `packs/<name>/vocab/` and are named by the pack's manifest, and a
+pack's vocabulary names are unique across core and packs (PACKS.md).
+
 ### 2.2 What makes an FL word an operation
 
 `WordMeta.op` is true for a public colon word or primitive outside `core` with at least one input, unless it is marked `helper` (LANGUAGE §5.7, §5.9).
@@ -113,8 +124,8 @@ A vocabulary needs at least one of the two. The vocabulary name is the file name
 1. `meta.op` is true, and `meta.exported` is true (so it is public). A word marked `helper` in its `META:` block (LANGUAGE §5.9) has `meta.op` false although it is public and has inputs, so it is not an op: a shared word can be public, callable from every vocabulary and absent from the catalogue.
 2. `meta.vocab` is not in `INTERNAL_VOCABS` (`packages/ops/src/types.ts`). The constant holds eight vocabularies: `recipe` (the words compiled recipes call, §4.3), `bake` (where the baker loads the compiled recipe word, R23), `util` (shared FL helpers of the op vocabularies), `blockmode` (the block cipher modes and PKCS#7 padding), `random` (the host CSPRNG words), `list` (the shared sort and shuffle words), `json` (the shared JSON reader and writer) and `asn1` (the shared DER, OID and PEM words). The constant is the authority: if this list and the constant differ, the constant wins. `clock` is not internal, because its one word with no input is never an op. There is no `raise` vocabulary: the typed failure words are in `core` (LANGUAGE.md §13.6).
 3. `meta.kind` is `"fl"` or `"primitive"`.
-4. Every parameter has a type in `UI_PARAM_TYPES`: `bytes str int num number bool choice toggle regex charset key`.
-   (No `any list quot record file` parameters.)
+4. Every parameter has a type in `UI_PARAM_TYPES`: `bytes str int num number bool choice toggle regex charset key ext`.
+   (No `any list quot record file` parameters.) A parameter of type `ext` counts only when its kind is registered **with a `fromText`**: a kind with no faithful text form cannot be a parameter, and an op that has one fails this rule and is not an op (§3.4).
 5. The effect is checked and has exactly one output: `outputs.length === 1`, `unchecked === false`,
    `variadicInput === false`.
 6. It is the canonical entry: `meta.qname === vocab + ":" + meta.name`. Aliases (extra names for the same entry)
@@ -126,7 +137,7 @@ A word that fails 2 to 5 is simply not an op; that is not an error (except the m
 `quot`) fail rule 2 and rule 4.
 
 The **data input** of an op is `effect.inputs[0]`; parameters are the remaining inputs (`meta.params`). A recipe step
-supplies the data from the previous step and the parameters as literals.
+supplies the data from the previous step and the parameters as literals. An op whose data input is `any` is a **source**: it ignores the data above it (`input:tab`, `relix:input`, `relix:recur`; §8.2). A catalogue op needs at least one input, which is why a source declares `any` rather than none.
 
 ### 2.3 The catalogue
 
@@ -159,9 +170,16 @@ Types: `Catalogue` and `CatalogueOp` in `packages/ops/src/types.ts`.
       "hash": "<64 lowercase hex digits>",
       "needsHardKill": false
     }
-  ]
+  ],
+  "conversions": [ { "from": "table", "to": "relation", "op": "relix:from" } ]   // optional, see below
 }
 ```
+
+An `ext` input or output also carries its kind: `inputKind` follows `input` and `outputKind` follows `output`, both
+present only when the type is `ext` (`"table"` for `ext{table}`). An op may further have `previousHashes` (after `hash`)
+and `slot` (last). The key order of `CatalogueOp` is `qname name vocab category doc aliases seeAlso input inputKind output
+outputKind effect params effects version hash previousHashes needsHardKill slot`; the optional keys are omitted when
+they do not apply, so an op that has none of them serialises as it always did.
 
 Rules:
 
@@ -169,9 +187,52 @@ Rules:
   `CatalogueOp`. `params` is `WordMeta.params` unchanged. `input`/`output` are `inputs[0].type` / `outputs[0].type`.
 - `vocabs` lists exactly the vocabularies that have at least one entry in `ops`.
 - `needsHardKill` (R11) is computed by `buildCatalogue`: it is true iff the op, or any word reachable from it through
-  `CompiledWord.deps` (transitively, FL words only), is a regex-engine primitive (`isRegexPrimitive(qname)`, §4.1).
+  `CompiledWord.deps` (transitively, FL words only), is a regex-engine primitive (`isRegexPrimitive(qname)`, §4.1) **or a
+  primitive that declares `hardKill: true`** in its `PrimitiveDef` (an optional field). The Relix pack declares it on each
+  primitive that runs the engine (the terminals and the FL batch loop), and may drop the declaration where its
+  cancellation works through the shared flag. An untrusted bake without `hardKill` refuses a recipe that reaches such an
+  op, as it does for a regex (§4.1, §8.6). The compiler appends `relix:run` to a recipe that ends in a relation, so
+  `recipeNeedsHardKill` counts that implicit word as a step (§5.3). `input:tab` and `relix:input` need no hard kill.
+- `slot` is the name of the **slot parameter** (§3.2, `op` slots; R32). `buildCatalogue` sets it iff the op's data input
+  and its **first parameter** both have type `ext` with a kind in `SLOT_KINDS` (`["relation"]`); that first parameter is
+  then the slot parameter. Its **name selects the family** (`SLOT_FAMILIES`, in `@forge/ops` and `@forge/recipe`):
+
+  | slot parameter | slots | pipeable | the data input is |
+  |---|---|---|---|
+  | `right` | `left`, `right` | both | `left` |
+  | `step` | `base`, `step` | `base` | `base` |
+
+  A slot parameter with any other name is a **build error** in `buildCatalogue` (it names the op and the two accepted
+  names): the op is a pack bug, not an op that quietly has no slots. The slot parameter is never in a recipe's `params`
+  (its value is the lane, §3.2) and it must be the first parameter, so that the compiled code can evaluate the lanes
+  before it pushes any literal (§5.3). Every op with a relation data input and a relation first parameter is a slot op:
+  there is no unary operator that takes a relation as its first parameter. `@forge/recipe` reads `slot` and nothing about
+  kinds (`CatalogueOpView.slot`), so it stays kind-blind.
+- `previousHashes` lists earlier hashes that still count for a pin (§3.10): at most 4, newest first, each
+  `^[0-9a-f]{64}$`, none equal to `hash`. `buildCatalogue` reads them from `vocab/pins-compat.json` (`{ "<qname>": ["<hash>", …] }`,
+  shipped as `{}`) through `BuildCatalogueOptions.pinsCompat`; an entry for an op that is not in the catalogue is ignored.
+  The script that writes the file is `npm run pins:compat` (§3.10). The schema bounds the list (`maxItems: 4`, 64 hex digits
+  each); that no entry equals `hash` is checked by `catalogueIssues`, since a schema cannot compare two fields.
+- `inputKind` and `outputKind` are the kind of an `ext` data input or output, and are what `planConversions` compares (§5.3).
+- `conversions` (optional, on `Catalogue`) declares the implicit conversions between ext kinds (§5.3):
+
+  ```ts
+  interface CatalogueConversion {
+    readonly from: string;   // an ext kind name, or a tag
+    readonly to: string;
+    readonly op: string;     // the qualified name of the word that converts
+    readonly atEnd?: true;   // also apply it to the value that the recipe ends with
+  }
+  ```
+
+  The pack's manifest declares them and `buildCatalogue` copies them in. `op` must be a catalogue op whose data input is the
+  `from` kind and whose output is the `to` kind, and all of whose parameters have defaults. For the Relix pack:
+  `table` to `relation` by `relix:from`, and `relation` to `table` by `relix:run` with `atEnd`. The list is **not** part of
+  `version` (which hashes `ops` only), and `@forge/recipe` reads it as `CatalogueView.conversions`.
 - `version` is the first 16 hex digits of `sha256(JSON.stringify(ops))` (the `sha256` exported by `@forge/lang`, UTF-8).
-  Changing any op's name, doc, signature or hash changes it. Recipes record it as `catalogue` (§3.1).
+  Changing any op's name, doc, signature or hash changes it, and so does adding `slot` or `previousHashes` to an op. Recipes
+  record it as `catalogue` (§3.1). With packs, the merged catalogue has a different `version` for each set of enabled packs, so a
+  recipe's stamp is the **core** version, never the merged one (§3.1, §7.3).
 - The catalogue does **not** contain source text or `source`. It is a projection of `WordMeta`, not a copy. In particular it carries no `discovery` metadata (`use-when`, `link`, `inverse`, option help): those, and the examples, are in the separate help document (§2.7), so that the catalogue, which every page loads and whose `version` every recipe records, does not grow and its `version` does not change when help text does. A shared `choice<…>` type (LANGUAGE §5.12) is expanded in `effect` and `params`, which are therefore identical to those of a word with the same inline `choice{…}` list.
 
 `buildCatalogue(runtime, { bundleVocabs?, warn? }): Catalogue` algorithm: for each vocabulary in `runtime.dictionary.vocabs()` other
@@ -198,11 +259,25 @@ any other op).
       "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$" },
       "uniqueItems": true
     },
-    "ops": { "type": "array", "items": { "$ref": "#/$defs/op" } }
+    "ops": { "type": "array", "items": { "$ref": "#/$defs/op" } },
+    "conversions": { "type": "array", "items": { "$ref": "#/$defs/conversion" } }
   },
   "required": ["format", "version", "vocabs", "ops"],
   "additionalProperties": false,
   "$defs": {
+    "conversion": {
+      "type": "object",
+      "properties": {
+        "from": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+        "to": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+        "op": {
+          "$ref": "https://forge.darkcollective.com/schemas/word-meta.schema.json#/$defs/qname"
+        },
+        "atEnd": { "const": true }
+      },
+      "required": ["from", "to", "op"],
+      "additionalProperties": false
+    },
     "op": {
       "type": "object",
       "properties": {
@@ -234,9 +309,11 @@ any other op).
         "input": {
           "$ref": "https://forge.darkcollective.com/schemas/word-meta.schema.json#/$defs/paramType"
         },
+        "inputKind": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
         "output": {
           "$ref": "https://forge.darkcollective.com/schemas/word-meta.schema.json#/$defs/paramType"
         },
+        "outputKind": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
         "effect": { "type": "string", "maxLength": 4000 },
         "params": {
           "type": "array",
@@ -246,12 +323,19 @@ any other op).
         },
         "effects": {
           "type": "array",
-          "items": { "enum": ["+async", "+random", "+time"] },
+          "items": { "enum": ["+async", "+random", "+time", "+media"] },
           "uniqueItems": true
         },
         "version": { "type": "string", "maxLength": 200 },
         "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "needsHardKill": { "type": "boolean" }
+        "previousHashes": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "needsHardKill": { "type": "boolean" },
+        "slot": { "enum": ["right", "step"] }
       },
       "required": [
         "qname",
@@ -415,6 +499,8 @@ The UI imports the catalogue as an asset (`import url from "@forge/ops/catalogue
 4. `examples` come from the vectors that carry the `example` key (§9.1), grouped by the canonical op (an alias is resolved through the catalogue). Rules: the vector's `op` is a catalogue op; `title` is a non-empty string; at most **3** examples per op; titles unique within an op; `input.value`, each encoded parameter value and `expect.value` at most **2048** code points. Order is the order in the vector files.
 5. An op is kept iff it has a `useWhen`, a link, an `inverse`, `optionDocs` or an example. The ops are sorted by `qname` in code-point order.
 
+**Examples with setup steps.** A vector that carries `setup`, `finish`, `inputs` or slot fields (§9.1) may carry `example` too. `buildHelp` copies those fields, as written, into the help example: `HelpExample` gains the optional `setup`, `finish`, `inputs`, `pipe`, `left`, `right`, `base` and `step`, omitted when the vector has none, so an example of an older vector is unchanged. A copied step must be an `op` step of the catalogue (an alias resolves) and a lane must be an object with `steps`; anything else fails the build and names the file and the vector. The help dialog is to show the steps before and after the op in plain words ("Start with: Parse CSV"; UI.md §2.3 says that it does not yet: the fields are in `help.json` and the dialog ignores them). The example is still one op on one input.
+
 **Build.** `scripts/help.ts` (compiled to `dist-scripts/help.js`, run by `npm run build -w @forge/ops` after the catalogue step) loads the whole bundle, builds the catalogue, reads `vocab/*.test.json`, runs `buildHelp`, validates the result against `help.schema.json` with Ajv, fails above the size budget `HELP_MAX_BYTES` (1 572 864 bytes, 1.5 MiB raw) and writes `dist/help.json` and `dist/help.schema.json`. `@forge/ops/help.json` and `@forge/ops/help.schema.json` are in `exports`; the main entry exports `buildHelp`, `HELP_FORMAT`, `HELP_MAX_BYTES` and the types. At the time of writing the file has 135 operations and about 283 KB.
 
 **Lazy load and the catalogue-version rule.** A consumer must not import the document at start-up. The web app makes a dynamic `import("@forge/ops/help.json")` the first time the help dialog opens (its own chunk), caches the load, does not cache a failure, and applies **the catalogue-version rule** (`apps/web/src/ops/help-data.ts`; UI.md, the operations help dialog). `help.catalogue` is the version of the catalogue the document was built against, and the catalogue the pane shows can differ from it for one benign reason: user words (vocabulary `user`) change the version of the whole catalogue but not one bundled op. So:
@@ -427,7 +513,7 @@ A user word never gets help from the document, whatever its name. Help from user
 
 ---
 
-## 3. Recipe JSON v1.1
+## 3. Recipe JSON v1.2
 
 Types: `packages/recipe/src/types.ts`. The accept/reject behaviour of the JSON Schema in §3.9 and of the reference
 validator (§3.7) MUST agree on every structural question; the validator additionally knows the catalogue and
@@ -438,6 +524,8 @@ parameter value (§3.4), with their issues (§3.7), limits (§3.8) and schema (�
 none of them is a v1 recipe, with the same canonical JSON, text and share fragment (CR124 and the goldens of §12). `forge`
 stays `1` for both (R29), so a v1 reader rejects a v1.1 recipe with an error rather than misreading it (Appendix A.11).
 The compiled FL of the new constructs is in §5, and their text form in §6.
+
+Version 1.2 (the Relix wave, Appendix B) adds, on the `op` step, the **slots** `pipe`, `left`, `right`, `base` and `step` (§3.2), the **`ext` parameter type** (§3.4), and the issue codes `bad-slot`, `missing-slot`, `unused-pipe` and `pack-not-enabled` (§3.7). It is additive in the same way: a recipe that uses none of them is a v1 or v1.1 recipe, with the same canonical JSON, text and share fragment (CR231 and the goldens of §12), and `forge` stays `1` (R31), so an older reader rejects a v1.2 recipe with `unknown-field`, `unknown-op` or `bad-value` and never misreads it (Appendix B.11). A recipe also names packs' ops by their qualified names and carries no list of packs (§8.2, R34).
 
 ### 3.1 The document
 
@@ -453,7 +541,9 @@ The compiled FL of the new constructs is in §5, and their text form in §6.
 
 No other keys. `name`, `description` and `catalogue` are metadata and never affect baking. A recipe with a different
 `catalogue` than the one in use is valid and produces a `catalogue-mismatch` warning; the real safeguard is per-step
-pinning (§3.10). The `forge` field is `1` for v1 and v1.1 recipes.
+pinning (§3.10). The `forge` field is `1` for v1, v1.1 and v1.2 recipes.
+
+**`catalogue` and packs.** With packs, the merged catalogue differs in `version` for each set of enabled packs, so a `catalogue` stamp taken from it would raise `catalogue-mismatch` for every reader with another set. The rule: **`recipe.catalogue` is the core catalogue version, or it is absent.** The page keeps the merged catalogue for the operations pane, the forms and `fit`, and passes the recipe layer (`validateRecipe`, `encodeShare`, `compileRecipe` and every stamp) a view of it whose `version` is the core version. A recipe with no pack op is therefore compared against the core version whatever packs are on. For a recipe that has at least one op in a pack vocabulary (which needs `packs`, §8.2) the validator does not raise `catalogue-mismatch`, `encodeShare` omits `catalogue`, and the page never stamps it. The baker drops `catalogue-mismatch` from the warnings it returns: under closure loading its catalogue is partial (neither the core version nor the merged one), the page validated the recipe against the full catalogue and owns that warning, and the per-step pins are the safeguard.
 
 ### 3.2 Steps
 
@@ -470,6 +560,69 @@ Every step is an object with a string `kind`. Common optional fields on every ki
 `op` is the canonical qualified name (§2.3); an alias is accepted by the validator with an `alias-used` warning and
 rewritten by `resolve`. `params` maps parameter names (`^[a-z][a-z0-9-]{0,63}$`) to values (§3.4); omitted parameters
 take the catalogue default (§3.5). `hash` is the pin (§3.10).
+
+**Slots on an `op` step** (v1.2). A *binary* op (a join, a union) takes two relations, and a *base-and-step* op (`relix:fix`,
+`relix:iterate`) takes a base and a step. The recipe says where the second input comes from with **slots**: named inputs of
+the step that hold a *lane*, a list of steps like a `fork`'s `steps`. The recipe's own `steps` is the *main line*. A slot
+op is a catalogue op with a `slot` (§2.3): `right` gives the slots `left` and `right`, `step` gives `base` and `step`.
+The data input of the op is its first slot (`left` or `base`); the slot parameter is its second (`right` or `step`).
+
+> **The pipe rule.** Every step reads the output of the step above it. A slot step records which slot that data feeds, as
+> `"pipe": "left"`, `"pipe": "right"` or `"pipe": "base"`. The slot that `pipe` names is **absent**. Every other slot holds
+> a lane. A slot step with no `pipe` has a lane in every slot, and the data above is not used.
+
+| family | `pipe` | `left` | `right` | the data above feeds | meaning |
+|---|---|---|---|---|---|
+| binary | `"left"` | absent | lane | the left input (the op's data input) | the usual form: the pipeline is on the left |
+| binary | `"right"` | lane | absent | the right input (the slot parameter) | the pipeline is on the right; for a left join or a difference this is a different query from `"left"` |
+| binary | absent | lane | lane | nothing | both inputs are lanes; the data above is dropped |
+
+| family | `pipe` | `base` | `step` | the data above feeds | meaning |
+|---|---|---|---|---|---|
+| base-and-step | `"base"` | absent | lane | the base (the op's data input) | the usual form; the `step` lane is always explicit |
+| base-and-step | absent | lane | lane | nothing | both are lanes; the data above is dropped |
+
+`"pipe": "step"` does not exist (`bad-value`): inside the `step` lane the data is the accumulator, which the source op
+`relix:recur` reads, never the data from above. A slot is a **lane object**, `{ "steps": [ … ] }`, closed, so that it can
+carry fields later without a format change. A slot step stays `"kind": "op"` and keeps `params`, `hash`, `disabled`,
+`breakpoint` and `note`. The slot parameter is **never** in `params` (`bad-slot`, `slot-in-params`), and `resolve` makes
+every parameter explicit except it.
+
+```json
+{ "kind": "op", "op": "relix:theta-join", "params": { "on": "customer_id = id" }, "pipe": "left",
+  "right": { "steps": [
+    { "kind": "op", "op": "relix:input", "params": { "tab": "customers.csv" } },
+    { "kind": "op", "op": "relix:select", "params": { "cond": "country = 'NZ'" } } ] } }
+```
+
+*What a lane computes.* A lane is a scope with the semantics of a `register`'s children. It runs on **a copy of the data
+that enters the slot step**, in document order (`left` before `right`, `base` before `step`, whatever the order of keys in the
+JSON), and the value its last step leaves is the input of the op for that side. The data entering the slot step is
+unchanged by the lane. A lane that starts with a source op (`relix:input`, `input:tab`, `relix:recur` and the other sources,
+§2.2) ignores the data it is given; a lane that starts with byte steps works on that copy, so the format does not require a
+source and there is no "lane with no data" case. The step then has the stack effect `( x -- y )` like every step. A failing
+lane fails the recipe at its own path. Orders of evaluation matter only for effects and errors.
+
+*Registers, `return` and references.* A register defined earlier in the list that holds the slot step is visible in the
+step's own `params` and in the steps of both lanes. A register defined in a lane is bound in that lane only, so two lanes may
+use the same name, and a name visible at the step cannot be bound again. A register at the top of a lane takes the copy of
+the data that entered the step. **`return`** is valid only in the root list and in the branches of an `if` in a valid position
+(above), so a `return` in a lane, or in an `if` inside a lane, is `bad-position` with `detail.slot`; one after the slot step,
+in the main line, is valid. A register cannot be a slot's source (a reference is accepted in `params` only, §3.4): to use
+one sub-expression twice, save a relation and read it with a source op in both lanes. A `relix:recur` is valid only inside a
+`step` lane, at any depth (§3.7).
+
+*What is format and what is editor.* The format checks the two tables above (`bad-slot`, `missing-slot`, and the schema).
+It does **not** require that a first step has no `pipe`: a `pipe` on a first step is valid, and feeds a copy of the data that
+entered the list (on the main line that is the input bytes, so the bake fails with `E_TYPE` at that step; in a lane it is the
+data that entered the outer slot step). A step after the first with no `pipe` is valid and warns (`unused-pipe`). The
+**editor's normal form** is stricter, and applied after every edit by `apps/web/src/state/slot-normal.ts`: (1) a first step
+has no `pipe`, so the piped slot becomes a lane; (2) a later step with no `pipe` takes the pipe on its first empty pipeable
+slot (for a base-and-step op, `base`); (3) the piped slot is absent; (4) every other slot exists, as an empty lane
+(`{ "steps": [] }`) when the user has not filled it, which the validator reports as `missing-slot` (`empty`) until the lane has
+a step. `normalise` is catalogue-free and adds nothing: it applies none of these rules. *Swap sides* flips a binary step
+between `pipe: "left"` and `pipe: "right"` and moves the lane to the other key, and *Main line* moves steps between a lane
+and a slot; neither needs a rule in the format, since the result is an ordinary recipe whose paths have changed.
 
 **`fork`** — split the data, run the children on each piece, join the results.
 
@@ -602,6 +755,31 @@ The JSON value of a parameter depends on its `ParamSpec.type`:
 | `charset` | a string | non-empty, no repeated code point |
 | `bytes` | a hex string: pairs of hex digits, whitespace allowed | normal form: lowercase, no whitespace |
 | `toggle`, `key` | `{ "value": string, "enc": "utf8" \| "hex" \| "latin1" \| "base64" }` | `enc` MUST be one of `ParamSpec.options` (bare `toggle`/`key` allow all four) |
+| `ext` (v1.2) | a string | well-formed UTF-16; at most `RECIPE_LIMITS.maxExtChars` (4096) **code points**; **not normalised**: the text is kept exactly as written |
+
+**Ext parameters** (v1.2). A parameter of type `ext{kind}` carries the **text form** of a value of that kind: for `relix-expr`,
+Relix predicate or operand text. Its JSON value is a string, and a `{ "ref": name }` may supply it like any other type.
+
+```json
+{ "forge": 1, "steps": [
+  { "kind": "op", "op": "csv:parse" },
+  { "kind": "op", "op": "table:filter", "params": { "expr": "age > 30 and name <> \"Bob\"" } } ] }
+```
+
+(`csv:parse` and `table:filter` are illustrative names; the shipped Relix words are in RELIX.md.) `@forge/recipe` stays
+**kind-blind**: it has no kind registry and never calls `fromText` (a test greps the source for one). Who checks what:
+
+| check | where | result |
+|---|---|---|
+| the value is a string, well formed, within 4096 code points | `validateRecipe` | `bad-param` with `reason`, and for the length `constraint: "length <= 4096"` (a lone surrogate gets the code and message of a `str` parameter) |
+| the text is valid for the kind | the baker, at word entry (the VM coerces `str` to `ext{kind}` with the kind's `fromText`) | `E_COERCE`, with the step path and the kind's position in the message ("expected a value at column 6") |
+| a name or type the text uses exists (an unknown column) | the word itself | `E_PARAM_INVALID` with `detail.param` |
+| live feedback while the user types | the page, with the kind's parser module (shared with the worker) | advisory only; the bake decides |
+
+`validateRecipe` never reports a grammar error in an ext string: a recipe whose `expr` is `"age >>"` is valid and fails when it
+bakes (CR225). This is the rule for `pattern` constraints: nothing that runs kind code runs on the main thread inside the
+validator. The coercion row of the table below says what a register may hold. An ext parameter is **not secret**: `encodeShare`
+raises no `secret-in-url` for it, and a kind that holds secrets is not supported.
 
 **Encoded values** (`{value, enc}`; also `split`/`join` of a fork):
 
@@ -643,6 +821,7 @@ recipe layer adds no conversion of its own, and the register must hold a tag tha
 | `num` | `num` | `num`; `int` that fits | `E_COERCE`, `E_TYPE`; the range is `E_PARAM_INVALID` |
 | `number` | `int` or `num` | either | `E_TYPE` |
 | `bool` | `bool` | `bool` | `E_TYPE` |
+| `ext{kind}` | `ext` of that kind | `ext` of the same kind; `str`, converted by the kind's `fromText` | `E_COERCE` (the text is not a valid text of the kind), `E_TYPE` (any other tag or kind) |
 
 The `{ value, enc }` of a `toggle` or `key` is not involved: the encoding is how a literal is typed, and a register holds
 bytes already decoded. If the data holds a key as hex text, the register's children decode it (`hex:decode` as the last
@@ -670,7 +849,9 @@ has no default (`required: true`) the issue is `missing-param`, at the path wher
 a valid value. A reference (§3.4) fills a required parameter, so it never gives `missing-param`.
 
 Defaults have exactly the JSON shape of §3.4 (`ParamDefault`): a `bytes` default is hex, a `toggle`/`key` default is
-`{value, enc}`, a `choice` default is the option string.
+`{value, enc}`, a `choice` default is the option string, and an `ext` default is a string (not normalised). `resolve` writes
+a default for an omitted ext parameter. The slot parameter of a slot op (§3.2) is the one parameter that `resolve` never
+makes explicit: its value is the lane.
 
 ### 3.6 Normal forms
 
@@ -681,14 +862,18 @@ Three functions, all total on valid recipes, pure, and idempotent:
 1. Keys are written in this order. Recipe: `forge name description catalogue steps`. Steps: `kind` first, then
    `op params hash` (op), `split join steps` (fork), `pattern flags encoding steps` (subsection),
    `test then else` (if), `times until max steps` (repeat), `text` (comment), `name steps` (register), then `disabled breakpoint note` on
-   every kind but `comment`. Test objects: `kind op params hash` or `kind pattern flags encoding`. `params` keys are
+   every kind but `comment`. An op step with slots writes `kind op params hash pipe left right base step` and then `disabled breakpoint note`
+   (the lane objects hold `steps` alone, and their steps are normalised in turn). Test objects: `kind op params hash` or `kind pattern flags encoding`. `params` keys are
    sorted by code point. Encoded objects: `value enc`. A reference: `ref` alone.
 2. These are omitted: `disabled: false`, `breakpoint: false`, empty `note`, `name` or `description`, `params: {}`,
    `flags: ""`, `encoding: "utf8"` (of a subsection or a regex test), `else: []`, and `max` equal to 100.
 3. `flags` is rewritten as the unique characters of `ims` in that order (`"mi"` becomes `"im"`).
 4. Every `{value, enc}` object (recognised by shape, so also inside `params`) gets its `value` normalised per §3.4.
 
-It adds nothing: `params` stay as the author wrote them.
+It adds nothing: `params` stay as the author wrote them, and **an ext string is kept as written**. Two texts that mean the same
+(`age>30` and `age > 30`) are two recipes with two share URLs, because canonicalising kind text needs the kind's `fromText` and
+`toText` (CR230). A page action "tidy" may rewrite a string through the kind; that is UI work, not format. Slots are not touched
+either: the pipe is not moved and no empty lane is added (the editor's normal form is in §3.2).
 
 **`resolve(recipe, catalogue)`**:
 
@@ -705,7 +890,8 @@ order, everything else in `normalise` form. This is the form the text parser ret
 §6.5 is stated on. It is idempotent.
 
 `pinRecipe(recipe, catalogue)` sets `hash` on every op step and op test from the catalogue (overwriting). It recurses
-into the children of `register` steps.
+into the children of `register` steps and into the lanes of slot steps. `normalise`, `resolve`, `registersInScope`,
+`registerInfo`, `recipeNeedsHardKill` and the other walkers of child lists all learn the four slot names (§3.7, paths).
 
 ### 3.7 Issues and validation
 
@@ -739,28 +925,89 @@ user-supplied value.
 | `unknown-field` | error | a key the object does not have | `field` |
 | `bad-version` | error | `forge` is not `1` | `value` |
 | `bad-kind` | error | `kind` is missing or not one of the eight | `value` |
-| `bad-value` | error | a structural constraint fails: enum, pattern, range, `maxLength`, an empty `split`, a lone surrogate | `constraint` |
+| `bad-value` | error | a structural constraint fails: enum, pattern, range, `maxLength`, an empty `split`, a lone surrogate, a `pipe` that is not `left`, `right` or `base` (`"step"` included) | `constraint` |
 | `exclusive` | error | a `repeat` without exactly one of `times`/`until`, or `max` without `until` | |
 | `limit` | error | `RECIPE_LIMITS` exceeded: too many steps, too deep, too much JSON | `limit`, `max` |
-| `unknown-op` | error | `op` is not in the catalogue (also not as an alias) | `op` |
+| `unknown-op` | error | `op` is not in the catalogue (also not as an alias), and is not a pack op of a pack that is off | `op` |
 | `not-predicate` | error | an `if` op test whose `output` is not `bool` (for example `magic:identify`, which gives the format id as text; use `magic:is-format`) | `op`, `output` |
 | `unknown-param` | error | a `params` key that is no parameter | `param` |
 | `missing-param` | error | a required parameter is absent | `param` |
-| `bad-param` | error | wrong shape for the type, not an option, `enc` not allowed, or a constraint is violated | `param`, `reason`, `constraint?` |
+| `bad-param` | error | wrong shape for the type (an `ext` value that is not a string, is over 4096 code points, or has a lone surrogate), not an option, `enc` not allowed, or a constraint is violated | `param`, `reason`, `constraint?` |
 | `bad-encoding` | error | an encoded `value` is invalid for its `enc` | `enc` |
 | `bad-regex` | error | **any** regex: a `subsection`/`if` pattern or flags, or a parameter of type `regex`, that is too long (> 1024 code points), has bad flags, or does not compile | `reason` |
-| `hash-mismatch` | warning (error if `pins: "strict"`) | a pin differs from the catalogue hash | `expected`, `actual` |
+| `hash-mismatch` | warning (error if `pins: "strict"`) | a pin differs from the catalogue hash and is not one of its `previousHashes` (§3.10) | `expected`, `actual` |
 | `alias-used` | warning | `op` is an alias | `op`, `canonical` |
 | `catalogue-mismatch` | warning | `recipe.catalogue` is set and differs from `catalogue.version` | `recipe`, `current` |
 | `secret-in-url` | warning | emitted only by `encodeShare` (§7.4): a `key` parameter would be put in a link | `param` |
 | `unknown-register` | error | a reference whose name is not visible at its step (§3.2); the `ref` member | `register`, `reason`: `not-defined`, `not-yet-defined`, `out-of-scope` or `disabled` |
 | `duplicate-register` | error | a `register` whose name is already visible among the enabled definitions; the `name` member | `register`, `first` (the path of the visible definition) |
-| `bad-position` | error | a `return` that is not in the root or in `if` branches (§3.2) | `kind`, `container` (the nearest enclosing step that is not an `if`), `containerKind` |
+| `bad-position` | error | a `return` that is not in the root or in `if` branches (§3.2); a `relix:recur` outside a `step` lane | `kind`, `container` (the nearest enclosing step that is not an `if`), `containerKind`, `slot?` (a `return` in a lane); for `relix:recur`: `kind: "relix:recur"`, `reason: "outside-step-slot"` |
 | `unreachable-step` | warning | the first enabled step after an enabled `return` in the same list (one warning per list) | `after` (the path of the `return`) |
+| `bad-slot` | error | a slot key on an op that has no slots; keys of both families; the keys of the other family; the piped slot also present; the slot parameter in `params` | `reason` (`not-slot-op`, `mixed-slots`, `wrong-slots`, `piped-slot-present`, `slot-in-params`), `op`, `slot?`, `expected?` |
+| `missing-slot` | error | a slot that must be present is absent, a lane has no enabled step other than a comment, or a slot op has no slot keys | `slot?`, `reason` (`absent`, `empty`, `no-slots`), `op?` |
+| `unused-pipe` | warning | a slot step with no `pipe` after other enabled steps of its list | `op` |
+| `pack-not-enabled` | error | an op that is not in the catalogue, in a vocabulary of a known pack that is off (needs `ValidateOptions.packs`, §8.2) | `op`, `vocab`, `pack` |
 
 Limits are checked first, on the whole input, so a hostile document costs a bounded amount of work. Structural
 checks run before catalogue checks, and catalogue checks only run on structurally valid steps. All issues of one
 pass are reported (the validator does not stop at the first), up to 100; the 101st is a `limit` issue.
+
+**Slot rules (v1.2).** The structural rules run without a catalogue and the rows marked "with a catalogue" only when
+`validateRecipe` was given one and the op is known. An unknown op gets `unknown-op` and no slot checks, as it gets no parameter
+checks. Here "the slots of the step" are the family of the catalogue entry (or, without one, the family that the step's own keys
+name). For an op step at path `p`:
+
+| rule | issue | path | `detail` |
+|---|---|---|---|
+| `pipe` is not `"left"`, `"right"` or `"base"` | `bad-value` | `p/pipe` | `constraint` |
+| a slot is not an object with `steps` and no other key | `type`, `required`, `unknown-field` | the slot or key | as for any object |
+| keys of both families are present | `bad-slot` | `p` | `reason: "mixed-slots"`, `op` |
+| `pipe` names a slot that is also present | `bad-slot` | `p/<slot>` | `reason: "piped-slot-present"`, `slot`, `op` |
+| `pipe` is absent and a slot of the family is absent; or `pipe` is set and the other slot is absent | `missing-slot` | `p/<slot>` | `slot`, `reason: "absent"` |
+| with a catalogue: the op is not a slot op and one of the five keys is present | `bad-slot` | the first of `p/pipe`, `p/left`, `p/right`, `p/base`, `p/step` that is present | `reason: "not-slot-op"`, `op` |
+| with a catalogue: the step uses the keys of the other family (`base` on a binary op, `left` on `relix:fix`, `pipe: "left"` on `relix:fix`, `pipe: "base"` on a binary op) | `bad-slot` | the first key of the wrong family, in the order `pipe left right base step` | `reason: "wrong-slots"`, `op`, `expected` (`"left,right"` or `"base,step"`) |
+| with a catalogue: `params` has the key of the slot parameter | `bad-slot` | `p/params/<name>` | `reason: "slot-in-params"`, `op`, `slot` |
+| with a catalogue: the op is a slot op and none of the five keys is present | `missing-slot` | `p` | `reason: "no-slots"`, `op` |
+| a present lane has no enabled step other than a `comment` (no steps, or only comments and disabled steps) | `missing-slot` | `p/<slot>` | `slot`, `reason: "empty"` |
+| no `pipe`, and an enabled earlier step of the same list other than a `comment` exists | `unused-pipe` (warning) | `p` | `op` |
+| the op is `relix:recur` (`RECUR_OP`) and no enclosing slot lane is a `step` lane | `bad-position` | `p` | `kind: "relix:recur"`, `reason: "outside-step-slot"` |
+
+`bad-slot` and `missing-slot` are errors, and a disabled slot step still reports them ("a disabled step still has to be valid",
+§3.2). They take no part in the scope pass. A step with `mixed-slots` or `wrong-slots` reports no further slot issue
+(`missing-slot`, `unused-pipe`), because the family it meant is not known. `unused-pipe` is a warning because a slot step with a
+lane in every slot is a legal way to start over: it looks at siblings in the same list only, and a slot step that is first in
+its list never warns. The validator tracks no value types, so "a lane ends in a table or relation" is not a validator rule: the
+editor's `fit` shows it, and `E_TYPE` at run time is attributed to the step. A `pipe` on a first step is accepted (§3.2).
+
+**`relix:recur`.** The rule is by name (`RECUR_OP`), as `NAMED_INPUT_OPS` is (§8.2), so it runs with or without a catalogue.
+A `relix:recur` is valid anywhere inside a `step` lane, at any depth: in a nested lane of a binary step, in a `fork`, in an
+`if` branch. It is `bad-position` in the main line and in any lane that is not inside a `step` lane (a `base`, `left` or
+`right` lane of a step that is not itself inside a `step` lane). A disabled `relix:recur` is still checked. That its `name`
+equals the `name` of an enclosing `relix:fix` or `relix:iterate` is **not** checked here: it is a parameter rule of the pack,
+reported at build time as `E_PARAM_INVALID`.
+
+**Paths.** A slot adds one segment to a path, the slot's name, and then `steps` for a step inside it:
+
+```text
+/steps/3                      the slot step
+/steps/3/right                the right slot (a lane object)
+/steps/3/right/steps          the lane's list
+/steps/3/right/steps/1        its second step
+/steps/1/step/steps/0         the first step of the step lane of a base-and-step op
+/steps/1/base/steps/2         the third step of a base lane
+```
+
+The four slot names are one more kind of child list, next to `steps` of a `fork`, `subsection`, `repeat` and `register`, and
+`then` and `else` of an `if`. Issue paths, the failing-step path of a `BakeError` and `StepReport.path` are matched to cards by
+prefix, so a step inside a lane highlights its own card and the slot step's card. `registersInScope(recipe,
+"/steps/3/right/steps/1", catalogue?)` returns the registers visible there, and a path that ends at a lane
+(`/steps/3/right/steps`) means the position after the lane's last step.
+
+**Pack ops (v1.2).** The validator is pure and cannot read a manifest, so it takes one as an option: `ValidateOptions.packs`
+and `DecodeShareOptions.packs` are a `PackIndex` (§8.2). With `packs` given, an op that is not in the catalogue and whose
+vocabulary belongs to a pack that is not enabled is `pack-not-enabled` (at the `op` field), not `unknown-op`; no parameter or
+slot checks run on that step. Without `packs`, it is `unknown-op`. The baker, which does not know disabled packs, always says
+`unknown-op`.
 
 **Scope pass (v1.1).** After the structural and catalogue checks, one iterative walk checks every reference against the
 registers in scope. It keeps a stack of the names defined in each open step list (at most 8 lists and 64 names), so its
@@ -788,6 +1035,14 @@ a string, or a second key), and `bad-kind` for an unknown kind. A reference wher
 | `repeat.times` and `repeat.max` | 1000 (default `max` 100) |
 | `register` steps in the whole tree, enabled or not | 64 (`RECIPE_LIMITS.maxRegisters`; the 65th is a `limit` issue) |
 | register name | 32 characters (`RECIPE_LIMITS.maxRegisterNameChars`, with the name pattern of §3.2) |
+| ext parameter string (v1.2) | 4096 code points (`RECIPE_LIMITS.maxExtChars`; counted in code points, so 4097 astral characters is 4097, not 8194) |
+
+A **lane** counts as a container level, as the children of a `fork` do. Steps in lanes count toward the 500 of the whole tree;
+a slot step adds one to the container depth for its lanes. The root list is depth 1, so **seven nested slot steps are valid**
+(the innermost lane's step is at depth 8) and eight are a `limit` with `limit: "maxDepth"` (CR216; the proposal said eight, counting
+the root list). A lane adds three levels of raw JSON depth (the step object, the slot object, the `steps` array) against two for a
+`fork`, so seven nested slot steps use 21 of the 64. There is no limit on the number of slot steps of its own: a hostile
+recipe is bounded by the step and size limits.
 
 ### 3.9 JSON Schema
 
@@ -806,6 +1061,14 @@ What is in the schema and what is validator-only:
 | | regexes compile (`bad-regex`); parameter checks against the catalogue; ops exist; pins; aliases |
 
 A document the schema rejects, the validator rejects. The converse is not required (the validator is stricter).
+
+For v1.2 the schema gains the `slot` definition and the shape of `opStep` below: the properties `pipe` (`left`, `right` or `base`),
+`left`, `right`, `base` and `step`, and one `if`/`then` that, when any of the five keys is present, requires exactly one of five
+alternatives, the rows of the two tables of §3.2 (the helpers `hasPipe`, `hasLeft`, `hasRight`, `hasBase` and `hasStep` test for a
+key). The alternatives are mutually exclusive, so exactly one can match. The `if` has no `else`: an op step with none of the five keys is
+valid, because the schema cannot tell whether its op has slots. Which ops may have slots, and which family an op has, is a
+catalogue question, so it is the validator's (`bad-slot`, `missing-slot`, `unused-pipe`). Slots are not accepted in the `test` of an
+`if`: the `ifTest` op shape is closed, so it is `unknown-field`. An `ext` parameter needs no schema change (it is a string).
 
 For v1.1 the schema gains the `ref`, `registerStep` and `returnStep` definitions below, and the two step kinds in `step`.
 The validator-only checks added are: the scope and existence of references, `duplicate-register`, `bad-position`,
@@ -917,19 +1180,231 @@ that step's `steps` (or `then`/`else`) has depth 2, and so on. `maxDepth` is the
     "regexSource": { "type": "string", "maxLength": 1024 },
     "regexFlags": { "type": "string", "maxLength": 3, "pattern": "^[ims]*$" },
     "sectionEncoding": { "enum": ["utf8", "latin1"] },
+    "slot": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "$ref": "#/$defs/steps"
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "additionalProperties": false
+    },
     "opStep": {
       "type": "object",
-      "allOf": [{ "$ref": "#/$defs/common" }],
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/hasPipe"
+              },
+              {
+                "$ref": "#/$defs/hasLeft"
+              },
+              {
+                "$ref": "#/$defs/hasRight"
+              },
+              {
+                "$ref": "#/$defs/hasBase"
+              },
+              {
+                "$ref": "#/$defs/hasStep"
+              }
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "properties": {
+                  "pipe": {
+                    "const": "left"
+                  },
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "pipe",
+                  "right"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/hasLeft"
+                    },
+                    {
+                      "$ref": "#/$defs/hasBase"
+                    },
+                    {
+                      "$ref": "#/$defs/hasStep"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "properties": {
+                  "pipe": {
+                    "const": "right"
+                  },
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "pipe",
+                  "left"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/hasRight"
+                    },
+                    {
+                      "$ref": "#/$defs/hasBase"
+                    },
+                    {
+                      "$ref": "#/$defs/hasStep"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "properties": {
+                  "pipe": true,
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "left",
+                  "right"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/hasPipe"
+                    },
+                    {
+                      "$ref": "#/$defs/hasBase"
+                    },
+                    {
+                      "$ref": "#/$defs/hasStep"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "properties": {
+                  "pipe": {
+                    "const": "base"
+                  },
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "pipe",
+                  "step"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/hasBase"
+                    },
+                    {
+                      "$ref": "#/$defs/hasLeft"
+                    },
+                    {
+                      "$ref": "#/$defs/hasRight"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "properties": {
+                  "pipe": true,
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "base",
+                  "step"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/hasPipe"
+                    },
+                    {
+                      "$ref": "#/$defs/hasLeft"
+                    },
+                    {
+                      "$ref": "#/$defs/hasRight"
+                    }
+                  ]
+                },
+                "type": "object"
+              }
+            ]
+          }
+        }
+      ],
       "properties": {
-        "kind": { "const": "op" },
-        "op": { "$ref": "#/$defs/qname" },
-        "params": { "$ref": "#/$defs/params" },
-        "hash": { "$ref": "#/$defs/hash" },
+        "kind": {
+          "const": "op"
+        },
+        "op": {
+          "$ref": "#/$defs/qname"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        },
+        "hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "pipe": {
+          "enum": [
+            "left",
+            "right",
+            "base"
+          ]
+        },
+        "left": {
+          "$ref": "#/$defs/slot"
+        },
+        "right": {
+          "$ref": "#/$defs/slot"
+        },
+        "base": {
+          "$ref": "#/$defs/slot"
+        },
+        "step": {
+          "$ref": "#/$defs/slot"
+        },
         "disabled": true,
         "breakpoint": true,
         "note": true
       },
-      "required": ["kind", "op"],
+      "required": [
+        "kind",
+        "op"
+      ],
       "additionalProperties": false
     },
     "forkStep": {
@@ -1044,6 +1519,51 @@ that step's `steps` (or `then`/`else`) has depth 2, and so on. `maxDepth` is the
       },
       "required": ["value", "enc"],
       "additionalProperties": false
+    },
+    "hasPipe": {
+      "type": "object",
+      "properties": {
+        "pipe": true
+      },
+      "required": [
+        "pipe"
+      ]
+    },
+    "hasLeft": {
+      "type": "object",
+      "properties": {
+        "left": true
+      },
+      "required": [
+        "left"
+      ]
+    },
+    "hasRight": {
+      "type": "object",
+      "properties": {
+        "right": true
+      },
+      "required": [
+        "right"
+      ]
+    },
+    "hasBase": {
+      "type": "object",
+      "properties": {
+        "base": true
+      },
+      "required": [
+        "base"
+      ]
+    },
+    "hasStep": {
+      "type": "object",
+      "properties": {
+        "step": true
+      },
+      "required": [
+        "step"
+      ]
     }
   }
 }
@@ -1066,8 +1586,32 @@ A step without `hash` is never a mismatch. `encodeShare` pins when it is given a
 pins" (`pinRecipe`) after the user has looked at a warning. A pin never selects an old implementation: Forge ships one
 version of each op.
 
-`pinRecipe` and the pinning of `encodeShare` recurse into the children of `register` steps (v1.1). A
-reference has no `hash`.
+`pinRecipe` and the pinning of `encodeShare` recurse into the children of `register` steps (v1.1) and into the lanes of slot steps
+(v1.2). A reference has no `hash`.
+
+**Pins across hash changes (v1.2).** An op's `hash` covers its source and everything it calls, so a sweep that rewrites many
+words at once (the FL v0.2 migration) changes every hash, and every pinned link would show one `hash-mismatch` for every op,
+true for an op whose behaviour changed and false for one that only changed its spelling. A catalogue op may therefore list
+**earlier hashes that still count** (`previousHashes`, §2.3): the pin check passes when the pin equals `hash` **or** any entry of
+`previousHashes`, under all three policies, and gives **no issue**. A pin that matches neither is `hash-mismatch` as above.
+`pinRecipe` sets the current `hash`, so the next save carries the new pin, and **the spelling of a pin does not change**
+(recipes, goldens and links are untouched; changing the spelling or the computation of a pin would invalidate every stored pin,
+so it was rejected).
+
+`npm run pins:compat -w @forge/ops -- --previous <catalogue.json> [--previous-vocab <dir>] [--write]` makes the list. At a release
+that changes hashes it takes the catalogue of the previous release (built from its git tag) and the new one. For each op present
+in both it records the old hash as a previous hash **iff** the op's vectors are identical in both releases (same JSON entries in
+the vector file), its `effect` text is equal, and it has at least one vector (an empty vector set asserts nothing); it also keeps
+the op's own earlier previous hashes, up to the cap of 4. The result is `packages/ops/vocab/pins-compat.json`, read by
+`buildCatalogue`. An op whose vectors changed, or that is new, or whose header changed, gets none, and its old pins warn, which is
+the information a pin exists to give. The script does not run the vectors: `npm test` must be green on the committed tree. **What
+this asserts** is that no vector of the op changed, not that no behaviour changed; the authoring rules of §9.2 are what make the
+assertion worth having. The list does not select an old implementation (a pin never does). `pins-compat.json` is shipped as `{}`
+until the first real run, which needs the catalogue and vocabulary of the pre-sweep tag.
+
+A pack op is pinned like any other (§8.2), with one requirement: a pack whose op calls code that its FL does not hash (an engine
+compiled to JavaScript, for `relix`) MUST make the hash change when that code's behaviour changes. A primitive's hash covers
+its header and its `version`, so the pack includes the engine's version in the `version` of each of its primitives.
 
 ---
 
@@ -1201,7 +1745,7 @@ Stack effects, for reference (all consume and produce exactly one value besides 
 | `recipe:branch` | `( bytes test:quot then:quot else:quot -- any )` | `if`. `test` is `( bytes -- bool )`; `then` and `else` are `( bytes -- any )`. |
 | `recipe:repeat` | `( bytes n:int[1..1000] body:quot -- bytes )` | `repeat` with `times` |
 | `recipe:settle` | `( bytes cap:int[1..1000] body:quot -- bytes )` | `repeat` with `until: "stable"` (`cap` is `max`) |
-| `recipe:peek` | `( any body:quot -- any any )` | the word of a `register` step (v1.1): runs `body` on a copy of the data and leaves the data and what `body` leaves. Every step is `( x -- y )`, so `body` leaves one value. |
+| `recipe:peek` | `( any body:quot -- any any )` | the word of a `register` step (v1.1) and of every lane of a slot step (v1.2, §5.3): runs `body` on a copy of the data and leaves the data and what `body` leaves. Every step is `( x -- y )`, so `body` leaves one value. |
 
 A quotation argument (`body`, `test`, `then`, `else`) MUST consume exactly the data value and leave exactly one value;
 the combinators check this (`E_EFFECT`). The compiler guarantees it because every op step is `( x -- y )` (§3.3).
@@ -1270,6 +1814,7 @@ Each parameter, in `ParamSpec` order, becomes one **literal group**, pushed befo
 | `number` | an `int` literal if the value is integral, else as `num` |
 | `bool` | `true` / `false` |
 | `str`, `choice`, `regex`, `charset` | a string literal (below) |
+| `ext` (v1.2) | a string literal, as for `str` (the compiler's default branch; the text is kept exactly as written) |
 | `bytes` | `#[` + bytes as lowercase hex pairs, each preceded by a space, + ` ]`; empty is `#[ ]` |
 | `toggle`, `key`, and `split`/`join` of a fork (an `Encoded`) | by `enc`: `utf8` a string literal; `hex` the `#[ … ]` literal; `latin1` a string literal followed by ` recipe:latin1`; `base64` a string literal followed by ` recipe:base64` (value in normal form) |
 | a reference, `{ "ref": name }`, in a parameter of any type (v1.1) | the local `$name`, in the position of the parameter |
@@ -1281,7 +1826,9 @@ line breaks, and none can appear raw). The result never contains a raw line brea
 
 An op step's literal group is the groups of its parameters joined by one space, then one space, then the qualified
 name: `13 classical:rot`, `"standard" base64:decode`, `"" "x" "i" regex:replace`. An op with no parameters is just its
-name.
+name. Every parameter is written, as `resolve` makes them explicit: `relix:input` is `"customers.csv" "csv" true relix:input`
+(`tab`, `format`, `header`), and `input:tab` has the one parameter, `"orders.b64" input:tab`. A slot op's literal group
+leaves out the slot parameter, which has no literal (§5.3).
 
 **References** (v1.1). The local `$name` is the register's name with a `$`, bound by the close line of its `register`
 step (§5.3). No word of `core` or of a bundle begins with `$` (LANGUAGE §2.11), so a register cannot shadow a word. A
@@ -1304,6 +1851,7 @@ comment of §6.2. `⟨lits⟩` is a literal group.
 | `comment` | `\ # ⟨json-string⟩` |
 | `register` (v1.1) | open: `[⟨anns⟩`; the children, indented; close: `] recipe:peek :> $name` |
 | `return` (v1.1) | `core:exit⟨anns⟩` |
+| `op` with slots (v1.2) | the lanes, each `[`, its steps indented, then a closer line of the forms below, and then the op line `⟨lits⟩ qname⟨anns⟩` |
 | `if`, lowered (v1.1), when the `if` is enabled and an enabled `return` is in its enabled subtree | open: `recipe:as-bytes dup ⟨test⟩ [⟨anns⟩`, where `⟨test⟩` is the regex or op test of the rows above without its brackets; then the `then` children; `] [`; the `else` children; close: `] if` |
 
 The `else` part is always written (`] [` then `] recipe:branch`), empty if there are no `else` steps. In the `if`
@@ -1323,6 +1871,90 @@ so it keeps `recipe:branch`. The line count of an `if` is the same in both forms
 its `if` but no step line. A disabled `return` is `\ ~ core:exit`, and its `if` keeps `recipe:branch` (CR122). The example
 is CR120 (§12.8.3).
 
+**Slot steps** (v1.2). A slot step compiles to the lanes, then the op. No new FL word is needed: a lane is the quotation of the
+v1.1 word `recipe:peek ( any body:quot -- any any )`, which runs `body` on a copy of the data and leaves the data and the
+result. The op word needs its inputs in the order of its header, the data input, then the slot parameter, then the other
+parameters, so the lanes are evaluated first, before any literal is pushed, which is why the slot parameter must be the first
+parameter (§2.3). `⟨lits⟩` is the literal group of the op's other parameters, in `ParamSpec` order. The stack is written deepest
+first, and `D` is the data entering the step.
+
+| form (binary op) | text | stack |
+|---|---|---|
+| `pipe: "left"` | `[` right lane `] recipe:peek`, then `⟨lits⟩ qname` | `D`, then `D R`; the op consumes `D R ⟨lits⟩` |
+| `pipe: "right"` | `[` left lane `] recipe:peek swap`, then `⟨lits⟩ qname` | `D L`, `swap`: `L D`; the op consumes `L D ⟨lits⟩` (the pipeline is the right input) |
+| no `pipe` | `[` left lane `] recipe:peek swap`, `[` right lane `] recipe:peek nip`, then `⟨lits⟩ qname` | `D L`, `L D`, `L D R`, `nip`: `L R`; the op consumes `L R ⟨lits⟩` |
+
+`swap` and `nip` are core words, written unqualified like `fork` and `if`. Each lane is a quotation `( x -- y )`, because every
+step in it is, so the `E_EFFECT` check of `recipe:peek` holds. A **base-and-step op** (`relix:fix`, `relix:iterate`) uses the first
+and third form with `base` for `left` and `step` for `right`; there is no `swap` form, because only `base` can be piped. Its
+header is `( base:relation step:relation params… -- relation )`, so the base is below the step as the left is below the right,
+and its text is the text of a binary step with the slots renamed. The family changes the names in the JSON and nothing in the
+text: the parser tells them apart by the catalogue (§6.3).
+
+| form (base-and-step op) | text | stack |
+|---|---|---|
+| `pipe: "base"` | `[` step lane `] recipe:peek`, then `⟨lits⟩ qname` | `D`, then `D S`; the op consumes `D S ⟨lits⟩` |
+| no `pipe` | `[` base lane `] recipe:peek swap`, `[` step lane `] recipe:peek nip`, then `⟨lits⟩ qname` | `B S`; the op consumes `B S ⟨lits⟩` |
+
+The orders recipe of CR201 (an `input:tab` main line, a Parse CSV step, a `relix:theta-join` with the lane of `customers.csv`) compiles
+to the text below. Two lines carry the annotation `@implicit`: they are the conversions that the compiler inserts (below), and
+they are not steps of the recipe.
+
+```text
+\ forge-recipe 1
+\ name "Paid orders by region"
+: main ( bytes -- any )
+  "orders.b64" input:tab
+  "standard" base64:decode
+  csv:parse
+  "" relix:from  \ @implicit
+  "status = 'paid'" relix:select
+  [
+    "customers.csv" "csv" true relix:input
+    "country = 'NZ'" relix:select
+  ] recipe:peek
+  "customer_id = id" relix:theta-join
+  "region; sum(total) as revenue" relix:group
+  "revenue desc" relix:sort
+  0 relix:run  \ @implicit
+;
+```
+
+With `pipe: "right"` the lines from `[` to `relix:theta-join` are the same except for the closer, `] recipe:peek swap`. With no
+`pipe` the join is `[ … ] recipe:peek swap`, `[ … ] recipe:peek nip`, then the op. A `relix:fix` whose `step` lane holds a
+`relix:recur` and an inner binary slot step compiles to a `[` lane inside a `[` lane, each closed by `] recipe:peek`. A recipe
+with no slot step and no conversion compiles to the text it has today, byte for byte (CR124 is the model, CR231 asserts it for
+v1.2). The v1.1 runtime facts of the forms (the left form gives `"DR"`, the right form `"LD"`, the no-pipe form `"LR"`, a
+register read inside a lane works, an empty lane leaves the copy, which is why the validator rejects it) were checked by
+running the text with the core word `cat` as the binary op (CR232 to CR235); the base-and-step forms are run with the fixture
+op `fx:then` (CR260).
+
+**Implicit conversions between ext kinds** (v1.2). A pack can have words that hold values of two kinds, a table and a relation.
+Joining them needs the lift from one to the other, and the compiler inserts it, as an ordinary line of text marked `@implicit`
+(R35). `@forge/recipe` stays kind-blind: it compares kind names as strings and knows nothing about tables or relations; the pack
+supplies the facts through `Catalogue.conversions` (§2.3). The planning function `planConversions(recipe, catalogue)`
+returns the insertions with their positions, and the compiler, `recipeNeedsHardKill` (so the two cannot disagree) and the
+editor's type badges all use it. The compiler tracks **the kind of the data** within one list, in order, over **enabled steps
+only** (a disabled step gets none, and a conversion is never written as a disabled line):
+
+- The data entering the main line is `bytes`. The data entering a slot lane is the data entering the slot step.
+- After an op step the kind is that op's `outputKind` (when `output` is `ext`), else its `output` tag.
+- A `register` or a `comment` leaves the kind unchanged. A `fork`, `subsection`, `repeat` or `if` leaves it **unknown**, and
+  so does a `return`. With an unknown kind no conversion is inserted at the next step, and a mismatch is `E_TYPE` at run time.
+- A source op (data input `any`) accepts every kind, so no conversion is inserted before it.
+
+A conversion is inserted **before** an op step whose data input has a kind (`inputKind`) different from the current kind, when a
+conversion `(from = current, to = inputKind)` exists. Before a slot step the same test is made for its data input, but **only
+when `pipe` names a slot** (with no `pipe` the data above is dropped): against the data input kind or, for `pipe: "right"`, the
+slot parameter's kind. At the end of a slot lane the test is made against the slot parameter's kind. At the end of the main
+line, a conversion with `atEnd` whose `from` is the current kind is appended after the last enabled main-line step, so that the
+output pane shows a table. Nothing is inserted when no conversion matches, so a recipe in a catalogue with no `conversions`
+compiles with no extra line, and the same recipe fails with `E_TYPE` at the first step that gets the wrong kind (CR266). The word
+is written with the defaults of its parameters in `ParamSpec` order, like any op line: `"" relix:from`, `0 relix:run`.
+There is no conversion from `relation` to `bytes` or `str`; an op that takes those after a relation is `E_TYPE` at run time. The
+conversion is in the compiler and not in the VM because a VM coercion is synchronous while a run may await a batch of FL calls, and
+a conversion that is a word is visible and debuggable. The text round trip is unaffected: the parser drops the line (§6.3).
+
 ### 5.4 Disabled steps, comments, breakpoints
 
 - A **disabled step** (or a step inside a disabled container) is written as comment lines: every line of its block
@@ -1332,6 +1964,10 @@ is CR120 (§12.8.3).
 - **Comment steps** are `\ # "…"` lines; also invisible to the compiler.
 - A step's `breakpoint`, `note` and `hash` go in its trailing annotation comment (§6.2). They do not change the
   instruction array.
+- A **disabled slot step** is written as comment lines, every line of it (each lane line, each lane closer, the op line)
+  prefixed by `\ ~ ` once per disabled level, as for containers. The annotations of the step sit on the **op line**, the last
+  line, where the step's own word is; the lane lines carry the annotations of the steps in them. `core:exit` and the lowered
+  `if` are never inside a lane (`bad-position`), so the lowering of §5.3 needs no change.
 
 ### 5.5 The step→line→ip map
 
@@ -1348,6 +1984,33 @@ and `jump` on the line of its closing `if`, before the code of the branches, whi
 
 - `startIp` = the smallest `ip` whose `positions[ip].line` lies in `[startLine, endLine]`;
 - `endIp` = the largest such `ip` plus one.
+
+**Slot steps in the map** (v1.2). `StepLine` has one entry for a slot step: `startLine` is the first line of its first lane (the
+`[`) and `endLine` is the op line. The steps inside the lanes have their own entries with the paths of §3.7 and line ranges inside
+the slot step's; document order is the slot step, then the first slot's steps, then the second slot's. The entries of CR264:
+
+| step | path | lines | notes |
+|---|---|---|---|
+| input tab | `/steps/0` | 4 | |
+| decode | `/steps/1` | 5 | |
+| parse | `/steps/2` | 6 | |
+| select | `/steps/3` | 7 to 8 | line 7 is the implicit `relix:from` |
+| join | `/steps/4` | 9 to 13 | the `[` is line 9, `] recipe:peek` is line 12, the op is line 13 |
+| lane input | `/steps/4/right/steps/0` | 10 | |
+| lane select | `/steps/4/right/steps/1` | 11 | |
+| group | `/steps/5` | 14 | |
+| sort | `/steps/6` | 15 to 16 | line 16 is the implicit `relix:run` |
+
+(Line 1 is the header, line 2 the name, line 3 the word line, line 17 the `;`.) An implicit conversion line lies **inside the
+range of the step it serves**: the step that needs the converted value, the last step of the list for an end-of-recipe
+conversion, or the slot step for the end of a lane. `StepLine.implicit?: readonly { line: number; op: string }[]` lists them
+(absent when there are none, so a recipe without conversions has the entries it always had), and the baker reports each
+conversion that ran as `StepReport.implicit` (§8.2). `resolveStepIps` already uses line membership, so it needs no change. The
+`startIp` of a slot step is the first instruction of its first lane, so a breakpoint on it pauses before any lane runs, with
+the data entering the step, and `step()` goes into the first lane's first step. `attributeError` takes the deepest enabled step
+whose range contains the `ip`, so an error in a lane step is that step's, and an error in the op's own parameters or an
+`E_EFFECT` of `recipe:peek` is the slot step's. The data-input coercion of the op (`slot === 0`) belongs to the slot step by the
+step log (§8.2), and an error in an implicit line belongs to the step whose range holds the line.
 
 A step with no instruction of its own gets the empty range at the first instruction after its last line. For a text
 whose lines do not decrease, which every v1 text is, this gives the ranges of the rule it replaces (CR124). The change is
@@ -1430,12 +2093,14 @@ body        = comment
             | register-open , [ anns ]
             | "] ["
             | "] " , closer
-            | register-close ;
+            | register-close
+            | slot-close ;                                   (* v1.2 *)
 comment     = "\ # " , json-string ;
 op-line     = { group , " " } , qname ;
 return-line = "core:exit" ;                                  (* v1.1 *)
 register-open  = "[" ;                                       (* the whole line; v1.1 *)
 register-close = "] recipe:peek :> " , local ;               (* v1.1 *)
+slot-close  = "] recipe:peek" , [ " swap" | " nip" ] ;        (* v1.2: a lane of a slot step *)
 local       = "$" , reg-name ;                               (* v1.1 *)
 reg-name    = lower , { lower | digit | "-" } ;              (* 1 to 32 characters; lower: a to z; digit: 0 to 9 *)
 container-open = "recipe:as-bytes" , [ " dup" ] , { " " , atom } , " [" ;   (* " dup" only with the closer "if" *)
@@ -1447,7 +2112,8 @@ helper      = "recipe:latin1" | "recipe:base64" ;
 closer      = "fork" | "recipe:section" | "recipe:branch" | "recipe:repeat"
             | "recipe:settle" | "if" ;                       (* "if" is the lowered form, v1.1 *)
 anns        = "  \ " , ann , { " " , ann } ;
-ann         = "@pin=" , hex64 | "@break" | "@note=" , json-string ;
+ann         = "@pin=" , hex64 | "@break" | "@note=" , json-string
+            | "@implicit" ;                                  (* v1.2 *)
 ```
 
 - `name`, `description` and `catalogue` set the recipe fields of the same name (values are JSON strings); a missing line
@@ -1457,6 +2123,10 @@ ann         = "@pin=" , hex64 | "@break" | "@note=" , json-string ;
   in the fixed order `@pin`, `@break`, `@note`. They sit on op lines, on the **open line** of a container or register, and on a `core:exit` line (v1.1); else,
   close and comment lines have none. A `@pin=` on a register or return line is `bad-value` ("a pin on this line has nothing to pin").
 - On an op line the annotation is a plain trailing FL line comment, so it has no effect when the text is run.
+- (v1.2) A lane opens with the same line as a register, a lone `[`. What it is is decided by its **closer**: `register-close`
+  (`] recipe:peek :> $name`) differs from `slot-close` by what follows `recipe:peek`: `:>`, `swap`, `nip` or nothing.
+  `@implicit` marks a line that the compiler inserted (§5.3). It appears alone: an implicit line carries no `@pin`, `@break` or
+  `@note`. It is a plain trailing FL comment on an op line, so it has no effect when the text is run.
 - (v1.1) `dup` follows `recipe:as-bytes` only in a lowered `if`, which requires it. A `$name` is a reference wherever a
   parameter group may stand (§3.4).
 
@@ -1522,6 +2192,38 @@ in the position of a parameter group of any type, and becomes `{ "ref": name }`;
 validator. Any other word token is the usual `bad-value`. The parser still never recurses and never loads FL. After
 assembly, `validateRecipe` and `canonical` run as before, so the scope errors come out as they do for JSON.
 
+**v1.2 additions.** A lane opens like a register (a lone `[`, a frame whose steps go to the lane). At a close line, by what
+follows `] recipe:peek`:
+
+- `:> $name`: a register close (unchanged);
+- nothing, `swap` or `nip`: a **slot close**. The frame's steps become a pending lane, `{ closer, steps, level, line }`,
+  appended to the `pending` list of the enclosing list's frame, and no step is completed yet.
+- The next line MUST be another `[` or the **op line** that completes the slot step. Any other line while `pending` is not
+  empty is `bad-value` with `constraint: "block structure"`: a comment step, a close line, an else line and the end of the list
+  included.
+- At the op line the list of pending closers MUST be exactly one of `[]` (an ordinary op line), `[peek]`, `[swap]` or
+  `[swap, nip]`; anything else is `bad-value`, `block structure` (a `nip` that does not follow a `swap` lane, a second `swap`,
+  a third lane).
+- The meaning of the three non-empty lists depends on the op's slot family, which the parser reads from the catalogue
+  (`CatalogueOp.slot`):
+
+  | pending closers | binary op (`slot: "right"`) | base-and-step op (`slot: "step"`) |
+  |---|---|---|
+  | `[peek]` | `pipe: "left"`, lane `right` | `pipe: "base"`, lane `step` |
+  | `[swap]` | `pipe: "right"`, lane `left` | not valid: assembled as a binary step, so the validator reports `bad-slot` (`wrong-slots`) |
+  | `[swap, nip]` | no pipe, lanes `left` and `right` | no pipe, lanes `base` and `step` |
+
+- All pending lanes and the op line MUST have the same disabled level; the step is disabled iff its level is one more than the
+  enclosing frame's, as for containers.
+- The op line is read as an op line (item 6) with one difference: the literal groups are matched to the op's parameters **after
+  the slot parameter**. The op must be a slot op; if it is not, the assembled step has slot keys on an op without slots and
+  `validateRecipe` reports `bad-slot` (`not-slot-op`). The parser does not repeat the check.
+- A line carrying `@implicit` is an **implicit line**: the parser drops it and adds no step. It checks nothing about it,
+  because the compiler writes it again (§5.3). An `@implicit` annotation on any line that is not an op line (a `core:exit` line,
+  a comment, a register open line, a container open or close line) is `bad-value`.
+- An `ext` parameter is read from an `FL-string` group. The result goes through `validateRecipe` and `canonical` as in item 7, so
+  scope and slot errors come out as they do for JSON. The parser still never loads FL and never recurses.
+
 ### 6.4 Parser errors
 
 Issues use the codes of §3.7 with `path` = the JSON pointer of the step being built, or `""` for header problems.
@@ -1530,7 +2232,10 @@ checks: a missing header or `;` is `required`; text after `;` is `unknown-field`
 without an open, a mismatched close word or wrong level is `bad-value` with `detail.constraint: "block structure"`; more than
 `RECIPE_LIMITS.maxJsonBytes` of text is `limit`. For v1.1: a `core:exit` line with another token before it, a `@pin=` on a register or return line, and a register name
 outside the pattern are `bad-value`, with the messages of §6.3; a closer `if` without its leading `dup` is `bad-value` with
-`constraint: "block structure"`. The parser has the same limits as the validator and MUST NOT recurse
+`constraint: "block structure"`. For v1.2, the structure errors of the slot lines are each `bad-value` with
+`constraint: "block structure"` and `detail.line` (CR237): a lane closed with `] recipe:peek` and then `;`; a lane closed with
+`] recipe:peek` and then a `\ #` comment (only a lane or the op line may follow); `] recipe:peek nip` as the first lane; a second
+`swap`; three lanes; and a lane at level 0 whose op line is at level 1 (the levels must agree). The parser has the same limits as the validator and MUST NOT recurse
 (the container stack is explicit), so nesting depth 8 is also its bound.
 
 ### 6.5 Round trip
@@ -1543,7 +2248,9 @@ For every valid recipe `r` and its catalogue `c`:
 and `compileRecipe(canonical(r, c), c).text === compileRecipe(r, c).text`. The text cannot represent: a `name` with a
 line break (it is a JSON string, so it can), nothing is lost. Disabled steps, comments, notes, breakpoints, pins, and
 `name`/`description`/`catalogue` all survive. Goldens: §12.3. For v1.1, CR125 and CR126 check the text of CR119 and CR120 against their canonical JSON, CR127 the
-structure errors of the new lines, and CR128 a reference to an `int` parameter (§12.8).
+structure errors of the new lines, and CR128 a reference to an `int` parameter (§12.8). The identity holds with slots and conversions
+too, because implicit lines are dropped on the way back: CR236 covers each of the three binary forms, a disabled slot step and a
+register inside a lane, CR261 the base-and-step forms, and CR264 the implicit lines (§12.9).
 
 ---
 
@@ -1558,9 +2265,9 @@ both async, neither throws (types: `EncodeShareFn`, `DecodeShareFn`).
 ```ebnf
 fragment = [ "#" ] , pair , { "&" , pair } ;
 pair     = key , "=" , value ;
-key      = "v" | "r" | "i" | "ie" | other ;       (* other: [a-z][a-z0-9]{0,7}, ignored *)
+key      = "v" | "r" | "i" | "ie" | "n" | "t" | other ;   (* other: [a-z][a-z0-9]{0,7}, ignored *)
 value    = { "A".."Z" | "a".."z" | "0".."9" | "-" | "_" } ;
-payload  = method , base64url ;                   (* the value of r and i *)
+payload  = method , base64url ;                   (* the value of r, i, n and t *)
 method   = "0" | "1" ;                            (* 0 = stored, 1 = deflate-raw *)
 ```
 
@@ -1570,6 +2277,29 @@ method   = "0" | "1" ;                            (* 0 = stored, 1 = deflate-raw
 | `r` | recipe | required; payload of the UTF-8 bytes of `JSON.stringify(normalise(recipe))` (no whitespace) |
 | `i` | input | optional; payload of the raw input bytes |
 | `ie` | how the UI shows the input | written whenever `i` is; one of `utf8 hex latin1 base64`; default `utf8`; **`ie` without `i` is `malformed`**. A hint only: the bytes are canonical |
+| `n` (v1.2) | the name of the main input tab | optional; a payload of the UTF-8 bytes of the name (1 to 120 code points, no C0 or C1 control character); **`n` without `i` is `malformed`**; written only when a step reads the main tab by name |
+| `t` (v1.2) | the other tabs | optional; a payload of the **tab bundle** (§7.1, below) |
+
+A recipe that reads other tabs (§8.2) needs them in the link, and needs the name of the main tab if a step reads it by name. Both keys are
+optional and both are ignored by a v1.1 reader ("other keys are ignored"), which is safe: a recipe that names a tab is not valid there
+(Appendix B.11). The pairs of a link are now at most `v r i ie n t`, six, within `maxPairs` (8). Both keys follow the payload rules above: a
+method digit, then canonical base64url.
+
+**The tab bundle.** The inflated bytes of `t` are a sequence of entries, with no header and no padding:
+
+```text
+entry       = name-length , name , data-length , data
+name-length = 2 bytes, big endian   (the length of name in bytes, 1 to 480)
+name        = UTF-8
+data-length = 4 bytes, big endian
+data        = raw bytes (may be empty)
+```
+
+The decoder reads entries until the bytes are used up and MUST fail with `malformed` if a length runs past the end, if the name is not
+well-formed UTF-8 (`TextDecoder` with `fatal: true`), if a name has fewer than 1 or more than 120 code points or has a control character,
+if two names are equal or a name equals `n`, if there are no entries, or if there are more than `SHARE_LIMITS.maxTabs` (16). The inflated size
+is limited by `SHARE_LIMITS.maxTabsBytes` (1 048 576, `too-large`), with the same budgeted inflate as the recipe (§7.3 step 5). The encoder
+writes entries in order of first use in the recipe (the order of `inputNames`, §8.2) and never repeats the main tab.
 
 `base64url` is RFC 4648 §5 **without padding**: characters `A-Za-z0-9-_` only; a length of the form `4n + 1` is invalid; and the
 encoding must be **canonical**: the unused low bits of the last character are zero (the last character of a payload of length `4n + 2`
@@ -1578,15 +2308,18 @@ accepted spelling.
 The encoder picks method `1` only when the deflated payload is strictly shorter than the stored one.
 
 `SHARE_LIMITS`: fragment ≤ 65 536 characters (without `#`); inflated recipe ≤ 262 144 bytes; inflated input ≤ 1 048 576
-bytes; at most 8 pairs. Encoding fails with `fragment-too-long` / `input-too-large` rather than truncating.
+bytes; at most 8 pairs; at most 16 other tabs, a tab name of 120 code points, an inflated tab bundle of 1 048 576 bytes. Encoding fails with
+`fragment-too-long` / `input-too-large` rather than truncating.
 
 Encoders need not produce identical bytes on different platforms (the deflate stream is implementation-defined);
 decoders MUST accept any valid deflate-raw stream. Goldens therefore test *decoding* of fixed fragments and *round trips*,
 never the encoder's exact output (§12.5).
 
-The share format is unchanged: `SHARE_FORMAT_VERSION` is 1, the limits of this section are unchanged, and a recipe that uses
-`register` or `return` is encoded and decoded like any other (§7.3 step 7 validates it). A v1 reader decodes such a link
-to `invalid-recipe` with the issues of the new kinds, and not to a different recipe (Appendix A.10).
+The share format version is unchanged: `SHARE_FORMAT_VERSION` is 1 and the `v=2` rejection (`unsupported-version`) is untouched. A recipe
+that uses `register` or `return` is encoded and decoded like any other (§7.3 step 7 validates it), and a v1 reader decodes such a link
+to `invalid-recipe` with the issues of the new kinds, and not to a different recipe (Appendix A.10). A link to a recipe that uses none of
+the v1.2 features is byte-identical to today's. The share dialog says "This recipe needs Forge 1.2 or later; older versions show an
+error." when `recipeUsesV12` is true (Appendix B.12), and names the packs it needs (§8.2).
 
 ### 7.2 Encoding
 
@@ -1594,7 +2327,14 @@ to `invalid-recipe` with the issues of the new kinds, and not to a different rec
 2. If a catalogue is given: `pinRecipe` (op steps and op tests without `hash` get one) and add `secret-in-url` warnings (§7.4).
 3. `normalise`, `JSON.stringify`, UTF-8. More than `maxRecipeBytes` → `too-large`.
 4. Payload as above. Same for the input (`input-too-large` over the limit).
-5. Assemble `v=1&r=<payload>[&i=<payload>&ie=<enc>]` and check the length.
+5. (v1.2) `ShareState` gains `inputName?: string` and `tabs?: readonly { name; bytes }[]`. A `t` key is written **only** for tabs whose names
+   `inputNames(recipe)` lists, and an `n` key only when one of those names is the main tab's name and `i` is written. Other tabs are never
+   carried: this is a MUST, which keeps a recipe that v1.1 can open readable by v1.1 and keeps the user's other tabs private. A name that
+   `inputNames` lists but that is in neither `state.tabs` nor the main tab is **not** an error: the link opens with a missing tab, which §8.2
+   reports. A tab or main name that is not a legal name is `malformed`, more than 16 tabs is `too-large`, and a bundle over `maxTabsBytes`
+   is `input-too-large`. The size limits apply to the sum of `i` and the bundle, and `fragment-too-long` to the whole fragment. The tabs are
+   in the clear in the link, as the input is (§7.4): the share dialog names each tab and its size and lets the user leave one out.
+6. Assemble `v=1&r=<payload>[&i=<payload>&ie=<enc>][&n=<payload>][&t=<payload>]` and check the length.
 
 ### 7.3 Decoding
 
@@ -1604,9 +2344,10 @@ Untrusted input (PLAN §5). Order of checks, cheapest first; the first failure w
 2. Split on `&` (more than `maxPairs` pairs → `malformed`); each pair is `key=value` with exactly one `=`; characters
    outside the value alphabet, an empty key, an **empty value** (`r=`), or a repeated known key → `malformed`.
 3. `v` missing or not first → `malformed`; `v` other than `1` → `unsupported-version`. `r` missing → `malformed`.
-   `ie` present but not one of the four names, or present without `i` → `malformed`. Unknown keys are ignored.
-4. Decode each payload: unknown method digit → `malformed`; invalid or non-canonical base64url → `bad-base64`.
-5. Method `1`: inflate with an **output budget** (recipe, input limits above). Read the stream in chunks, count output,
+   `ie` present but not one of the four names, or present without `i` → `malformed`; likewise `n` without `i`. A repeated `n` or `t` is
+   `malformed` like any repeated known key. Unknown keys are ignored.
+4. Decode each payload (`r`, `i`, `n`, `t`): unknown method digit → `malformed`; invalid or non-canonical base64url → `bad-base64`.
+5. Method `1`: inflate with an **output budget** (recipe, input, name and tab-bundle limits above). Read the stream in chunks, count output,
    and cancel the stream as soon as the budget is exceeded (`too-large`); never allocate more than the budget plus one
    chunk. Any stream error → `bad-compression`; **data after the end of the deflate stream is an error** (`bad-compression`;
    the Compression Streams standard makes the decompressor reject it, and the trailing-byte test of §7.5 pins this down).
@@ -1621,6 +2362,17 @@ Untrusted input (PLAN §5). Order of checks, cheapest first; the first failure w
    a 100 000 deep `{"a":{"a":…}}` that did parse a `limit` issue, never a stack overflow): errors → `invalid-recipe` with `issues`. On success the result's
    `recipe` is `normalise(parsed)`: **fresh objects built from a whitelist of keys**, so no property of the parsed
    value (such as `__proto__`) is ever copied through.
+8. (v1.2) The tabs are parsed after the recipe validates, so a bad recipe is reported first; the failures are those of the bundle rules
+   above (`malformed`, `too-large`, `bad-base64`, `bad-compression`). A successful result gains `inputName?: string` and
+   `tabs?: readonly { name; bytes }[]`.
+
+**Packs (v1.2).** `decodeShare` takes `packs?: PackIndex` (§8.2). If validation has errors and **every** error is `pack-not-enabled`, the
+failure is not `invalid-recipe` but `packs-needed`, and the result carries what the page needs to offer the pack and retry: `ShareError`
+gains, for that code only, `recipe` (the decoded, structurally valid recipe), `packs` (the ids of the packs to enable, in order of first
+use) and `input`, `inputEncoding`, `inputName` and `tabs` (what the link carried). The page shows the pack notice ("this recipe uses the
+Relix pack, first-party code on this site"), enables the pack on the owner's say-so, re-initialises the baker with the new pack ids, and
+validates again. If some errors are not `pack-not-enabled`, the failure is `invalid-recipe` with all the issues, as before. `ShareErrorCode`
+gains `"packs-needed"`, which is source-breaking for code that switches exhaustively and changes no recipe's meaning.
 
 A successful decode returns warnings (pins, catalogue mismatch, aliases). **A decoded recipe is data**: decoding never
 loads, runs or auto-executes anything. Callers bake it with `trust: "untrusted"` (the default, §8.6).
@@ -1660,6 +2412,10 @@ Every row is a required test (`packages/recipe/test/share.test.ts`); §12.5 give
 | `r=1` + garbage | `bad-compression` |
 | inflated bytes that are not UTF-8, or not JSON, or 200 000 nested `[` | `bad-json` |
 | JSON `[]`, `{"forge":2,"steps":[]}`, `{"forge":1,"steps":[{"kind":"op","op":"nope:x"}]}` with a catalogue | `invalid-recipe` with the issues of §3.7 |
+| `n` without `i`; a repeated `n` or `t` | `malformed` |
+| a `t` bundle with a length past its end, no entries, two equal names, a name equal to `n`, a control character in a name, or 17 entries | `malformed` |
+| a `t` bundle that inflates past `maxTabsBytes`; a bundle name that is not UTF-8 | `too-large`; `malformed` |
+| a link with `n` and `t` opened by a v1.1 reader | `invalid-recipe` (the issues of the slot keys or `unknown-op`), never a different recipe; the same keys added to a link v1.1 can open leave it opening as before |
 | a recipe object containing `"__proto__"` as a `params` key | `invalid-recipe` (`bad-value`), and `Object.prototype` is unchanged |
 
 ---
@@ -1708,8 +2464,10 @@ interface Baker {
 tests inject `loadBundleNode`, tests may wrap either to add a fixture vocabulary) for `vocabs` **plus `recipe`** (the baker always adds it,
 and with it `regex` and `base64`), `assembleRuntime` with the user `units` (untrusted; they cannot define into bundled or internal
 vocabularies, §2.5), creates the `bake` vocabulary, builds the catalogue (`buildCatalogue` with `bundleVocabs` = the bundle's)
-and keeps it for validation, compilation and the hard-kill check. Returns `InitInfo { protocol: 1, catalogueVersion, vocabs }`
-where `vocabs` is the **full set loaded** (the requested ones, `recipe`, and every dependency).
+and keeps it for validation, compilation and the hard-kill check. Returns `InitInfo { protocol: 2, catalogueVersion, vocabs, packs }`
+where `vocabs` is the **full set loaded** (the requested ones, `recipe`, and every dependency) and `packs` the packs whose worker entry
+was loaded (empty for a baker without packs). `BakerInit` also takes `packs?: readonly string[]`, the enabled pack ids closed under
+`requires`; the worker refuses an id it does not know and a list that is not closed with `E_PROTOCOL` (the pack side is PACKS.md §4.2).
 Rejects (the only rejecting call) with an `Error` whose `message` is the `ForgeError` text if a vocabulary fails
 to assemble. May be called again to reload. If the build-time `dist/catalogue.json` and the runtime's catalogue have
 different `version`s the caller can tell by comparing `catalogueVersion`.
@@ -1718,9 +2476,12 @@ different `version`s the caller can tell by comparing `catalogueVersion`.
 active, `bake` first cancels it (it ends `E_ABORTED`) and waits for it to finish. Steps:
 
 1. Not initialised → result with `E_NOT_READY`.
-2. `validateRecipe(recipe, catalogue, { pins })`. Errors → `E_RECIPE_INVALID` with `issues`. Warnings are kept in `warnings`.
-3. If `trust` is `"untrusted"`, the recipe needs a hard kill (§4.1) and `!hardKill` → `E_UNSAFE_HOST` (detail `{ reason: "regex" }`). `recipeNeedsHardKill` recurses into the children of `register` steps; a `return` needs
-nothing.
+2. `validateRecipe(recipe, catalogue, { pins })`. Errors → `E_RECIPE_INVALID` with `issues`. Warnings are kept in `warnings`, **except
+   `catalogue-mismatch`, which the baker drops** (§3.1).
+3. If `trust` is `"untrusted"`, the recipe needs a hard kill (§4.1) and `!hardKill` → `E_UNSAFE_HOST` (detail `{ reason: "regex" }`). `recipeNeedsHardKill` recurses into the children of `register` steps and into the lanes of slot steps, and counts the words that the
+compiler would insert (§5.3), so a recipe that ends in a relation needs a hard kill when `relix:run` does although no step of it is
+`relix:run`; a `return` needs nothing.
+3a. (v1.2) The **early tab check** (below) fails a bake that names a tab it does not have, before any step runs.
 4. `compileRecipe` → text, `lines`. A compile failure after a successful validation is `E_INTERNAL`.
 5. `runtime.load(text, { unit: "recipe", scope: { current: "bake", using: [] } })`; `resolveStepIps(word, lines, entry.code.positions)`, by line membership (§5.5)
    with `word` = `bake:main`.
@@ -1735,7 +2496,7 @@ nothing.
 | `id` | the bake's id |
 | `ok: true`, `output: OutputValue` | the single value left on the stack, rendered (§8.3) |
 | `ok: false`, `error: BakeError`, `partial?` | the failure; `partial` is the top of the stack at the failure, rendered, if any |
-| `steps: StepReport[]` | `{ path, ms, runs }` for every step that started (also on failure; steps still open at the end are closed at the failure time) |
+| `steps: StepReport[]` | `{ path, ms, runs, out?, implicit? }` for every step that started (also on failure; steps still open at the end are closed at the failure time). `out` and `implicit` are v1.2, below |
 | `coercions: BakeCoercion[]` | the data-input conversions of op steps: see below |
 | `coercionsTruncated: boolean` | true if the VM's coercion record was cut at `maxTraceEntries` |
 | `warnings: RecipeIssue[]` | warnings of validation |
@@ -1750,6 +2511,101 @@ supplies by reference (§3.4). A value is never added. Values in `detail` are re
 value to 80 code points (`reprShort`), so a large register value reaches the client cut, and redacted if it is a secret.
 The steps still open at a `return` are closed at the end time, as at a failure, and the final `progress` event of a
 successful bake has `done` equal to `total` (CR138).
+
+**Named inputs** (v1.2). `Baker.bake(recipe, input, options)` keeps its signature, and `input` is still the data that enters step 0. Two ops read an
+input tab by name, and both are **sources** (their data input is `any`, so a catalogue op has one, and they ignore what is above them):
+
+| op | vocabulary | header | what it returns |
+|---|---|---|---|
+| `input:tab` | `input`, **core** | `( any tab:str -- bytes )` | the raw bytes of the tab, as the page holds them |
+| `relix:input` | `relix`, the Relix pack | `( any tab:str format:choice{csv\|tsv\|json\|ndjson}=csv header:bool=true -- ext{relation} )` | the tab parsed by the core table parsers and lifted to a relation named after the tab |
+
+`input:tab` is the route for **byte steps first** (a Base64 tab, a compressed tab, a tab in another charset): `input:tab`, then the byte steps,
+then Parse CSV. `relix:input` is the route for a tab that is already CSV, TSV, JSON or NDJSON: it reads and parses the tab itself, so no Parse CSV
+follows it. A Parse CSV after `relix:input` is valid statically (the validator tracks no types) and fails with `E_TYPE` at the Parse CSV step,
+because its input is a relation, not bytes (CR263). `relix:input` is FL over `input:tab`, so there is one reader of tabs and one place that meters it.
+The format needs three things of both: the data input accepts **any** value; `tab` is matched against the names of the bake's inputs **exactly**
+(case-sensitive, no trimming, no Unicode normalisation); and `tab` may be a literal or a `{ "ref": … }`. The constants `NAMED_INPUT_OPS`
+(`["input:tab", "relix:input"]`) and `NAMED_INPUT_PARAM` (`"tab"`) are in `@forge/recipe`, used by name as `recipe:peek` and `RECUR_OP` are; a pack op that is
+named there is `unknown-op` when its pack is off, as any pack op is, and `input:tab` is core and never is.
+
+`BakeOptions` gains `inputs?: readonly BakeInput[]`, with `BakeInput { name: string; bytes: Uint8Array }`: the set of all named tabs. The main input is **not**
+named implicitly: a host that wants `input:tab` or `relix:input` to read the active tab passes it in `inputs` as well, under its name, which keeps the call
+free of a hidden rule (the web app passes every tab that `inputNames` lists, by name, and rebakes when one of them changes). The rules are checked by the
+client before the message is sent and by the worker on receipt:
+
+| rule | value |
+|---|---|
+| names | 1 to 120 code points, well-formed UTF-16, no C0 or C1 control character |
+| uniqueness | exact; two entries with the same name are an error |
+| count | at most `BAKE_INPUT_LIMITS.maxInputs` (32) |
+| size | the total of all inputs and the main input is at most `limits.maxTotalBytes` of the effective limits (§8.6) |
+
+A violation gives a result with `ok: false`, `error.code: "E_PROTOCOL"`, `path: null` and `detail.reason` (`"input-name"`, `"input-duplicate"`,
+`"input-count"` or `"input-size"`), with `detail.name` for the first three. It is a bad request, not a recipe error, and no step runs. No new `BakeErrorCode` exists.
+The baker core installs the inputs for the duration of a bake, keyed by the bake's abort signal, as it installs the Magic host (§8.9), so that nothing is global; the
+primitive of `input:tab` asks that host, and each read is metered as a new value. A runtime with no host, or a bake with no `inputs`, finds no tabs. Nested bakes of
+`magic:magic` get no inputs.
+
+*Missing tab.* A recipe may name a tab that is not there (a shared recipe, a renamed tab, a closed tab). Three layers: (1) `inputNames(recipe)`, pure and catalogue-free,
+returns the literal tab names of the enabled `input:tab` and `relix:input` steps, with their paths, `{ name, path }[]`, in document order; a `{ "ref": … }` tab is not
+listed. The editor uses it to flag a step before baking and the share dialog to list the tabs that a link must carry. (2) **The early check**: after validation and before
+compile, the baker checks every name that `inputNames` returns against `inputs`, and the first missing one in document order fails the bake before any step runs
+(`steps` is empty), with the error of layer 3 at that step's path (`BakerCoreOptions.earlyInputCheck`, default true, is a test hook). (3) **The run-time error**:
+
+```text
+E_PARAM_INVALID path=/steps/0 word=input:tab detail.param=tab detail.reason=no-such-input
+                detail.tab=customers.csv detail.tabs=["orders.b64"]
+```
+
+The `word` is `input:tab` for both ops, because `relix:input` calls it. `detail.tabs` lists the available names, at most 20, each cut to 80 code points. If `tab` is supplied by a
+register, `detail.register` is also set (§3.4). The page turns the error into "This recipe reads the tab "customers.csv". There is no such tab. Add one with that name, or
+change the step." (CR243).
+
+**The per-step schema** (v1.2). The editor's live check and column buttons need the schema of the data at a step, and the result carries it:
+
+```ts
+interface SchemaColumn { readonly name: string; readonly type: string }
+interface StepOutputInfo {
+  readonly tag: string;                       // the FL tag of the value the step left: bytes, str, int, num, bool, list, record, ext, other
+  readonly kind?: string;                     // the ext kind, when tag is "ext"
+  readonly schema?: readonly SchemaColumn[];  // present when the kind provides one
+  readonly schemaTruncated?: true;            // more than maxSchemaColumns columns
+}
+// StepReport: { path, ms, runs, out?: StepOutputInfo, implicit?: readonly { op, from, to }[] }
+```
+
+`out` is filled at the end of a step (an `ends` event of the step map, §5.6) from the top of the stack, which `StepEvent.stack` already exposes. `tag` is free; `kind` and `schema` come
+from the kind's optional `schema(value)` function, which must be O(1) or cached like `sizeOf`. Where a kind has none, the baker falls back to a `view` of no rows that names its columns
+(this is how the `table` kind gives its schema). A step that runs many times (a `fork` child) reports the output of its **last** run. A step that never started has no entry, a step that
+failed has an entry with no `out`, and a disabled step has none. At most `RENDER_LIMITS.maxSchemaColumns` (256) columns are kept, names cut to 120 code points; beyond that `schemaTruncated` is true
+(CR245). While paused, the `paused` event gains an optional `dataInfo: StepOutputInfo` for the value that is about to enter the step (CR246). `StepReport.implicit` lists the conversions of §5.3 that ran for the step,
+read from `StepLine.implicit`, so the trace shows `relation -> table` (CR266).
+
+`@forge/recipe` exports a pure helper, `dataSourcePath(recipe, path)`, which returns the path of the step whose output enters `path`, or `null` when it is the bake's input: the nearest earlier
+enabled step of the same list that is not a `comment` or a `register` (a register leaves the data unchanged, so the step before it counts); for the first such step of a list, the data that entered the
+list's container (for a slot lane, the data entering the slot step; for an `if` branch, the data entering the `if`; for a `fork`, `subsection`, `repeat` or `register` child, the data entering that step),
+so the helper recurses upward. For a binary step's two inputs, the left or piped input is `dataSourcePath` of the step, and the lane's value is the `out` of the **last** enabled step of the lane.
+Schemas are known up to the first failure: a step after it has none, and the field says so.
+
+**Pack ops** (v1.2). A recipe names a pack op by its **qualified name**, `vocab:word`, like any op. There is **no `pack` field** in the recipe and no list of packs in its header (R34): the
+vocabulary already identifies the pack, a header list could disagree with the steps, and a field that records the build's state ages badly (`recipe.catalogue` shows that). The page learns which
+pack owns a vocabulary from the build-time manifest. The validator is pure and takes it as an option:
+
+```ts
+interface PackIndex {
+  /** vocabulary name -> id of the pack that owns it, for every pack this build knows */
+  readonly vocabs: ReadonlyMap<string, string>;
+  /** ids of the packs whose vocabularies are in the catalogue being used */
+  readonly enabled: ReadonlySet<string>;
+}
+// ValidateOptions and DecodeShareOptions: …, packs?: PackIndex
+```
+
+With `packs`, an op not in the catalogue whose vocabulary is in `packs.vocabs` for a pack not in `packs.enabled` is `pack-not-enabled` (§3.7), so that the page can offer to enable the
+pack (CR226). Two pure, catalogue-free helpers: `opVocabs(recipe) → ReadonlySet<string>`, the vocabulary of every op step and op test, enabled or not, in lanes included (the page uses it to load the
+dependency closure instead of every vocabulary); and `packsUsed(recipe, index) → readonly { pack, vocabs, paths, enabled }[]`, the packs that the recipe's ops belong to, with whether each is
+enabled (the `paths` name the step, or `<if step>/test` for an `if` test). A link whose only errors are `pack-not-enabled` is `packs-needed` (§7.3, CR228). A pack's vectors are `packs/<name>/vocab/*.test.json` (§9.3).
 
 **Coercions.** `RunResult.coercions` is filtered to entries with `slot === 0` whose `word` is the `op` of an enabled op step
 of this recipe; each becomes `{ path, op, from, to }`. **The path comes from VM step ordering**: the hook (§5.6) appends `(event.step, innermost open
@@ -1785,8 +2641,8 @@ Client → worker:
 
 | message | fields | meaning |
 |---|---|---|
-| `init` | `reqId`, `protocol: 1`, `init: BakerInit` | create/replace the core's runtime |
-| `bake` | `id`, `recipe`, `input: ArrayBuffer` (**transferred**), `options: SerialBakeOptions`, `abort?: SharedArrayBuffer` | start a bake |
+| `init` | `reqId`, `protocol: 2`, `init: BakerInit` | create/replace the core's runtime |
+| `bake` | `id`, `recipe`, `input: ArrayBuffer` (**transferred**), `inputs?: { name: string; data: ArrayBuffer }[]` (**transferred**, v1.2), `options: SerialBakeOptions`, `abort?: SharedArrayBuffer` | start a bake |
 | `step`, `continue`, `cancel` | `id` | control the bake with this `id` |
 | `dispose` | | release the runtime; the worker may exit |
 
@@ -1809,13 +2665,17 @@ Rules:
   client treats the worker as failed. `protocol` mismatch → `init-error` with `E_PROTOCOL`.
 - **Single flight.** A `bake` message while a bake is active cancels it, waits until its `result` has been posted, then
   starts the new one. Messages are handled in order.
-- **Transfers.** The client copies the caller's `Uint8Array` into a fresh `ArrayBuffer` (so the caller keeps its data) and
+- **Protocol 2** (v1.2). `PROTOCOL_VERSION` is **2**, and `InitInfo.protocol` and `init.protocol` are typed by it. The v1.1 worker refuses a `bake` message with an `inputs` key and answers `fatal` (observed), so a page and a
+  worker from different builds (a cached worker chunk after an update) would fail on the first bake with that message. With `protocol: 2` the same mismatch fails at `init` with `E_PROTOCOL`, which the page already
+  shows; a `protocol: 1` client is refused at `init`. (v1.1 kept `1` because its change was an optional field of a worker message that an old client could ignore; this one is a request field that an old worker rejects.)
+  The same bump covers the pack ids of `init` and `BakeOptions.deny` (PACKS.md §4.2 and §6.5). `SerialBakeOptions` omits `inputs`, which travels as `bake.inputs`; the message guard has an `onlyKeys` list and a shape guard for it.
+- **Transfers.** The client copies the caller's `Uint8Array` (and each named input's) into a fresh `ArrayBuffer` (so the caller keeps its data) and
   transfers that. The worker collects every `ArrayBuffer` of bytes outputs for the transfer list. `SharedArrayBuffer`s
   are shared, not transferred.
 - **Events.** `progress` is sent at most once per `PROGRESS_INTERVAL_MS` (50 ms) per bake, plus a final one before
   `result`; it carries the latest started `path`, `done`/`total` top-level steps, `vmSteps`, `elapsedMs`. `paused`
   is sent at every pause (`reason`: `start` for `startPaused`, `breakpoint`, or `step`) with `data` the value about to enter the step; `resumed` when the
-  bake continues. Events are only sent for the active bake.
+  bake continues. Events are only sent for the active bake. `paused` also gains the optional `dataInfo` (§8.2), which a client may ignore.
 
 - **Registers** (v1.1). `paused` gains one optional field, `registers`, listing the registers that have a value at the step
   about to start, outermost first. It is omitted when the list is empty. `path` is the defining `register` step, and `value`
@@ -2014,61 +2874,228 @@ test failure once it has an op.
   "$id": "urn:forge:schema:op-vectors:1",
   "title": "Forge operation test vectors, one file per vocabulary",
   "type": "array",
-  "items": { "oneOf": [{ "$ref": "#/$defs/vector" }, { "$ref": "#/$defs/checkPair" }] },
+  "items": {
+    "oneOf": [
+      {
+        "$ref": "#/$defs/vector"
+      },
+      {
+        "$ref": "#/$defs/checkPair"
+      }
+    ]
+  },
   "$defs": {
     "encoded": {
       "type": "object",
       "properties": {
-        "value": { "type": "string" },
-        "enc": { "enum": ["utf8", "hex", "latin1", "base64"] }
+        "value": {
+          "type": "string"
+        },
+        "enc": {
+          "enum": [
+            "utf8",
+            "hex",
+            "latin1",
+            "base64"
+          ]
+        }
       },
-      "required": ["value", "enc"],
+      "required": [
+        "value",
+        "enc"
+      ],
+      "additionalProperties": false
+    },
+    "opSteps": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "allOf": [
+          {
+            "$ref": "urn:forge:schema:recipe:1#/$defs/opStep"
+          }
+        ],
+        "not": {
+          "type": "object",
+          "properties": {
+            "disabled": true
+          },
+          "required": [
+            "disabled"
+          ]
+        }
+      }
+    },
+    "lane": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "$ref": "#/$defs/opSteps"
+        }
+      },
+      "required": [
+        "steps"
+      ],
       "additionalProperties": false
     },
     "checkPair": {
       "type": "object",
       "properties": {
-        "name": { "type": "string", "maxLength": 200 },
-        "ref": { "type": "string", "maxLength": 200 },
-        "op": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}:[^\\s:]{1,128}$" },
-        "checks": { "enum": ["input", "output"] },
-        "data": { "$ref": "#/$defs/encoded" },
-        "expect": { "enum": ["pass", "fail", "unknown"] }
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "ref": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "op": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}:[^\\s:]{1,128}$"
+        },
+        "checks": {
+          "enum": [
+            "input",
+            "output"
+          ]
+        },
+        "data": {
+          "$ref": "#/$defs/encoded"
+        },
+        "expect": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown"
+          ]
+        }
       },
-      "required": ["op", "checks", "data", "expect"],
+      "required": [
+        "op",
+        "checks",
+        "data",
+        "expect"
+      ],
       "additionalProperties": false
     },
     "vector": {
       "type": "object",
       "properties": {
-        "name": { "type": "string", "maxLength": 200 },
-        "ref": { "type": "string", "maxLength": 200 },
-        "op": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}:[^\\s:]{1,128}$" },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "ref": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "op": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}:[^\\s:]{1,128}$"
+        },
         "params": {
           "type": "object",
           "additionalProperties": {
             "oneOf": [
-              { "type": "number" },
-              { "type": "string" },
-              { "type": "boolean" },
-              { "$ref": "#/$defs/encoded" }
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/encoded"
+              }
             ]
           }
         },
-        "input": { "$ref": "#/$defs/encoded" },
+        "setup": {
+          "$ref": "#/$defs/opSteps"
+        },
+        "finish": {
+          "$ref": "#/$defs/opSteps"
+        },
+        "inputs": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": "string"
+              },
+              "enc": {
+                "enum": [
+                  "utf8",
+                  "hex",
+                  "latin1",
+                  "base64"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "value",
+              "enc"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "pipe": {
+          "enum": [
+            "left",
+            "right",
+            "base"
+          ]
+        },
+        "left": {
+          "$ref": "#/$defs/lane"
+        },
+        "right": {
+          "$ref": "#/$defs/lane"
+        },
+        "base": {
+          "$ref": "#/$defs/lane"
+        },
+        "step": {
+          "$ref": "#/$defs/lane"
+        },
+        "input": {
+          "$ref": "#/$defs/encoded"
+        },
         "expect": {
           "oneOf": [
-            { "$ref": "#/$defs/encoded" },
+            {
+              "$ref": "#/$defs/encoded"
+            },
             {
               "type": "object",
-              "properties": { "error": { "type": "string", "pattern": "^E_[A-Z_]+$" } },
-              "required": ["error"],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "pattern": "^E_[A-Z_]+$"
+                }
+              },
+              "required": [
+                "error"
+              ],
               "additionalProperties": false
             },
             {
               "type": "object",
-              "properties": { "json": {} },
-              "required": ["json"],
+              "properties": {
+                "json": {}
+              },
+              "required": [
+                "json"
+              ],
               "additionalProperties": false
             }
           ]
@@ -2076,21 +3103,254 @@ test failure once it has an op.
         "example": {
           "type": "object",
           "properties": {
-            "title": { "type": "string", "minLength": 1, "maxLength": 80 },
-            "note": { "type": "string", "maxLength": 400 }
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 400
+            }
           },
-          "required": ["title"],
+          "required": [
+            "title"
+          ],
           "additionalProperties": false
         }
       },
-      "required": ["op", "params", "input", "expect"],
-      "additionalProperties": false
+      "required": [
+        "op",
+        "params",
+        "input",
+        "expect"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "pipe": true
+                },
+                "required": [
+                  "pipe"
+                ]
+              },
+              {
+                "properties": {
+                  "left": true
+                },
+                "required": [
+                  "left"
+                ]
+              },
+              {
+                "properties": {
+                  "right": true
+                },
+                "required": [
+                  "right"
+                ]
+              },
+              {
+                "properties": {
+                  "base": true
+                },
+                "required": [
+                  "base"
+                ]
+              },
+              {
+                "properties": {
+                  "step": true
+                },
+                "required": [
+                  "step"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "properties": {
+                  "pipe": {
+                    "const": "left"
+                  },
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "pipe",
+                  "right"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "left"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "base"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "step"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "pipe": {
+                    "const": "right"
+                  },
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "pipe",
+                  "left"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "right"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "base"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "step"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "pipe": true,
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "left",
+                  "right"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "pipe"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "base"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "step"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "pipe": {
+                    "const": "base"
+                  },
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "pipe",
+                  "step"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "base"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "left"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "right"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "pipe": true,
+                  "left": true,
+                  "right": true,
+                  "base": true,
+                  "step": true
+                },
+                "required": [
+                  "base",
+                  "step"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "pipe"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "left"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "right"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   }
 }
 ```
 
-A vector is `{ name?, ref?, op, params, input, expect, example? }`:
+A vector is `{ name?, ref?, op, params, setup?, finish?, inputs?, pipe?, left?, right?, base?, step?, input, expect, example? }`. The fields of
+v1.2 (`setup`, `finish`, `inputs` and the slot fields) are described after the list:
 
 - `op`: canonical qualified name. `params`: the recipe `params` object (§3.4): omitted parameters take the defaults.
 - `input`: `{ value, enc }` decoded to the bytes given to the recipe.
@@ -2107,8 +3367,52 @@ A vector is `{ name?, ref?, op, params, input, expect, example? }`:
     be a `str`); `bytes` as `{"$bytes": "<lowercase hex>"}`; `list` as an array of the rendered items and, **when truncated** (`items.length < total`), one final element `{"$truncated": <total - items.length>}`;
     `record` as an object of the rendered values and, when truncated, an extra key `"$truncated"` with the same count; `other` as `{"$other": "<repr>"}`. Record key order does not matter when comparing, and
     a JSON `1` matches both `int 1` and `num 1.0` (the vector cannot tell them apart; give the op a distinguishing vector if it matters).
-- `ref`: where the value comes from (a standard, an RFC section, a published test vector, or `"hand-computed"`).
+- `ref`: where the value comes from (a standard, an RFC section, a published test vector, or `"hand-computed"`). At most **1000** characters in a vector and in the help example it is copied to (a check pair keeps 200).
 - `example` (optional): `{ title, note? }` marks the vector as a worked example for the op's help page (§2.7). `title` is required, 1 to 80 characters, plain text; `note` is optional, up to 400 characters. An example is an ordinary vector in every other respect: the runner (§9.3) reads the fields it knows by name and ignores the key, so an example is correct by construction and never written separately. Rules, enforced by `buildHelp` at build time and by `vocab/vectors.test.ts` on the files: at most **3** examples per op; titles unique within an op; `input.value`, each encoded parameter value and `expect.value` at most 2048 characters (so `help.json` stays small; big cases stay plain vectors); the vector's `op` is a catalogue op (an alias is accepted); the order is the order in the file. An error vector (`expect: { "error": … }`) may be an example (the title says so), and `ref` is carried to the help page as the source line of the example.
+
+**Setup, finish, inputs and slots (v1.2).** A vector (§9.1 above) is `{ op, params, input, expect }`, and the runner builds the recipe `[ the op step ]` and bakes it on
+`input`. An op whose data input is a table or a relation cannot have a real vector that way: bytes cannot be its input, and there is no literal
+for a table. A vector therefore gains optional fields, all validated by `vectors.schema.json`:
+
+| field | type | meaning |
+|---|---|---|
+| `setup` | up to 8 `op` steps | run before the op, on `input`, to make the op's data input |
+| `finish` | up to 8 `op` steps | run after the op, to turn its output into something `expect` can compare (so an op that returns a table has a vector) |
+| `inputs` | up to 8 `{ name, value, enc }` | named tabs for the bake (§8.2), so that a lane can read a second tab |
+| `pipe`, `left`, `right`, `base`, `step` | as in §3.2 | the slots of the op under test, when it is a slot op. The lanes hold `op` steps only, up to 8 |
+
+`setup`, `finish` and lane steps are **op steps only** and are `$ref`s to the `opStep` definition of the recipe schema
+(`urn:forge:schema:recipe:1`), which the runner adds to Ajv first; `disabled` is refused on them. A vector tests one op, and its surroundings
+are a chain of ops. The slot fields follow the rules of §3.2 and §3.9 for consistency, enforced by the vector schema as well as by the validator:
+the piped slot is absent and its family's other slot is present, `pipe: "base"` belongs to the base-and-step family (a vector of `relix:fix` or
+`relix:iterate`), a lane pair without a pipe is allowed, and a binary and a base-and-step key in one vector is refused.
+
+The runner builds `{ "forge": 1, "steps": [ …setup, <the op step with its slots>, …finish ] }` and bakes it with `inputs` set from the vector. The
+recipe's input is `input`. The compiler inserts the conversions of §5.3 as for any recipe, so a Relix vector needs no `relix:from` or `relix:run` in
+`setup` or `finish`: a `relix:select` vector ends in a table-to-JSON word and the compiler puts `relix:run` between them. The first step of `setup`
+may be a source (`relix:inline`, `relix:input`, `input:tab`), which ignores `input`. For example (the ops and the JSON text of the output are illustrative):
+
+```json
+{
+  "name": "join matches customer_id to id",
+  "ref": "hand-computed",
+  "op": "relix:theta-join",
+  "params": { "on": "customer_id = id" },
+  "setup": [{ "kind": "op", "op": "csv:parse" }],
+  "pipe": "left",
+  "right": { "steps": [{ "kind": "op", "op": "relix:input", "params": { "tab": "customers" } }] },
+  "inputs": [{ "name": "customers", "value": "id,name\n1,Ada\n", "enc": "utf8" }],
+  "finish": [{ "kind": "op", "op": "table:to-json" }],
+  "input": { "value": "customer_id,total\n1,40\n", "enc": "utf8" },
+  "expect": { "value": "[{\"customer_id\":1,\"total\":40,\"name\":\"Ada\"}]", "enc": "utf8" }
+}
+```
+
+*Which step is under test.* The op step at index `setup.length`. A run-time error vector expects `error.path` of `/steps/<setup.length>`; an error
+raised inside a lane or in `setup` or `finish` has another path and is not an expected form. A static violation is still `E_RECIPE_INVALID` with
+path `null`. *Coverage.* Only `op` is covered; ops used in `setup`, `finish` or lanes are not, and `uncovered` keeps its meaning. *Examples.* A
+vector with these fields **may** carry `example` (§2.7). *Authoring.* Rules 1 to 3 of §9.2 still apply; rule 3 (the empty, non-ASCII and binary
+inputs) applies to the vector's `input` where the op's *setup* accepts it, and otherwise to the setup's own vectors.
 
 **Check pairs.** An array may also hold entries that test an op's `checks` clauses (LANGUAGE.md section 5.9) instead of running the op: `{ name?, ref?, op, checks, data, expect }`. `checks` is `"input"` or `"output"` (the scope), `data` is `{ value, enc }` as for an input, and `expect` is `"pass"`, `"fail"` or `"unknown"`, the result of `evaluateChecks` for the op's checks of that scope on those bytes. An entry with a `checks` key is a pair; it has no `params`, `input` or `example`, and the runner (§9.3) skips it: it is not run, not counted and does not cover its op. `packages/ops/src/checks-pairs.test.ts` evaluates every pair and requires, for each op with `input` checks, at least one `pass` and one `fail` input pair, and for each op with `output` checks at least one `pass` output pair; a pair naming an op with no checks in its scope is an error.
 
@@ -2134,10 +3438,13 @@ A vector is `{ name?, ref?, op, params, input, expect, example? }`:
 1. Finds `packages/ops/vocab/*.test.json` (Node, `node:fs`), and validates each file against `vectors.schema.json` with Ajv (a test-time dependency; `ajv` is already a root dev dependency).
 2. Creates `createInProcessBaker()`, `init({ vocabs: "all" })`, and builds the catalogue with `@forge/ops`; it asserts that `catalogue.version` equals `InitInfo.catalogueVersion`.
 3. For each vector: checks that `op` is a catalogue op (or alias) and that `params` names are parameters of it; builds the recipe
-   `{ "forge": 1, "steps": [ { "kind": "op", "op": …, "params": … } ] }`; decodes `input`; calls
-   `baker.bake(recipe, bytes, { trust: "trusted", pins: "ignore" })`; compares as in §9.1.
+   `{ "forge": 1, "steps": [ …setup, { "kind": "op", "op": …, "params": …, <slots> }, …finish ] }` (the plain
+   `[ the op step ]` when the vector has none of the v1.2 fields); decodes `input`; calls
+   `baker.bake(recipe, bytes, { trust: "trusted", pins: "ignore", inputs })`, `inputs` being the vector's named tabs decoded; compares as in §9.1.
 4. Reports `{ total, passed, failures[], uncovered[] }`; `uncovered` lists catalogue ops without a vector.
 5. The suite fails if `failures` or `uncovered` is non-empty, and if a `.test.json` exists for a vocabulary that does not exist.
+6. (v1.2) Pack vectors are `packs/<name>/vocab/*.test.json`; the runner finds them by that pattern, validates them with the same schema, and
+   includes the pack's ops in `uncovered`. The pack's own test loads its vocabularies before it runs them.
 
 Failure messages show the vector (`file#index name`), the expectation and the actual result (hex for bytes).
 
@@ -2438,7 +3745,8 @@ aliases in each `types.ts` (a WP implements a function with exactly that type). 
 
 | export | signature |
 |---|---|
-| consts | `RECIPE_FORMAT_VERSION`, `SHARE_FORMAT_VERSION`, `STEP_KINDS`, `RECIPE_LIMITS`, `SHARE_LIMITS`, `RECIPE_VOCAB`, `DEFAULT_RECIPE_WORD`, `DEFAULT_RECIPE_VOCAB`, `RECIPE_ISSUE_CODES`, `SHARE_ERROR_CODES` |
+| consts | `RECIPE_FORMAT_VERSION`, `SHARE_FORMAT_VERSION`, `STEP_KINDS`, `RECIPE_LIMITS`, `SHARE_LIMITS`, `RECIPE_VOCAB`, `DEFAULT_RECIPE_WORD`, `DEFAULT_RECIPE_VOCAB`, `RECIPE_ISSUE_CODES`, `SHARE_ERROR_CODES`, and (v1.2) `NAMED_INPUT_OPS`, `NAMED_INPUT_PARAM`, `RECUR_OP`, `SLOT_NAMES`, `SLOT_FAMILIES` |
+| (v1.2) | `planConversions(recipe, catalogue) => Conversion[]`, `inputNames(recipe) => InputName[]`, `dataSourcePath(recipe, path) => string \| null`, `opVocabs(recipe) => ReadonlySet<string>`, `packsUsed(recipe, index) => PackUse[]`, `recipeUsesSlots(recipe) => boolean`, `recipeUsesV12(recipe, options?) => boolean` (Appendix B.8) |
 | `validateRecipe` | `(input: unknown, catalogue?: CatalogueView, options?: ValidateOptions) => ValidationResult` |
 | `normaliseRecipe` | `(recipe: Recipe) => Recipe` |
 | `resolveRecipe` | `(recipe: Recipe, catalogue: CatalogueView) => Recipe` |
@@ -2458,7 +3766,7 @@ aliases in each `types.ts` (a WP implements a function with exactly that type). 
 
 | export | signature |
 |---|---|
-| consts | `PROTOCOL_VERSION`, `UNTRUSTED_LIMITS`, `WATCHDOG_DEFAULTS`, `RENDER_LIMITS`, `PROGRESS_INTERVAL_MS` |
+| consts | `PROTOCOL_VERSION` (2), `UNTRUSTED_LIMITS`, `WATCHDOG_DEFAULTS`, `RENDER_LIMITS`, `BAKE_INPUT_LIMITS`, `PROGRESS_INTERVAL_MS` |
 | `effectiveLimits` | `(trust: Trust, limits?: Partial<Limits>) => Limits` (`src/limits.ts`; the only limits merge, §8.6) |
 | `createBakerCore` | `(options: BakerCoreOptions) => Baker` (`loadBundle` required) |
 | `createInProcessBaker` | `(options: BakerCoreOptions) => Baker` |
@@ -2501,7 +3809,8 @@ Each package has:
 ## 12. Conformance examples
 
 Everything in this section is a required test. Values were checked against a reference run of the FL words of §4.3 on `@forge/lang`;
-`⏎` is not used: LF is written `\n` inside FL strings.
+`⏎` is not used: LF is written `\n` inside FL strings. §12.8 holds the cases of v1.1 (CR101 to CR138) and §12.9 those of v1.2 (CR201 to CR268), each a
+`recipe-case` block with the tests that assert it named in its index.
 
 ### 12.1 The Gate recipe and container semantics
 
@@ -3478,6 +4787,1093 @@ str "6162"
 final: done=3 total=3
 ```
 
+### 12.9 Slots, ext parameters, named inputs and packs: conformance cases (CR201 to CR268)
+
+The cases of Recipe JSON v1.2 were first written as a proposal ([RECIPES-1.2.md](RECIPES-1.2.md), section 15). They are kept here with their
+numbers, as §12.8 keeps CR101 to CR138, and each is a fenced block with the info string `recipe-case`. As in §12.8, **no file reads that
+info string**: the blocks are the specification of each case, and each case is asserted by the hand-written tests named in the index below,
+which cite the case numbers. The first line of a block is `# CRnnn title`, and a block may cover a pair of cases (CR209 and CR210, CR220 to
+CR222, CR224 and CR225). The sections of §12.8 apply (`@catalogue`, `@recipe`, `@issues`, `@canonical`, `@text`, `@lines`, `@parse`,
+`@input`, `@output`, `@error`), and a block may repeat a `@recipe` with the sections that follow it (each `@issues` belongs to the `@recipe`
+above it). Sections added by v1.2:
+
+| section | meaning |
+|---|---|
+| `@issues-bare` | the issues of `validateRecipe` given **no catalogue** (or no `packs`), where they differ from `@issues` |
+| `@normalised` | the JSON of `normalise(recipe)`, compared as `JSON.stringify` text |
+| `@errors` | one line per input text of a parse failure: the code, `constraint` and `line` |
+| `@generate` | how a recipe too large to print is built |
+| `@check` | the assertions of a case whose data is not a recipe (a link, a bake, a catalogue, a vector): one per line |
+
+The catalogues of these cases are named in `@catalogue`:
+
+| name | what it is |
+|---|---|
+| `slots` | the shipped catalogue plus a hand-written fixture with arbitrary hashes (`slotCatalogue`, `packages/recipe/test/helpers.ts`), whose ops are the table below |
+| `conversions` | `slots` plus `Catalogue.conversions` (`packages/recipe/test/conversions-fixture.ts`): `table` to `relation` by `relix:from`, `relation` to `table` by `relix:run` with `atEnd` |
+| `ext` | a catalogue with an `ext` parameter (`table:filter`, `expr:ext{relix-expr}`) |
+| `shipped` | `dist/catalogue.json` of `@forge/ops` |
+
+| op | signature | notes |
+|---|---|---|
+| `input:tab` | `( any tab:str -- bytes )` | the core source |
+| `relix:input` | `( any tab:str format:choice{csv\|tsv\|json\|ndjson}=csv header:bool=true -- ext{relation} )` | a source |
+| `relix:recur` | `( any name:str -- ext{relation} )` | a source, valid only in a `step` lane |
+| `relix:select`, `relix:group`, `relix:sort` | `( ext{relation} param:ext{relix-expr} -- ext{relation} )` | unary |
+| `relix:theta-join`, `relix:left-join` | `( left:ext{relation} right:ext{relation} on:ext{relix-expr} -- ext{relation} )` | binary, `slot: "right"` |
+| `relix:union` | `( left:ext{relation} right:ext{relation} -- ext{relation} )` | binary, `slot: "right"`, no other parameter |
+| `relix:fix` | `( base:ext{relation} step:ext{relation} name:str -- ext{relation} )` | base-and-step, `slot: "step"` |
+| `relix:from`, `relix:run` | `( ext{table} name:str="" -- ext{relation} )`, `( ext{relation} limit:int[0..]=0 -- ext{table} )` | the conversions of §5.3 |
+| `csv:parse` | `( bytes -- ext{table} )` | |
+| `table:filter` | `( ext{table} expr:ext{relix-expr} -- ext{table} )` | ext parameter |
+| `table:to-json` | `( ext{table} -- str )` | |
+| `fx:cat` | `( str right:str -- str )` | `slot: "right"`; a fixture binary op whose word is the core `cat` |
+| `fx:then` | `( str step:str -- str )` | `slot: "step"`; a fixture base-and-step op whose word is the core `cat` |
+
+Cases marked **(run)** have a hand-written FL text whose behaviour was checked by running it, in `packages/ops/src/recipe.test.ts` and in
+`slots-compile.test.ts` on the full bundle. Cases marked **(fixture)** run on a fixture primitive in the worker tests, because the Relix engine is
+not part of the recipe layer. Where the fold-in found that the code differs from the proposal, the block describes the code (Appendix B.13): the
+depth of CR216 (seven nested slot steps, not eight) and the `pipe` values of CR211 (`base` is a value) are the two that changed a number or a list.
+
+**Index.** "Asserted by" names the test files; every one of them cites the case number in the name or the body of its test.
+
+| Case | Title | Asserted by |
+|---|---|---|
+| CR201 | the orders recipe, pipe left | `packages/recipe/src/v12.test.ts`; `packages/recipe/src/slots-compile.test.ts` |
+| CR202 | the same recipe, pipe right | `packages/recipe/src/v12.test.ts` |
+| CR203 | a join with no pipe, first step | `packages/recipe/src/v12.test.ts` |
+| CR204 | no pipe after other steps | `packages/recipe/src/v12.test.ts` |
+| CR205 | `pipe: "left"` and a `left` lane | `packages/recipe/src/v12.test.ts` |
+| CR206 | `pipe: "left"` and no `right` lane; no pipe and one lane | `packages/recipe/src/v12.test.ts` |
+| CR207 | a binary op with no slot keys | `packages/recipe/src/v12.test.ts` |
+| CR208 | an empty lane; a lane of only a comment | `packages/recipe/src/v12.test.ts` |
+| CR209 | slot keys on a unary op | `packages/recipe/src/v12.test.ts` |
+| CR210 | the slot parameter in `params` (in the block of CR209) | `packages/recipe/src/v12.test.ts` |
+| CR211 | `pipe` that is not left, right or base; a slot that is not an object | `packages/recipe/src/v12.test.ts` |
+| CR212 | a slot with no `steps`, and with an extra key | `packages/recipe/src/v12.test.ts` |
+| CR213 | `return` in a lane, in an `if` in a lane, and after the join | `packages/recipe/src/v12.test.ts` |
+| CR214 | registers and lanes: visibility | `packages/recipe/src/v12.test.ts` |
+| CR215 | the same register name in both lanes; a name visible at the step | `packages/recipe/src/v12.test.ts` |
+| CR216 | seven nested slot steps are valid, eight are a `limit` | `packages/recipe/src/v12.test.ts`; `packages/recipe/src/slots-compile.test.ts` |
+| CR217 | slot keys in an op test | `packages/recipe/src/v12.test.ts` |
+| CR218 | a disabled slot step is still checked | `packages/recipe/src/v12.test.ts` |
+| CR219 | lane steps count toward 500 | `packages/recipe/src/v12.test.ts`; `packages/recipe/src/slots-compile.test.ts` |
+| CR220 | an ext parameter, a string | `packages/recipe/src/ext.test.ts` |
+| CR221 | an ext parameter that is a number or an object (in the block of CR220) | `packages/recipe/src/ext.test.ts` |
+| CR222 | an ext string of 4096 and of 4097 code points (in the block of CR220) | `packages/recipe/src/ext.test.ts` |
+| CR223 | an ext string with a lone surrogate | `packages/recipe/src/ext.test.ts` |
+| CR224 | a register supplies an ext parameter | `packages/recipe/src/ext.test.ts` |
+| CR225 | a grammar error in an ext string is valid statically (in the block of CR224) | `packages/recipe/src/ext.test.ts` |
+| CR226 | a pack op, pack off, with and without `packs` | `packages/recipe/src/rw6.test.ts` |
+| CR227 | a pack op, pack on; pin equal, in `previousHashes`, and unknown | `packages/recipe/src/rw6.test.ts`; `packages/recipe/src/rw7.test.ts` |
+| CR228 | decoding a link whose only errors are `pack-not-enabled` | `packages/recipe/src/rw6.test.ts` |
+| CR229 | `normalise` and `canonical` with slots | `packages/recipe/src/v12.test.ts` |
+| CR230 | an ext string is kept as written | `packages/recipe/src/ext.test.ts`; `packages/recipe/src/v12.test.ts` |
+| CR231 | a v1.1 recipe compiles to the text it has today | `packages/recipe/src/slots-compile.test.ts` |
+| CR232 | compile `pipe: "left"` (run) | `packages/recipe/src/slots-compile.test.ts`; `packages/ops/src/recipe.test.ts` |
+| CR233 | compile `pipe: "right"` (run) | `packages/recipe/src/slots-compile.test.ts`; `packages/ops/src/recipe.test.ts` |
+| CR234 | compile no pipe (run) | `packages/recipe/src/slots-compile.test.ts`; `packages/ops/src/recipe.test.ts` |
+| CR235 | a register inside a lane; a reference from a lane (run) | `packages/recipe/src/slots-compile.test.ts`; `packages/ops/src/recipe.test.ts` |
+| CR236 | the text of CR232 to CR235 parses to the canonical JSON, and back | `packages/recipe/src/slots-compile.test.ts`; `packages/recipe/src/rl6.test.ts` |
+| CR237 | structure errors of the slot lines | `packages/recipe/src/slots-compile.test.ts` |
+| CR238 | a disabled slot step, and a breakpoint on one | `packages/recipe/src/slots-compile.test.ts` |
+| CR239 | a link round trip with `n` and `t` | `packages/recipe/src/rw6.test.ts` |
+| CR240 | tab bundle errors | `packages/recipe/src/rw6.test.ts` |
+| CR241 | a link with `n` and `t` opened by a v1.1 reader | `packages/recipe/src/rw6.test.ts` |
+| CR242 | a bake with two inputs (fixture) | `packages/worker/src/inputs.test.ts`; `packages/ops/src/recipe.test.ts` |
+| CR243 | a missing tab, early and at run time (fixture) | `packages/worker/src/inputs.test.ts` |
+| CR244 | invalid `inputs`: duplicate, too many, a bad name | `packages/worker/src/inputs.test.ts` |
+| CR245 | the per-step schema (fixture) | `packages/worker/src/inputs.test.ts` |
+| CR246 | `dataInfo` at a pause (fixture) | `packages/worker/src/inputs.test.ts` |
+| CR247 | a vector with `setup` and `finish` | `packages/worker/src/vectors.test.ts`; `packages/worker/test/vectors.test.ts`; `packages/ops/vocab/vectors.test.ts` |
+| CR248 | the error path of a vector with `setup` | `packages/worker/src/vectors.test.ts`; `packages/worker/test/vectors.test.ts` |
+| CR249 | a vector with `setup`, `finish` and slots may be an example, and `buildHelp` copies the fields | `packages/ops/src/help.test.ts`; `packages/ops/vocab/vectors.test.ts` |
+| CR250 | a binary-op vector with a lane and `inputs` | `packages/worker/src/vectors.test.ts`; `packages/worker/test/vectors.test.ts`; `packages/ops/vocab/vectors.test.ts` |
+| CR251 | the pin cases of CR227 under `strict` | `packages/recipe/src/rw7.test.ts` |
+| CR252 | `previousHashes` limits: five entries, a malformed hash, equal to `hash` | `packages/ops/src/catalogue-slots.test.ts` |
+| CR253 | `relix:fix` with `pipe: "base"`, a `step` lane with `relix:recur` and an inner join | `packages/recipe/src/v12.test.ts` |
+| CR254 | a lane in both slots: first step, and after other steps | `packages/recipe/src/v12.test.ts` |
+| CR255 | `pipe: "step"`; `pipe: "base"` on a binary op; `pipe: "left"` on a base-and-step op | `packages/recipe/src/v12.test.ts` |
+| CR256 | a base-and-step op with no `step` lane, with no slot keys, with an empty `step` lane | `packages/recipe/src/v12.test.ts` |
+| CR257 | keys of both families; the piped `base` also present; `step` in `params` | `packages/recipe/src/v12.test.ts` |
+| CR258 | `relix:recur` outside a `step` slot, and inside one at depth | `packages/recipe/src/v12.test.ts` |
+| CR259 | a `return` in a `step` lane; registers visible in both lanes of a base-and-step op | `packages/recipe/src/v12.test.ts` |
+| CR260 | compile base-and-step: `pipe: "base"` and no pipe, with `fx:then` (run) | `packages/recipe/src/slots-compile.test.ts`; `packages/ops/src/recipe.test.ts` |
+| CR261 | the text of CR260 parses to the canonical JSON and back; `[swap]` on a base-and-step op | `packages/recipe/src/slots-compile.test.ts` |
+| CR262 | `input:tab` as the first step and in a lane | `packages/recipe/src/v12.test.ts`; `packages/worker/src/inputs.test.ts` |
+| CR263 | `relix:input` followed by Parse CSV | `packs/relix/test/interchange.test.ts` |
+| CR264 | the lift and the end-of-recipe run are inserted, marked `@implicit` and dropped on parse | `packages/recipe/src/slots-compile.test.ts` |
+| CR265 | vectors for Relix ops | `packages/worker/src/vectors.test.ts`; `packages/worker/test/vectors.test.ts`; `packages/ops/vocab/vectors.test.ts` |
+| CR266 | a run inserted before a table op in mid-recipe, and `StepReport.implicit` | `packages/recipe/src/slots-compile.test.ts`; `packages/worker/src/inputs.test.ts`; `packs/relix/test/interchange.test.ts` |
+| CR267 | `needsHardKill` of a `hardKill` primitive, and of a recipe whose only hard-kill word is the implicit run | `packages/ops/src/catalogue-slots.test.ts`; `packages/recipe/src/slots-compile.test.ts` |
+| CR268 | a slot parameter named neither `right` nor `step` fails `buildCatalogue` | `packages/ops/src/catalogue-slots.test.ts` |
+
+CR263 is the one case without a test that bakes its recipe. The validator half (the recipe is valid, because the validator tracks no types) follows
+from the rules of §3.7, and the run-time half, a relation arriving at a word whose data input is `bytes` or `str`, is the `E_TYPE` that
+`packs/relix/test/interchange.test.ts` asserts for `relix:inline` followed by `hex:encode`.
+
+```recipe-case
+# CR201 the orders recipe, pipe left
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "input:tab", "params": {"tab": "orders.b64"}},
+  {"kind": "op", "op": "base64:decode"},
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:select", "params": {"cond": "status = 'paid'"}},
+  {"kind": "op", "op": "relix:theta-join", "params": {"on": "customer_id = id"}, "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "customers.csv"}}, {"kind": "op", "op": "relix:select", "params": {"cond": "country = 'NZ'"}}]}},
+  {"kind": "op", "op": "relix:group", "params": {"spec": "region; sum(total) as revenue"}},
+  {"kind": "op", "op": "relix:sort", "params": {"keys": "revenue desc"}} ] }
+@issues
+none
+```
+
+```recipe-case
+# CR202 the same recipe, pipe right: the join has the lane under left and no right key
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "input:tab", "params": {"tab": "orders.b64"}},
+  {"kind": "op", "op": "base64:decode"},
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:select", "params": {"cond": "status = 'paid'"}},
+  {"kind": "op", "op": "relix:theta-join", "params": {"on": "customer_id = id"}, "pipe": "right", "left": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "customers.csv"}}, {"kind": "op", "op": "relix:select", "params": {"cond": "country = 'NZ'"}}]}},
+  {"kind": "op", "op": "relix:group", "params": {"spec": "region; sum(total) as revenue"}},
+  {"kind": "op", "op": "relix:sort", "params": {"keys": "revenue desc"}} ] }
+@issues
+none
+```
+
+```recipe-case
+# CR203 a join with no pipe, as the first step
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:theta-join", "params": {"on": "customer_id = id"}, "left": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "orders.csv"}}]}, "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "customers.csv"}}]}} ] }
+@issues
+none
+```
+
+```recipe-case
+# CR204 no pipe after other steps is a warning
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:union", "left": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}, "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}} ] }
+@issues
+warning unused-pipe /steps/1 op=relix:union
+@issues-bare
+warning unused-pipe /steps/1 op=relix:union
+```
+
+```recipe-case
+# CR205 the piped slot must be absent
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "left": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}, "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}} ] }
+@issues
+error bad-slot /steps/1/left reason=piped-slot-present slot=left op=relix:union
+```
+
+```recipe-case
+# CR206 a slot that must be present is absent
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:union", "left": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}},
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:union", "pipe": "left"} ] }
+@issues
+error missing-slot /steps/0/right slot=right reason=absent
+error missing-slot /steps/2/right slot=right reason=absent
+```
+
+```recipe-case
+# CR207 a binary op with no slot keys: the catalogue says what is missing
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:theta-join", "params": {"on": "a = b"}} ] }
+@issues
+error missing-slot /steps/0 reason=no-slots op=relix:theta-join
+@issues-bare
+none
+```
+
+```recipe-case
+# CR208 a lane needs an enabled step that is not a comment
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": {"steps": []}},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": {"steps": [{"kind": "comment", "text": "later"}, {"kind": "op", "op": "relix:input", "params": {"tab": "b"}, "disabled": true}]}} ] }
+@issues
+error missing-slot /steps/1/right slot=right reason=empty
+error missing-slot /steps/2/right slot=right reason=empty
+```
+
+```recipe-case
+# CR209 slot keys on a unary op; CR210: the slot parameter in params
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:select", "params": {"cond": "a = 1"}, "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}},
+  {"kind": "op", "op": "relix:theta-join", "params": {"on": "a = b", "right": "orders"}, "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}} ] }
+@issues
+error bad-slot /steps/0/pipe reason=not-slot-op op=relix:select
+error bad-slot /steps/1/params/right reason=slot-in-params op=relix:theta-join slot=right
+```
+
+```recipe-case
+# CR211 pipe that is not left, right or base; a slot that is not an object
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:union", "pipe": "up", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}},
+  {"kind": "op", "op": "relix:union", "pipe": 1, "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": []},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": "orders"} ] }
+@issues
+error bad-value /steps/0/pipe
+error type /steps/1/pipe
+error type /steps/2/right
+error type /steps/3/right
+```
+
+```recipe-case
+# CR212 a slot with no steps, and a slot with an extra key
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": {}},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}], "name": "x"}} ] }
+@issues
+error required /steps/0/right/steps
+error unknown-field /steps/1/right/name
+```
+
+```recipe-case
+# CR213 a return in a lane is bad-position, as is one in an if inside a lane; a return after the join is valid
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}, {"kind": "return"}]}},
+  {"kind": "return"} ] }
+@issues
+error bad-position /steps/1/right/steps/1 kind=return container=/steps/1 containerKind=op slot=right
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}, {"kind": "if", "test": {"kind": "regex", "pattern": "x"}, "then": [{"kind": "return"}]}]}} ] }
+@issues
+error bad-position /steps/1/right/steps/1/then/0 kind=return container=/steps/1 containerKind=op slot=right
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}},
+  {"kind": "return"} ] }
+@issues
+none
+```
+
+```recipe-case
+# CR214 a register above the join is visible in its params and its lane; one defined in a lane is not visible after it
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "register", "name": "min-age", "steps": [{"kind": "op", "op": "table:to-json"}]},
+  {"kind": "op", "op": "relix:theta-join", "params": {"on": {"ref": "min-age"}}, "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": {"ref": "min-age"}}}, {"kind": "register", "name": "inner", "steps": []}]}},
+  {"kind": "op", "op": "relix:select", "params": {"cond": {"ref": "inner"}}} ] }
+@issues
+error unknown-register /steps/3/params/cond/ref register=inner reason=out-of-scope
+```
+
+```recipe-case
+# CR215 two lanes may reuse a name; a name visible at the step may not be bound in a lane
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "register", "name": "x", "steps": []},
+  {"kind": "op", "op": "relix:union", "left": {"steps": [{"kind": "register", "name": "y", "steps": []}, {"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}, "right": {"steps": [{"kind": "register", "name": "y", "steps": []}, {"kind": "register", "name": "x", "steps": []}, {"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}} ] }
+@issues
+error duplicate-register /steps/1/right/steps/1/name register=x first=/steps/0
+warning unused-pipe /steps/1 op=relix:union
+```
+
+```recipe-case
+# CR216 container depth counts a lane as a level, as a fork's children are
+@catalogue
+slots
+@generate
+nest(n): n = 0 is the step relix:input a; each level wraps it as relix:union with left = a lane that holds the inner step and
+right = a lane that holds relix:input b. The recipe is R(nest(n)).
+@check
+n = 7 is valid (the root list is depth 1, so the innermost lane's step is at depth 8), with no issue;
+the raw JSON depth of the n = 7 recipe is under 64 (each level adds three: the step object, the slot object, the steps array);
+n = 8 gives only `limit` issues with detail.limit = maxDepth.
+```
+
+```recipe-case
+# CR217 slot keys in an op test are unknown fields
+@catalogue
+none (validateRecipe is given no catalogue)
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "if", "test": {"kind": "op", "op": "text:has", "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}}, "then": []} ] }
+@issues
+error unknown-field /steps/0/test/pipe
+error unknown-field /steps/0/test/right
+```
+
+```recipe-case
+# CR218 a disabled slot step is still checked
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:union", "pipe": "left", "right": {"steps": []}, "disabled": true} ] }
+@issues
+error missing-slot /steps/1/right slot=right reason=empty
+```
+
+```recipe-case
+# CR219 steps in lanes count toward the 500 of the whole tree
+@catalogue
+slots
+@generate
+one relix:union with left = a lane of 250 relix:input a steps and right = a lane of m relix:input b steps.
+@check
+m = 249 gives 1 + 250 + 249 = 500 steps and is valid;
+m = 250 is not valid: a `limit` issue with detail.limit = maxSteps.
+```
+
+```recipe-case
+# CR220 an ext parameter is a string; CR221: it is nothing else; CR222: it has a length limit
+@catalogue
+ext
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "table:filter", "params": {"expr": "age > 30 and name <> \"Bob\""}},
+  {"kind": "op", "op": "table:filter", "params": {"expr": 30}},
+  {"kind": "op", "op": "table:filter", "params": {"expr": {"value": "a", "enc": "utf8"}}} ] }
+@issues
+error bad-param /steps/2/params/expr param=expr reason="expected a string"
+error bad-param /steps/3/params/expr param=expr reason="expected a string"
+@check
+an expr of 4096 code points is valid; one of 4097 is bad-param with constraint="length <= 4096", counted in code points
+(a string of 4097 astral characters is 4097, not 8194)
+```
+
+```recipe-case
+# CR223 an ext string with a lone surrogate is invalid, with the code and message that a str parameter gets
+@catalogue
+ext
+@check
+table:filter with expr "\ud800" is bad-param at /steps/1/params/expr, as for a str parameter
+```
+
+```recipe-case
+# CR224 a register supplies an ext parameter; CR225: text that is not valid Relix is valid here
+@catalogue
+ext
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "register", "name": "test", "steps": [{"kind": "op", "op": "table:to-json"}]},
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "table:filter", "params": {"expr": {"ref": "test"}}},
+  {"kind": "op", "op": "table:filter", "params": {"expr": "age >>"}} ] }
+@issues
+none
+@check
+the grammar error of "age >>" is not a validation issue: it fails when the recipe bakes (E_COERCE, with the kind's position in the message)
+```
+
+```recipe-case
+# CR226 a pack op with its pack off
+@catalogue
+shipped, without the fixture ops, packs = { vocabs: { relix: "relix" }, enabled: [] }
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:select", "params": {"cond": "a = 1"}},
+  {"kind": "op", "op": "nosuch:thing"} ] }
+@issues
+error pack-not-enabled /steps/0/op op=relix:select vocab=relix pack=relix
+error unknown-op /steps/1/op op=nosuch:thing
+@issues-bare
+error unknown-op /steps/0/op op=relix:select
+error unknown-op /steps/1/op op=nosuch:thing
+```
+
+```recipe-case
+# CR227 a pack op with its pack on: a pin equal to the hash, in previousHashes, and unknown
+@catalogue
+a pack op with hash H and previousHashes [P]
+@check
+a step with hash H or hash P gives no issue under pins "warn", "strict" and "ignore"
+a step with another hash gives warning hash-mismatch (error under "strict"); a previous hash of one op does not excuse the pin of another
+```
+
+```recipe-case
+# CR228 decoding a link whose only errors are pack-not-enabled
+@catalogue
+as CR226
+@check
+decodeShare of a link to the recipe of CR226 minus its unknown-op step, given packs, returns ok: false,
+error.code "packs-needed", error.packs ["relix"] and the decoded recipe (with the input, input encoding, main tab name and tabs the link carried)
+with a second, unrelated error it returns "invalid-recipe" with all the issues
+```
+
+```recipe-case
+# CR229 the key order of a slot step; the slot parameter is not made explicit
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [ { "right": { "steps": [ { "op": "relix:input", "kind": "op", "params": { "tab": "b" } } ] },
+  "note": "join", "pipe": "left", "params": { "on": "a = b" }, "op": "relix:theta-join", "kind": "op" } ] }
+@normalised
+{"forge":1,"steps":[{"kind":"op","op":"relix:theta-join","params":{"on":"a = b"},"pipe":"left","right":{"steps":[{"kind":"op","op":"relix:input","params":{"tab":"b"}}]},"note":"join"}]}
+@check
+the key order is kind op params hash pipe left right base step, then disabled breakpoint note
+the canonical form keeps params = { on } for the join (no right) and gives the lane's relix:input its defaults { tab, format: "csv", header: true }; it is idempotent
+an op with only the slot parameter has no params after resolve
+```
+
+```recipe-case
+# CR230 an ext string is kept as written
+@catalogue
+slots
+@check
+"age>30" and "age > 30" stay as written, in normalise and in canonical; resolve writes the default of an omitted ext parameter as it is
+```
+
+```recipe-case
+# CR231 compatibility: a recipe with no slot step and no conversion compiles to the text it has today
+@catalogue
+shipped; conversions
+@check
+the golden of section 12.2 compiles to the same text and step map with and without the catalogue's conversions;
+every valid v1 and v1.1 document of the corpora compiles to the same text and lines whatever conversions are declared, and no line has an implicit entry
+```
+
+```recipe-case
+# CR232 pipe left (run, with the fixture op fx:cat)
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "text:upper"},
+  {"kind": "op", "op": "fx:cat", "pipe": "left", "right": {"steps": [{"kind": "op", "op": "text:lower"}]}} ] }
+@text
+\ forge-recipe 1
+: main ( bytes -- any )
+  text:upper
+  [
+    text:lower
+  ] recipe:peek
+  fx:cat
+;
+@lines
+/steps/0 3-3 op
+/steps/1 4-7 op
+/steps/1/right/steps/0 5-5 op
+@input
+utf8 "Ab"
+@output
+str "ABab"
+```
+
+```recipe-case
+# CR233 pipe right (run)
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "text:upper"},
+  {"kind": "op", "op": "fx:cat", "pipe": "right", "left": {"steps": [{"kind": "op", "op": "text:lower"}]}} ] }
+@text
+\ forge-recipe 1
+: main ( bytes -- any )
+  text:upper
+  [
+    text:lower
+  ] recipe:peek swap
+  fx:cat
+;
+@lines
+/steps/0 3-3 op
+/steps/1 4-7 op
+/steps/1/left/steps/0 5-5 op
+@input
+utf8 "Ab"
+@output
+str "abAB"
+```
+
+```recipe-case
+# CR234 no pipe (run): swap, then nip; the data above is dropped
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "text:upper"},
+  {"kind": "op", "op": "fx:cat", "left": {"steps": [{"kind": "op", "op": "text:lower"}]}, "right": {"steps": [{"kind": "op", "op": "text:reverse"}]}} ] }
+@issues
+warning unused-pipe /steps/1 op=fx:cat
+@text
+\ forge-recipe 1
+: main ( bytes -- any )
+  text:upper
+  [
+    text:lower
+  ] recipe:peek swap
+  [
+    text:reverse
+  ] recipe:peek nip
+  fx:cat
+;
+@lines
+/steps/0 3-3 op
+/steps/1 4-10 op
+/steps/1/left/steps/0 5-5 op
+/steps/1/right/steps/0 8-8 op
+@input
+utf8 "Ab"
+@output
+str "abBA"
+```
+
+```recipe-case
+# CR235 a register above the step is read in a lane; a register inside a lane (run)
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "register", "name": "q", "steps": [{"kind": "op", "op": "text:lower"}]},
+  {"kind": "op", "op": "text:upper"},
+  {"kind": "op", "op": "fx:cat", "pipe": "left", "right": {"steps": [{"kind": "op", "op": "regex:replace", "params": {"pattern": "^.*$", "replacement": {"ref": "q"}}}]}} ] }
+@text
+\ forge-recipe 1
+: main ( bytes -- any )
+  [
+    text:lower
+  ] recipe:peek :> $q
+  text:upper
+  [
+    "^.*$" $q "" regex:replace
+  ] recipe:peek
+  fx:cat
+;
+@input
+utf8 "Ab"
+@output
+str "ABab"
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "text:upper"},
+  {"kind": "op", "op": "fx:cat", "pipe": "right", "left": {"steps": [{"kind": "register", "name": "r", "steps": [{"kind": "op", "op": "text:reverse"}]}, {"kind": "op", "op": "regex:replace", "params": {"pattern": "^.*$", "replacement": {"ref": "r"}}}]}} ] }
+@text
+\ forge-recipe 1
+: main ( bytes -- any )
+  text:upper
+  [
+    [
+      text:reverse
+    ] recipe:peek :> $r
+    "^.*$" $r "" regex:replace
+  ] recipe:peek swap
+  fx:cat
+;
+@input
+utf8 "Ab"
+@output
+str "BAAB"
+```
+
+```recipe-case
+# CR236 the text of CR232 to CR235 parses to the canonical JSON of its recipe, and back
+@catalogue
+slots
+@check
+for each of: pipe left, pipe right, no pipe, a register above the step read in a lane, a register inside a lane, base-and-step with pipe base,
+base-and-step with no pipe, a disabled slot step, a slot step in a disabled register with a nested lane and comments, and fork and if around slot steps:
+parseRecipeText(compileRecipe(r).text) deep-equals canonical(r) as JSON.stringify text, and compiling the parsed recipe gives the same text;
+every valid document of the v12 corpus does the same, with its implicit lines dropped; the parser reads the slot family from the catalogue
+([peek] is pipe left on a binary op and pipe base on a base-and-step op); an issue inside a lane carries the path and the line of its step
+```
+
+```recipe-case
+# CR237 structure errors of the slot lines
+@catalogue
+slots
+@errors
+a lane closed with `] recipe:peek` and then `;`: bad-value constraint="block structure" line=5
+a lane closed with `] recipe:peek` and then a `\ #` comment: bad-value constraint="block structure" line=6
+`] recipe:peek nip` as the first lane: bad-value constraint="block structure" line=5
+a second `swap`: bad-value constraint="block structure" line=8
+a second `] recipe:peek` (peek then peek): bad-value constraint="block structure" line=8
+three lanes: bad-value constraint="block structure" line=11
+a lane at level 0 whose op line is at level 1: bad-value constraint="block structure" line=6
+a lane followed by a close line, by a register close, by another block or by a return: bad-value constraint="block structure" line=6 or 7
+a lane whose open line carries an annotation (`[  \ @break`): bad-value at line 3
+an op line after a lane that is not a slot op (text:upper): bad-slot reason=not-slot-op
+```
+
+```recipe-case
+# CR238 a disabled slot step, and a breakpoint on one
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "text:upper"},
+  {"kind": "op", "op": "fx:cat", "disabled": true, "pipe": "left", "right": {"steps": [{"kind": "op", "op": "text:lower"}]}},
+  {"kind": "op", "op": "text:reverse"} ] }
+@text
+\ forge-recipe 1
+: main ( bytes -- any )
+  text:upper
+  \ ~ [
+    \ ~ text:lower
+  \ ~ ] recipe:peek
+  \ ~ fx:cat
+  text:reverse
+;
+@check
+the disabled slot step and its lane step have no instruction (the step map has /steps/0 and /steps/2 only);
+@break on the op line of an enabled slot step gives one breakpoint at the first instruction of its first lane, and the lane step's range lies inside the slot step's
+```
+
+```recipe-case
+# CR239 a link round trip with n and t
+@check
+a recipe with relix:input steps for orders.csv (the main tab) and customers.csv (another tab) is encoded with i, n (the name orders.csv) and
+t (one entry, customers.csv) and decodes to the same recipe, inputName, input bytes and tab; entries come in the order of inputNames;
+tabs not named by a step are not carried; n is written only when a step reads the main tab, and only with i; a recipe with no named input encodes as before
+```
+
+```recipe-case
+# CR240 tab bundle errors
+@check
+n without i: malformed
+t with a length past its end; with no entries; with two equal names; with a name equal to n; with a control character in a name; with 17 entries: malformed
+a bundle that inflates past maxTabsBytes: too-large
+a bundle name that is not UTF-8: malformed
+a repeated n or t: malformed; a bad recipe is reported before the tabs
+```
+
+```recipe-case
+# CR241 a link with n and t opened by a v1.1 reader
+@check
+the fragment of CR239 is invalid-recipe for the v1.1 code (the issues of the slot keys or unknown-op), and not a different recipe;
+the fragment of a recipe that v1.1 can open, with an added n and t, opens as before; n and t match the pattern of an ignored key
+```
+
+```recipe-case
+# CR242 a bake with two inputs (fixture)
+@catalogue
+slots
+@check
+two inputs, orders and customers; a recipe reads customers through relix:input in a lane and joins it with the data above, with fx:cat and a fixture source;
+the output uses both tabs
+```
+
+```recipe-case
+# CR243 a missing tab, early and at run time (fixture)
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:input", "params": {"tab": "missing"}} ] }
+@error
+E_PARAM_INVALID path=/steps/0 word=input:tab detail.param=tab detail.reason=no-such-input detail.tab=missing detail.tabs=["orders"]
+@check
+with inputs [orders]: the error comes before step 0 runs (steps is empty); with the early check off the primitive gives the same error and steps has the step
+a bake with no inputs finds no tabs (detail.tabs is []); the first missing name in document order is reported
+a tab supplied by a register adds detail.register; detail.tabs lists at most 20 names, each cut to 80 code points
+```
+
+```recipe-case
+# CR244 invalid inputs: duplicate, too many, a bad name
+@check
+two entries named a: E_PROTOCOL path=null detail.reason=input-duplicate detail.name=a
+33 entries: input-count; a name with a control character: input-name; a total over limits.maxTotalBytes: input-size
+none of them runs a step
+```
+
+```recipe-case
+# CR245 the per-step schema (fixture)
+@check
+after csv:parse, the StepReport of /steps/0 has out = { tag: "ext", kind: "table", schema: [...] }; a step that left bytes has out = { tag } only
+a fork child that runs three times reports its last output; a failing step has no out and a step after it has no report
+a table of 300 columns has 256 and schemaTruncated: true
+```
+
+```recipe-case
+# CR246 dataInfo at a pause (fixture)
+@check
+a pause before /steps/1 has dataInfo equal to the out of /steps/0
+```
+
+```recipe-case
+# CR247 a vector with setup and finish
+@check
+the vectors of section 9.1 (a table op with setup csv:parse and finish table:to-json; input:tab then Base64 with inputs) pass on core ops
+```
+
+```recipe-case
+# CR248 the error path of a vector with setup
+@check
+an error vector with a setup of length 1 expects error.path "/steps/1"; a static violation is E_RECIPE_INVALID with path null
+```
+
+```recipe-case
+# CR249 a vector with setup, finish and slots may be an example, and buildHelp copies the fields
+@check
+buildHelp copies setup, finish, inputs, pipe, left, right, base and step as written into the help example, each omitted when the vector has none;
+a copied step that is not an op step of the catalogue fails the build
+```
+
+```recipe-case
+# CR250 a binary-op vector with a lane and inputs
+@check
+the vector of section 9.1 (relix:theta-join, pipe left, a right lane of relix:input customers, inputs [customers]) passes on a stub baker, and the schema refuses a piped vector without its other lane
+```
+
+```recipe-case
+# CR251 the pin cases of CR227 under strict
+@check
+under pins "strict" a pin equal to the hash or in previousHashes gives no issue and an unknown pin is an error (the recipe is not ok); under "ignore" nothing is reported
+```
+
+```recipe-case
+# CR252 previousHashes limits: five entries, a malformed hash, equal to hash
+@check
+a catalogue op with five previousHashes, with a hash that is not 64 lowercase hex digits, or with one equal to hash fails the catalogue schema and catalogueIssues
+(the equal-to-hash half is catalogueIssues, since a schema cannot compare two fields)
+```
+
+```recipe-case
+# CR253 a base-and-step op: the data above is the base, and the step lane reads the accumulator
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:input", "params": {"tab": "edges.csv"}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "pipe": "base", "step": {"steps": [{"kind": "op", "op": "relix:recur", "params": {"name": "Reach"}}, {"kind": "op", "op": "relix:theta-join", "params": {"on": "dst = src2"}, "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "edges.csv"}}]}}]}} ] }
+@issues
+none
+```
+
+```recipe-case
+# CR254 a lane in both slots: fine as a first step, a warning after other steps
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "base": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}, "step": {"steps": [{"kind": "op", "op": "relix:recur", "params": {"name": "R"}}]}} ] }
+@issues
+none
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "csv:parse"},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "base": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}, "step": {"steps": [{"kind": "op", "op": "relix:recur", "params": {"name": "R"}}]}} ] }
+@issues
+warning unused-pipe /steps/1 op=relix:fix
+```
+
+```recipe-case
+# CR255 pipe "step" does not exist; the other family's keys on a slot op
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:input", "params": {"tab": "a"}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "pipe": "step", "base": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}},
+  {"kind": "op", "op": "relix:union", "pipe": "base", "step": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}} ] }
+@issues
+error bad-value /steps/1/pipe
+error bad-slot /steps/2/pipe reason=wrong-slots op=relix:union expected=left,right
+error bad-slot /steps/3/pipe reason=wrong-slots op=relix:fix expected=base,step
+```
+
+```recipe-case
+# CR256 a base-and-step op needs its lanes
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:input", "params": {"tab": "a"}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "pipe": "base"},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "pipe": "base", "step": {"steps": []}} ] }
+@issues
+error missing-slot /steps/1/step slot=step reason=absent
+error missing-slot /steps/2 reason=no-slots op=relix:fix
+error missing-slot /steps/3/step slot=step reason=empty
+```
+
+```recipe-case
+# CR257 keys of both families; the piped base also present; the slot parameter in params
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:input", "params": {"tab": "a"}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "left": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}, "step": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "pipe": "base", "base": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}, "step": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R", "step": "x"}, "pipe": "base", "step": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "b"}}]}} ] }
+@issues
+error bad-slot /steps/1 reason=mixed-slots op=relix:fix
+error bad-slot /steps/2/base reason=piped-slot-present slot=base op=relix:fix
+error bad-slot /steps/3/params/step reason=slot-in-params op=relix:fix slot=step
+```
+
+```recipe-case
+# CR258 relix:recur is valid only inside a step lane, at any depth
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:recur", "params": {"name": "R"}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "base": {"steps": [{"kind": "op", "op": "relix:recur", "params": {"name": "R"}}]}, "step": {"steps": [{"kind": "op", "op": "relix:union", "left": {"steps": [{"kind": "op", "op": "relix:recur", "params": {"name": "R"}}]}, "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}}]}} ] }
+@issues
+error bad-position /steps/0 kind=relix:recur reason=outside-step-slot
+warning unused-pipe /steps/1 op=relix:fix
+error bad-position /steps/1/base/steps/0 kind=relix:recur reason=outside-step-slot
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "base": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}, "step": {"steps": [{"kind": "op", "op": "relix:union", "left": {"steps": [{"kind": "op", "op": "relix:recur", "params": {"name": "R"}}]}, "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}}]}} ] }
+@issues
+none
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:recur", "params": {"name": "R"}, "disabled": true} ] }
+@issues
+error bad-position /steps/0 kind=relix:recur reason=outside-step-slot
+@issues-bare
+as above: the rule is by name and needs no catalogue
+```
+
+```recipe-case
+# CR259 a return in a step lane is bad-position; registers are visible in both lanes of a base-and-step op, and a register of one lane is not visible in the other
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:input", "params": {"tab": "a"}},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "pipe": "base", "step": {"steps": [{"kind": "op", "op": "relix:recur", "params": {"name": "R"}}, {"kind": "return"}]}} ] }
+@issues
+error bad-position /steps/1/step/steps/1 kind=return container=/steps/1 containerKind=op slot=step
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "register", "name": "k", "steps": [{"kind": "op", "op": "table:to-json"}]},
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "base": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "a"}}, {"kind": "op", "op": "relix:select", "params": {"cond": {"ref": "k"}}}]}, "step": {"steps": [{"kind": "op", "op": "relix:recur", "params": {"name": "R"}}, {"kind": "op", "op": "relix:select", "params": {"cond": {"ref": "k"}}}]}} ] }
+@issues
+warning unused-pipe /steps/1 op=relix:fix
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:fix", "params": {"name": "R"}, "base": {"steps": [{"kind": "register", "name": "only", "steps": []}, {"kind": "op", "op": "relix:input", "params": {"tab": "a"}}]}, "step": {"steps": [{"kind": "op", "op": "relix:recur", "params": {"name": "R"}}, {"kind": "op", "op": "relix:select", "params": {"cond": {"ref": "only"}}}]}} ] }
+@issues
+error unknown-register /steps/0/step/steps/1/params/cond/ref register=only reason=out-of-scope
+```
+
+```recipe-case
+# CR260 compile base-and-step, pipe base and no pipe, with the fixture op fx:then (run)
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "text:upper"},
+  {"kind": "op", "op": "fx:then", "pipe": "base", "step": {"steps": [{"kind": "op", "op": "text:lower"}]}} ] }
+@text
+\ forge-recipe 1
+: main ( bytes -- any )
+  text:upper
+  [
+    text:lower
+  ] recipe:peek
+  fx:then
+;
+@lines
+/steps/0 3-3 op
+/steps/1 4-7 op
+/steps/1/step/steps/0 5-5 op
+@input
+utf8 "Ab"
+@output
+str "ABab"
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "text:upper"},
+  {"kind": "op", "op": "fx:then", "base": {"steps": [{"kind": "op", "op": "text:lower"}]}, "step": {"steps": [{"kind": "op", "op": "text:reverse"}]}} ] }
+@text
+\ forge-recipe 1
+: main ( bytes -- any )
+  text:upper
+  [
+    text:lower
+  ] recipe:peek swap
+  [
+    text:reverse
+  ] recipe:peek nip
+  fx:then
+;
+@input
+utf8 "Ab"
+@output
+str "abBA"
+```
+
+```recipe-case
+# CR261 the text of CR260 parses to the canonical JSON and back; [swap] on a base-and-step op
+@catalogue
+slots
+@parse
+\ forge-recipe 1
+: main ( bytes -- any )
+  text:upper
+  [
+    text:lower
+  ] recipe:peek swap
+  fx:then
+;
+@error
+bad-slot reason=wrong-slots op=fx:then (the lane is assembled as a binary step, and fx:then has no left slot)
+@check
+the text of CR260 round trips: the catalogue's slot "step" decides that the closers mean pipe base with lane step, and no pipe with lanes base and step
+```
+
+```recipe-case
+# CR262 input:tab as the first step and in a lane: inputNames lists both ops, a link carries both tabs
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "input:tab", "params": {"tab": "orders.b64"}},
+  {"kind": "op", "op": "relix:theta-join", "params": {"on": "a = b"}, "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "customers.csv"}}]}} ] }
+@issues
+none
+@check
+inputNames lists orders.b64 at /steps/0 and customers.csv at /steps/1/right/steps/0, in document order; recipeUsesV12 is true for a recipe whose only v1.2 feature is input:tab;
+a link carries both tabs under the rules of CR239; a disabled step, a disabled slot step and a { "ref" } tab are not listed
+```
+
+```recipe-case
+# CR263 relix:input followed by Parse CSV: valid, and E_TYPE at run time (fixture)
+@catalogue
+slots
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "input:tab", "params": {"tab": "a.csv"}},
+  {"kind": "op", "op": "relix:input", "params": {"tab": "b.csv"}},
+  {"kind": "op", "op": "csv:parse"} ] }
+@issues
+none
+@error
+E_TYPE path=/steps/2 (the data input of csv:parse is bytes and it got a relation); the same recipe without csv:parse runs
+```
+
+```recipe-case
+# CR264 the lift and the end-of-recipe run are inserted, marked @implicit and dropped on parse
+@catalogue
+conversions
+@recipe
+{"forge": 1, "steps": [{"kind": "op", "op": "input:tab", "params": {"tab": "orders.b64"}}, {"kind": "op", "op": "base64:decode"}, {"kind": "op", "op": "csv:parse"}, {"kind": "op", "op": "relix:select", "params": {"cond": "status = 'paid'"}}, {"kind": "op", "op": "relix:theta-join", "params": {"on": "customer_id = id"}, "pipe": "left", "right": {"steps": [{"kind": "op", "op": "relix:input", "params": {"tab": "customers.csv"}}, {"kind": "op", "op": "relix:select", "params": {"cond": "country = 'NZ'"}}]}}, {"kind": "op", "op": "relix:group", "params": {"spec": "region; sum(total) as revenue"}}, {"kind": "op", "op": "relix:sort", "params": {"keys": "revenue desc"}}], "name": "Paid orders by region"}
+@text
+\ forge-recipe 1
+\ name "Paid orders by region"
+: main ( bytes -- any )
+  "orders.b64" input:tab
+  "standard" base64:decode
+  csv:parse
+  "" relix:from  \ @implicit
+  "status = 'paid'" relix:select
+  [
+    "customers.csv" "csv" true relix:input
+    "country = 'NZ'" relix:select
+  ] recipe:peek
+  "customer_id = id" relix:theta-join
+  "region; sum(total) as revenue" relix:group
+  "revenue desc" relix:sort
+  0 relix:run  \ @implicit
+;
+@lines
+/steps/0 4-4
+/steps/1 5-5
+/steps/2 6-6
+/steps/3 7-8 (line 7 is the implicit relix:from)
+/steps/4 9-13
+/steps/4/right/steps/0 10-10
+/steps/4/right/steps/1 11-11
+/steps/5 14-14
+/steps/6 15-16 (line 16 is the implicit relix:run)
+@check
+parseRecipeText of that text returns the canonical JSON, with seven steps and neither implicit line;
+a catalogue with no conversions compiles with no implicit line;
+@implicit on a core:exit line, a comment, a register open line, a container open line or a close line is bad-value
+```
+
+```recipe-case
+# CR265 vectors for Relix ops: a source in setup, finish, and an input:tab vector with inputs
+@check
+the vectors of section 9.1 with relix:select (setup: relix:inline) and with input:tab pass on a fixture runtime; a relix: vector with a setup that starts with a source ignores input;
+the error path of a vector with a source in setup is /steps/<setup.length>
+```
+
+```recipe-case
+# CR266 a run inserted before a table op in mid-recipe, and StepReport.implicit
+@catalogue
+conversions
+@recipe
+{ "forge": 1, "steps": [
+  {"kind": "op", "op": "relix:input", "params": {"tab": "a"}},
+  {"kind": "op", "op": "relix:select", "params": {"cond": "a = 1"}},
+  {"kind": "op", "op": "table:to-json"} ] }
+@check
+compiles with `0 relix:run  \ @implicit` between the last two lines; the StepReport of /steps/2 has implicit = [{ op: "relix:run", from: "relation", to: "table" }];
+the same recipe in a catalogue with no conversions compiles with no extra line, reports none, and the bake fails with E_TYPE at /steps/2;
+an explicit relix:from or relix:run is not doubled; a recipe that ends in a table gets no end-of-recipe run
+```
+
+```recipe-case
+# CR267 needsHardKill of an op that reaches a hardKill primitive, and of a recipe whose only hard-kill word is the implicit run
+@catalogue
+a primitive that declares hardKill: true, an FL op that calls it, relix:run declared hard-kill, conversions
+@check
+buildCatalogue sets needsHardKill on both the primitive's op and the FL op over it; a primitive that does not declare it, and an op over it, are not flagged; the regex primitives still are;
+a recipe whose steps are relix:input and relix:select has recipeNeedsHardKill true when relix:run is hard-kill, although no step is relix:run, and false when it is not;
+recipeNeedsHardKill recurses into lanes and skips disabled steps
+```
+
+```recipe-case
+# CR268 a slot parameter named neither right nor step fails buildCatalogue
+@check
+a catalogue build with a binary-looking op whose first parameter is a relation named other fails with a build error that names the op and the two accepted names, right and step;
+the catalogue schema allows only "right" and "step" for slot
+```
+
 ---
 
 ## Appendix A. Changes in v1.1
@@ -3590,3 +5986,213 @@ than a version error would be. That was accepted (R29): the reader fails closed 
 The JSON needs no change in an editor plugin. A plugin that highlights, completes or checks compiled recipe text needs `$`
 locals, a qualified `core:exit` and the word `recipe:peek`. Those checks are a backlog item for the forge-plugin repository
 (RECIPES-1.1.md section 4.13). They have not been verified against that plugin.
+
+---
+
+## Appendix B. Changes in v1.2
+
+This appendix lists every new op field, parameter type, issue code, limit, export, catalogue field and protocol field of Recipe JSON v1.2, with the
+section that defines it, and how the wave was decided and where the code differs from the proposal. It is a checklist for people who write tools
+against the format: an editor plugin, a converter, a second validator. It adds no rule of its own; where it is short, the section named is the rule.
+The names of the Relix words, parameters and value mappings belong to [RELIX.md](RELIX.md); this document owns the recipe-format mechanics only.
+
+### B.1 What did not change, and the version test
+
+- A recipe that uses none of the v1.2 features has the same canonical JSON, the same text (byte for byte), the same issues and the same share
+  fragment as in v1.1 (CR124, CR231 and the goldens of §12).
+- `"forge"` is `1` (R31). `RECIPE_FORMAT_VERSION`, `SHARE_FORMAT_VERSION`, the text header `\ forge-recipe 1` and the schema `$id` are unchanged. The
+  step kinds are still the eight of A.2: **slots are not a step kind**, they are fields of the `op` step.
+- The existing values of `RECIPE_LIMITS` and `SHARE_LIMITS` and the meaning of every existing issue code are unchanged. `maxPairs` (8) is unchanged: a
+  link has at most six pairs.
+- No existing op's `hash` changes, and no core op has a slot, a previous hash or an `ext` parameter. The core op `input:tab` is new, and the core catalogue
+  `version` changes with it, as it does with any added op.
+
+The version decision applies the test of R29 to each item: (a) does any v1.1 recipe, text or link change meaning or validity, and (b) does an old reader
+fail closed on a new recipe, so that it never misreads it? Run on the v1.1 code, the answers were:
+
+| new construct | what the v1.1 code does |
+|---|---|
+| `pipe`, `left`, `right`, `base` or `step` on an op step | `unknown-field` at the key |
+| an op `relix:theta-join` or `input:tab` that the catalogue lacks | `unknown-op` at the `op` field |
+| text with `[`, a lane, then `] recipe:peek` (with or without `swap`) | `bad-value`: "expected ] followed by fork, recipe:section, …" |
+| a string value for an `ext` parameter, in a catalogue that has one | `bad-param` ("unsupported parameter type"); no v1.1 catalogue has one |
+| a share link with the extra keys `n` and `t` | decoded, the keys ignored (§7.1) |
+| a `bake` message with an `inputs` key | refused by the message guard, answered `fatal` |
+
+So every item is additive at the format level: **v1.2, with `"forge": 1`**. The case for a 2.0 (a clearer old-reader message, `bad-version`) was
+considered and rejected: it would have needed a minimum-version writer, a second `forge` value in every tool and a second schema, for a message
+that the share dialog already improves by stating the requirement before the link is made. The pin design of §3.10 was also checked against the
+test: making pins survive a hash change by changing how a pin is written would make every stored pinned recipe invalid in one reader or the other, so
+the spelling is kept and the catalogue lists the hashes that still count.
+
+### B.2 Op step fields (§3.2)
+
+| field | on | meaning |
+|---|---|---|
+| `pipe` | an `op` step of a slot op | `"left"`, `"right"` or `"base"`: the slot that the data above feeds; that slot is absent |
+| `left`, `right` | a binary op (`relix:theta-join`, `relix:union`, …) | a lane object `{ "steps": [ … ] }` |
+| `base`, `step` | a base-and-step op (`relix:fix`, `relix:iterate`) | a lane object; the `step` lane reads the accumulator with `relix:recur` |
+
+Objects stay closed. Slots are not accepted in the `test` of an `if`.
+
+### B.3 Parameter values (§3.4)
+
+| type | JSON value |
+|---|---|
+| `ext` | a string, at most `RECIPE_LIMITS.maxExtChars` (4096) code points, not normalised; a `{ "ref": … }` may supply it |
+
+### B.4 Issue codes (§3.7)
+
+| code | severity | `detail` |
+|---|---|---|
+| `bad-slot` | error | `reason` (`not-slot-op`, `mixed-slots`, `wrong-slots`, `piped-slot-present`, `slot-in-params`), `op`, `slot?`, `expected?` |
+| `missing-slot` | error | `slot?`, `reason` (`absent`, `empty`, `no-slots`), `op?` |
+| `unused-pipe` | warning | `op` |
+| `pack-not-enabled` | error | `op`, `vocab`, `pack` |
+
+Existing codes with new uses: `bad-param` (an ext string that is not a string, is too long or has a lone surrogate), `bad-position` (a `return` in a lane,
+with `detail.slot`; and `relix:recur` outside a `step` lane, with `reason: "outside-step-slot"`), `bad-value`, `type`, `required` and `unknown-field` (the
+shape of `pipe` and of a slot; `pipe: "step"` is `bad-value`), `limit` (steps, depth and size count lanes) and `hash-mismatch` (silent for a pin in
+`previousHashes`). The `ShareErrorCode` `packs-needed` is new (§7.3).
+
+### B.5 Limits (§3.8, §7.1, §8.2)
+
+| limit | value | where |
+|---|---|---|
+| ext string | 4096 code points | `RECIPE_LIMITS.maxExtChars` |
+| steps and depth | unchanged (500, 8); lanes count | `RECIPE_LIMITS` |
+| tabs in a link | 16 | `SHARE_LIMITS.maxTabs` |
+| inflated tab bundle | 1 048 576 bytes | `SHARE_LIMITS.maxTabsBytes` |
+| tab name | 120 code points (480 bytes in the bundle) | `SHARE_LIMITS.maxTabNameChars` |
+| named inputs in a bake | 32, name 120 code points | `BAKE_INPUT_LIMITS` |
+| schema columns in a report | 256, names cut to 120 code points | `RENDER_LIMITS.maxSchemaColumns`, `maxSchemaNameChars` |
+| `previousHashes` per op | 4 | catalogue schema |
+| vector `setup`, `finish`, lane steps, `inputs` | 8 each | `vectors.schema.json` |
+| vector `ref` | 1000 characters (was 200) | `vectors.schema.json`, `help.schema.json` |
+
+### B.6 Text form (§6)
+
+| line | meaning |
+|---|---|
+| `[` alone, closed by `] recipe:peek` | a pending lane |
+| `] recipe:peek swap` | the closer of a lane that is the left (or base) input, the first of two |
+| `] recipe:peek nip` | the closer of the second lane, after a `swap` lane |
+| the op line after the lanes | completes the slot step; its literals leave out the slot parameter |
+| `\ @implicit` on an op line | a line the compiler inserted; the parser drops it |
+
+`[peek]` is `pipe: "left"` on a binary op and `pipe: "base"` on a base-and-step op; `[swap]` is `pipe: "right"`; `[swap, nip]` is no pipe. The text of a
+recipe with none of these is unchanged.
+
+### B.7 Compiled FL (§5.3)
+
+- A lane is the quotation of `recipe:peek`, and the lanes are evaluated before any literal of the op is pushed; `swap` and `nip` are core words.
+- A conversion declared by the catalogue is inserted as an ordinary line (`"" relix:from`, `0 relix:run`) marked `@implicit`; the compiler tracks the
+  kind of the data over enabled steps only.
+- The step map has one entry per slot step (first line of the first lane to the op line) and one per lane step; `StepLine.implicit` lists the inserted lines.
+
+### B.8 Exports
+
+| package | export |
+|---|---|
+| `@forge/recipe` | types `SlotName`, `SlotPipe`, `SlotLane`, `SlotFamily`, `PackIndex`, `PackUse`, `ImplicitLine`, `Conversion`, `CatalogueConversionView`, `ShareTab`, `InputName`, `UsesV12Options`; `OpStep` gains `pipe?`, `left?`, `right?`, `base?`, `step?`; `StepLine` gains `implicit?`; `CatalogueOpView` gains `slot?`, `previousHashes?`, `inputKind?`, `outputKind?`; `CatalogueView` gains `conversions?` |
+| `@forge/recipe` | `ValidateOptions.packs?` and `DecodeShareOptions.packs?`; `ShareState` gains `inputName?` and `tabs?`; `DecodeShareResult` ok gains `inputName?` and `tabs?`; `ShareError` gains `recipe?`, `packs?`, `input?`, `inputEncoding?`, `inputName?`, `tabs?` |
+| `@forge/recipe` | functions `recipeUsesSlots`, `recipeUsesV12(recipe, { catalogue?, packs? })`, `inputNames`, `dataSourcePath`, `opVocabs`, `packsUsed`, `planConversions`; constants `NAMED_INPUT_OPS`, `NAMED_INPUT_PARAM`, `RECUR_OP`, `SLOT_NAMES`, `SLOT_FAMILIES`; `RECIPE_LIMITS.maxExtChars`, `SHARE_LIMITS.maxTabs`, `maxTabsBytes`, `maxTabNameChars`; `RECIPE_ISSUE_CODES` and `SHARE_ERROR_CODES` with the additions of B.4 |
+| `@forge/worker` | `BakeInput`, `BakeOptions.inputs`, `StepOutputInfo`, `SchemaColumn`, `StepReport.out`, `StepReport.implicit`, `BakeEvent` `paused.dataInfo`, `BAKE_INPUT_LIMITS`, `RENDER_LIMITS.maxSchemaColumns`, `PROTOCOL_VERSION = 2`, and from PACKS.md `BakerInit.packs`, `InitInfo.packs`, `BakeOptions.deny` |
+| `@forge/ops` | `CatalogueOp.slot?`, `CatalogueOp.previousHashes?`, `Catalogue.conversions?`, `CatalogueConversion`, `SLOT_KINDS`, `SLOT_FAMILIES`, `PinsCompat`, `parsePinsCompat`, `BuildCatalogueOptions.pinsCompat`; `PrimitiveDef.hardKill?` (in `@forge/lang`); the core vocabulary `input` with the op `input:tab`; `HelpExample` gains the optional vector fields; `vectors.schema.json` gains the fields of §9.1 |
+
+`recipeUsesSlots` is true iff some op step has `pipe`, `left`, `right`, `base` or `step`. `recipeUsesV12` is true iff `recipeUsesSlots` is true, or `inputNames`
+is not empty (so a recipe that only reads a tab with `input:tab` is a v1.2 recipe), or (with `catalogue`) some op step has an `ext` parameter given a value, or
+(with `packs`) some op is in a pack vocabulary. With no options only the first two tests run. `recipeUsesV11` is unchanged and does not report slots.
+Two members are source-breaking for code that switches exhaustively on them, and neither changes what a recipe means: the `ShareErrorCode` `"packs-needed"`, and the
+`PROTOCOL_VERSION` literal type.
+
+### B.9 Bake protocol (§8)
+
+`PROTOCOL_VERSION` is **2**: `bake` gains `inputs`, and a v1.1 worker answers a message with that key with `fatal`, so a skewed page and worker would fail at the first bake;
+with the bump they fail at `init` with `E_PROTOCOL`. `StepReport` gains `out` and `implicit`, `paused` gains `dataInfo`, and `BakeOptions` gains `inputs` (and, from
+PACKS.md, `deny`). `BakeError` has no new code, and `BakeResult` has no new top-level field. The baker drops `catalogue-mismatch`.
+
+### B.10 Share links (§7)
+
+Two new optional keys, `n` (the name of the main tab) and `t` (the tab bundle). A link to a recipe that reads no tab is byte-identical to today's. The writer MUST NOT carry a
+tab that no step names.
+
+### B.11 An older reader and a v1.2 recipe
+
+| new feature | what a v1.1 reader does | safe? |
+|---|---|---|
+| a slot key on an op step | `unknown-field` at the key; a recipe with slots is `invalid-recipe` | yes: it fails closed |
+| an op from a pack or the core op `input:tab` | `unknown-op` | yes |
+| an ext parameter string | not reachable: the op is unknown (`bad-param` if it were given a catalogue with one) | yes |
+| the text of a slot step | `bad-value`, "expected ] followed by fork, …" | yes |
+| `n` and `t` in a link | ignored; safe because the writer MUST NOT write them unless the recipe names a tab, and such a recipe is invalid in v1.1 | yes |
+| `@implicit` on a line | `bad-value`: not one of `@pin`, `@break` and `@note` | yes |
+| a `bake` message with `inputs` | refused by the message guard (`fatal`); with protocol 2, `init` fails first with `E_PROTOCOL` | yes |
+| a `previousHashes` field | an old build does not read a catalogue it was not built with | n/a |
+| a vector with `setup` | an old runner rejects the file against its schema | yes |
+
+The messages are less explicit than a version error would be, which was accepted for v1.1 (A.11) and again here. A **new reader** reads every v1 and v1.1 recipe, text and link
+unchanged, and the goldens of §12 and CR101 to CR138 stand.
+
+### B.12 The share dialog and helpers
+
+The share dialog says "This recipe needs Forge 1.2 or later; older versions show an error." when `recipeUsesV12` is true, names the packs the recipe needs, lists each tab that the
+recipe reads with its size and a check box to leave it out (selected by default), and says when a tab is missing (UI.md §2.3). `inputNames` is the list of tabs, `opVocabs` and
+`packsUsed` the lists of vocabularies and packs, and `dataSourcePath` and `StepReport.out` give the editor the schema of the data at a step (§8.2).
+
+### B.13 Where the code differs from the proposal
+
+The proposal was approved at Gate T1 on 2026-11-23 and implemented by RW1 to RW8 and RW10. RECIPES.md describes the code; the differences that a reader of the proposal needs:
+
+- **Depth (§3.8, CR216).** The proposal said that eight nested slot levels are valid and nine are a `limit`. The root list is depth 1 and each slot step adds one, so **seven nested
+  slot steps are valid and eight are a `limit`**; the raw JSON depth of the valid case is 21, under 64. The step count (CR219) is as proposed.
+- **`pipe` values (CR211).** `pipe` takes `left`, `right` or `base`, so a `pipe` that is not one of them (`"up"`, `"step"`) is `bad-value` and a non-string `pipe` is `type`.
+- **The schema file (§3.9).** The alternatives of the `if`/`then` are the five rows of the two tables, as proposed, but `recipe.schema.json` factors the key tests into the
+  definitions `hasPipe`, `hasLeft`, `hasRight`, `hasBase` and `hasStep` and adds `"type": "object"` to each alternative. The acceptance is the same.
+- **The catalogue view (§2.3).** `CatalogueOp` carries `inputKind` and `outputKind` (the proposal wrote them only in the compiler's view of the op), and the order of the optional keys
+  is `previousHashes` after `hash` and `slot` last. The schema allows only `"right"` and `"step"` for `slot`.
+- **`input:tab` (§2.1).** It is an FL word (`packages/ops/vocab/input.fth`) over one private primitive, `input:_read`, not a primitive of its own; its name, header and error are as proposed. The
+  error is raised with `word: "input:tab"` in both layers (CR243), and its message reads "there is no input tab named '…'".
+- **The per-step schema (§8.2).** `ExtKind.schema` is optional; a kind without it gives its columns through a `view` of no rows, which is how the `table` kind reports its schema.
+- **Slots in the editor (§3.2).** The editor's normal form is `apps/web/src/state/slot-normal.ts`. An empty slot that it creates is `{ "steps": [] }`, which the validator reports as
+  `missing-slot` (`empty`) until the lane has a step, so a slot step is live-checked as the user builds it.
+- **Pins (§3.10).** An op with no vector in either release gets no previous hash (an empty vector set asserts nothing), the script does not run the vectors, and `pins-compat.json` is
+  `{}` until the first real run on the pre-sweep tag.
+- **Share (§7).** `n` is written only together with `i`. A name that is not a legal tab name is `malformed` at encode time, more than 16 tabs is `too-large`, and a bundle over
+  `maxTabsBytes` is `input-too-large`. `packs-needed` also carries `input`, `inputEncoding`, `inputName` and `tabs`; the `paths` of `packsUsed` name the step, or `<if step>/test` for an
+  `if` test.
+- **Vectors (§9).** `pipe: "base"` is a value of a vector, with the lane rules of §3.9 enforced by the vector schema too; `setup`, `finish` and lane steps refuse `disabled`; the `ref` cap of
+  1000 applies to the vector and to the help example, and a check pair keeps 200. A vector for a slot op is run on a stub baker where the shipped catalogue has no slot op.
+- **Conversions (§5.3).** A conversion before a slot step is made only when `pipe` names a slot; the kind is unknown after a `return`, a `fork`, a `subsection`, a `repeat` and an `if`;
+  the end-of-recipe conversion is written after the last enabled main-line step. The catalogue's `conversions` are not part of `version`.
+- **Named inputs in the app (§8.2).** The main input is not named implicitly. The web app's bake controller passes every tab that `inputNames` lists, by name, and rebakes when one of them
+  changes; a link that carries tabs opens them. (This was a bug found by RW10: until then the controller passed none and a recipe that read a tab failed with "no input tab named".)
+- **CR263.** No test bakes the exact recipe of the case (§12.9).
+
+### B.14 Decisions
+
+The owner decided Q1 to Q16 at Gate T1 on 2026-11-23, accepting every recommended answer, with two changes that came from RELIX.md. Where each is now:
+
+| # | Decided | Now in |
+|---|---|---|
+| Q1 | v1.2 with `"forge": 1`, not 2.0 | B.1, R31 |
+| Q2 | a slot op is **derived** from its header, and the name of the slot parameter (`right` or `step`) selects the family | §2.3 |
+| Q3 | a lane may start with something other than a source: it runs on a copy of the data entering the step | §3.2 |
+| Q4 | `pipe` on a first step is valid; the editor's normal form clears it | §3.2 |
+| Q5 | an N-ary union is a chain; `relix:fix` and `relix:iterate` are op steps with the slots `base` and `step` (this replaced the first draft's answer) | §3.2 |
+| Q6 | a register cannot be a slot's source; a reference is accepted in `params` only | §3.2 |
+| Q7 | a link carries only the tabs an `input:tab` or `relix:input` step names, each offered by the dialog and selected by default | §7.2 |
+| Q8 | `PROTOCOL_VERSION` is 2 | §8.4 |
+| Q9 | no `packs` field in the recipe; `PackIndex`, `pack-not-enabled` and `packs-needed` instead | §8.2, §7.3 |
+| Q10 | `previousHashes` for pins across hash changes | §3.10 |
+| Q11 | `recipe.catalogue` is the core version or absent (PACKS PK9); the baker drops `catalogue-mismatch` | §3.1 |
+| Q12 | `finish` beside `setup` in vectors | §9.1 |
+| Q13 | the per-step schema travels in `StepReport.out` and in `dataInfo` of `paused` | §8.2 |
+| Q14 | the validator reports no `slot-type`; `fit` and `E_TYPE` do | §3.7 |
+| Q15 | ext strings are not normalised | §3.6 |
+| Q16 | `relix:input` reads and parses a tab; the core op `input:tab` reads it as raw bytes | §8.2 |
+
+### B.15 Editor plugins
+
+An editor plugin that reads the text form needs the new closers (`] recipe:peek swap`, `] recipe:peek nip`) and the annotation `@implicit`; the plugin does not read recipe JSON, so the
+JSON needs no change there. Whether the plugin's diagnostics and completion know them is a backlog item for the forge-plugin repository (checked out next to this one), as it was for v1.1.
