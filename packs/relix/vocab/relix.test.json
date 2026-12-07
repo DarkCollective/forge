@@ -3293,7 +3293,7 @@
   },
   {
     "name": "sessionize splits webhook events after decoding their payload with an fl call",
-    "ref": "ex2; worked against relix-web 1.0.0-rc13+web.1 (the engine of R1a), the fl bridge of RELIX.md sections 6 and 7",
+    "ref": "Worked against the Relix engine 1.0.0-rc13 in the browser, with Forge's base64 and charset operations",
     "op": "relix:sessionize",
     "params": {
       "order": "at",
