@@ -29,7 +29,7 @@ test("keyboard: add a register, rename it, use it, reorder, place a return; axe 
   await expect(card).toHaveAttribute("aria-label", "Step 1: Register value");
   const name = page.locator("forge-recipe #f-steps-0-name");
   await name.focus();
-  await page.keyboard.press("Control+A");
+  await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("iv");
   await page.keyboard.press("Enter");
   await expect(card).toHaveAttribute("aria-label", "Step 1: Register iv");
@@ -48,14 +48,14 @@ test("keyboard: add a register, rename it, use it, reorder, place a return; axe 
 
   // renaming the register updates the reference
   await name.focus();
-  await page.keyboard.press("Control+A");
+  await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("nonce");
   await page.keyboard.press("Enter");
   await expect(pick).toHaveValue("nonce");
 
   // an invalid name is not committed
   await name.focus();
-  await page.keyboard.press("Control+A");
+  await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("Bad Name");
   await page.keyboard.press("Enter");
   await expect(page.locator("forge-recipe #f-steps-0-name-problem")).toBeVisible();

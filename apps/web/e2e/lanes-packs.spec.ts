@@ -178,7 +178,7 @@ test.describe("slot steps in the lanes", () => {
     await main.focus();
     await page.keyboard.press("Enter");
     await expect(live(page)).toContainText(
-      "Redrew the recipe with customers.csv as the main line. The result is unchanged",
+      "Redrew the recipe with customers.csv as the main line. The steps that were above now read the customers.csv data, so the result may change.",
     );
     await expect(card(page, "/steps/0")).toContainText("input");
     await expect(slot(page, "/steps/1", "left").locator(".card")).toHaveCount(1);

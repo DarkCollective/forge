@@ -22,9 +22,9 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Worker } from "node:worker_threads";
 import { createPackLoader } from "@forge/packs";
-import type { PackManifest, WorkerPackEntry } from "@forge/packs";
+import type { PackManifest, WorkerPackEntry, WorkerPackHost } from "@forge/packs";
+import type { ForgeRuntime } from "@forge/lang";
 import { createNodeProvider } from "@forge/ops/node";
 import { createBakerCore } from "@forge/worker";
 import type { Baker, BakeResult } from "@forge/worker";
@@ -42,8 +42,39 @@ const entry: WorkerPackEntry = {
   kinds: ["relation", "relix-expr"],
   effects: [],
   conversions: manifest.conversions ?? [],
-  load: () => import("../src/worker.js"),
+  load: async () => {
+    const mod = await import("../src/worker.js");
+    const pack = mod.default;
+    return {
+      default: {
+        ...pack,
+        activate: (host: WorkerPackHost) =>
+          pack.activate?.({ ...host, runtime: withStopPoint(host.runtime) }),
+      },
+    };
+  },
 };
+
+/**
+ * Set by a test to stop a batch from inside it: once the bridge has made `calls` FL calls, the runtime's next call sets
+ * `flag` (synchronously, in the batch's own thread), so the bake's stop check sees it before the call after that.
+ */
+let stopPoint: { readonly flag: Int32Array; readonly calls: number } | null = null;
+
+/** The runtime the FL bridge calls, with the stop point checked before each call. Every other member is the runtime's own. */
+function withStopPoint(runtime: ForgeRuntime): ForgeRuntime {
+  return new Proxy(runtime, {
+    get(target, prop) {
+      const value: unknown = Reflect.get(target, prop, target);
+      if (prop !== "call") return value;
+      return (...args: Parameters<ForgeRuntime["call"]>) => {
+        if (stopPoint !== null && flStats().calls >= stopPoint.calls)
+          Atomics.store(stopPoint.flag, 0, 1);
+        return target.call(...args);
+      };
+    },
+  });
+}
 
 const op = (name: string, params: Record<string, unknown> = {}) => ({
   kind: "op",
@@ -361,26 +392,12 @@ describe("limits (RELIX.md section 8.1)", () => {
 });
 
 describe("cancellation and the deadline (RELIX.md section 8.2)", () => {
-  /** Sets the shared flag from another thread after `ms`, as the page does: this thread is busy with the batch. */
-  function setFlagAfter(flag: Int32Array, ms: number): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const w = new Worker(
-        `const { workerData } = require("node:worker_threads");
-         const f = new Int32Array(workerData.buffer);
-         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, workerData.ms);
-         Atomics.store(f, 0, 1);`,
-        { eval: true, workerData: { buffer: flag.buffer, ms } },
-      );
-      w.on("exit", () => resolve());
-      w.on("error", reject);
-    });
-  }
-
   test("the flag, set while a 60,000-call query runs, stops the bake with E_ABORTED, and the next bake runs", async () => {
     const flag = new Int32Array(new SharedArrayBuffer(4));
-    // Where the flag lands (the first engine run, which takes about a second here, or the batch after it) depends on the
-    // machine; `fl-loop.test.ts` fixes it inside the batch. Either way the bake ends at once with E_ABORTED.
-    const stopper = setFlagAfter(flag, 1800);
+    // The flag is set by the runtime's own call once the batch has made 1,000 FL calls, so it lands inside the batch on
+    // any machine (a fixed timer lost the race on a fast one, where all 60,000 calls finished first). The bake checks the
+    // flag before the next call and ends at once with E_ABORTED.
+    stopPoint = { flag, calls: 1_000 };
     const t0 = performance.now();
     const r = await baker.bake(
       projectRecipe("k, fl.text.upper(s) -> u"),
@@ -390,12 +407,12 @@ describe("cancellation and the deadline (RELIX.md section 8.2)", () => {
       },
     );
     const ms = performance.now() - t0;
-    await stopper;
+    stopPoint = null;
     expect(errorOf(r).code).toBe("E_ABORTED");
     // Far fewer calls than the 60,000 the batch holds: it stopped.
     expect(flStats().calls).toBeLessThan(60_000);
     console.log(
-      `flag set at 1800 ms: stopped after ${ms.toFixed(0)} ms, ${flStats().calls} FL calls`,
+      `flag set after 1,000 FL calls: stopped after ${ms.toFixed(0)} ms, ${flStats().calls} FL calls`,
     );
     const next = await baker.bake(projectRecipe("fl.text.upper(s) -> u"), csv("s", ["ok"]), {});
     expect(rowsOf(next)).toEqual([{ u: "OK" }]);

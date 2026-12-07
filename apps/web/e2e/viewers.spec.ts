@@ -160,7 +160,7 @@ async function start(page: Page): Promise<void> {
 
 async function bake(page: Page, text: string): Promise<void> {
   await page.keyboard.press("Alt+3");
-  await page.keyboard.press("Control+A");
+  await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type(text);
 }
 
