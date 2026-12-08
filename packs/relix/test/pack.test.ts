@@ -106,7 +106,7 @@ describe("the manifest", () => {
   test("the NOTICE names Relix, relix-web and the relix-core version, and is not empty", () => {
     const notice = readFileSync(`${root}/NOTICE`, "utf8");
     expect(notice).toContain("Relix");
-    expect(notice).toContain("relix-web 1.0.0-rc13+web.1");
+    expect(notice).toContain("relix-web 1.0.0-rc13+web.2");
     expect(notice).toContain("relix-core 1.0.0-rc13");
     expect(notice).toContain("TeaVM");
   });

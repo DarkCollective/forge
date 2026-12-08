@@ -43,7 +43,7 @@ import type { BakeContext } from "@forge/ops";
 import type { RelixWeb, RelixWebLimits } from "../engine/relix-web.mjs";
 
 /** The `externalCode.version` of the manifest. A test holds the two equal. */
-export const ENGINE_VERSION = "1.0.0-rc13+web.1";
+export const ENGINE_VERSION = "1.0.0-rc13+web.2";
 
 /** What every primitive of the pack declares: the version of the engine (the version rule of PACKS.md section 5.5). */
 export const PRIMITIVE_VERSION = `relix-web ${ENGINE_VERSION}`;

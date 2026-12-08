@@ -2082,7 +2082,7 @@
     "id": "operators/pivot.md#1",
     "valid": true,
     "script": "QuarterlySales := [\n| region | quarter | revenue |\n|--------|---------|---------|\n| East   | q1      | 100000  |\n| East   | q2      | 120000  |\n| West   | q1      | 80000   |\n];\n\nquery { PIVOT revenue BY quarter PER region (QuarterlySales) };",
-    "jvm": "{\"ok\":true,\"results\":[{\"label\":\"<expression 1>\",\"columns\":[],\"rows\":[[],[]],\"rowCount\":2,\"truncated\":false}]}",
+    "jvm": "{\"ok\":true,\"results\":[{\"label\":\"<expression 1>\",\"columns\":[{\"name\":\"region\",\"type\":\"STRING\"},{\"name\":\"q1\",\"type\":\"NUMBER\"},{\"name\":\"q2\",\"type\":\"NUMBER\"}],\"rows\":[[\"East\",\"100000\",\"120000\"],[\"West\",\"80000\",null]],\"rowCount\":2,\"truncated\":false}]}",
     "stable": true
   },
   {
@@ -2229,7 +2229,7 @@
     "id": "operators/unpivot.md#2",
     "valid": true,
     "script": "QuarterlySales := [\n| region | q1     | q2     |\n|--------|--------|--------|\n| East   | 100000 | 120000 |\n| West   | 80000  | 90000  |\n];\n\nquery { UNPIVOT (q1, q2) AS (quarter, revenue) (QuarterlySales) };\nquery {\n    PIVOT revenue BY quarter PER region\n        (UNPIVOT (q1, q2) AS (quarter, revenue) (QuarterlySales))\n};",
-    "jvm": "{\"ok\":true,\"results\":[{\"label\":\"<expression 1>\",\"columns\":[{\"name\":\"region\",\"type\":\"STRING\"},{\"name\":\"quarter\",\"type\":\"STRING\"},{\"name\":\"revenue\",\"type\":\"ANY\"}],\"rows\":[[\"East\",\"q1\",{\"k\":\"NUMBER\",\"v\":\"100000\"}],[\"East\",\"q2\",{\"k\":\"NUMBER\",\"v\":\"120000\"}],[\"West\",\"q1\",{\"k\":\"NUMBER\",\"v\":\"80000\"}],[\"West\",\"q2\",{\"k\":\"NUMBER\",\"v\":\"90000\"}]],\"rowCount\":4,\"truncated\":false},{\"label\":\"<expression 2>\",\"columns\":[],\"rows\":[[],[]],\"rowCount\":2,\"truncated\":false}]}",
+    "jvm": "{\"ok\":true,\"results\":[{\"label\":\"<expression 1>\",\"columns\":[{\"name\":\"region\",\"type\":\"STRING\"},{\"name\":\"quarter\",\"type\":\"STRING\"},{\"name\":\"revenue\",\"type\":\"ANY\"}],\"rows\":[[\"East\",\"q1\",{\"k\":\"NUMBER\",\"v\":\"100000\"}],[\"East\",\"q2\",{\"k\":\"NUMBER\",\"v\":\"120000\"}],[\"West\",\"q1\",{\"k\":\"NUMBER\",\"v\":\"80000\"}],[\"West\",\"q2\",{\"k\":\"NUMBER\",\"v\":\"90000\"}]],\"rowCount\":4,\"truncated\":false},{\"label\":\"<expression 2>\",\"columns\":[{\"name\":\"region\",\"type\":\"STRING\"},{\"name\":\"q1\",\"type\":\"NUMBER\"},{\"name\":\"q2\",\"type\":\"NUMBER\"}],\"rows\":[[\"East\",\"100000\",\"120000\"],[\"West\",\"80000\",\"90000\"]],\"rowCount\":2,\"truncated\":false}]}",
     "stable": true
   },
   {

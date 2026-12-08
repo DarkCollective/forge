@@ -30,9 +30,9 @@
   "externalCode": [
     {
       "id": "relix-web",
-      "version": "1.0.0-rc13+web.1",
+      "version": "1.0.0-rc13+web.2",
       "path": "engine/relix-web.mjs",
-      "sha256": "8f701e0d79df4b8084b6b7834cd65b6a5cef0f1e0f6b256c3daeb04df385715a",
+      "sha256": "1e67c213790360a8fe71ef13775b08bfc5bc2ab8031372eda97eebc7f6c92a94",
       "licence": "Apache-2.0",
       "maxGzip": 3000000,
       "primitives": "*"

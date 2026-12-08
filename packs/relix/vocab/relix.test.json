@@ -5984,5 +5984,38 @@
       "title": "Keep customers with no orders",
       "note": "With outer, a left row that matches nothing stays once with nulls."
     }
+  },
+  {
+    "name": "pivot: Turn each channel into a column of units sold",
+    "ref": "output of relix-web 1.0.0-rc13+web.2 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:pivot",
+    "params": {
+      "value": "units",
+      "by": "channel",
+      "per": "product"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| product | channel | units |\n|---|---|---|\n| pen | web | 5 |\n| pen | shop | 7 |\n| ink | web | 3 |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"product\",\"type\":\"str\"},{\"name\":\"web\",\"type\":\"int\"},{\"name\":\"shop\",\"type\":\"int\"}],\"rows\":[[\"pen\",5,7],[\"ink\",3,null]]}"
+      }
+    },
+    "example": {
+      "title": "Turn each channel into a column of units sold",
+      "note": "Pivot makes one row per product and one column per channel; a product never sold in a channel gets null there."
+    }
   }
 ]

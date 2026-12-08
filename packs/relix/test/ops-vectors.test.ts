@@ -145,10 +145,9 @@ describe("the operator vectors of RELIX.md section 12.3", () => {
       expect(list.length, `${op} has more than 3 examples`).toBeLessThanOrEqual(3);
       expect(new Set(list).size, `${op} repeats an example title`).toBe(list.length);
     }
-    // Not in the browser (optimize), not usable as a step of its own (recur), `pivot`, whose result the engine reports with no
-    // named columns (a second example would show nothing either), and `input`, whose examples would need named input tabs,
-    // which Try it does not create (the guard of apps/web/src/ops/try-it.guard.test.ts refuses them).
-    const exempt = new Set(["optimize", "recur", "pivot", "input"]);
+    // Not in the browser (optimize), not usable as a step of its own (recur), and `input`, whose examples would need named input
+    // tabs, which Try it does not create (the guard of apps/web/src/ops/try-it.guard.test.ts refuses them).
+    const exempt = new Set(["optimize", "recur", "input"]);
     const few = loadInputs()
       .rows.filter((r) => !exempt.has(r.word))
       .filter((r) => (titles.get(`relix:${r.word}`)?.length ?? 0) < 2)

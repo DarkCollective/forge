@@ -5,7 +5,7 @@ The Relix pack for Forge lets a recipe build and run relational queries on table
 It is licensed under the Apache License, Version 2.0.
 
 The pack runs the Relix engine in the browser. The engine is the file engine/relix-web.mjs
-(relix-web 1.0.0-rc13+web.1, https://github.com/DarkCollective/relix-web), which is built
+(relix-web 1.0.0-rc13+web.2, https://github.com/DarkCollective/relix-web), which is built
 against the Relix engine, relix-core 1.0.0-rc13 (https://github.com/DarkCollective/relix-core),
 Copyright 2026 Darkcollective, LLC, licensed under the Apache License, Version 2.0.
 

@@ -1405,7 +1405,7 @@
     "expect": {
       "json": {
         "$ext": "table",
-        "text": "{\"columns\":[],\"rows\":[[],[]]}"
+        "text": "{\"columns\":[{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"q1\",\"type\":\"int\"},{\"name\":\"q2\",\"type\":\"int\"}],\"rows\":[[\"East\",100000,120000],[\"West\",80000,null]]}"
       }
     },
     "example": {
@@ -1943,7 +1943,7 @@
     "expect": {
       "json": {
         "$ext": "table",
-        "text": "{\"columns\":[],\"rows\":[[],[]]}"
+        "text": "{\"columns\":[{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"q1\",\"type\":\"int\"},{\"name\":\"q2\",\"type\":\"int\"}],\"rows\":[[\"East\",100000,120000],[\"West\",80000,90000]]}"
       }
     },
     "example": {

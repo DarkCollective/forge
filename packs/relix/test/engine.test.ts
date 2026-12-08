@@ -220,7 +220,7 @@ describe("needsHardKill and the version rule", () => {
 
   test("every primitive carries the engine version: the op hashes move when the version does", () => {
     const a = catalogueFor(ENGINE_VERSION);
-    const b = catalogueFor("1.0.0-rc13+web.2");
+    const b = catalogueFor("1.0.0-rc13+web.3");
     for (const q of ["relix:from", "relix:run", "relix:wrapped"]) {
       expect(op(a, q)?.hash).toMatch(/^[0-9a-f]{64}$/);
       expect(op(b, q)?.hash).not.toBe(op(a, q)?.hash);
