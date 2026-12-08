@@ -3331,5 +3331,2658 @@
       "title": "Group webhook retries into bursts",
       "note": "Forge decodes the payload bytes and Relix splits each customer's events where the gap exceeds ten minutes."
     }
+  },
+  {
+    "name": "select: Keep the open tickets older than a week",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:select",
+    "params": {
+      "cond": "status = \"open\" AND age_days > 7"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| ticket | status | age_days |\n|---|---|---|\n| T1 | open | 2 |\n| T2 | closed | 9 |\n| T3 | open | 14 |\n| T4 | open | 8 |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"ticket\",\"type\":\"str\"},{\"name\":\"status\",\"type\":\"str\"},{\"name\":\"age_days\",\"type\":\"int\"}],\"rows\":[[\"T3\",\"open\",14],[\"T4\",\"open\",8]]}"
+      }
+    },
+    "example": {
+      "title": "Keep the open tickets older than a week",
+      "note": "Select keeps the rows where the condition holds: here T3 and T4, which are open and more than seven days old."
+    }
+  },
+  {
+    "name": "project: Compute a line total for each item",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:project",
+    "params": {
+      "columns": "item, price * qty -> line_total"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| item | price | qty |\n|---|---|---|\n| pen | 2 | 10 |\n| ink | 15 | 3 |\n| pad | 4 | 5 |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"item\",\"type\":\"str\"},{\"name\":\"line_total\",\"type\":\"int\"}],\"rows\":[[\"pen\",20],[\"ink\",45],[\"pad\",20]]}"
+      }
+    },
+    "example": {
+      "title": "Compute a line total for each item",
+      "note": "Project keeps the named columns and adds the computed one, here price times quantity."
+    }
+  },
+  {
+    "name": "distinct: Drop repeated page views",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:distinct",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| visitor | page |\n|---|---|\n| ana | home |\n| ana | home |\n| ben | home |\n| ben | pricing |\n| ben | pricing |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"visitor\",\"type\":\"str\"},{\"name\":\"page\",\"type\":\"str\"}],\"rows\":[[\"ana\",\"home\"],[\"ben\",\"home\"],[\"ben\",\"pricing\"]]}"
+      }
+    },
+    "example": {
+      "title": "Drop repeated page views",
+      "note": "The same visitor and page pair appears more than once; distinct keeps each pair once."
+    }
+  },
+  {
+    "name": "limit: Second and third place",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:limit",
+    "params": {
+      "count": 2,
+      "offset": 1
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| player | score |\n|---|---|\n| Kim | 71 |\n| Lee | 94 |\n| Moe | 88 |\n| Nia | 65 |\n| Oz | 80 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "score DESC"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"player\",\"type\":\"str\"},{\"name\":\"score\",\"type\":\"int\"}],\"rows\":[[\"Moe\",88],[\"Oz\",80]]}"
+      }
+    },
+    "example": {
+      "title": "Second and third place",
+      "note": "Sort the scores, skip the first row and keep the next two: paging through a ranking."
+    }
+  },
+  {
+    "name": "rename: Give a column a clearer name",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:rename",
+    "params": {
+      "spec": "(cust_id → id)"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| cust_id | nm | city |\n|---|---|---|\n| 1 | Ana | Madrid |\n| 2 | Ben | Oslo |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"id\",\"type\":\"int\"},{\"name\":\"nm\",\"type\":\"str\"},{\"name\":\"city\",\"type\":\"str\"}],\"rows\":[[1,\"Ana\",\"Madrid\"],[2,\"Ben\",\"Oslo\"]]}"
+      }
+    },
+    "example": {
+      "title": "Give a column a clearer name",
+      "note": "Rename changes the named column and keeps the others as they are."
+    }
+  },
+  {
+    "name": "rename: Rename every column by position",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:rename",
+    "params": {
+      "spec": "E(id, name, town)"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| cust_id | nm | city |\n|---|---|---|\n| 1 | Ana | Madrid |\n| 2 | Ben | Oslo |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"id\",\"type\":\"int\"},{\"name\":\"name\",\"type\":\"str\"},{\"name\":\"town\",\"type\":\"str\"}],\"rows\":[[1,\"Ana\",\"Madrid\"],[2,\"Ben\",\"Oslo\"]]}"
+      }
+    },
+    "example": {
+      "title": "Rename every column by position",
+      "note": "A list of names renames all the columns in order, whatever they were called."
+    }
+  },
+  {
+    "name": "union: Merge two mailing lists without repeats",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:union",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| email | plan |\n|---|---|\n| ada@example.com | pro |\n| bo@example.com | free |\n| cy@example.com | pro |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| email | plan |\n|---|---|\n| bo@example.com | free |\n| dee@example.com | trial |\n| cy@example.com | pro |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"email\",\"type\":\"str\"},{\"name\":\"plan\",\"type\":\"str\"}],\"rows\":[[\"ada@example.com\",\"pro\"],[\"bo@example.com\",\"free\"],[\"cy@example.com\",\"pro\"],[\"dee@example.com\",\"trial\"]]}"
+      }
+    },
+    "example": {
+      "title": "Merge two mailing lists without repeats",
+      "note": "A subscriber on both lists appears once in the union."
+    }
+  },
+  {
+    "name": "union-all: Stack two days of events and keep every row",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:union-all",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| event | user |\n|---|---|\n| login | ana |\n| view | ben |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| event | user |\n|---|---|\n| login | ana |\n| buy | cy |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"event\",\"type\":\"str\"},{\"name\":\"user\",\"type\":\"str\"}],\"rows\":[[\"login\",\"ana\"],[\"view\",\"ben\"],[\"login\",\"ana\"],[\"buy\",\"cy\"]]}"
+      }
+    },
+    "example": {
+      "title": "Stack two days of events and keep every row",
+      "note": "Union all keeps duplicates, so a row present in both days appears twice."
+    }
+  },
+  {
+    "name": "difference: Customers who are on list A and not on list B",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:difference",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| email | plan |\n|---|---|\n| ada@example.com | pro |\n| bo@example.com | free |\n| cy@example.com | pro |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| email | plan |\n|---|---|\n| bo@example.com | free |\n| dee@example.com | trial |\n| cy@example.com | pro |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"email\",\"type\":\"str\"},{\"name\":\"plan\",\"type\":\"str\"}],\"rows\":[[\"ada@example.com\",\"pro\"]]}"
+      }
+    },
+    "example": {
+      "title": "Customers who are on list A and not on list B",
+      "note": "Difference keeps the rows of the left table that the right table does not have."
+    }
+  },
+  {
+    "name": "intersect: Subscribers on both lists",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:intersect",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| email | plan |\n|---|---|\n| ada@example.com | pro |\n| bo@example.com | free |\n| cy@example.com | pro |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| email | plan |\n|---|---|\n| bo@example.com | free |\n| dee@example.com | trial |\n| cy@example.com | pro |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"email\",\"type\":\"str\"},{\"name\":\"plan\",\"type\":\"str\"}],\"rows\":[[\"bo@example.com\",\"free\"],[\"cy@example.com\",\"pro\"]]}"
+      }
+    },
+    "example": {
+      "title": "Subscribers on both lists",
+      "note": "Intersect keeps only the rows that are in both tables."
+    }
+  },
+  {
+    "name": "symmetric-difference: What differs between production and staging",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:symmetric-difference",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| setting | value |\n|---|---|\n| timeout | 30 |\n| retries | 3 |\n| debug | off |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| setting | value |\n|---|---|\n| timeout | 30 |\n| retries | 5 |\n| debug | off |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"setting\",\"type\":\"str\"},{\"name\":\"value\",\"type\":\"str\"}],\"rows\":[[\"retries\",\"3\"],[\"retries\",\"5\"]]}"
+      }
+    },
+    "example": {
+      "title": "What differs between production and staging",
+      "note": "The rows in exactly one of the two tables: the settings that do not match."
+    }
+  },
+  {
+    "name": "outer-union: Combine sensor readings with different columns",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:outer-union",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| id | temp |\n|---|---|\n| 1 | 21 |\n| 2 | 19 |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| id | humidity |\n|---|---|\n| 2 | 40 |\n| 3 | 55 |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"id\",\"type\":\"int\"},{\"name\":\"temp\",\"type\":\"int\"},{\"name\":\"humidity\",\"type\":\"int\"}],\"rows\":[[1,21,null],[2,19,null],[2,null,40],[3,null,55]]}"
+      }
+    },
+    "example": {
+      "title": "Combine sensor readings with different columns",
+      "note": "Outer union keeps all columns of both sides and fills what a side lacks with null."
+    }
+  },
+  {
+    "name": "cross: Every main with every side",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:cross",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| main |\n|---|\n| soup |\n| pasta |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| side |\n|---|\n| salad |\n| bread |\n| fries |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"main\",\"type\":\"str\"},{\"name\":\"side\",\"type\":\"str\"}],\"rows\":[[\"soup\",\"salad\"],[\"soup\",\"bread\"],[\"soup\",\"fries\"],[\"pasta\",\"salad\"],[\"pasta\",\"bread\"],[\"pasta\",\"fries\"]]}"
+      }
+    },
+    "example": {
+      "title": "Every main with every side",
+      "note": "Cross pairs each row of one table with each row of the other: a menu of combinations."
+    }
+  },
+  {
+    "name": "join: Attach each employee's department",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:join",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| emp_id | name | dept_id |\n|---|---|---|\n| 1 | Ana | 10 |\n| 2 | Ben | 20 |\n| 3 | Cy | 10 |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| dept_id | dept |\n|---|---|\n| 10 | Sales |\n| 20 | Support |\n| 30 | Legal |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"emp_id\",\"type\":\"int\"},{\"name\":\"name\",\"type\":\"str\"},{\"name\":\"dept_id\",\"type\":\"int\"},{\"name\":\"dept\",\"type\":\"str\"}],\"rows\":[[1,\"Ana\",10,\"Sales\"],[2,\"Ben\",20,\"Support\"],[3,\"Cy\",10,\"Sales\"]]}"
+      }
+    },
+    "example": {
+      "title": "Attach each employee's department",
+      "note": "Join pairs rows that have the same value in the column both tables share, dept_id."
+    }
+  },
+  {
+    "name": "join-using: Keep every staff member, with the shifts they have",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:join-using",
+    "params": {
+      "kind": "left",
+      "columns": "staff_id"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| staff_id | name |\n|---|---|\n| 1 | Ana |\n| 2 | Ben |\n| 3 | Cy |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| staff_id | day |\n|---|---|\n| 1 | Mon |\n| 1 | Tue |\n| 2 | Wed |"
+          }
+        }
+      ]
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "staff_id, day"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"staff_id\",\"type\":\"int\"},{\"name\":\"name\",\"type\":\"str\"},{\"name\":\"day\",\"type\":\"str\"}],\"rows\":[[1,\"Ana\",\"Mon\"],[1,\"Ana\",\"Tue\"],[2,\"Ben\",\"Wed\"],[3,\"Cy\",null]]}"
+      }
+    },
+    "example": {
+      "title": "Keep every staff member, with the shifts they have",
+      "note": "A left join on the shared staff_id column: Cy has no shift and keeps null."
+    }
+  },
+  {
+    "name": "theta-join: Which items fit which budget",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:theta-join",
+    "params": {
+      "on": "I1.price <= I2.budget"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| item | price |\n|---|---|\n| lamp | 30 |\n| desk | 120 |\n| chair | 80 |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| person | budget |\n|---|---|\n| Ana | 50 |\n| Ben | 100 |"
+          }
+        }
+      ]
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "person, item"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"item\",\"type\":\"str\"},{\"name\":\"price\",\"type\":\"int\"},{\"name\":\"person\",\"type\":\"str\"},{\"name\":\"budget\",\"type\":\"int\"}],\"rows\":[[\"lamp\",30,\"Ana\",50],[\"chair\",80,\"Ben\",100],[\"lamp\",30,\"Ben\",100]]}"
+      }
+    },
+    "example": {
+      "title": "Which items fit which budget",
+      "note": "Theta join takes any condition, not only equality: an item fits when its price is within the budget."
+    }
+  },
+  {
+    "name": "left-join: Every author, with their books if any",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:left-join",
+    "params": {
+      "on": "I1.author_id = I2.author_id"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| author_id | author |\n|---|---|\n| 1 | Le Guin |\n| 2 | Borges |\n| 3 | Ng |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| book | author_id |\n|---|---|\n| Dispossessed | 1 |\n| Ficciones | 2 |\n| Aleph | 2 |"
+          }
+        }
+      ]
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "author, book"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"author_id\",\"type\":\"int\"},{\"name\":\"author\",\"type\":\"str\"},{\"name\":\"book\",\"type\":\"str\"},{\"name\":\"author_id_r\",\"type\":\"int\"}],\"rows\":[[2,\"Borges\",\"Aleph\",2],[2,\"Borges\",\"Ficciones\",2],[1,\"Le Guin\",\"Dispossessed\",1],[3,\"Ng\",null,null]]}"
+      }
+    },
+    "example": {
+      "title": "Every author, with their books if any",
+      "note": "Ng has no book, so the row stays with nulls on the right."
+    }
+  },
+  {
+    "name": "right-join: Every client, with their invoices if any",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:right-join",
+    "params": {
+      "on": "I1.client_id = I2.client_id"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| invoice | client_id | amount |\n|---|---|---|\n| F1 | 1 | 90 |\n| F2 | 1 | 40 |\n| F3 | 2 | 75 |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| client_id | client |\n|---|---|\n| 1 | Ana |\n| 2 | Ben |\n| 3 | Cy |"
+          }
+        }
+      ]
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "client, invoice"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"invoice\",\"type\":\"str\"},{\"name\":\"client_id\",\"type\":\"int\"},{\"name\":\"amount\",\"type\":\"int\"},{\"name\":\"client_id_r\",\"type\":\"int\"},{\"name\":\"client\",\"type\":\"str\"}],\"rows\":[[\"F1\",1,90,1,\"Ana\"],[\"F2\",1,40,1,\"Ana\"],[\"F3\",2,75,2,\"Ben\"],[null,null,null,3,\"Cy\"]]}"
+      }
+    },
+    "example": {
+      "title": "Every client, with their invoices if any",
+      "note": "The right table is the one kept whole: client Cy has no invoice and keeps a row."
+    }
+  },
+  {
+    "name": "full-join: Compare the stock of two warehouses",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:full-join",
+    "params": {
+      "on": "I1.sku = I2.sku"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| sku | north |\n|---|---|\n| a1 | 5 |\n| b2 | 0 |\n| c3 | 7 |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| sku | south |\n|---|---|\n| b2 | 4 |\n| c3 | 1 |\n| d4 | 9 |"
+          }
+        }
+      ]
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "north, south"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"sku\",\"type\":\"str\"},{\"name\":\"north\",\"type\":\"int\"},{\"name\":\"sku_r\",\"type\":\"str\"},{\"name\":\"south\",\"type\":\"int\"}],\"rows\":[[\"b2\",0,\"b2\",4],[\"a1\",5,null,null],[\"c3\",7,\"c3\",1],[null,null,\"d4\",9]]}"
+      }
+    },
+    "example": {
+      "title": "Compare the stock of two warehouses",
+      "note": "A full join keeps the unmatched rows of both sides: SKUs held by one warehouse only."
+    }
+  },
+  {
+    "name": "semi-join: Customers who have placed an order",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:semi-join",
+    "params": {
+      "on": "I1.customer_id = I2.customer_id"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| customer_id | name |\n|---|---|\n| 1 | Ana |\n| 2 | Ben |\n| 3 | Cy |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| order_id | customer_id |\n|---|---|\n| 10 | 1 |\n| 11 | 1 |\n| 12 | 3 |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"customer_id\",\"type\":\"int\"},{\"name\":\"name\",\"type\":\"str\"}],\"rows\":[[1,\"Ana\"],[3,\"Cy\"]]}"
+      }
+    },
+    "example": {
+      "title": "Customers who have placed an order",
+      "note": "Semi join keeps the left rows that have a match, and none of the right columns."
+    }
+  },
+  {
+    "name": "anti-join: Products nobody has ordered",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:anti-join",
+    "params": {
+      "on": "I1.product_id = I2.product_id"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| product_id | name |\n|---|---|\n| 1 | kettle |\n| 2 | toaster |\n| 3 | blender |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| order_id | product_id |\n|---|---|\n| 10 | 1 |\n| 11 | 3 |\n| 12 | 1 |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"product_id\",\"type\":\"int\"},{\"name\":\"name\",\"type\":\"str\"}],\"rows\":[[2,\"toaster\"]]}"
+      }
+    },
+    "example": {
+      "title": "Products nobody has ordered",
+      "note": "Anti join keeps the left rows with no match on the right."
+    }
+  },
+  {
+    "name": "universal-semi-join: Candidates who meet every threshold",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:universal-semi-join",
+    "params": {
+      "on": "score >= min_score"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| candidate | score |\n|---|---|\n| Ana | 82 |\n| Ben | 61 |\n| Cy | 95 |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| exam | min_score |\n|---|---|\n| written | 60 |\n| oral | 80 |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"candidate\",\"type\":\"str\"},{\"name\":\"score\",\"type\":\"int\"}],\"rows\":[[\"Ana\",82],[\"Cy\",95]]}"
+      }
+    },
+    "example": {
+      "title": "Candidates who meet every threshold",
+      "note": "Keeps a left row only when the condition holds against all the right rows: the score must reach each minimum."
+    }
+  },
+  {
+    "name": "compose: From employees to the country of their office",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:compose",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| employee | office |\n|---|---|\n| Ana | Lyon |\n| Ben | Turin |\n| Cy | Lyon |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| office | country |\n|---|---|\n| Lyon | France |\n| Turin | Italy |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"employee\",\"type\":\"str\"},{\"name\":\"country\",\"type\":\"str\"}],\"rows\":[[\"Ana\",\"France\"],[\"Ben\",\"Italy\"],[\"Cy\",\"France\"]]}"
+      }
+    },
+    "example": {
+      "title": "From employees to the country of their office",
+      "note": "Compose joins on the shared column and drops it: the office in between disappears."
+    }
+  },
+  {
+    "name": "divide: Suppliers that supply every part",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:divide",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| supplier | part |\n|---|---|\n| Acme | bolt |\n| Acme | nut |\n| Acme | gear |\n| Bolt Co | bolt |\n| Bolt Co | nut |\n| Cog Ltd | gear |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| part |\n|---|\n| bolt |\n| nut |"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"supplier\",\"type\":\"str\"}],\"rows\":[[\"Acme\"],[\"Bolt Co\"]]}"
+      }
+    },
+    "example": {
+      "title": "Suppliers that supply every part",
+      "note": "Divide keeps the left values that are paired with all of the right rows."
+    }
+  },
+  {
+    "name": "interval-join: Calls that fall within a shift",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:interval-join",
+    "params": {
+      "relation": "during",
+      "left-start": "I1.call_start",
+      "left-end": "I1.call_end",
+      "right-start": "I2.shift_start",
+      "right-end": "I2.shift_end"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| call | call_start | call_end |\n|---|---|---|\n| c1 | 9 | 10 |\n| c2 | 12 | 15 |\n| c3 | 17 | 18 |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| agent | shift_start | shift_end |\n|---|---|---|\n| Ana | 8 | 13 |\n| Ben | 16 | 20 |"
+          }
+        }
+      ]
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "call"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"call\",\"type\":\"str\"},{\"name\":\"call_start\",\"type\":\"int\"},{\"name\":\"call_end\",\"type\":\"int\"},{\"name\":\"agent\",\"type\":\"str\"},{\"name\":\"shift_start\",\"type\":\"int\"},{\"name\":\"shift_end\",\"type\":\"int\"}],\"rows\":[[\"c1\",9,10,\"Ana\",8,13],[\"c3\",17,18,\"Ben\",16,20]]}"
+      }
+    },
+    "example": {
+      "title": "Calls that fall within a shift",
+      "note": "Interval join pairs rows whose intervals are in the given relation, here a call during a shift."
+    }
+  },
+  {
+    "name": "forall: Teams whose every task is done",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:forall",
+    "params": {
+      "keys": "team",
+      "cond": "status = \"done\""
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| team | task | status |\n|---|---|---|\n| red | 1 | done |\n| red | 2 | done |\n| blue | 3 | done |\n| blue | 4 | open |\n| green | 5 | done |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"team\",\"type\":\"str\"}],\"rows\":[[\"red\"],[\"green\"]]}"
+      }
+    },
+    "example": {
+      "title": "Teams whose every task is done",
+      "note": "Forall keeps the key values for which the condition holds on all their rows."
+    }
+  },
+  {
+    "name": "closure: Everyone above each employee in the org chart",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:closure",
+    "params": {
+      "from": "employee",
+      "to": "boss",
+      "reflexive": false,
+      "undirected": false
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| employee | boss |\n|---|---|\n| Dan | Cara |\n| Cara | Bea |\n| Bea | Ada |\n| Eve | Bea |"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "employee, boss"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"employee\",\"type\":\"str\"},{\"name\":\"boss\",\"type\":\"str\"}],\"rows\":[[\"Bea\",\"Ada\"],[\"Cara\",\"Ada\"],[\"Cara\",\"Bea\"],[\"Dan\",\"Ada\"],[\"Dan\",\"Bea\"],[\"Dan\",\"Cara\"],[\"Eve\",\"Ada\"],[\"Eve\",\"Bea\"]]}"
+      }
+    },
+    "example": {
+      "title": "Everyone above each employee in the org chart",
+      "note": "Closure follows the chain of bosses to the top, adding one row for each reachable pair."
+    }
+  },
+  {
+    "name": "cluster: Group linked devices",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:cluster",
+    "params": {
+      "from": "a",
+      "to": "b",
+      "label": "group_id"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| a | b |\n|---|---|\n| pc1 | pc2 |\n| pc2 | pc3 |\n| tv | box |\n| phone | phone |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"a\",\"type\":\"str\"},{\"name\":\"group_id\",\"type\":\"int\"}],\"rows\":[[\"box\",1],[\"tv\",1],[\"pc1\",2],[\"pc2\",2],[\"pc3\",2],[\"phone\",3]]}"
+      }
+    },
+    "example": {
+      "title": "Group linked devices",
+      "note": "Cluster labels each connected component: devices joined by any chain of links share a label."
+    }
+  },
+  {
+    "name": "path: Where a transfer can reach in at most three hops",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:path",
+    "params": {
+      "from": "src",
+      "to": "dst",
+      "undirected": false,
+      "min-hops": 1,
+      "max-hops": 3,
+      "depth": "hops"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| src | dst |\n|---|---|\n| A | B |\n| B | C |\n| C | D |\n| D | E |\n| A | F |"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "src = \"A\""
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "dst, hops"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "hops, dst"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"dst\",\"type\":\"str\"},{\"name\":\"hops\",\"type\":\"int\"}],\"rows\":[[\"B\",1],[\"F\",1],[\"C\",2],[\"D\",3]]}"
+      }
+    },
+    "example": {
+      "title": "Where a transfer can reach in at most three hops",
+      "note": "Path lists every route up to the hop limit, with its length in the depth column."
+    }
+  },
+  {
+    "name": "trace: Cheapest route between two cities",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:trace",
+    "params": {
+      "from": "origin",
+      "to": "dest",
+      "undirected": false,
+      "weight": "km",
+      "sense": "minimize",
+      "path": "route"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| origin | dest | km |\n|---|---|---|\n| Paris | Lyon | 460 |\n| Lyon | Nice | 470 |\n| Paris | Nice | 930 |\n| Lyon | Turin | 300 |"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "origin, dest"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"origin\",\"type\":\"str\"},{\"name\":\"dest\",\"type\":\"str\"},{\"name\":\"km\",\"type\":\"int\"},{\"name\":\"route\",\"type\":\"json\",\"origin\":\"ARRAY\"}],\"rows\":[[\"Lyon\",\"Nice\",470,\"[\\\"Lyon\\\",\\\"Nice\\\"]\"],[\"Lyon\",\"Turin\",300,\"[\\\"Lyon\\\",\\\"Turin\\\"]\"],[\"Paris\",\"Lyon\",460,\"[\\\"Paris\\\",\\\"Lyon\\\"]\"],[\"Paris\",\"Nice\",930,\"[\\\"Paris\\\",\\\"Nice\\\"]\"],[\"Paris\",\"Turin\",760,\"[\\\"Paris\\\",\\\"Lyon\\\",\\\"Turin\\\"]\"]]}"
+      }
+    },
+    "example": {
+      "title": "Cheapest route between two cities",
+      "note": "Trace finds the lowest-cost path for each pair of nodes and writes the route."
+    }
+  },
+  {
+    "name": "tree: Nest categories under their parents",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:tree",
+    "params": {
+      "key": "id",
+      "parent": "parent_id",
+      "order": "id",
+      "children": "sub"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| id | parent_id | label |\n|---|---|---|\n| 1 | 0 | Shop |\n| 2 | 1 | Books |\n| 3 | 1 | Music |\n| 4 | 2 | Poetry |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"id\",\"type\":\"int\"},{\"name\":\"parent_id\",\"type\":\"int\"},{\"name\":\"label\",\"type\":\"str\"},{\"name\":\"sub\",\"type\":\"json\",\"origin\":\"ARRAY\"}],\"rows\":[[1,0,\"Shop\",\"[{\\\"id\\\":2,\\\"parent_id\\\":1,\\\"label\\\":\\\"Books\\\",\\\"sub\\\":[{\\\"id\\\":4,\\\"parent_id\\\":2,\\\"label\\\":\\\"Poetry\\\",\\\"sub\\\":[]}]},{\\\"id\\\":3,\\\"parent_id\\\":1,\\\"label\\\":\\\"Music\\\",\\\"sub\\\":[]}]\"]]}"
+      }
+    },
+    "example": {
+      "title": "Nest categories under their parents",
+      "note": "Tree turns parent links into a nested list of children in each row."
+    }
+  },
+  {
+    "name": "cover: Test every pair of settings with few runs",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:cover",
+    "params": {
+      "strength": 2,
+      "exact": false
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| os |\n|---|\n| win |\n| mac |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:cross",
+        "params": {},
+        "pipe": "left",
+        "right": {
+          "steps": [
+            {
+              "kind": "op",
+              "op": "relix:inline",
+              "params": {
+                "table": "| browser |\n|---|\n| chrome |\n| firefox |"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:cross",
+        "params": {},
+        "pipe": "left",
+        "right": {
+          "steps": [
+            {
+              "kind": "op",
+              "op": "relix:inline",
+              "params": {
+                "table": "| lang |\n|---|\n| en |\n| de |"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "os, browser, lang"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"os\",\"type\":\"str\"},{\"name\":\"browser\",\"type\":\"str\"},{\"name\":\"lang\",\"type\":\"str\"}],\"rows\":[[\"mac\",\"chrome\",\"de\"],[\"mac\",\"firefox\",\"en\"],[\"win\",\"chrome\",\"en\"],[\"win\",\"firefox\",\"de\"]]}"
+      }
+    },
+    "example": {
+      "title": "Test every pair of settings with few runs",
+      "note": "Cover picks a small set of rows such that each pair of values of two columns appears at least once."
+    }
+  },
+  {
+    "name": "sample: Keep about a third of the rows",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:sample",
+    "params": {
+      "probability": 0.3,
+      "seed": "5"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| id |\n|---|\n| 1 |\n| 2 |\n| 3 |\n| 4 |\n| 5 |\n| 6 |\n| 7 |\n| 8 |\n| 9 |\n| 10 |\n| 11 |\n| 12 |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"id\",\"type\":\"int\"}],\"rows\":[[2],[7],[9],[12]]}"
+      }
+    },
+    "example": {
+      "title": "Keep about a third of the rows",
+      "note": "Sample keeps each row with the given probability; the seed makes the choice repeatable."
+    }
+  },
+  {
+    "name": "shuffle: Put a playlist in random order",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:shuffle",
+    "params": {
+      "seed": "11"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| track |\n|---|\n| Intro |\n| Verse |\n| Chorus |\n| Bridge |\n| Outro |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"track\",\"type\":\"str\"}],\"rows\":[[\"Verse\"],[\"Outro\"],[\"Intro\"],[\"Chorus\"],[\"Bridge\"]]}"
+      }
+    },
+    "example": {
+      "title": "Put a playlist in random order",
+      "note": "Shuffle reorders all the rows; with a seed the order is the same each time."
+    }
+  },
+  {
+    "name": "roll: Draw loot with weights",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:roll",
+    "params": {
+      "weight": "w",
+      "seed": "3"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| loot | w |\n|---|---|\n| coin | 70 |\n| potion | 25 |\n| sword | 5 |"
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:limit",
+        "params": {
+          "count": 6
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"loot\",\"type\":\"str\"},{\"name\":\"w\",\"type\":\"int\"}],\"rows\":[[\"potion\",25],[\"coin\",70],[\"coin\",70],[\"potion\",25],[\"coin\",70],[\"coin\",70]]}"
+      }
+    },
+    "example": {
+      "title": "Draw loot with weights",
+      "note": "Roll draws rows at random, with replacement, more often for a higher weight."
+    }
+  },
+  {
+    "name": "inline: Type a small table into the recipe",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:inline",
+    "params": {
+      "table": "| city | pop_k |\n|---|---|\n| Oslo | 700 |\n| Bergen | 290 |"
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"city\",\"type\":\"str\"},{\"name\":\"pop_k\",\"type\":\"int\"}],\"rows\":[[\"Oslo\",700],[\"Bergen\",290]]}"
+      }
+    },
+    "example": {
+      "title": "Type a small table into the recipe",
+      "note": "Inline builds a relation from the table text, whatever the input is."
+    }
+  },
+  {
+    "name": "inline: An empty cell is null",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:inline",
+    "params": {
+      "table": "| name | phone |\n|---|---|\n| Ana | 555-0101 |\n| Ben |  |"
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"name\",\"type\":\"str\"},{\"name\":\"phone\",\"type\":\"str\"}],\"rows\":[[\"Ana\",\"555-0101\"],[\"Ben\",null]]}"
+      }
+    },
+    "example": {
+      "title": "An empty cell is null",
+      "note": "Leave a cell empty and the value is null, not an empty string."
+    }
+  },
+  {
+    "name": "generate: Count in steps with Range",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:generate",
+    "params": {
+      "generator": "Range",
+      "lo": 10,
+      "hi": 50,
+      "step": 10
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"n\",\"type\":\"int\"}],\"rows\":[[10],[20],[30],[40],[50]]}"
+      }
+    },
+    "example": {
+      "title": "Count in steps with Range",
+      "note": "Generate Range gives the integers from lo to hi in the given step."
+    }
+  },
+  {
+    "name": "generate: The first eight primes",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:generate",
+    "params": {
+      "generator": "Primes",
+      "lo": 0,
+      "hi": 0
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:limit",
+        "params": {
+          "count": 8
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"n\",\"type\":\"int\"}],\"rows\":[[2],[3],[5],[7],[11],[13],[17],[19]]}"
+      }
+    },
+    "example": {
+      "title": "The first eight primes",
+      "note": "Primes never ends on its own, so limit the rows that follow it."
+    }
+  },
+  {
+    "name": "unit: One row to compute with",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:unit",
+    "params": {},
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "2 * 21 -> answer, 'hello' -> greeting"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"answer\",\"type\":\"int\"},{\"name\":\"greeting\",\"type\":\"str\"}],\"rows\":[[42,\"hello\"]]}"
+      }
+    },
+    "example": {
+      "title": "One row to compute with",
+      "note": "Unit has one row and no columns, a start for a value that needs no table."
+    }
+  },
+  {
+    "name": "unit: A fixed date as a table",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:unit",
+    "params": {},
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "DATE '2026-03-01' -> start, DATE '2026-03-31' -> end"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"start\",\"type\":\"str\",\"origin\":\"DATE\"},{\"name\":\"end\",\"type\":\"str\",\"origin\":\"DATE\"}],\"rows\":[[\"2026-03-01\",\"2026-03-31\"]]}"
+      }
+    },
+    "example": {
+      "title": "A fixed date as a table",
+      "note": "Project over the unit row builds a one-row table from literals."
+    }
+  },
+  {
+    "name": "empty: A relation with no rows",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:empty",
+    "params": {},
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[],\"rows\":[]}"
+      }
+    },
+    "example": {
+      "title": "A relation with no rows",
+      "note": "Empty has no rows and no columns: the neutral element to start from."
+    }
+  },
+  {
+    "name": "empty: Add rows to an empty start",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:empty",
+    "params": {},
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:outer-union",
+        "params": {},
+        "pipe": "left",
+        "right": {
+          "steps": [
+            {
+              "kind": "op",
+              "op": "relix:inline",
+              "params": {
+                "table": "| id | name |\n|---|---|\n| 1 | Ana |\n| 2 | Ben |"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"id\",\"type\":\"int\"},{\"name\":\"name\",\"type\":\"str\"}],\"rows\":[[1,\"Ana\"],[2,\"Ben\"]]}"
+      }
+    },
+    "example": {
+      "title": "Add rows to an empty start",
+      "note": "Outer union with the empty relation gives back the other table."
+    }
+  },
+  {
+    "name": "from: Name a table so later steps can use it",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:from",
+    "params": {
+      "name": "Pets"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| species | legs |\n|---|---|\n| cat | 4 |\n| bird | 2 |\n| ant | 6 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "legs > 2"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"species\",\"type\":\"str\"},{\"name\":\"legs\",\"type\":\"int\"}],\"rows\":[[\"cat\",4],[\"ant\",6]]}"
+      }
+    },
+    "example": {
+      "title": "Name a table so later steps can use it",
+      "note": "From turns a table, here the result of a run, into a relation named Pets."
+    }
+  },
+  {
+    "name": "from: Sort a table that came from a run",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:from",
+    "params": {
+      "name": "Stock"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| sku | qty |\n|---|---|\n| a1 | 5 |\n| b2 | 0 |\n| c3 | 7 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:run",
+        "params": {}
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "qty DESC"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"sku\",\"type\":\"str\"},{\"name\":\"qty\",\"type\":\"int\"}],\"rows\":[[\"c3\",7],[\"a1\",5],[\"b2\",0]]}"
+      }
+    },
+    "example": {
+      "title": "Sort a table that came from a run",
+      "note": "After from, any Relix word works on the table; here the rows are sorted by stock."
+    }
+  },
+  {
+    "name": "run: Run the script and get its rows",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:run",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"name\",\"type\":\"str\"},{\"name\":\"age\",\"type\":\"int\"}],\"rows\":[[\"Ann\",30],[\"Cy\",45]]}"
+      }
+    },
+    "example": {
+      "title": "Run the script and get its rows",
+      "note": "Run executes the relation built by the steps before it and gives the table."
+    }
+  },
+  {
+    "name": "run: Cap the rows that come back",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:run",
+    "params": {
+      "limit": 2
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "age DESC"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"name\",\"type\":\"str\"},{\"name\":\"age\",\"type\":\"int\"}],\"rows\":[[\"Cy\",45],[\"Ann\",30]]}"
+      }
+    },
+    "example": {
+      "title": "Cap the rows that come back",
+      "note": "The limit parameter stops the run after that many rows."
+    }
+  },
+  {
+    "name": "explain: The plan of a query",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:explain",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Select  ~1 rows\n└─ Scan I1  ~3 rows\n",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "The plan of a query",
+      "note": "Explain shows the tree of operators the engine will run, after its rewrites."
+    }
+  },
+  {
+    "name": "explain: The plan as written, with no rewrites",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:explain",
+    "params": {
+      "as-written": true
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "name = \"Ann\""
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Select  ~1 rows\n└─ Project  ~3 rows\n   └─ Scan I1  ~3 rows\n",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "The plan as written, with no rewrites",
+      "note": "As-written shows the tree exactly as the steps built it."
+    }
+  },
+  {
+    "name": "schema: The columns and types of a table",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:schema",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| order | total | paid |\n|---|---|---|\n| 1 | 40.5 | true |\n| 2 | 15 | false |"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"name\",\"type\":\"str\"},{\"name\":\"type\",\"type\":\"str\"},{\"name\":\"ordinal\",\"type\":\"int\"}],\"rows\":[[\"order\",\"NUMBER\",0],[\"total\",\"NUMBER\",1],[\"paid\",\"STRING\",2]]}"
+      }
+    },
+    "example": {
+      "title": "The columns and types of a table",
+      "note": "Schema gives one row for each output column, with its type and place."
+    }
+  },
+  {
+    "name": "schema: The schema after a projection",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:schema",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name, age * 12 -> months"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"name\",\"type\":\"str\"},{\"name\":\"type\",\"type\":\"str\"},{\"name\":\"ordinal\",\"type\":\"int\"}],\"rows\":[[\"name\",\"STRING\",0],[\"months\",\"NUMBER\",1]]}"
+      }
+    },
+    "example": {
+      "title": "The schema after a projection",
+      "note": "A computed column shows its inferred type."
+    }
+  },
+  {
+    "name": "optimized: See the rewritten query",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:optimized",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name, age"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "SELECT age > 18 (I1)",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "See the rewritten query",
+      "note": "Optimized prints the query after the engine's rewrites: the projection that changes nothing is gone."
+    }
+  },
+  {
+    "name": "optimized: List the rules that fired",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:optimized",
+    "params": {
+      "rewrites": true
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:project",
+        "params": {
+          "columns": "name, age"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "SELECT age > 18 (I1)\n\n-- rewrites\nSEL-003: selection pushed below projection\nPROJ-003: projection pushed below selection to reduce column width\nPROJ-001: redundant projection eliminated (projects identical schema)",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "List the rules that fired",
+      "note": "With rewrites on, the names of the rules follow the query."
+    }
+  },
+  {
+    "name": ">text: Print a query as script text",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:>text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "age > 18"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "I1 := [\n| name | age |\n|------|-----|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |\n];\nquery { SELECT age > 18 (I1) };",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Print a query as script text",
+      "note": "The relation becomes the text of a script that builds it, tables included."
+    }
+  },
+  {
+    "name": ">text: Print with the glyph spelling",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:>text",
+    "params": {
+      "spelling": "glyphs"
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| name | age |\n|---|---|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "age"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:limit",
+        "params": {
+          "count": 2
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "I1 := [\n| name | age |\n|------|-----|\n| Ann | 30 |\n| Bob | 12 |\n| Cy | 45 |\n];\nquery { λ 2 (τ age (I1)) };",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Print with the glyph spelling",
+      "note": "Glyphs write the operators with their symbols."
+    }
+  },
+  {
+    "name": "parse: Read a query over a table not yet loaded",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:parse",
+    "params": {},
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:>text",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "TOP 3 total DESC (Orders)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "TOP 3 total DESC (Orders)",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Read a query over a table not yet loaded",
+      "note": "Parse reads the text of a query; the names in it stay free until a table is given."
+    }
+  },
+  {
+    "name": "parse: Read a union and print it in glyphs",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:parse",
+    "params": {},
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:>text",
+        "params": {
+          "spelling": "glyphs"
+        }
+      }
+    ],
+    "input": {
+      "value": "Customers UNION Prospects",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "(Customers) ∪ (Prospects)",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Read a union and print it in glyphs",
+      "note": "The same parse, shown with symbols."
+    }
+  },
+  {
+    "name": "why: Which source row made each result row",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:why",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| id | region |\n|---|---|\n| 1 | west |\n| 2 | east |\n| 3 | west |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:select",
+        "params": {
+          "cond": "region = \"west\""
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"id\",\"type\":\"int\"},{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"provenance\",\"type\":\"json\",\"origin\":\"ARRAY\"}],\"rows\":[[1,\"west\",\"[{\\\"coefficient\\\":1,\\\"variables\\\":[{\\\"relation\\\":\\\"I1\\\",\\\"ordinal\\\":1,\\\"columns\\\":{\\\"id\\\":\\\"1\\\",\\\"region\\\":\\\"west\\\"}}],\\\"truncated\\\":false}]\"],[3,\"west\",\"[{\\\"coefficient\\\":1,\\\"variables\\\":[{\\\"relation\\\":\\\"I1\\\",\\\"ordinal\\\":3,\\\"columns\\\":{\\\"id\\\":\\\"3\\\",\\\"region\\\":\\\"west\\\"}}],\\\"truncated\\\":false}]\"]]}"
+      }
+    },
+    "example": {
+      "title": "Which source row made each result row",
+      "note": "Why adds the source rows behind each tuple, in a provenance column, named by the tables the pack gives (I1)."
+    }
+  },
+  {
+    "name": "why: Provenance of a join",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:why",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| pet | owner_id |\n|---|---|\n| Rex | 1 |\n| Tom | 2 |"
+        }
+      },
+      {
+        "kind": "op",
+        "op": "relix:join",
+        "params": {},
+        "pipe": "left",
+        "right": {
+          "steps": [
+            {
+              "kind": "op",
+              "op": "relix:inline",
+              "params": {
+                "table": "| owner_id | owner |\n|---|---|\n| 1 | Ana |\n| 2 | Ben |"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"pet\",\"type\":\"str\"},{\"name\":\"owner_id\",\"type\":\"int\"},{\"name\":\"owner\",\"type\":\"str\"},{\"name\":\"provenance\",\"type\":\"json\",\"origin\":\"ARRAY\"}],\"rows\":[[\"Rex\",1,\"Ana\",\"[{\\\"coefficient\\\":1,\\\"variables\\\":[{\\\"relation\\\":\\\"I1\\\",\\\"ordinal\\\":1,\\\"columns\\\":{\\\"owner_id\\\":\\\"1\\\",\\\"pet\\\":\\\"Rex\\\"}},{\\\"relation\\\":\\\"I2\\\",\\\"ordinal\\\":1,\\\"columns\\\":{\\\"owner\\\":\\\"Ana\\\",\\\"owner_id\\\":\\\"1\\\"}}],\\\"truncated\\\":false}]\"],[\"Tom\",2,\"Ben\",\"[{\\\"coefficient\\\":1,\\\"variables\\\":[{\\\"relation\\\":\\\"I1\\\",\\\"ordinal\\\":2,\\\"columns\\\":{\\\"owner_id\\\":\\\"2\\\",\\\"pet\\\":\\\"Tom\\\"}},{\\\"relation\\\":\\\"I2\\\",\\\"ordinal\\\":2,\\\"columns\\\":{\\\"owner\\\":\\\"Ben\\\",\\\"owner_id\\\":\\\"2\\\"}}],\\\"truncated\\\":false}]\"]]}"
+      }
+    },
+    "example": {
+      "title": "Provenance of a join",
+      "note": "Each joined row names the rows of both tables it came from."
+    }
+  },
+  {
+    "name": "fix: Count by adding one until five",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:fix",
+    "params": {
+      "name": "N"
+    },
+    "base": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| n |\n|---|\n| 1 |"
+          }
+        }
+      ]
+    },
+    "step": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:recur",
+          "params": {
+            "name": "N"
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:project",
+          "params": {
+            "columns": "n + 1 -> n"
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:select",
+          "params": {
+            "cond": "n <= 5"
+          }
+        }
+      ]
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "n"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"n\",\"type\":\"int\"}],\"rows\":[[1],[2],[3],[4],[5]]}"
+      }
+    },
+    "example": {
+      "title": "Count by adding one until five",
+      "note": "Fix repeats the step on the new rows and collects every round, until nothing new appears."
+    }
+  },
+  {
+    "name": "fix: Everyone who reports to Ada, directly or not",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:fix",
+    "params": {
+      "name": "Team"
+    },
+    "base": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| person |\n|---|\n| Ada |"
+          }
+        }
+      ]
+    },
+    "step": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:recur",
+          "params": {
+            "name": "Team"
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:join",
+          "params": {},
+          "pipe": "left",
+          "right": {
+            "steps": [
+              {
+                "kind": "op",
+                "op": "relix:inline",
+                "params": {
+                  "table": "| person | member |\n|---|---|\n| Ada | Bea |\n| Bea | Cara |\n| Bea | Dan |\n| Cara | Eve |"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:project",
+          "params": {
+            "columns": "member -> person"
+          }
+        }
+      ]
+    },
+    "finish": [
+      {
+        "kind": "op",
+        "op": "relix:sort",
+        "params": {
+          "keys": "person"
+        }
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"person\",\"type\":\"str\"}],\"rows\":[[\"Ada\"],[\"Bea\"],[\"Cara\"],[\"Dan\"],[\"Eve\"]]}"
+      }
+    },
+    "example": {
+      "title": "Everyone who reports to Ada, directly or not",
+      "note": "Each round adds the people who report to someone already found; it stops when there are none new."
+    }
+  },
+  {
+    "name": "iterate: Three rounds of growth",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:iterate",
+    "params": {
+      "name": "R",
+      "rounds": "3"
+    },
+    "base": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| year | balance |\n|---|---|\n| 0 | 100 |"
+          }
+        }
+      ]
+    },
+    "step": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:recur",
+          "params": {
+            "name": "R"
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:project",
+          "params": {
+            "columns": "year + 1 -> year, balance * 2 -> balance"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"year\",\"type\":\"int\"},{\"name\":\"balance\",\"type\":\"int\"}],\"rows\":[[3,800]]}"
+      }
+    },
+    "example": {
+      "title": "Three rounds of growth",
+      "note": "Iterate replaces the relation each round: a balance that doubles three times."
+    }
+  },
+  {
+    "name": "iterate: Halve a number for four rounds",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:iterate",
+    "params": {
+      "name": "R",
+      "rounds": "4"
+    },
+    "base": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| x |\n|---|\n| 160 |"
+          }
+        }
+      ]
+    },
+    "step": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:recur",
+          "params": {
+            "name": "R"
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:project",
+          "params": {
+            "columns": "x / 2 -> x"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"x\",\"type\":\"int\"}],\"rows\":[[10]]}"
+      }
+    },
+    "example": {
+      "title": "Halve a number for four rounds",
+      "note": "Each round replaces the row, so only the last round is left."
+    }
+  },
+  {
+    "name": "lateral: The orders of each customer",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:lateral",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| customer |\n|---|\n| 1 |\n| 2 |\n| 3 |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| oc | order_total |\n|---|---|\n| 1 | 10 |\n| 1 | 11 |\n| 2 | 20 |"
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:select",
+          "params": {
+            "cond": "oc = I1.customer"
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:project",
+          "params": {
+            "columns": "order_total"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"customer\",\"type\":\"int\"},{\"name\":\"order_total\",\"type\":\"int\"}],\"rows\":[[1,10],[1,11],[2,20]]}"
+      }
+    },
+    "example": {
+      "title": "The orders of each customer",
+      "note": "Lateral runs the right side once for each left row, which can refer to it as I1."
+    }
+  },
+  {
+    "name": "lateral: Keep customers with no orders",
+    "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
+    "op": "relix:lateral",
+    "params": {
+      "outer": true
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "relix:inline",
+        "params": {
+          "table": "| customer |\n|---|\n| 1 |\n| 3 |"
+        }
+      }
+    ],
+    "pipe": "left",
+    "right": {
+      "steps": [
+        {
+          "kind": "op",
+          "op": "relix:inline",
+          "params": {
+            "table": "| oc | order_total |\n|---|---|\n| 1 | 10 |\n| 2 | 20 |"
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:select",
+          "params": {
+            "cond": "oc = I1.customer"
+          }
+        },
+        {
+          "kind": "op",
+          "op": "relix:project",
+          "params": {
+            "columns": "order_total"
+          }
+        }
+      ]
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "table",
+        "text": "{\"columns\":[{\"name\":\"customer\",\"type\":\"int\"},{\"name\":\"order_total\",\"type\":\"int\"}],\"rows\":[[1,10],[3,null]]}"
+      }
+    },
+    "example": {
+      "title": "Keep customers with no orders",
+      "note": "With outer, a left row that matches nothing stays once with nulls."
+    }
   }
 ]

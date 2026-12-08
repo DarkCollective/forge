@@ -87,7 +87,7 @@ export interface GeneratedVector {
   right?: { steps: GeneratedStep[] };
   input: { value: string; enc: "utf8" };
   expect: { json: unknown };
-  /** On the first vector of each word: the help example (RECIPES.md section 9.1). */
+  /** On the first three vectors of each word: the help example (RECIPES.md section 9.1). */
   example?: { title: string; note: string };
 }
 
@@ -252,9 +252,15 @@ const pageOf = (id: string): string => id.slice(0, id.indexOf("#"));
 /** The page's own name without its parenthesised spellings: `Transitive Closure (CLOSURE / RCLOSURE, ...)` is `Transitive Closure`. */
 const plainName = (name: string): string => name.replace(/\s*\(.*$/s, "").trim();
 
-/** The title of a word's help example: the page's name, or the word when the page has none. */
-const titleOf = (name: string | undefined, word: string): string =>
-  `Reference example: ${name === undefined || plainName(name) === "" ? word : plainName(name)}`;
+/** The most examples a word may have in its help (RECIPES.md section 9.1, rule 1). */
+const MAX_EXAMPLES = 3;
+
+/**
+ * The title of a word's help example: the page's name, or the word when the page has none. The first example of a word has no
+ * number, the later ones are numbered by their place among the word's examples, so the titles of one word differ.
+ */
+const titleOf = (name: string | undefined, word: string, nth: number): string =>
+  `Reference example${nth === 1 ? "" : ` ${nth}`}: ${name === undefined || plainName(name) === "" ? word : plainName(name)}`;
 
 /** The note: which example of which page this is, with the answer's source (the JVM's, not ours). */
 const noteOf = (name: string | undefined, id: string): string =>
@@ -272,7 +278,7 @@ export function generateOpVectors(
   pageNames: Readonly<Record<string, string>> = {},
 ): { vectors: GeneratedVector[]; skipped: Skipped[] } {
   const vectors: GeneratedVector[] = [];
-  const withExample = new Set<string>();
+  const exampleCount = new Map<string, number>();
   const skipped: Skipped[] = [];
   for (const ex of corpus) {
     if (!ex.valid || ex.id.startsWith("probes#")) continue;
@@ -356,13 +362,18 @@ export function generateOpVectors(
         skip("a chain is longer than 8 steps");
       if (finish.length > 0) base.finish = finish;
       // Key order of the committed file: name, ref, op, params, setup, pipe, right, finish, input, expect.
-      // The first vector of each word is its help example. Every vector here runs through Try it as the vector does (the
-      // help example carries `setup`, `finish` and the lanes), and the seeded random words match the JVM since R1b, so no
-      // generated vector is left out of the examples.
-      const example = withExample.has(target.kind)
-        ? undefined
-        : { title: titleOf(pageNames[page], target.kind), note: noteOf(pageNames[page], ex.id) };
-      withExample.add(target.kind);
+      // Every vector is a help example, up to the three a word may have (the others stay plain vectors). Every vector here runs
+      // through Try it as the vector does (the help example carries `setup`, `finish` and the lanes), and the seeded random
+      // words match the JVM since R1b, so no generated vector is left out for that.
+      const nth = (exampleCount.get(target.kind) ?? 0) + 1;
+      exampleCount.set(target.kind, nth);
+      const example =
+        nth > MAX_EXAMPLES
+          ? undefined
+          : {
+              title: titleOf(pageNames[page], target.kind, nth),
+              note: noteOf(pageNames[page], ex.id),
+            };
       vectors.push({
         name: base.name,
         ref: base.ref,
