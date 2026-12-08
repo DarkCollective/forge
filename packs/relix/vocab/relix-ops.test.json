@@ -223,6 +223,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"bucket\",\"type\":\"str\",\"origin\":\"TIMESTAMP\"},{\"name\":\"min_host\",\"type\":\"str\"},{\"name\":\"min_started\",\"type\":\"str\",\"origin\":\"TIMESTAMP\"},{\"name\":\"min_latency\",\"type\":\"int\"}],\"rows\":[[\"2026-06-01T10:00:00Z\",\"web1\",\"2026-06-01T10:00:10Z\",7]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: DOWNSAMPLE",
+      "note": "Example 2 of the reference page \"DOWNSAMPLE\"; the result is the reference engine's answer."
     }
   },
   {
@@ -374,6 +378,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"id\",\"type\":\"int\"},{\"name\":\"kind\",\"type\":\"str\"}],\"rows\":[[1,\"click\"],[2,\"view\"],[3,\"click\"],[4,\"view\"],[5,\"click\"],[6,\"view\"],[7,\"click\"],[8,\"view\"],[9,\"click\"],[10,\"view\"]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: Reservoir Sampling",
+      "note": "Example 2 of the reference page \"Reservoir Sampling\"; the result is the reference engine's answer."
     }
   },
   {
@@ -466,6 +474,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"day\",\"type\":\"str\"},{\"name\":\"cups\",\"type\":\"int\"},{\"name\":\"revenue\",\"type\":\"int\"},{\"name\":\"coffee\",\"type\":\"int\"},{\"name\":\"tea\",\"type\":\"int\"}],\"rows\":[[\"Mon\",40,120,20,20],[\"Tue\",42,135,30,12],[\"Wed\",50,165,40,10],[\"Thu\",null,100,null,null]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: Goal-Seek",
+      "note": "Example 3 of the reference page \"Goal-Seek\"; the result is the reference engine's answer."
     }
   },
   {
@@ -530,6 +542,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"race\",\"type\":\"str\"},{\"name\":\"runner\",\"type\":\"str\"},{\"name\":\"secs\",\"type\":\"int\"}],\"rows\":[[\"r1\",\"Ben\",59],[\"r1\",\"Cat\",59],[\"r2\",\"Dan\",70]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: Top-K Per Group",
+      "note": "Example 2 of the reference page \"Top-K Per Group\"; the result is the reference engine's answer."
     }
   },
   {
@@ -704,6 +720,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"sym\",\"type\":\"str\"},{\"name\":\"ts\",\"type\":\"str\"},{\"name\":\"qty\",\"type\":\"int\"},{\"name\":\"sym_r\",\"type\":\"str\"},{\"name\":\"ts_r\",\"type\":\"str\"},{\"name\":\"price\",\"type\":\"num\"},{\"name\":\"feed\",\"type\":\"str\"}],\"rows\":[[\"ACME\",\"2026-01-02T09:07:00Z\",100,\"ACME\",\"2026-01-02T09:05:00Z\",10.26,\"NYSE\"]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: AS-OF Join",
+      "note": "Example 3 of the reference page \"AS-OF Join\"; the result is the reference engine's answer."
     }
   },
   {
@@ -745,6 +765,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"sym\",\"type\":\"str\"},{\"name\":\"ts\",\"type\":\"str\"},{\"name\":\"qty\",\"type\":\"int\"},{\"name\":\"sym_r\",\"type\":\"str\"},{\"name\":\"ts_r\",\"type\":\"str\"},{\"name\":\"price\",\"type\":\"num\"},{\"name\":\"feed\",\"type\":\"str\"}],\"rows\":[[\"ACME\",\"2026-01-02T09:07:00Z\",100,\"ACME\",\"2026-01-02T09:05:00Z\",10.25,\"NASDAQ\"]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 3: AS-OF Join",
+      "note": "Example 4 of the reference page \"AS-OF Join\"; the result is the reference engine's answer."
     }
   },
   {
@@ -1288,6 +1312,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"rep\",\"type\":\"str\"},{\"name\":\"total\",\"type\":\"int\"},{\"name\":\"level\",\"type\":\"int\"}],\"rows\":[[\"east\",\"Ada\",120,0],[\"east\",\"Bo\",80,0],[\"west\",\"Cy\",200,0],[\"west\",\"Dee\",50,0],[\"east\",null,200,1],[\"west\",null,250,1],[null,null,450,3]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: Group / Aggregation",
+      "note": "Example 2 of the reference page \"Group / Aggregation\"; the result is the reference engine's answer."
     }
   },
   {
@@ -1315,6 +1343,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"group\",\"type\":\"json\",\"origin\":\"STRUCT\"},{\"name\":\"total\",\"type\":\"int\"}],\"rows\":[[\"{\\\"region\\\":\\\"east\\\"}\",200],[\"{\\\"region\\\":\\\"west\\\"}\",250]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 3: Group / Aggregation",
+      "note": "Example 3 of the reference page \"Group / Aggregation\"; the result is the reference engine's answer."
     }
   },
   {
@@ -1516,6 +1548,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"month\",\"type\":\"int\"},{\"name\":\"revenue\",\"type\":\"int\"},{\"name\":\"avg2\",\"type\":\"num\"}],\"rows\":[[\"East\",1,100,100],[\"East\",2,120,110],[\"East\",3,90,105],[\"West\",1,80,80],[\"West\",2,95,87.5]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: Window — sliding / cumulative aggregate",
+      "note": "Example 2 of the reference page \"Window — sliding / cumulative aggregate\"; the result is the reference engine's answer."
     }
   },
   {
@@ -1566,6 +1602,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"month\",\"type\":\"int\"},{\"name\":\"revenue\",\"type\":\"int\"},{\"name\":\"centred\",\"type\":\"num\"},{\"name\":\"region_total\",\"type\":\"int\"}],\"rows\":[[\"East\",1,100,110,310],[\"East\",2,120,103.3333333333,310],[\"East\",3,90,105,310],[\"West\",1,80,87.5,175],[\"West\",2,95,87.5,175]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 3: Window — sliding / cumulative aggregate",
+      "note": "Example 3 of the reference page \"Window — sliding / cumulative aggregate\"; the result is the reference engine's answer."
     }
   },
   {
@@ -1686,6 +1726,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"rep\",\"type\":\"str\"},{\"name\":\"amount\",\"type\":\"int\"},{\"name\":\"bonus\",\"type\":\"int\"}],\"rows\":[[\"east\",\"Bo\",80,null],[\"west\",\"Dee\",50,null],[\"west\",\"Cy\",200,25],[\"east\",\"Ada\",120,10]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: Sort",
+      "note": "Example 2 of the reference page \"Sort\"; the result is the reference engine's answer."
     }
   },
   {
@@ -1713,6 +1757,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"rep\",\"type\":\"str\"},{\"name\":\"amount\",\"type\":\"int\"},{\"name\":\"bonus\",\"type\":\"int\"}],\"rows\":[[\"west\",\"Cy\",200,25],[\"east\",\"Ada\",120,10],[\"east\",\"Bo\",80,null],[\"west\",\"Dee\",50,null]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 3: Sort",
+      "note": "Example 3 of the reference page \"Sort\"; the result is the reference engine's answer."
     }
   },
   {
@@ -1820,6 +1868,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"reps\",\"type\":\"str\"},{\"name\":\"pos\",\"type\":\"int\"}],\"rows\":[[\"east\",\"Ada\",1],[\"east\",\"Bo\",2],[\"west\",\"Cy\",1],[\"west\",\"Dee\",2]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: Unnest",
+      "note": "Example 3 of the reference page \"Unnest\"; the result is the reference engine's answer."
     }
   },
   {
@@ -1893,6 +1945,10 @@
         "$ext": "table",
         "text": "{\"columns\":[],\"rows\":[[],[]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: Unpivot",
+      "note": "Example 2 of the reference page \"Unpivot\"; the result is the reference engine's answer."
     }
   },
   {
@@ -1966,6 +2022,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"region\",\"type\":\"str\"},{\"name\":\"month\",\"type\":\"int\"},{\"name\":\"change\",\"type\":\"int\"}],\"rows\":[[\"East\",1,null],[\"East\",2,20],[\"East\",3,-30],[\"West\",1,null],[\"West\",2,15]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 2: Window — offset functions",
+      "note": "Example 5 of the reference page \"Window — offset functions\"; the result is the reference engine's answer."
     }
   },
   {
@@ -2016,6 +2076,10 @@
         "$ext": "table",
         "text": "{\"columns\":[{\"name\":\"session\",\"type\":\"str\"},{\"name\":\"t\",\"type\":\"int\"},{\"name\":\"price\",\"type\":\"int\"},{\"name\":\"so_far\",\"type\":\"int\"},{\"name\":\"close\",\"type\":\"int\"}],\"rows\":[[\"s1\",1,10,10,11],[\"s1\",2,12,12,11],[\"s1\",3,11,11,11],[\"s2\",1,20,20,21],[\"s2\",2,21,21,21]]}"
       }
+    },
+    "example": {
+      "title": "Reference example 3: Window — offset functions",
+      "note": "Example 6 of the reference page \"Window — offset functions\"; the result is the reference engine's answer."
     }
   },
   {

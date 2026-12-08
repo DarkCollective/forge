@@ -131,6 +131,31 @@ describe("the operator vectors of RELIX.md section 12.3", () => {
     );
   }, 300_000);
 
+  test("help examples: at least two for each word that can show them, at most three, titles distinct", () => {
+    const vectors = [
+      ...(JSON.parse(readFileSync(GENERATED, "utf8")) as OpTestVector[]),
+      ...(JSON.parse(readFileSync(HAND, "utf8")) as OpTestVector[]),
+    ];
+    const titles = new Map<string, string[]>();
+    for (const v of vectors) {
+      const example = (v as { example?: { title: string } }).example;
+      if (example !== undefined) titles.set(v.op, [...(titles.get(v.op) ?? []), example.title]);
+    }
+    for (const [op, list] of titles) {
+      expect(list.length, `${op} has more than 3 examples`).toBeLessThanOrEqual(3);
+      expect(new Set(list).size, `${op} repeats an example title`).toBe(list.length);
+    }
+    // Not in the browser (optimize), not usable as a step of its own (recur), `pivot`, whose result the engine reports with no
+    // named columns (a second example would show nothing either), and `input`, whose examples would need named input tabs,
+    // which Try it does not create (the guard of apps/web/src/ops/try-it.guard.test.ts refuses them).
+    const exempt = new Set(["optimize", "recur", "pivot", "input"]);
+    const few = loadInputs()
+      .rows.filter((r) => !exempt.has(r.word))
+      .filter((r) => (titles.get(`relix:${r.word}`)?.length ?? 0) < 2)
+      .map((r) => r.word);
+    expect(few, "words with fewer than two help examples").toEqual([]);
+  });
+
   test("the generator reports what it leaves out, and why", async () => {
     const { skipped } = await generated();
     const reasons = new Map<string, number>();
