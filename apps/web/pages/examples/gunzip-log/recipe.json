@@ -1,0 +1,7 @@
+{
+  "forge": 1,
+  "steps": [
+    { "kind": "op", "op": "base64:decode", "params": { "alphabet": "standard" } },
+    { "kind": "op", "op": "deflate:gunzip", "params": { "verify": true } }
+  ]
+}

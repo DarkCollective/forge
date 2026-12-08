@@ -13,26 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// The Examples page (UI.md section 8.3): the pieces of pages/examples/index.html that are made from the example's own
-// sources (its recipe and its two tabs) and not written by hand: the Open in Forge link, the result table and the Relix
-// text. Pure apart from the share encoding (async, no I/O). examples.test.ts reads the sources, makes the pieces and
-// checks that the page holds exactly them; with FORGE_EXAMPLES_WRITE=1 it writes them into the page.
+// The Examples pages (UI.md section 8.3): the share link of an example. The link is made with the app's own encoder against
+// the catalogue the app has with the example's packs on, so it opens the recipe and the data exactly as the example has
+// them. Pure apart from the share encoding (async, no I/O). The page markup is in examples-page.ts, the files of an example
+// are read by examples-fs.ts, and examples.test.ts checks all of it.
 import { mergeCatalogues } from "@forge/packs";
 import type { Catalogue } from "@forge/ops";
 import { decodeShare, encodeShare } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
-import { escapeText } from "./html.js";
 
-/** The recipe and the tabs of one example, as committed beside the page. */
+/** The recipe, the main input and the named tabs of one example, as committed in its directory. */
 export interface ExampleSources {
   readonly recipe: Recipe;
+  readonly input: Uint8Array | null;
   readonly tabs: readonly { readonly name: string; readonly bytes: Uint8Array }[];
-}
-
-/** The table that the recipe bakes to (the JSON text of the baker's table output). */
-export interface ExampleTable {
-  readonly columns: readonly { readonly name: string }[];
-  readonly rows: readonly (readonly unknown[])[];
 }
 
 /**
@@ -43,13 +37,17 @@ export function catalogueWithPack(core: Catalogue, fragment: Catalogue): Catalog
   return { ...mergeCatalogues(core, [fragment]), version: core.version };
 }
 
-/** The share fragment (no leading `#`) that opens the example: the recipe and its tabs, no main input. */
+/** The share fragment (no leading `#`) that opens the example: the recipe, its main input if any and its tabs. */
 export async function exampleFragment(
   sources: ExampleSources,
   catalogue: Catalogue,
 ): Promise<string> {
   const result = await encodeShare(
-    { recipe: sources.recipe, tabs: sources.tabs.map((t) => ({ name: t.name, bytes: t.bytes })) },
+    {
+      recipe: sources.recipe,
+      ...(sources.input === null ? {} : { input: sources.input }),
+      tabs: sources.tabs.map((t) => ({ name: t.name, bytes: t.bytes })),
+    },
     { catalogue },
   );
   if (!result.ok) throw new Error(`examples: the link cannot be made: ${result.error.message}`);
@@ -57,7 +55,7 @@ export async function exampleFragment(
 }
 
 /**
- * Whether a fragment opens the same recipe and the same tabs as the example now has. The bytes of a fragment depend on the
+ * Whether a fragment opens the same recipe, input and tabs as the example now has. The bytes of a fragment depend on the
  * compressor, so the fragment is compared by what it says and not byte by byte. Returns the reasons it differs, or [].
  */
 export async function fragmentDiffers(
@@ -79,58 +77,10 @@ export async function fragmentDiffers(
   const text = (t: ExampleSources["tabs"] | undefined): string =>
     JSON.stringify((t ?? []).map((x) => [x.name, [...x.bytes]]));
   if (text(then.tabs) !== text(now.tabs)) out.push("the tabs in the link are not the tabs");
-  if (then.input !== undefined) out.push("the link carries a main input");
+  const bytes = (b: Uint8Array | undefined): string =>
+    JSON.stringify(b === undefined ? null : [...b]);
+  if (bytes(then.input) !== bytes(now.input)) {
+    out.push("the main input in the link is not the input");
+  }
   return out;
-}
-
-/** The link markup for a fragment. */
-export function linkHtml(fragment: string): string {
-  return `<a class="button" href="/#${escapeText(fragment)}">Open in Forge</a>`;
-}
-
-function cell(value: unknown): string {
-  return escapeText(value === null || value === undefined ? "" : String(value));
-}
-
-/** A table's markup: the header row and the data rows, with the column names as column headers. */
-export function tableHtml(table: ExampleTable, caption: string, indent = ""): string {
-  const head = table.columns.map((c) => `<th scope="col">${cell(c.name)}</th>`).join("");
-  const rows = table.rows
-    .map((r) => `${indent}    <tr>${r.map((v) => `<td>${cell(v)}</td>`).join("")}</tr>`)
-    .join("\n");
-  return [
-    `<table>`,
-    `${indent}  <caption>${escapeText(caption)}</caption>`,
-    `${indent}  <thead>`,
-    `${indent}    <tr>${head}</tr>`,
-    `${indent}  </thead>`,
-    `${indent}  <tbody>`,
-    rows,
-    `${indent}  </tbody>`,
-    `${indent}</table>`,
-  ].join("\n");
-}
-
-/** Preformatted text (the Relix text), escaped. */
-export function preHtml(text: string): string {
-  return `<pre class="code">${escapeText(text)}</pre>`;
-}
-
-const open = (name: string): string => `<!--example:${name}-->`;
-const close = (name: string): string => `<!--/example:${name}-->`;
-
-/** The markup between the markers of a named region of the page, or null when the page has no such region. */
-export function readRegion(html: string, name: string): string | null {
-  const a = html.indexOf(open(name));
-  const b = html.indexOf(close(name));
-  if (a < 0 || b < a) return null;
-  return html.slice(a + open(name).length, b);
-}
-
-/** The page with the markup between the markers of a named region replaced. Plain slicing: no `$` is interpreted. */
-export function writeRegion(html: string, name: string, markup: string): string {
-  const a = html.indexOf(open(name));
-  const b = html.indexOf(close(name));
-  if (a < 0 || b < a) throw new Error(`examples: the page has no region "${name}"`);
-  return html.slice(0, a + open(name).length) + markup + html.slice(b);
 }

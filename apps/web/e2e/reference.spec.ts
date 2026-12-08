@@ -20,6 +20,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
+import { exampleSummaries } from "../src/pages/examples-fs";
 import { test, expect, openApp, cards, expectOutput, input, opSearch } from "./fixtures";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -332,6 +333,7 @@ test("the sitemap lists the pages and keeps the existing entries", async ({ requ
     "/",
     "/about/",
     "/examples/",
+    ...exampleSummaries().map((e) => e.path),
     "/privacy/",
     "/terms/",
     "/security/",
@@ -345,7 +347,8 @@ test("the sitemap lists the pages and keeps the existing entries", async ({ requ
       `<loc>https://forge.darkcollective.com/ops/${slug(op.vocab)}/${slug(op.name)}/</loc>`,
     );
   }
-  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 8);
+  // The index of the examples is one of the pages above; each example directory adds one page of its own.
+  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 8 + exampleSummaries().length);
 });
 
 test("the site navigation and the More menu reach the index", async ({ page }) => {

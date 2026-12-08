@@ -1,0 +1,30 @@
+<!--prose:intro-->
+<p>
+  A log shipper sends its lines gzip-compressed and wrapped in Base64 text, so that they can travel
+  in a JSON field. You have the text and want to read what is in it. This is Forge on its own: two
+  steps, no pack, and the bytes stay in your browser.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads the main input, <strong>Input 1</strong>: the Base64 text, wrapped at 64
+  characters. Base64 decoding ignores the line breaks.
+</p>
+
+<!--prose:steps-->
+<ol class="steps">
+  <li>
+    <strong>Decode the Base64</strong>. <code>base64:decode</code> turns the text into the bytes it
+    stands for: a gzip file.
+  </li>
+  <li>
+    <strong>Inflate the gzip data</strong>. <code>deflate:gunzip</code> reads the gzip header,
+    inflates the data and checks the CRC-32 and the length in the trailer.
+  </li>
+</ol>
+
+<!--prose:result-->
+<p>
+  The output is bytes that are valid UTF-8, so Forge shows them as text: three log lines, one of
+  them an error.
+</p>

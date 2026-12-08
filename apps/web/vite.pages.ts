@@ -13,12 +13,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { listExamples } from "./src/pages/examples-fs.js";
+
 // Extra HTML entry points of the build (UI.md section 2.3). Owned by the "site pages" work package:
 // it adds one line per page, key = output name, value = path of the page's index.html relative to
 // apps/web. The shell's vite.config.ts feeds this to rollup.
+//
+// The examples (UI.md section 8.3) are not listed here by hand: every directory pages/examples/<slug>/ with an
+// example.json is an entry, `examples/<slug>`, whose page is the generated pages/examples/<slug>/index.html. The
+// flatten plugin of vite.config.ts moves dist/pages/examples/<slug>/ to dist/examples/<slug>/ like the other pages.
+const examplePages: Record<string, string> = Object.fromEntries(
+  listExamples().map((slug) => [`examples/${slug}`, `./pages/examples/${slug}/index.html`]),
+);
+
 export const pageInputs: Record<string, string> = {
   about: "./pages/about/index.html",
   examples: "./pages/examples/index.html",
+  ...examplePages,
   privacy: "./pages/privacy/index.html",
   terms: "./pages/terms/index.html",
   security: "./pages/security/index.html",

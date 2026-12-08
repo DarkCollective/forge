@@ -13,11 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { exampleSummaries } from "../src/pages/examples-fs";
 import { test, expect } from "./fixtures";
 
 const PAGES = [
   ["/about/", /About/i],
   ["/examples/", /Examples/i],
+  ...exampleSummaries().map(
+    (e) => [e.path, new RegExp(e.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))] as const,
+  ),
   ["/privacy/", /Privacy/i],
   ["/terms/", /Terms/i],
   ["/security/", /Security/i],
