@@ -58,13 +58,6 @@
         "first-row-header": true,
         "format": "ascii"
       }
-    },
-    {
-      "kind": "op",
-      "op": "charset:encode",
-      "params": {
-        "encoding": "utf-8"
-      }
     }
   ]
 }

@@ -24,13 +24,6 @@
         "replacement": "OK: the digest matches the published checksum",
         "flags": ""
       }
-    },
-    {
-      "kind": "op",
-      "op": "charset:encode",
-      "params": {
-        "encoding": "utf-8"
-      }
     }
   ]
 }

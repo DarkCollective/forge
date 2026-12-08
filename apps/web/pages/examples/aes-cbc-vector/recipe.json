@@ -21,22 +21,6 @@
         "mode": "CBC",
         "padding": "none"
       }
-    },
-    {
-      "kind": "op",
-      "op": "hexdump:encode",
-      "params": {
-        "width": 16,
-        "case": "lower",
-        "ascii": true
-      }
-    },
-    {
-      "kind": "op",
-      "op": "charset:encode",
-      "params": {
-        "encoding": "utf-8"
-      }
     }
   ]
 }

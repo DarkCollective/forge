@@ -27,19 +27,11 @@
     message that was padded, leave it on (PKCS#7), and a wrong key or IV is then reported as an
     error.
   </li>
-  <li>
-    <strong>Lay the bytes out</strong>. <code>hexdump:encode</code> writes them as a hex dump,
-    sixteen to a line, with the characters beside them.
-  </li>
-  <li>
-    <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into UTF-8
-    bytes, which is what a recipe ends with.
-  </li>
 </ol>
 
 <!--prose:result-->
 <p>
-  A hex dump of 64 bytes, in four lines: the plaintext blocks of the publication. They begin
-  <code>6bc1 bee2 2e40 9f96</code> and end <code>ad2b 417b e66c 3710</code>. If your own message
+  The output is 64 bytes, which Forge shows in its hex view: the plaintext blocks of the publication. They begin
+  <code>6bc1bee2 2e409f96</code> and end <code>ad2b417b e66c3710</code>. If your own message
   gave bytes that look random, the key, the IV or the mode is wrong.
 </p>

@@ -29,13 +29,6 @@
         "zone": "UTC",
         "format": "YYYY-MM-DD[T]HH:mm:ss[Z]"
       }
-    },
-    {
-      "kind": "op",
-      "op": "charset:encode",
-      "params": {
-        "encoding": "utf-8"
-      }
     }
   ]
 }

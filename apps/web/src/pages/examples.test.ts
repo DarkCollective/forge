@@ -131,6 +131,8 @@ interface Run {
   readonly relixText: string | null;
 }
 const runs = new Map<string, Run>();
+/** Whether the final value of an example is a str, int, num or bool: it has no bytes view in the app. */
+const scalar = new Map<string, boolean>();
 
 async function run(ex: ExampleFiles): Promise<Run> {
   const relix = usesRelix(ex.recipe);
@@ -150,13 +152,20 @@ async function run(ex: ExampleFiles): Promise<Run> {
   }
   expect(baked.ok ? null : baked.error, `${ex.slug}: the recipe bakes`).toBeNull();
   const output = (baked as { output: Record<string, unknown> }).output;
+  // What the output pane shows for each type of final value: bytes as text or hex, a str, int, num or bool as its text, and
+  // a relation as a table. A value that is not bytes is written to result.json as the UTF-8 bytes of its text, so that one
+  // file shape serves the page and the end-to-end spec (the view of such a result is `text`).
   let result: ResultFile;
-  if (output["kind"] === "bytes") {
+  const kind = output["kind"];
+  if (kind === "bytes") {
     result = {
       kind: "bytes",
       hex: Buffer.from(output["bytes"] as Uint8Array).toString("hex"),
       text: output["text"] as string | null,
     };
+  } else if (kind === "str" || kind === "int" || kind === "num" || kind === "bool") {
+    const text = kind === "str" || kind === "int" ? (output["text"] as string) : String(output["value"]);
+    result = { kind: "bytes", hex: Buffer.from(text, "utf8").toString("hex"), text };
   } else {
     const table = JSON.parse(output["text"] as string) as {
       columns: { name: string }[];
@@ -164,6 +173,7 @@ async function run(ex: ExampleFiles): Promise<Run> {
     };
     result = { kind: "table", columns: table.columns, rows: table.rows };
   }
+  scalar.set(ex.slug, kind !== "bytes" && kind !== "ext");
   let relixText: string | null = null;
   if (relix) {
     // The text of "View as text" > Relix: the request the dialog sends, answered by the pack's viewer in the worker.
@@ -372,6 +382,8 @@ describe.each(slugs)("the example %s", (slug) => {
     const html = e.pageHtml as string;
     expect(html).toContain(e.meta.result.caption.replaceAll("&", "&amp;"));
     expect(e.result?.kind).toBe(e.meta.result.view === "table" ? "table" : "bytes");
+    // The pane has a hex view for bytes only; a str, int, num or bool is shown as its text.
+    if (scalar.get(slug) === true) expect(e.meta.result.view).toBe("text");
   });
 });
 

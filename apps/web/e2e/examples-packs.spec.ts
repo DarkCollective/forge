@@ -74,10 +74,21 @@ async function expectResult(page: Page, ex: ExampleFiles): Promise<void> {
         );
       }
     }
+  } else if (ex.meta.result.view === "hex") {
+    // Bytes in any encoding: the output pane shows UTF-8 bytes as text first, so switch it to its hex view.
+    const hex = page.locator("forge-output forge-hex-view");
+    if (result.text !== null) {
+      await page.getByRole("group", { name: "Output view" }).getByRole("button", { name: "Hex" }).click();
+    }
+    await expect(hex.locator(".row").first()).toBeVisible({ timeout: 60_000 });
+    const first = (await hex.locator(".row .hex").first().innerText()).replace(/\s+/g, "");
+    expect(first.length).toBeGreaterThan(0);
+    expect(result.hex.startsWith(first), `${ex.slug}: the first row of the hex view`).toBe(true);
   } else if (result.text !== null) {
+    // Text, a str, a number or a bool: the pane shows the text.
     await expect(outputText(page)).toHaveText(result.text, { timeout: 60_000 });
   } else {
-    throw new Error(`${ex.slug}: a bytes result that is not text has no check here yet`);
+    throw new Error(`${ex.slug}: the result is not text, so its view in example.json must be hex`);
   }
 }
 

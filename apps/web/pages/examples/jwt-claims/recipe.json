@@ -23,13 +23,6 @@
       "params": {
         "indent": 2
       }
-    },
-    {
-      "kind": "op",
-      "op": "charset:encode",
-      "params": {
-        "encoding": "utf-8"
-      }
     }
   ]
 }
