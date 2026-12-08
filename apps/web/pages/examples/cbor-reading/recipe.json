@@ -1,0 +1,41 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "hex:decode",
+      "params": {}
+    },
+    {
+      "kind": "op",
+      "op": "cbor:decode",
+      "params": {
+        "indent": 2
+      }
+    },
+    {
+      "kind": "op",
+      "op": "jsonpath:query",
+      "params": {
+        "query": "$.t",
+        "result-delimiter": "\\n"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "datetime:from-unix",
+      "params": {
+        "unit": "seconds",
+        "zone": "UTC",
+        "format": "YYYY-MM-DD[T]HH:mm:ss[Z]"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "charset:encode",
+      "params": {
+        "encoding": "utf-8"
+      }
+    }
+  ]
+}

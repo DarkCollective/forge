@@ -1,0 +1,70 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "regex:replace",
+      "params": {
+        "pattern": "\\s+$",
+        "replacement": "",
+        "flags": ""
+      }
+    },
+    {
+      "kind": "op",
+      "op": "text:split",
+      "params": {
+        "separator": "&"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "text:join",
+      "params": {
+        "separator": "\n"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "url:decode",
+      "params": {
+        "plus-as-space": true
+      }
+    },
+    {
+      "kind": "op",
+      "op": "regex:replace",
+      "params": {
+        "pattern": "^([^=]*)=",
+        "replacement": "$1\t",
+        "flags": "m"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "regex:replace",
+      "params": {
+        "pattern": "^",
+        "replacement": "parameter\tvalue\n",
+        "flags": ""
+      }
+    },
+    {
+      "kind": "op",
+      "op": "lines:to-table",
+      "params": {
+        "cell-delimiter": "tab",
+        "row-delimiter": "newline",
+        "first-row-header": true,
+        "format": "ascii"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "charset:encode",
+      "params": {
+        "encoding": "utf-8"
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "hexdump:decode",
+      "params": {}
+    },
+    {
+      "kind": "op",
+      "op": "bytes-slice:remove",
+      "params": {
+        "start": 0,
+        "length": 16,
+        "each-line": false
+      }
+    },
+    {
+      "kind": "op",
+      "op": "bytes-slice:take",
+      "params": {
+        "start": 0,
+        "length": 8,
+        "each-line": false
+      }
+    }
+  ]
+}

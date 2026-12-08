@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How big is the image in this hex dump? | Forge examples</title>
+    <meta
+      name="description"
+      content="A worked example of Forge on its own: turn a hex dump back into bytes, cut out the width and height of a PNG image header and show them as hex, with a link that opens the whole recipe in Forge."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/png-header/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>How big is the image in this hex dump?</h1>
+      <p class="lead">
+        Rebuild the bytes of a PNG header from a hex dump and read the width and height out of the
+        header chunk.
+      </p>
+      <p class="tags"><span class="tag">Forge</span></p>
+      <p>
+        A tool printed the first bytes of an image file as a hex dump, and you want to know how
+        large the image is without opening it. A PNG file starts with an eight-byte signature,
+        followed by chunks. The first chunk is always the header, <code>IHDR</code>, and its data
+        begins with the width and the height, each a four-byte big-endian number. This is Forge on
+        its own.
+      </p>
+      <p>
+        The recipe uses only Forge's own operations, so no pack is needed. Everything runs in your
+        browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1jc89bsMwDIbhu2h2AP1QtOSrFB0oioyDOLFhu0WLwHevsnQK0C4c3uV7-DA6r2cxg-vMtsuymeHtYa6XezWDmRfTPc9gRvmqH7dlqMJzlVZH2sbWMzL1PdRqXc4OHXkfEhbWoqwuZQGbwXNU7Qt7G6P3vo-Uq0uYvAdzdC_Wyvcu22mbLizDKrf587m40Eq3xnsYIR5P0-Xe1ErTJp2Z5H7em8fh8wtadzPY4xcZORatoEVIfaIQXQ6SHGdNnDT7SupQCDIwWYqVW1DokVCVXYh_I3e6_peYXglRagTnegs-FMwFbKgph4bwVCOjRSigSXLwEBGVolXsQ7K2IcGyOd6PHw&amp;i=1TY5RCsJADET_e4o5QZhds-32T6SiIhTxBK5WT7GH78attkMSQsIMj6wCYo9A6BvagROY4JJNlOdSE7SHRqgieCDLbTzJost5uOemhjluXMp139kjgu16Sg76RPeyOJF9adbAa_7F-eJynw0HvxzBYI0lFWaPlogF6q9csY7jIIeH5GYG&amp;ie=utf8"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input below is written into the address,
+        compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input</h2>
+      <p>
+        The recipe reads the main input, <strong>Input 1</strong>: a dump in the layout of
+        <code>hexdump -C</code>, with the offset, sixteen bytes in hex and the same bytes as
+        characters. It is made up and holds only a header and an empty end chunk.
+      </p>
+      <figure class="sample">
+        <figcaption>Input 1: all 3 lines</figcaption>
+        <pre class="code">
+00000000  89 50 4e 47 0d 0a 1a 0a  00 00 00 0d 49 48 44 52  |.PNG........IHDR|
+00000010  00 00 00 40 00 00 00 30  08 06 00 00 00 a1 4b 7c  |...@...0......K||
+00000020  1f 00 00 00 00 49 45 4e  44 ae 42 60 82           |.....IEND.B&#96;.|</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <ol class="steps">
+        <li>
+          <strong>Rebuild the bytes</strong>. <code>hexdump:decode</code> reads the hex and ignores
+          the offsets and the character column.
+        </li>
+        <li>
+          <strong>Skip to the width</strong>. <code>bytes-slice:remove</code> drops the first
+          sixteen bytes: the eight-byte signature, the four-byte chunk length and the chunk name
+          <code>IHDR</code>.
+        </li>
+        <li>
+          <strong>Keep the dimensions</strong>. <code>bytes-slice:take</code> keeps the next eight
+          bytes: the width and then the height.
+        </li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>Each operation links to its reference page in Forge.</p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/hexdump/decode/"><code>hexdump:decode</code></a>
+        </li>
+        <li>
+          <a href="/ops/bytes-slice/remove/"><code>bytes-slice:remove</code></a>
+        </li>
+        <li>
+          <a href="/ops/bytes-slice/take/"><code>bytes-slice:take</code></a>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        Eight bytes, shown as hex: <code>00 00 00 40</code> and <code>00 00 00 30</code>. Read as
+        numbers, the width is 0x40, which is 64 pixels, and the height is 0x30, which is 48 pixels.
+      </p>
+      <figure class="sample">
+        <figcaption>The result: the width and the height, as bytes</figcaption>
+        <pre class="code">
+00000000  00 00 00 40 00 00 00 30                           |...@...0|</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

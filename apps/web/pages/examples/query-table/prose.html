@@ -1,0 +1,55 @@
+<!--prose:intro-->
+<p>
+  A link from a marketing email lands on a page with a long query string, and you want to see which
+  parameters it carries. Reading <code>%3A</code> and <code>%2F</code> in the raw text is slow, and
+  one value is itself a URL with a query of its own. This is Forge on its own: plain text steps,
+  laid out as a table.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads the main input, <strong>Input 1</strong>: the part of a URL after the question
+  mark. The link and its shop are made up.
+</p>
+
+<!--prose:steps-->
+<ol class="steps">
+  <li>
+    <strong>Trim the end</strong>. <code>regex:replace</code> removes the line break after the text.
+  </li>
+  <li>
+    <strong>Split at the ampersands</strong>. <code>text:split</code> makes one piece for each
+    parameter.
+  </li>
+  <li>
+    <strong>Put one on each line</strong>. <code>text:join</code> joins the pieces with line breaks.
+  </li>
+  <li>
+    <strong>Decode the escapes</strong>. <code>url:decode</code> turns each <code>%XX</code> back
+    into its byte, and, with the form option on, a plus sign into a space.
+  </li>
+  <li>
+    <strong>Separate name and value</strong>. <code>regex:replace</code> puts a tab where the first
+    equals sign of each line was. Later equals signs, such as the one inside the redirect, stay
+    where they are.
+  </li>
+  <li>
+    <strong>Add a heading</strong>. A second <code>regex:replace</code> puts a heading line in front
+    of the rows.
+  </li>
+  <li>
+    <strong>Draw the table</strong>. <code>lines:to-table</code> cuts each line at the tab and draws
+    a box with a rule under the heading.
+  </li>
+  <li>
+    <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into UTF-8
+    bytes, which is what a recipe ends with.
+  </li>
+</ol>
+
+<!--prose:result-->
+<p>
+  Six rows, one for each parameter, with the escapes gone. The value of <code>redirect</code> now
+  reads as the URL it is, with its own <code>?id=7&amp;qty=2</code>, and it stays in one row because
+  the split happened before the decoding.
+</p>
