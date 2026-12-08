@@ -1808,10 +1808,6 @@
     },
     "expect": {
       "error": "E_RECIPE_INVALID"
-    },
-    "example": {
-      "title": "A size that is not offered is refused",
-      "note": "The sizes are 1024, 2048 and 4096 bits. The key pair is random, so this example shows the error only."
     }
   },
   {

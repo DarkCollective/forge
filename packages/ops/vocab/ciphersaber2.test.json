@@ -100,10 +100,6 @@
     },
     "expect": {
       "error": "E_RECIPE_INVALID"
-    },
-    "example": {
-      "title": "Zero key setup rounds are refused",
-      "note": "CipherSaber-2 needs at least one round. The ciphertext is random (a fresh IV on each call), so this example shows the error only."
     }
   },
   {
