@@ -297,6 +297,17 @@ function prose(ex: ExampleFiles, section: ProseSection, required: boolean): stri
   return text;
 }
 
+/**
+ * The note that the link carries the sample data in the clear. The subject, the verb and the next sentence agree with how
+ * many inputs there are: the main input alone, one tab alone, or several (a tab with the main input is two).
+ */
+export function clearNotice(hasMain: boolean, tabs: number): string {
+  const count = (hasMain ? 1 : 0) + tabs;
+  const what = count > 1 ? "the inputs" : tabs === 1 ? "the input tab" : "the input";
+  const [be, they] = count > 1 ? ["are", "They are"] : ["is", "It is"];
+  return `<p class="notice">The link carries the sample data in the clear: ${what} below ${be} written into the address, compressed but not encrypted. ${they} made up. Read the <a href="/privacy/">privacy page</a> before you send a link that holds real data.</p>`;
+}
+
 /** The `<main>` of the page of one example. `fragment` is the share fragment without `#`. */
 export function exampleMain(ex: ExampleFiles, fragment: string, env: PageEnv): string {
   const relix = usesRelix(ex.recipe);
@@ -314,7 +325,6 @@ export function exampleMain(ex: ExampleFiles, fragment: string, env: PageEnv): s
   for (const [i, tab] of ex.meta.tabs.entries()) {
     samples.push(sampleMarkup(`Tab ${tab.name}`, ex.tabs[i]?.bytes ?? new Uint8Array(), tab));
   }
-  const what = ex.meta.tabs.length > 0 ? "the input tabs" : "the input";
   const out: string[] = [
     `<p class="crumbs"><a href="/examples/">All examples</a></p>`,
     `<h1>${escapeText(ex.meta.title)}</h1>`,
@@ -325,7 +335,7 @@ export function exampleMain(ex: ExampleFiles, fragment: string, env: PageEnv): s
       ? `<p>The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything runs in your browser.</p>`
       : `<p>The recipe uses only Forge's own operations, so no pack is needed. Everything runs in your browser.</p>`,
     `<p class="action"><a class="button" href="/#${escapeText(fragment)}">Open in Forge</a></p>`,
-    `<p class="notice">The link carries the sample data in the clear: ${what} below ${ex.meta.tabs.length > 1 ? "are" : "is"} written into the address, compressed but not encrypted. ${ex.meta.tabs.length > 1 ? "They are" : "It is"} made up. Read the <a href="/privacy/">privacy page</a> before you send a link that holds real data.</p>`,
+    clearNotice(ex.meta.input !== undefined, ex.meta.tabs.length),
     `<h2 id="inputs">${ex.meta.tabs.length > 0 ? "The input tabs" : "The input"}</h2>`,
     prose(ex, "inputs", false),
     ...samples,

@@ -41,7 +41,14 @@ import { catalogueWithPack, exampleFragment, fragmentDiffers } from "./examples.
 import type { ExampleSources } from "./examples.js";
 import { listExamples, readExample } from "./examples-fs.js";
 import type { ExampleFiles, ResultFile } from "./examples-fs.js";
-import { examplePage, indexPage, sitemapWith, usedOps, usesRelix } from "./examples-page.js";
+import {
+  clearNotice,
+  examplePage,
+  indexPage,
+  sitemapWith,
+  usedOps,
+  usesRelix,
+} from "./examples-page.js";
 import type { PageEnv } from "./examples-page.js";
 import { pageInputs } from "../../vite.pages.js";
 import { escapeText } from "./html.js";
@@ -546,5 +553,17 @@ describe("the framework", () => {
       "sha2:digest",
     ]);
     expect(ops[1]?.via).toEqual(["fl"]);
+  });
+
+  test("the note about the clear link agrees in number with the inputs", () => {
+    const plain = (html: string): string => html.replace(/<[^>]*>/g, "");
+    expect(plain(clearNotice(true, 0))).toContain("the input below is written");
+    expect(plain(clearNotice(true, 0))).toContain("It is made up");
+    expect(plain(clearNotice(false, 1))).toContain("the input tab below is written");
+    expect(plain(clearNotice(false, 1))).toContain("It is made up");
+    expect(plain(clearNotice(false, 2))).toContain("the inputs below are written");
+    expect(plain(clearNotice(false, 2))).toContain("They are made up");
+    expect(plain(clearNotice(true, 1))).toContain("the inputs below are written");
+    expect(plain(clearNotice(true, 1))).toContain("They are made up");
   });
 });
