@@ -426,10 +426,6 @@
     },
     "expect": {
       "error": "E_RECIPE_INVALID"
-    },
-    "example": {
-      "title": "A delimiter of none is refused",
-      "note": "A shuffle needs a real delimiter. The example shows the error only."
     }
   },
   {
