@@ -16,12 +16,15 @@
 // Builds every reference page from the catalogue and the help document (UI.md section 8.2). Pure apart
 // from the share encoding (async, no I/O): the Vite plugin (vite.reference.ts) reads the inputs and writes
 // the result. Same input, same bytes: nothing here reads the clock, the environment or a random source.
+import { mergeCatalogues } from "@forge/packs";
 import { encodeShare } from "@forge/recipe";
-import type { Catalogue, HelpDoc } from "@forge/ops";
+import type { Catalogue, CatalogueOp, HelpDoc } from "@forge/ops";
 import { planTryIt } from "../ops/try-it.js";
 import { SITE_ORIGIN, renderIndexPage, renderOpPage } from "./render.js";
 import type { PageParts, RenderData } from "./render.js";
-import { escapeText } from "./html.js";
+import { escapeText, h } from "./html.js";
+import type { SafeHtml } from "./html.js";
+import { RELIX_HOST, relixReferenceUrl } from "./relix-links.js";
 import { INDEX_PATH, assertUniquePaths, fileOfPath, opPath } from "./slug.js";
 
 /** The markers a template (pages/ops/template/index.html) holds exactly once each. */
@@ -89,24 +92,116 @@ export async function buildShares(
   return shares;
 }
 
-/** All pages: the index first, then one per operation in catalogue order. */
-export async function buildReferencePages(
+/** The parts of the Relix reference file (`packs/relix/gen/relix-reference.json`) that the pages read. */
+export interface RelixReferenceFile {
+  readonly source: { readonly name: string; readonly version: string };
+  /** Per word (the name without `relix:`), the keys of its reference pages; a word with none is absent. */
+  readonly words: Readonly<Record<string, readonly string[]>>;
+  readonly pages: Readonly<
+    Record<
+      string,
+      { readonly sections: readonly { readonly name: string; readonly text: string }[] }
+    >
+  >;
+}
+
+/** A pack whose operations get pages beside the core ones: its fragments as the pack build wrote them. */
+export interface PackPages {
+  readonly catalogue: Catalogue;
+  readonly help: HelpDoc;
+  /** The Relix reference of the pack's words, when it has one (the `relix` pack). */
+  readonly reference?: RelixReferenceFile;
+}
+
+/**
+ * The core catalogue and help with the packs' operations added, as the app has them with the packs on: the version is the
+ * core one (PACKS.md decision PK9), which is what a share link pins.
+ */
+export function withPacks(
   catalogue: Catalogue,
   help: HelpDoc,
+  packs: readonly PackPages[],
+): { readonly catalogue: Catalogue; readonly help: HelpDoc } {
+  if (packs.length === 0) return { catalogue, help };
+  for (const p of packs) {
+    if (p.help.catalogue !== p.catalogue.version) {
+      throw new Error(
+        `reference pages: a pack's help.json was built for catalogue ${p.help.catalogue}, its catalogue.json is ${p.catalogue.version}; rebuild the pack`,
+      );
+    }
+  }
+  const merged = mergeCatalogues(
+    catalogue,
+    packs.map((p) => p.catalogue),
+  );
+  return {
+    catalogue: { ...merged, version: catalogue.version },
+    help: { ...help, ops: [...help.ops, ...packs.flatMap((p) => p.help.ops)] },
+  };
+}
+
+/**
+ * The "Relix reference" section of a word's page, or null for a word with no reference page (the hand-written sources and the
+ * terminals). The links go to the Relix website, so each is named as an external site with its host.
+ */
+export function renderRelixSection(
+  op: CatalogueOp,
+  reference: RelixReferenceFile,
+): SafeHtml | null {
+  if (op.vocab !== "relix") return null;
+  const links = (reference.words[op.name] ?? []).flatMap((key) => {
+    const href = relixReferenceUrl(key);
+    if (href === null) return [];
+    const name = reference.pages[key]?.sections.find((s) => s.name === "Name")?.text.trim();
+    return [{ href, label: name === undefined || name === "" ? key : name }];
+  });
+  if (links.length === 0) return null;
+  return h`<h2 id="relix-reference">Relix reference</h2>
+      <p class="value-meta">These links leave Forge and open the Relix website. The pages are from the reference of ${reference.source.name} ${reference.source.version}.</p>
+      <ul class="links">
+        ${links.map(
+          (l) =>
+            h`<li><a href="${l.href}" rel="noopener noreferrer">${l.label}</a> <span class="ext">(external site: ${RELIX_HOST})</span></li>`,
+        )}
+      </ul>`;
+}
+
+/** Puts a section at the end of the page's main content. Plain slicing, as `fillTemplate` does. */
+export function addToMain(html: string, section: SafeHtml): string {
+  const at = html.lastIndexOf("</main>");
+  if (at < 0) throw new Error("reference pages: the page has no </main>");
+  return `${html.slice(0, at)}  ${section.toString()}\n    ${html.slice(at)}`;
+}
+
+/** All pages: the index first, then one per operation in catalogue order (the packs' operations among them, by qname). */
+export async function buildReferencePages(
+  core: Catalogue,
+  coreHelp: HelpDoc,
   template: string,
+  packs: readonly PackPages[] = [],
 ): Promise<ReferencePage[]> {
+  const { catalogue, help } = withPacks(core, coreHelp, packs);
   assertUniquePaths(catalogue);
   const data: RenderData = {
     catalogue,
     help: new Map(help.ops.map((o) => [o.qname, o])),
     shares: await buildShares(catalogue, help),
   };
+  const reference = packs.find((p) => p.reference !== undefined)?.reference;
   const pages: ReferencePage[] = [];
-  const add = (path: string, parts: PageParts): void => {
-    pages.push({ path, file: fileOfPath(path), html: fillTemplate(template, parts) });
+  const add = (path: string, parts: PageParts, section: SafeHtml | null = null): void => {
+    const html = fillTemplate(template, parts);
+    pages.push({
+      path,
+      file: fileOfPath(path),
+      html: section === null ? html : addToMain(html, section),
+    });
   };
   add(INDEX_PATH, renderIndexPage(data));
-  for (const op of catalogue.ops) add(opPath(op), renderOpPage(op, data));
+  for (const op of catalogue.ops) {
+    const section = reference === undefined ? null : renderRelixSection(op, reference);
+    add(opPath(op), renderOpPage(op, data), section);
+  }
   return pages;
 }
 

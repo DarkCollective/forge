@@ -50,6 +50,7 @@ import {
 import type { StepView, ValueView } from "./help-view.js";
 import { planTryIt } from "./try-it.js";
 import { applyTryIt } from "./try-it-apply.js";
+import { RELIX_HOST, relixReferenceUrl } from "../pages/relix-links.js";
 import { hasReferencePage, opPath } from "../pages/slug.js";
 import { loadHelpPages, mayHaveHelpPages } from "../packs/help-pages.js";
 import type { HelpPages } from "../packs/page-types.js";
@@ -393,7 +394,30 @@ export class ForgeOpHelp extends ForgeDialog {
             </p>`
           : nothing
       }
+      ${this.renderRelixLinks(op.qname)}
     `;
+  }
+
+  /** The links to the Relix website's reference pages of a Relix word, once its pages are known (not inside the plain-text section). */
+  private renderRelixLinks(qname: string): TemplateResult | typeof nothing {
+    const state = this.pages;
+    if (state === null || state.status !== "ready" || !qname.startsWith("relix:")) return nothing;
+    const links = state.pages.pages.flatMap((page) => {
+      const href = relixReferenceUrl(page.key);
+      return href === null
+        ? []
+        : [{ href, name: page.key.replace(/^.*\//, "").replace(/\.md$/, "") }];
+    });
+    if (links.length === 0) return nothing;
+    return html`<p>
+      ${links.map(
+        (l, i) =>
+          html`${i === 0 ? nothing : " "}<a href=${l.href} target="_blank" rel="noopener noreferrer"
+              >Relix reference${links.length > 1 ? ` (${l.name})` : ""}</a
+            >`,
+      )}
+      <span class="muted">(${RELIX_HOST}, opens in a new tab)</span>
+    </p>`;
   }
 
   private renderInverse(qname: string): TemplateResult {

@@ -27,7 +27,16 @@ const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const catalogue = JSON.parse(
   readFileSync(new URL("../../../packages/ops/dist/catalogue.json", import.meta.url), "utf8"),
 ) as { ops: { qname: string; vocab: string; name: string }[] };
-const OPS = catalogue.ops.length;
+// The Relix pack is in the production selection, so its words have pages too (xl1).
+const packCatalogue = JSON.parse(
+  readFileSync(new URL("../../../packs/relix/dist/catalogue.json", import.meta.url), "utf8"),
+) as { ops: { qname: string; vocab: string; name: string }[] };
+const OPS = catalogue.ops.length + packCatalogue.ops.length;
+/** The slug rule of src/pages/slug.ts: a-z, 0-9 and - stay, every other character is _<hex>_. */
+const slug = (text: string): string =>
+  [...text]
+    .map((c) => (/^[a-z0-9-]$/.test(c) ? c : `_${(c.codePointAt(0) ?? 0).toString(16)}_`))
+    .join("");
 const PAGE = "/ops/pbkdf2/derive/";
 
 async function audit(page: Page, label: string): Promise<void> {
@@ -179,7 +188,8 @@ test("the index lists every operation, grouped by category, and its links resolv
   await page.goto("/ops/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Operations");
   await expect(page.locator("ul.op-list > li")).toHaveCount(OPS);
-  expect(OPS).toBe(476);
+  expect(catalogue.ops.length).toBe(476);
+  expect(packCatalogue.ops.length).toBe(65);
   const sections = await page.locator("main section h2").allTextContents();
   expect(sections.length).toBeGreaterThan(10);
   expect([...sections].sort()).toEqual(sections);
@@ -203,7 +213,17 @@ test("the index lists every operation, grouped by category, and its links resolv
       hrefs.slice(i, i + 25).map(async (href) => {
         const r = await request.get(href);
         const text = await r.text();
-        const qname = href.split("/").filter(Boolean).slice(1).join(":");
+        const qname = href
+          .split("/")
+          .filter(Boolean)
+          .slice(1)
+          .map((seg) =>
+            seg.replace(/_([0-9a-f]+)_/g, (_, hex: string) =>
+              String.fromCodePoint(parseInt(hex, 16)),
+            ),
+          )
+          .join(":")
+          .replace(/>/g, "&gt;");
         if (r.status() !== 200 || !text.includes(`<h1><code>${qname}</code></h1>`)) bad.push(href);
       }),
     );
@@ -320,9 +340,9 @@ test("the sitemap lists the pages and keeps the existing entries", async ({ requ
   ]) {
     expect(xml).toContain(`<loc>https://forge.darkcollective.com${p}</loc>`);
   }
-  for (const op of catalogue.ops) {
+  for (const op of [...catalogue.ops, ...packCatalogue.ops]) {
     expect(xml).toContain(
-      `<loc>https://forge.darkcollective.com/ops/${op.vocab}/${op.name}/</loc>`,
+      `<loc>https://forge.darkcollective.com/ops/${slug(op.vocab)}/${slug(op.name)}/</loc>`,
     );
   }
   expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 8);
