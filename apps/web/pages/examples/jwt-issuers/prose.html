@@ -1,0 +1,59 @@
+<!--prose:intro-->
+<p>
+  A log holds JSON Web Tokens. For each issuer: how many tokens did it sign, how many have expired,
+  and who holds the token that lasts longest? The facts are in the middle part of each token, which
+  is Base64 text.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads one named input tab, <code>tokens</code>, a CSV table with the columns
+  <code>token_id</code> and <code>token</code>. The tokens are made up, and their signature part is
+  not a real signature: the recipe does not check it.
+</p>
+
+<!--prose:steps-->
+<p>
+  Forge opens the tokens and Relix groups what is inside. A Relix step calls a Forge operation by
+  its name with <code>fl.</code> in front, so <code>jwt:decode</code> is <code>fl.jwt.decode</code>.
+</p>
+<ol class="steps">
+  <li>
+    <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads <code>tokens</code> as
+    CSV.
+  </li>
+  <li>
+    <strong>Open the token</strong> (Forge, called from Relix). <code>fl.jwt.decode</code> returns
+    the payload, and <code>fl.charset.decode</code> reads it as text: a small JSON object.
+  </li>
+  <li>
+    <strong>Pick out the claims</strong> (Forge, called from Relix). <code>fl.regex.replace</code>
+    keeps the issuer (<code>iss</code>), the subject (<code>sub</code>) and the expiry
+    (<code>exp</code>) of the object.
+  </li>
+  <li><strong>Make a number</strong> (Relix). The expiry is cast from text to a number.</li>
+  <li>
+    <strong>Group</strong> (Relix). By issuer: count the tokens, count the expired ones with a
+    <code>FILTER</code> (an expiry before 1796100000, a time in Unix seconds), find the latest
+    expiry, and take the subject of the row that has it with <code>ARGMAX</code>.
+  </li>
+  <li><strong>Sort</strong> (Relix) by token count, most first.</li>
+</ol>
+
+<!--prose:result-->
+<p>
+  There is one row for each issuer. <code>auth.example.test</code> and <code>sso.example.test</code>
+  signed three tokens each and one of each has expired. The latest expiry of the first is
+  <code>bo</code>'s, and of the second <code>fay</code>'s. <code>billing.example.test</code> signed
+  one token, which is <code>eli</code>'s and has not expired.
+</p>
+
+<!--prose:relix-->
+<p>
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
+  as one Relix query. The tab is the table <code>tokens</code>.
+  <code>ARGMAX(exp, subject)</code> gives the <code>subject</code> of the row with the largest
+  <code>exp</code> in the group, without a join back to the table. The printer writes the
+  <code>FILTER</code> count as an <code>IIf</code>, and its first line says that the
+  <code>fl.</code> calls need Forge to run.
+</p>

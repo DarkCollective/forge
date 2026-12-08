@@ -1,0 +1,51 @@
+<!--prose:intro-->
+<p>
+  A bank export lists transactions, not balances. What is the balance of each account after each
+  transaction? The export writes the amounts as text with thousands separators, and the memos are
+  percent-encoded.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads one named input tab, <code>ledger</code>, a CSV table with the columns
+  <code>account</code>, <code>posted</code>, <code>memo</code> and <code>amount</code>. The accounts
+  and amounts are made up.
+</p>
+
+<!--prose:steps-->
+<p>
+  Forge cleans the text and Relix does the running total. A Relix step calls a Forge operation by
+  its name with <code>fl.</code> in front, so <code>url:decode</code> is <code>fl.url.decode</code>.
+</p>
+<ol class="steps">
+  <li>
+    <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads <code>ledger</code> as
+    CSV.
+  </li>
+  <li>
+    <strong>Clean the text</strong> (Forge, called from Relix). <code>fl.url.decode</code> and
+    <code>fl.charset.decode</code> turn each memo back into plain text.
+    <code>fl.regex.replace</code>
+    removes the commas from the amount.
+  </li>
+  <li><strong>Make a number</strong> (Relix). The amount is cast from text to a number.</li>
+  <li>
+    <strong>Add up</strong> (Relix). <code>ROLLING SUM</code> over all rows so far, in date order,
+    separately for each account. Every row is kept and gets a <code>balance</code> column.
+  </li>
+  <li><strong>Sort</strong> (Relix) by account, then date.</li>
+</ol>
+
+<!--prose:result-->
+<p>
+  All nine transactions are still there, each with the balance after it. The checking account ends
+  at 178.35. The savings account ends at -95.83: the last transfer was bigger than what was left.
+</p>
+
+<!--prose:relix-->
+<p>
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
+  as one Relix query. <code>ROLLING SUM(amount) OVER ALL ROWS … PER account</code> is a running
+  total in one clause. SQL needs a window function with a frame for the same thing. The first line
+  says that the <code>fl.</code> calls need Forge to run.
+</p>

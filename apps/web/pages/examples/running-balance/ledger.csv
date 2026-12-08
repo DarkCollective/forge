@@ -1,0 +1,10 @@
+account,posted,memo,amount
+CHK-100,2026-12-01,Opening%20deposit,"1,200.00"
+CHK-100,2026-12-03,Rent%20%E2%80%93%20December,-950.00
+CHK-100,2026-12-05,Caf%C3%A9%20lunch,-14.50
+CHK-100,2026-12-09,Refund%3A%20order%20%2342,63.25
+CHK-100,2026-12-12,Gas%20%26%20power,-120.40
+SAV-200,2026-12-01,Opening%20deposit,"5,000.00"
+SAV-200,2026-12-06,Transfer%20out,"-1,500.00"
+SAV-200,2026-12-10,Interest,4.17
+SAV-200,2026-12-15,Transfer%20out,"-3,600.00"

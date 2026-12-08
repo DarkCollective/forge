@@ -1,0 +1,6 @@
+id,name,email_b64,plan
+1,Ada,YWRhQGV4YW1wbGUuY29t,free
+2,Bo,Ym9AZXhhbXBsZS5jb20=,pro
+3,Cy,Y3lAZXhhbXBsZS5jb20=,pro
+4,Di,ZGlAZXhhbXBsZS5jb20=,free
+5,Eli,ZWxpQGV4YW1wbGUuY29t,team

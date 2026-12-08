@@ -92,6 +92,116 @@
             <span class="uses">Uses: <code>base64:decode</code>, <code>deflate:gunzip</code></span>
           </p>
         </li>
+        <li class="card">
+          <h2>
+            <a href="/examples/access-log-top-pages/"
+              >Which pages are hit most for each status code?</a
+            >
+          </h2>
+          <p>
+            Pull the status, path and size out of web-server log lines, then keep the top two pages
+            of each status code.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge + Relix</span>
+            <span class="uses"
+              >Uses: <code>relix:input</code>, <code>relix:project</code>, <code>relix:group</code>,
+              <code>relix:top</code>, <code>relix:sort</code>, <code>regex:replace</code>,
+              <code>charset:decode</code>, <code>url:decode</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2>
+            <a href="/examples/running-balance/">What is the running balance of each account?</a>
+          </h2>
+          <p>
+            Read amounts and memos that are written as text, then keep a running balance for each
+            account.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge + Relix</span>
+            <span class="uses"
+              >Uses: <code>relix:input</code>, <code>relix:project</code>,
+              <code>relix:rolling</code>, <code>relix:sort</code>, <code>charset:decode</code>,
+              <code>url:decode</code>, <code>regex:replace</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2>
+            <a href="/examples/export-changes/"
+              >What changed between the Monday and Friday exports?</a
+            >
+          </h2>
+          <p>
+            Compare two exports of one table, where one hides the addresses in Base64, and list only
+            the rows that are in one export and not both.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge + Relix</span>
+            <span class="uses"
+              >Uses: <code>relix:input</code>, <code>relix:project</code>,
+              <code>relix:symmetric-difference</code>, <code>relix:sort</code>,
+              <code>charset:decode</code>, <code>base64:decode</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2>
+            <a href="/examples/jwt-issuers/"
+              >Which issuers signed these tokens, and which token lasts longest?</a
+            >
+          </h2>
+          <p>
+            Read the payload of each JSON Web Token, then count the tokens of each issuer, the
+            expired ones and the holder of the latest expiry.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge + Relix</span>
+            <span class="uses"
+              >Uses: <code>relix:input</code>, <code>relix:project</code>, <code>relix:group</code>,
+              <code>relix:sort</code>, <code>charset:decode</code>, <code>jwt:decode</code>,
+              <code>regex:replace</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2>
+            <a href="/examples/sensor-hourly/">What is the hourly temperature of each sensor?</a>
+          </h2>
+          <p>
+            Decode temperatures that arrive as hexadecimal 32-bit floats, drop a faulty reading and
+            average the rest for each hour.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge + Relix</span>
+            <span class="uses"
+              >Uses: <code>relix:input</code>, <code>relix:project</code>,
+              <code>relix:select</code>, <code>relix:downsample</code>, <code>relix:sort</code>,
+              <code>float:decode</code>, <code>hex:decode</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2>
+            <a href="/examples/org-reports/"
+              >How many people are under each manager, at any depth?</a
+            >
+          </h2>
+          <p>
+            Decode percent-encoded names from a reports-to list, follow the chains of managers all
+            the way down and count everyone under each one.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge + Relix</span>
+            <span class="uses"
+              >Uses: <code>relix:input</code>, <code>relix:project</code>,
+              <code>relix:closure</code>, <code>relix:group</code>, <code>relix:sort</code>,
+              <code>charset:decode</code>, <code>url:decode</code></span
+            >
+          </p>
+        </li>
       </ul>
     </main>
 

@@ -1,0 +1,14 @@
+{"sensor":"sensor-a","at":"2026-12-01T08:05:00Z","raw":"41a40000"}
+{"sensor":"sensor-a","at":"2026-12-01T08:20:00Z","raw":"41a73333"}
+{"sensor":"sensor-a","at":"2026-12-01T08:40:00Z","raw":"42aa0000"}
+{"sensor":"sensor-a","at":"2026-12-01T08:55:00Z","raw":"41a8cccd"}
+{"sensor":"sensor-a","at":"2026-12-01T09:10:00Z","raw":"41accccd"}
+{"sensor":"sensor-a","at":"2026-12-01T09:35:00Z","raw":"41ae6666"}
+{"sensor":"sensor-a","at":"2026-12-01T10:15:00Z","raw":"41b33333"}
+{"sensor":"sensor-a","at":"2026-12-01T10:50:00Z","raw":"41b1999a"}
+{"sensor":"sensor-b","at":"2026-12-01T08:10:00Z","raw":"41900000"}
+{"sensor":"sensor-b","at":"2026-12-01T08:45:00Z","raw":"41933333"}
+{"sensor":"sensor-b","at":"2026-12-01T09:05:00Z","raw":"41973333"}
+{"sensor":"sensor-b","at":"2026-12-01T09:50:00Z","raw":"419a6666"}
+{"sensor":"sensor-b","at":"2026-12-01T10:30:00Z","raw":"41980000"}
+{"sensor":"sensor-b","at":"2026-12-01T10:45:00Z","raw":"419ccccd"}

@@ -1,0 +1,14 @@
+{
+  "title": "What changed between the Monday and Friday exports?",
+  "summary": "Compare two exports of one table, where one hides the addresses in Base64, and list only the rows that are in one export and not both.",
+  "order": 220,
+  "tags": ["Forge", "Relix"],
+  "tabs": [
+    { "name": "monday", "file": "monday.csv", "format": "csv", "limit": 100 },
+    { "name": "friday", "file": "friday.csv", "format": "csv", "limit": 100 }
+  ],
+  "result": {
+    "view": "table",
+    "caption": "The result: the rows that are in only one of the two exports"
+  }
+}

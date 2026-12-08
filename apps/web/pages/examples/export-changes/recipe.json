@@ -1,0 +1,24 @@
+{
+  "forge": 1,
+  "steps": [
+    { "kind": "op", "op": "relix:input", "params": { "tab": "monday", "format": "csv" } },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "id, name, fl.charset.decode(fl.base64.decode(email_b64, 'standard'), 'utf-8', true) -> email, plan"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:symmetric-difference",
+      "pipe": "left",
+      "right": {
+        "steps": [
+          { "kind": "op", "op": "relix:input", "params": { "tab": "friday", "format": "csv" } }
+        ]
+      }
+    },
+    { "kind": "op", "op": "relix:sort", "params": { "keys": "id, plan" } }
+  ]
+}

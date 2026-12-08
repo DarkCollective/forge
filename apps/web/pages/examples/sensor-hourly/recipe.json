@@ -1,0 +1,58 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "relix:input",
+      "params": {
+        "tab": "readings",
+        "format": "ndjson"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "sensor, CAST(at AS TIMESTAMP) -> at, fl.float.decode(fl.hex.decode(raw), '32', 'big') -> decoded"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "sensor, at, CAST(decoded AS NUMBER) -> celsius"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:select",
+      "params": {
+        "cond": "celsius < 60"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:downsample",
+      "params": {
+        "timestamp": "at",
+        "interval": "1h",
+        "function": "avg",
+        "per": "sensor"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "sensor, bucket -> hour, ROUND(avg_celsius, 1) -> celsius"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:sort",
+      "params": {
+        "keys": "sensor, hour"
+      }
+    }
+  ]
+}

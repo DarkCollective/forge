@@ -1,0 +1,8 @@
+{
+  "title": "What is the hourly temperature of each sensor?",
+  "summary": "Decode temperatures that arrive as hexadecimal 32-bit floats, drop a faulty reading and average the rest for each hour.",
+  "order": 240,
+  "tags": ["Forge", "Relix"],
+  "tabs": [{ "name": "readings", "file": "readings.ndjson", "format": "ndjson", "limit": 6 }],
+  "result": { "view": "table", "caption": "The result: one average for each sensor and hour" }
+}
