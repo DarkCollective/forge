@@ -1,0 +1,1 @@
+q=blue+widgets&page=2&sort=price%3Aasc&utm_source=spring+newsletter&redirect=https%3A%2F%2Fshop.example.test%2Fcart%3Fid%3D7%26qty%3D2&lang=fr-CA

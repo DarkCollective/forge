@@ -1,0 +1,37 @@
+<!--prose:intro-->
+<p>
+  A tool printed the first bytes of an image file as a hex dump, and you want to know how large the
+  image is without opening it. A PNG file starts with an eight-byte signature, followed by chunks.
+  The first chunk is always the header, <code>IHDR</code>, and its data begins with the width and
+  the height, each a four-byte big-endian number. This is Forge on its own.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads the main input, <strong>Input 1</strong>: a dump in the layout of
+  <code>hexdump -C</code>, with the offset, sixteen bytes in hex and the same bytes as characters.
+  It is made up and holds only a header and an empty end chunk.
+</p>
+
+<!--prose:steps-->
+<ol class="steps">
+  <li>
+    <strong>Rebuild the bytes</strong>. <code>hexdump:decode</code> reads the hex and ignores the
+    offsets and the character column.
+  </li>
+  <li>
+    <strong>Skip to the width</strong>. <code>bytes-slice:remove</code> drops the first sixteen
+    bytes: the eight-byte signature, the four-byte chunk length and the chunk name
+    <code>IHDR</code>.
+  </li>
+  <li>
+    <strong>Keep the dimensions</strong>. <code>bytes-slice:take</code> keeps the next eight bytes:
+    the width and then the height.
+  </li>
+</ol>
+
+<!--prose:result-->
+<p>
+  Eight bytes, shown as hex: <code>00 00 00 40</code> and <code>00 00 00 30</code>. Read as numbers,
+  the width is 0x40, which is 64 pixels, and the height is 0x30, which is 48 pixels.
+</p>

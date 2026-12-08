@@ -1,0 +1,172 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What does this bearer token claim? | Forge examples</title>
+    <meta
+      name="description"
+      content="A worked example of Forge on its own: strip the header name from a bearer token, read the claims in its payload and pretty-print them, with a link that opens the whole recipe in Forge."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/jwt-claims/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>What does this bearer token claim?</h1>
+      <p class="lead">
+        Read the claims inside a JWT taken from an Authorization header, without checking its
+        signature.
+      </p>
+      <p class="tags"><span class="tag">Forge</span></p>
+      <p>
+        A client sends a bearer token in its Authorization header and the API refuses it. Before you
+        read any logs, you want to see what the token says about itself: who it names, for which
+        service, and until when. A JWT is three Base64url parts joined by dots, and the middle part
+        holds the claims as JSON. This is Forge on its own, and the token never leaves your browser.
+        The token here is made up, and so is the key that signed it.
+      </p>
+      <p>
+        The recipe uses only Forge's own operations, so no pack is needed. Everything runs in your
+        browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1dZDdbhMxEIXfxZeQSrbXP2PfwWtQkMYz4yQl2V15XUGJ8u44ERKtKDfW8dGZmU_nourS9qKy2amty7qp_OWivh9nVlktq9rdnqya7OVnbrKekGSYKzY8j-xF1RPuh1B3s3dp8_h8-_TcD0s7_sJ-XOb8-Lh9-CzYpA31cST_LDrL3G-j15064HYY0lZTufhK6HStxQUTGQGqEeZYTJwsSWBOmIgYBXwowQbQuqBxofix6h36px89s9DCb9GHup1f8eW0IL-icMGJjkDFmBgrFVdEEtrqk6VoxeCEPM46AR2Mp5osm0hCQRttrKP3KV7wfMp9eXjalvkNxwjei7B_CaovbmINfgK0KZTCiDHgQELCQUXFWwbU7BnJoHOSoq92jLDEGP9DQAdsm_Qs8z9d3K3jvB-p514f4FUbbCMKgwNfIuoY9SQAgdByKrYEIEAKzoLVMApIdtJctbCpqUbwNanr1-tv&amp;i=1FY7LboMwFAX3_Yp8QQSmINFdHsSxG4PygNhsqmAQXGMDCqEUvr5hO5qjOZvhVbVPmB8vaJuv1bZ4PIvnqpholWEJEVASz8QOgfSkubhyRzxSdzzZUX_9ljrpsEVq8-NllHP7e0IHO8flkPKqyvi2T6-ulfLQIjCCdBIgqoWch1qC9cf252nhgif1woXRfYb1kE52JXENpx2dBfLH9PqOGj3kxu8ESuaooVrcz-Xj7qIMaZVy5uUO7XIcL5tO8DNEKnBCJSemYsT2m56Y5HM5z24ShTOZohsZ2dFaKwNkb9hPWeKbFXjf40ZXPBA-ag59gCk_nEyhYtfbXoKPfw&amp;ie=utf8"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input below is written into the address,
+        compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input</h2>
+      <p>
+        The recipe reads the main input, <strong>Input 1</strong>: one header line copied from a
+        request, as it is, with the header name and the word Bearer in front of the token.
+      </p>
+      <figure class="sample">
+        <figcaption>Input 1: all 1 line</figcaption>
+        <pre class="code">
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoidXNlci0xMDQyIiwiYXVkIjoiYmlsbGluZy1hcGkiLCJzY29wZSI6Imludm9pY2VzOnJlYWQgaW52b2ljZXM6d3JpdGUiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzIyOTIwMH0.jmiIDmM_ggGT0E6KwAlhXEY92nFsEGJXFLmejU56BRE</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <ol class="steps">
+        <li>
+          <strong>Strip the prefix</strong>. <code>regex:replace</code> removes
+          <code>Authorization: Bearer</code> and the space after it, so that only the token is left.
+        </li>
+        <li>
+          <strong>Read the payload</strong>. <code>jwt:decode</code> splits the token at the dots,
+          decodes the middle part from Base64url and gives the JSON text of the claims. It does not
+          check the signature.
+        </li>
+        <li>
+          <strong>Pretty-print the JSON</strong>. <code>yaml:to-json</code> reads the claims (JSON
+          is valid YAML) and writes them again, one claim to a line, indented by two spaces.
+        </li>
+        <li>
+          <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into
+          UTF-8 bytes, which is what a recipe ends with.
+        </li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>Each operation links to its reference page in Forge.</p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/regex/replace/"><code>regex:replace</code></a>
+        </li>
+        <li>
+          <a href="/ops/jwt/decode/"><code>jwt:decode</code></a>
+        </li>
+        <li>
+          <a href="/ops/yaml/to-json/"><code>yaml:to-json</code></a>
+        </li>
+        <li>
+          <a href="/ops/charset/encode/"><code>charset:encode</code></a>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        The claims, one to a line: the issuer, the subject, the audience, the scope, the time the
+        token was issued (<code>iat</code>) and the time it expires (<code>exp</code>). The two
+        times are Unix seconds, and they are an hour apart. Because the signature is not checked,
+        this tells you what the token claims and not that the claims are true.
+      </p>
+      <figure class="sample">
+        <figcaption>The result: the claims, pretty-printed</figcaption>
+        <pre class="code">
+{
+  &quot;iss&quot;: &quot;https://auth.example.test&quot;,
+  &quot;sub&quot;: &quot;user-1042&quot;,
+  &quot;aud&quot;: &quot;billing-api&quot;,
+  &quot;scope&quot;: &quot;invoices:read invoices:write&quot;,
+  &quot;iat&quot;: 1767225600,
+  &quot;exp&quot;: 1767229200
+}</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

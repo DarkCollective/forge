@@ -1,0 +1,42 @@
+<!--prose:intro-->
+<p>
+  A download page lists a SHA-256 checksum next to the file. If the file you got gives the same
+  digest, it is the file the publisher meant, and it was not damaged on the way. This is Forge on
+  its own, and the file is not uploaded anywhere. The text here is the two-block test message of the
+  NIST examples for SHA-256 (FIPS 180-2, appendix B.2), and the checksum is the digest the standard
+  gives for it.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads the main input, <strong>Input 1</strong>: the content of the file, here a single
+  line of 56 letters with no line break at the end. For a real file, open it in Forge, and the bytes
+  are used as they are.
+</p>
+
+<!--prose:steps-->
+<ol class="steps">
+  <li>
+    <strong>Hash the file</strong>. <code>sha2:digest</code> with size 256 gives the 32 bytes of the
+    digest.
+  </li>
+  <li>
+    <strong>Write it as hex</strong>. <code>hex:encode</code> gives the 64 lower-case hex digits
+    that checksum lists use.
+  </li>
+  <li>
+    <strong>Compare</strong>. <code>regex:replace</code> has the published checksum as its pattern,
+    anchored at both ends. If the digest is exactly that, the text becomes a line that says so. If
+    it is not, nothing matches and the digest stays, so that you can see how it differs.
+  </li>
+  <li>
+    <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into UTF-8
+    bytes, which is what a recipe ends with.
+  </li>
+</ol>
+
+<!--prose:result-->
+<p>
+  One line that says the digest matches the published checksum. Change one letter of the input and
+  the result is the new digest instead.
+</p>

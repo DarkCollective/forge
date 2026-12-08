@@ -1,0 +1,43 @@
+<!--prose:intro-->
+<p>
+  A small device sends its readings in CBOR, a compact binary format, and a packet capture shows you
+  the bytes as hex. You want to know when a reading was taken. The time is a Unix timestamp in the
+  message, a count of seconds, and the answer should be a date you can read. This is Forge on its
+  own: a few steps from bytes to a date.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads the main input, <strong>Input 1</strong>: the bytes of one message as hex,
+  sixteen to a line. The sensor and its values are made up.
+</p>
+
+<!--prose:steps-->
+<ol class="steps">
+  <li>
+    <strong>Decode the hex</strong>. <code>hex:decode</code> turns the text into the bytes of the
+    message and ignores the spaces and line breaks.
+  </li>
+  <li>
+    <strong>Read the CBOR</strong>. <code>cbor:decode</code> reads the one data item in the bytes
+    and writes it as JSON text: an identifier, a time, a temperature, a flag and a list of tags.
+  </li>
+  <li>
+    <strong>Pick the time</strong>. <code>jsonpath:query</code> with <code>$.t</code> keeps the
+    value of the field <code>t</code>, which is the Unix timestamp.
+  </li>
+  <li>
+    <strong>Write it as a date</strong>. <code>datetime:from-unix</code> turns the seconds into a
+    date and time in UTC, in ISO 8601 form.
+  </li>
+  <li>
+    <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into UTF-8
+    bytes, which is what a recipe ends with.
+  </li>
+</ol>
+
+<!--prose:result-->
+<p>
+  One line, the time of the reading in UTC. To see the whole message instead, open the recipe in
+  Forge and look at the output of the second step: the JSON of all five fields.
+</p>

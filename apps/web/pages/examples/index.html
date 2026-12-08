@@ -92,6 +92,98 @@
             <span class="uses">Uses: <code>base64:decode</code>, <code>deflate:gunzip</code></span>
           </p>
         </li>
+        <li class="card">
+          <h2><a href="/examples/jwt-claims/">What does this bearer token claim?</a></h2>
+          <p>
+            Read the claims inside a JWT taken from an Authorization header, without checking its
+            signature.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge</span>
+            <span class="uses"
+              >Uses: <code>regex:replace</code>, <code>jwt:decode</code>, <code>yaml:to-json</code>,
+              <code>charset:encode</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2><a href="/examples/png-header/">How big is the image in this hex dump?</a></h2>
+          <p>
+            Rebuild the bytes of a PNG header from a hex dump and read the width and height out of
+            the header chunk.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge</span>
+            <span class="uses"
+              >Uses: <code>hexdump:decode</code>, <code>bytes-slice:remove</code>,
+              <code>bytes-slice:take</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2>
+            <a href="/examples/sha256-download/"
+              >Does this file match its published SHA-256 checksum?</a
+            >
+          </h2>
+          <p>
+            Hash a file with SHA-256 and test the digest against the checksum the publisher lists.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge</span>
+            <span class="uses"
+              >Uses: <code>sha2:digest</code>, <code>hex:encode</code>, <code>regex:replace</code>,
+              <code>charset:encode</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2>
+            <a href="/examples/aes-cbc-vector/"
+              >How do I decrypt an AES-CBC message with a known key and IV?</a
+            >
+          </h2>
+          <p>
+            Decrypt the four-block AES-128-CBC example of NIST SP 800-38A and check it against the
+            published plaintext.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge</span>
+            <span class="uses"
+              >Uses: <code>hex:decode</code>, <code>aes:decrypt</code>, <code>hexdump:encode</code>,
+              <code>charset:encode</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2><a href="/examples/query-table/">What is in this URL query string?</a></h2>
+          <p>
+            Split a query string into its parameters, decode the percent escapes and lay the pairs
+            out as a table.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge</span>
+            <span class="uses"
+              >Uses: <code>regex:replace</code>, <code>text:split</code>, <code>text:join</code>,
+              <code>url:decode</code>, <code>lines:to-table</code>,
+              <code>charset:encode</code></span
+            >
+          </p>
+        </li>
+        <li class="card">
+          <h2><a href="/examples/cbor-reading/">When was this binary sensor reading taken?</a></h2>
+          <p>
+            Decode a CBOR message captured as hex, pick out its Unix timestamp and write it as an
+            ISO date.
+          </p>
+          <p class="tags">
+            <span class="tag">Forge</span>
+            <span class="uses"
+              >Uses: <code>hex:decode</code>, <code>cbor:decode</code>, <code>jsonpath:query</code>,
+              <code>datetime:from-unix</code>, <code>charset:encode</code></span
+            >
+          </p>
+        </li>
       </ul>
     </main>
 

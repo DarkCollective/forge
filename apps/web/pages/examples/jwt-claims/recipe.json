@@ -1,0 +1,35 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "regex:replace",
+      "params": {
+        "pattern": "^Authorization:\\s*Bearer\\s+",
+        "replacement": "",
+        "flags": ""
+      }
+    },
+    {
+      "kind": "op",
+      "op": "jwt:decode",
+      "params": {
+        "part": "payload"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "yaml:to-json",
+      "params": {
+        "indent": 2
+      }
+    },
+    {
+      "kind": "op",
+      "op": "charset:encode",
+      "params": {
+        "encoding": "utf-8"
+      }
+    }
+  ]
+}

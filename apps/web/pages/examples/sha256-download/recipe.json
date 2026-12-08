@@ -1,0 +1,36 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "sha2:digest",
+      "params": {
+        "size": "256"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "hex:encode",
+      "params": {
+        "delimiter": "none",
+        "case": "lower"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "regex:replace",
+      "params": {
+        "pattern": "^248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1$",
+        "replacement": "OK: the digest matches the published checksum",
+        "flags": ""
+      }
+    },
+    {
+      "kind": "op",
+      "op": "charset:encode",
+      "params": {
+        "encoding": "utf-8"
+      }
+    }
+  ]
+}

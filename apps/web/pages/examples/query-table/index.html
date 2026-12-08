@@ -1,0 +1,195 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What is in this URL query string? | Forge examples</title>
+    <meta
+      name="description"
+      content="A worked example of Forge on its own: split a URL query string at the ampersands, decode it, separate each name from its value and draw a table, with a link that opens the whole recipe in Forge."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/query-table/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>What is in this URL query string?</h1>
+      <p class="lead">
+        Split a query string into its parameters, decode the percent escapes and lay the pairs out
+        as a table.
+      </p>
+      <p class="tags"><span class="tag">Forge</span></p>
+      <p>
+        A link from a marketing email lands on a page with a long query string, and you want to see
+        which parameters it carries. Reading <code>%3A</code> and <code>%2F</code> in the raw text
+        is slow, and one value is itself a URL with a query of its own. This is Forge on its own:
+        plain text steps, laid out as a table.
+      </p>
+      <p>
+        The recipe uses only Forge's own operations, so no pack is needed. Everything runs in your
+        browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1tZTbbtswDIbfxSiGHWJApM4G-iRNC1ASlXhzbMNW1gJF331ysYsE7TbsojcCRZHWR_KXn5s8LQduOtg1a-F5bbq75-ZHP6ama6a52W1L1yx84Kdu4XmgyNU500KnGvvc5IEO1WhenaXwMtbNfr9-u6me3wknHssW8rJrjrQeq4kZcgo6R1Ii56AM2ETOZeCUbAArMbJJyZOPMRE7bYJB44QIBMoEXT_1DmXhp9Kt89CXK8SVN7tMSw35dAEB5DOJ7DKakKympAkjKokmOaHASHIopfE-QzLgsxHC1OuD9oHBM_4F4vvUj39k2I8XEDkGx8kqxq0BFDQikgOXkEixFqiNtzFiQDIBUFOUXDtSGxERAOT7EOdl6BLHKV0Pax7Oa0tru87bGLuynPmChDxlgBAtKBWEDdZqTZyl0QgJQwDwGjm4yM4FJbwzIMlaTpAE0h9I_q2c05V0Hj7fPdzef_1y-0Y-N7AvHy6h_xT6wxvK1wSux_vyk4YzXw37Y5iHfuS1K1NbKAzX0JGHoU089Ke-Im3qpFADcr-spV2mx_bIlLaDTQq77V9woq0KWmPfb7XVkMv0kR-32y5L4iykl66-DI42-qgtoFcBTHQiKs0RspHSkkxaoiBExaY-qwjWShb5_ZLikZaVS8fjGw2_uvrxsKm85NZdsCS0xMkpp4MlYa2QVakmEiYfMBgXHUWj0KFwRoBHKVIWVb7ZZ-t09s3L_csv&amp;i=1DYtBCsMgFAX3vYduQrNQaFcuQkuuUax5NYJR8_8PaW9fYRbDwOzunQ8MZ1oihHXzEc5oriSuUQpQdvIc9CHbi-tBAY57L3EoODlDBKQJSyIEcatI434oM3d4rW3E128tYxSw9BY8ibJzWpR93pW57fLrZnT2JboPXR_T5Q8&amp;ie=utf8"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input below is written into the address,
+        compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input</h2>
+      <p>
+        The recipe reads the main input, <strong>Input 1</strong>: the part of a URL after the
+        question mark. The link and its shop are made up.
+      </p>
+      <figure class="sample">
+        <figcaption>Input 1: all 1 line</figcaption>
+        <pre class="code">
+q=blue+widgets&amp;page=2&amp;sort=price%3Aasc&amp;utm_source=spring+newsletter&amp;redirect=https%3A%2F%2Fshop.example.test%2Fcart%3Fid%3D7%26qty%3D2&amp;lang=fr-CA</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <ol class="steps">
+        <li>
+          <strong>Trim the end</strong>. <code>regex:replace</code> removes the line break after the
+          text.
+        </li>
+        <li>
+          <strong>Split at the ampersands</strong>. <code>text:split</code> makes one piece for each
+          parameter.
+        </li>
+        <li>
+          <strong>Put one on each line</strong>. <code>text:join</code> joins the pieces with line
+          breaks.
+        </li>
+        <li>
+          <strong>Decode the escapes</strong>. <code>url:decode</code> turns each
+          <code>%XX</code> back into its byte, and, with the form option on, a plus sign into a
+          space.
+        </li>
+        <li>
+          <strong>Separate name and value</strong>. <code>regex:replace</code> puts a tab where the
+          first equals sign of each line was. Later equals signs, such as the one inside the
+          redirect, stay where they are.
+        </li>
+        <li>
+          <strong>Add a heading</strong>. A second <code>regex:replace</code> puts a heading line in
+          front of the rows.
+        </li>
+        <li>
+          <strong>Draw the table</strong>. <code>lines:to-table</code> cuts each line at the tab and
+          draws a box with a rule under the heading.
+        </li>
+        <li>
+          <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into
+          UTF-8 bytes, which is what a recipe ends with.
+        </li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>Each operation links to its reference page in Forge.</p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/regex/replace/"><code>regex:replace</code></a>
+        </li>
+        <li>
+          <a href="/ops/text/split/"><code>text:split</code></a>
+        </li>
+        <li>
+          <a href="/ops/text/join/"><code>text:join</code></a>
+        </li>
+        <li>
+          <a href="/ops/url/decode/"><code>url:decode</code></a>
+        </li>
+        <li>
+          <a href="/ops/lines/to-table/"><code>lines:to-table</code></a>
+        </li>
+        <li>
+          <a href="/ops/charset/encode/"><code>charset:encode</code></a>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        Six rows, one for each parameter, with the escapes gone. The value of
+        <code>redirect</code> now reads as the URL it is, with its own <code>?id=7&amp;qty=2</code>,
+        and it stays in one row because the split happened before the decoding.
+      </p>
+      <figure class="sample">
+        <figcaption>The result: one row for each parameter</figcaption>
+        <pre class="code">
++------------+-------------------------------------------+
+| parameter  | value                                     |
++------------+-------------------------------------------+
+| q          | blue widgets                              |
+| page       | 2                                         |
+| sort       | price:asc                                 |
+| utm_source | spring newsletter                         |
+| redirect   | https://shop.example.test/cart?id=7&amp;qty=2 |
+| lang       | fr-CA                                     |
++------------+-------------------------------------------+</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

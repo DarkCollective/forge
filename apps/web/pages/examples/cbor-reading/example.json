@@ -1,0 +1,12 @@
+{
+  "title": "When was this binary sensor reading taken?",
+  "summary": "Decode a CBOR message captured as hex, pick out its Unix timestamp and write it as an ISO date.",
+  "description": "A worked example of Forge on its own: decode a CBOR message from hex bytes into JSON, extract one field with a JSONPath query and convert the Unix timestamp to an ISO 8601 date, with a link that opens the whole recipe in Forge.",
+  "order": 160,
+  "tags": ["Forge"],
+  "input": { "file": "capture.txt", "format": "text" },
+  "result": {
+    "view": "text",
+    "caption": "The result: the time of the reading"
+  }
+}

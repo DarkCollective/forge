@@ -1,0 +1,171 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>When was this binary sensor reading taken? | Forge examples</title>
+    <meta
+      name="description"
+      content="A worked example of Forge on its own: decode a CBOR message from hex bytes into JSON, extract one field with a JSONPath query and convert the Unix timestamp to an ISO 8601 date, with a link that opens the whole recipe in Forge."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/cbor-reading/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>When was this binary sensor reading taken?</h1>
+      <p class="lead">
+        Decode a CBOR message captured as hex, pick out its Unix timestamp and write it as an ISO
+        date.
+      </p>
+      <p class="tags"><span class="tag">Forge</span></p>
+      <p>
+        A small device sends its readings in CBOR, a compact binary format, and a packet capture
+        shows you the bytes as hex. You want to know when a reading was taken. The time is a Unix
+        timestamp in the message, a count of seconds, and the answer should be a date you can read.
+        This is Forge on its own: a few steps from bytes to a date.
+      </p>
+      <p>
+        The recipe uses only Forge's own operations, so no pack is needed. Everything runs in your
+        browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1dZJPbxshEMW_C-oxrob_sNfmkEtu6aF1fBiYId42u-vurqW0lr97J63UJKoDEoLHQ_ODx0m1aX5g1ekrtax8WFS3Panv_UiqU9NBXT0PndrzU0dcJ2JR9rjsRTPOJm7ZO--DQe1a1Fpnb0BEggohaASZagwZLcky6RgL52xbBZfU-epCpVqm-aXUAWcchOmkxMfjqjpz_gfgmqm2Ug06IoAvLUIxEIijZh2yCQi6uRYg50ReE_qGxXtfss9cXbgM8G2ZxgOu--7Hkeefbxj-Kp368HEVfebl-LhuiB_7oV95lo37-1G98AVMUCI5zTZ5azI16cnI5bLNLgRLnjNG9Cz0Wjuv2ZFlhy5lEMzLfIQrr_3AXZunYXMc-6c3jBLngPJO6ou0ze3t5vp6e7e7uemGoVuW7deduOXQs2ORVx5pEeHXNMoXUJ_vPr3Gj0lbn3KkYEzjitUjVURba2kAIZeqGVpLJlRjOdYcPLIHMFyTb_BOvnucF147Hv-L-I_Ujw_iOq5tk16xkInIlFzyRbKOESynFCoaysWUkGrCGpxJBlIAnY0FasCkW25RWLI6786_AQ&amp;i=1LY7RDcQgDEP_meKNEKBx6DjlWvYf4chdpciKrGfZl6OGTnSgQXS0nef3LKLRbnqgShzUq2zSnXlihpRm8jdh-EKdNTmM7gzbTLHU97JoM5PlWZfZiiK7RsusPiWd9m74D0hslC8&amp;ie=utf8"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input below is written into the address,
+        compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input</h2>
+      <p>
+        The recipe reads the main input, <strong>Input 1</strong>: the bytes of one message as hex,
+        sixteen to a line. The sensor and its values are made up.
+      </p>
+      <figure class="sample">
+        <figcaption>Input 1: all 4 lines</figcaption>
+        <pre class="code">
+a5 62 69 64 68 73 65 6e 73 6f 72 2d 37 61 74 1a
+69 55 b9 00 66 74 65 6d 70 5f 63 fb 40 35 80 00
+00 00 00 00 62 6f 6b f5 64 74 61 67 73 82 63 6c
+61 62 65 6e 6f 72 74 68</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <ol class="steps">
+        <li>
+          <strong>Decode the hex</strong>. <code>hex:decode</code> turns the text into the bytes of
+          the message and ignores the spaces and line breaks.
+        </li>
+        <li>
+          <strong>Read the CBOR</strong>. <code>cbor:decode</code> reads the one data item in the
+          bytes and writes it as JSON text: an identifier, a time, a temperature, a flag and a list
+          of tags.
+        </li>
+        <li>
+          <strong>Pick the time</strong>. <code>jsonpath:query</code> with <code>$.t</code> keeps
+          the value of the field <code>t</code>, which is the Unix timestamp.
+        </li>
+        <li>
+          <strong>Write it as a date</strong>. <code>datetime:from-unix</code> turns the seconds
+          into a date and time in UTC, in ISO 8601 form.
+        </li>
+        <li>
+          <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into
+          UTF-8 bytes, which is what a recipe ends with.
+        </li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>Each operation links to its reference page in Forge.</p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+        </li>
+        <li>
+          <a href="/ops/cbor/decode/"><code>cbor:decode</code></a>
+        </li>
+        <li>
+          <a href="/ops/jsonpath/query/"><code>jsonpath:query</code></a>
+        </li>
+        <li>
+          <a href="/ops/datetime/from-unix/"><code>datetime:from-unix</code></a>
+        </li>
+        <li>
+          <a href="/ops/charset/encode/"><code>charset:encode</code></a>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        One line, the time of the reading in UTC. To see the whole message instead, open the recipe
+        in Forge and look at the output of the second step: the JSON of all five fields.
+      </p>
+      <figure class="sample">
+        <figcaption>The result: the time of the reading</figcaption>
+        <pre class="code">2026-01-01T00:00:00Z</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

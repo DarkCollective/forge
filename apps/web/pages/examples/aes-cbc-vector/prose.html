@@ -1,0 +1,45 @@
+<!--prose:intro-->
+<p>
+  You have a message encrypted with AES in CBC mode, and you know the key and the initialisation
+  vector (IV). Decrypting it shows whether you have the right settings. To make the check sure, this
+  example uses the CBC-AES128 example of NIST Special Publication 800-38A, appendix F.2: a published
+  key, IV, ciphertext and plaintext. Nothing here is a real secret. This is Forge on its own.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads the main input, <strong>Input 1</strong>: the four ciphertext blocks of the
+  published example as hex, one block to a line. The key (<code
+    >2b7e1516 28aed2a6 abf71588 09cf4f3c</code
+  >) and the IV (<code>00010203 04050607 08090a0b 0c0d0e0f</code>) are settings of the decryption
+  step, in hex, as the publication gives them.
+</p>
+
+<!--prose:steps-->
+<ol class="steps">
+  <li>
+    <strong>Decode the hex</strong>. <code>hex:decode</code> turns the text into the 64 bytes of
+    ciphertext. It ignores the line breaks.
+  </li>
+  <li>
+    <strong>Decrypt</strong>. <code>aes:decrypt</code> runs AES-128 in CBC mode with that key and
+    IV. The padding is off, because the publication encrypts whole blocks and adds none. For a
+    message that was padded, leave it on (PKCS#7), and a wrong key or IV is then reported as an
+    error.
+  </li>
+  <li>
+    <strong>Lay the bytes out</strong>. <code>hexdump:encode</code> writes them as a hex dump,
+    sixteen to a line, with the characters beside them.
+  </li>
+  <li>
+    <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into UTF-8
+    bytes, which is what a recipe ends with.
+  </li>
+</ol>
+
+<!--prose:result-->
+<p>
+  A hex dump of 64 bytes, in four lines: the plaintext blocks of the publication. They begin
+  <code>6bc1 bee2 2e40 9f96</code> and end <code>ad2b 417b e66c 3710</code>. If your own message
+  gave bytes that look random, the key, the IV or the mode is wrong.
+</p>

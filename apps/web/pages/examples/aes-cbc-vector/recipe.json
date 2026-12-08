@@ -1,0 +1,42 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "hex:decode",
+      "params": {}
+    },
+    {
+      "kind": "op",
+      "op": "aes:decrypt",
+      "params": {
+        "key": {
+          "value": "2b7e151628aed2a6abf7158809cf4f3c",
+          "enc": "hex"
+        },
+        "iv": {
+          "value": "000102030405060708090a0b0c0d0e0f",
+          "enc": "hex"
+        },
+        "mode": "CBC",
+        "padding": "none"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "hexdump:encode",
+      "params": {
+        "width": 16,
+        "case": "lower",
+        "ascii": true
+      }
+    },
+    {
+      "kind": "op",
+      "op": "charset:encode",
+      "params": {
+        "encoding": "utf-8"
+      }
+    }
+  ]
+}

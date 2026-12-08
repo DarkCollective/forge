@@ -1,0 +1,43 @@
+<!--prose:intro-->
+<p>
+  A client sends a bearer token in its Authorization header and the API refuses it. Before you read
+  any logs, you want to see what the token says about itself: who it names, for which service, and
+  until when. A JWT is three Base64url parts joined by dots, and the middle part holds the claims as
+  JSON. This is Forge on its own, and the token never leaves your browser. The token here is made
+  up, and so is the key that signed it.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads the main input, <strong>Input 1</strong>: one header line copied from a request,
+  as it is, with the header name and the word Bearer in front of the token.
+</p>
+
+<!--prose:steps-->
+<ol class="steps">
+  <li>
+    <strong>Strip the prefix</strong>. <code>regex:replace</code> removes
+    <code>Authorization: Bearer</code> and the space after it, so that only the token is left.
+  </li>
+  <li>
+    <strong>Read the payload</strong>. <code>jwt:decode</code> splits the token at the dots, decodes
+    the middle part from Base64url and gives the JSON text of the claims. It does not check the
+    signature.
+  </li>
+  <li>
+    <strong>Pretty-print the JSON</strong>. <code>yaml:to-json</code> reads the claims (JSON is
+    valid YAML) and writes them again, one claim to a line, indented by two spaces.
+  </li>
+  <li>
+    <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into UTF-8
+    bytes, which is what a recipe ends with.
+  </li>
+</ol>
+
+<!--prose:result-->
+<p>
+  The claims, one to a line: the issuer, the subject, the audience, the scope, the time the token
+  was issued (<code>iat</code>) and the time it expires (<code>exp</code>). The two times are Unix
+  seconds, and they are an hour apart. Because the signature is not checked, this tells you what the
+  token claims and not that the claims are true.
+</p>
