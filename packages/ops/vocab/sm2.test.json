@@ -566,6 +566,10 @@
     },
     "expect": {
       "error": "E_COERCE"
+    },
+    "example": {
+      "title": "A point not on the curve is refused",
+      "note": "The public key must be a point of sm2p256v1. The ciphertext is random, so this example shows the error only."
     }
   },
   {

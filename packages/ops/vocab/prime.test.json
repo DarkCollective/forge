@@ -45,6 +45,10 @@
     },
     "expect": {
       "error": "E_RECIPE_INVALID"
+    },
+    "example": {
+      "title": "Zero digits is refused",
+      "note": "The prime is random, so this example shows the error only."
     }
   },
   {
