@@ -66,7 +66,14 @@ export function usedOps(recipe: unknown, env: PageEnv, slug = "?"): UsedOp[] {
   const texts: string[] = [];
   strings((recipe as { steps?: unknown } | null)?.steps, texts);
   for (const t of texts) {
-    for (const m of t.matchAll(/\bfl\.([a-z0-9-]+)\.([a-z0-9-]+)/g)) add(`${m[1]}:${m[2]}`, "fl");
+    // `fl.<vocab>.<word>` writes a hyphen as an underscore (RELIX.md section 6.2); names of operations have no underscore, so
+    // turning every `_` back into `-` is the reverse.
+    for (const m of t.matchAll(/\bfl\.([a-z0-9_-]+)\.([a-z0-9_-]+)/g)) {
+      add(
+        `${(m[1] as string).replaceAll("_", "-")}:${(m[2] as string).replaceAll("_", "-")}`,
+        "fl",
+      );
+    }
   }
   return [...found].map(([qname, via]) => {
     const at = qname.indexOf(":");
@@ -265,7 +272,7 @@ export function opsMarkup(ops: readonly UsedOp[], env: PageEnv): string {
   const items = ops.map((op) => {
     const here = `/ops/${slugSegment(op.vocab)}/${slugSegment(op.name)}/`;
     const how = op.via.includes("fl")
-      ? ` <span class="how">(called from Relix as <code>fl.${escapeText(op.vocab)}.${escapeText(op.name)}</code>${op.via.includes("step") ? ", and as a step" : ""})</span>`
+      ? ` <span class="how">(called from Relix as <code>fl.${escapeText(op.vocab.replaceAll("-", "_"))}.${escapeText(op.name.replaceAll("-", "_"))}</code>${op.via.includes("step") ? ", and as a step" : ""})</span>`
       : "";
     const docs = op.vocab === "relix" ? (env.relixWords[op.name] ?? []) : [];
     const outside = docs.map((key) => {

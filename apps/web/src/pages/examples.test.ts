@@ -44,6 +44,7 @@ import type { ExampleFiles, ResultFile } from "./examples-fs.js";
 import { examplePage, indexPage, sitemapWith, usedOps, usesRelix } from "./examples-page.js";
 import type { PageEnv } from "./examples-page.js";
 import { pageInputs } from "../../vite.pages.js";
+import { escapeText } from "./html.js";
 import { relixReferenceUrl } from "./relix-links.js";
 import { slugSegment } from "./slug.js";
 
@@ -158,7 +159,8 @@ async function run(ex: ExampleFiles): Promise<Run> {
       text: output["text"] as string | null,
     };
   } else if (kind === "str" || kind === "int" || kind === "num" || kind === "bool") {
-    const text = kind === "str" || kind === "int" ? (output["text"] as string) : String(output["value"]);
+    const text =
+      kind === "str" || kind === "int" ? (output["text"] as string) : String(output["value"]);
     result = { kind: "bytes", hex: Buffer.from(text, "utf8").toString("hex"), text };
   } else {
     const table = JSON.parse(output["text"] as string) as {
@@ -261,6 +263,15 @@ afterAll(async () => {
 // The checks of every example
 // ---------------------------------------------------------------------------------------------
 
+/** Whether a page has the canonical link: the formatter may break the tag across lines, so it is read by its attributes. */
+function hasCanonical(html: string, url: string): boolean {
+  return [...html.matchAll(/<link\b([^>]*)>/g)].some(
+    (m) =>
+      /\brel="canonical"/.test(m[1] as string) &&
+      new RegExp(`\\bhref="${url.replaceAll(".", "\\.")}"`).test(m[1] as string),
+  );
+}
+
 /** Markup that a page must not hold: the CSP of the app (UI.md section 4) refuses it and the page needs none of it. */
 const FORBIDDEN =
   /<script|<style|<iframe|<object|<embed|\sstyle\s*=|\son[a-z]+\s*=|javascript:|<form|<link|<meta/i;
@@ -328,9 +339,7 @@ describe.each(slugs)("the example %s", (slug) => {
     const e = ex();
     const html = e.pageHtml as string;
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(html).toContain(
-      `<link rel="canonical" href="https://forge.darkcollective.com/examples/${slug}/" />`,
-    );
+    expect(hasCanonical(html, `https://forge.darkcollective.com/examples/${slug}/`)).toBe(true);
     expect(html).toMatch(/<meta\s+name="description"\s+content="[^"]+"/);
     expect(html).toMatch(/in the clear/);
     expect(html).toContain('<main id="main"');
@@ -375,7 +384,7 @@ describe.each(slugs)("the example %s", (slug) => {
   test("the result is shown as the example says", () => {
     const e = ex();
     const html = e.pageHtml as string;
-    expect(html).toContain(e.meta.result.caption.replaceAll("&", "&amp;"));
+    expect(html).toContain(escapeText(e.meta.result.caption));
     expect(e.result?.kind).toBe(e.meta.result.view === "table" ? "table" : "bytes");
     // The pane has a hex view for bytes only; a str, int, num or bool is shown as its text.
     if (scalar.get(slug) === true) expect(e.meta.result.view).toBe("text");
@@ -399,17 +408,15 @@ describe("the index of the examples", () => {
   test("has one card per example, in order, with its title as a link, its tag and what it uses", () => {
     const html = readFileSync(`${examplesDir}index.html`, "utf8");
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(html).toContain(
-      '<link rel="canonical" href="https://forge.darkcollective.com/examples/" />',
-    );
+    expect(hasCanonical(html, "https://forge.darkcollective.com/examples/")).toBe(true);
     expect(html).toContain('aria-current="page">Examples</a>');
     const hrefs = [...html.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map(
       (m) => anchors(m[1] as string)[0]?.href,
     );
     expect(hrefs).toEqual(slugs.map((s) => `/examples/${s}/`));
     for (const ex of load()) {
-      expect(html).toContain(ex.meta.title);
-      expect(html).toContain(ex.meta.tags.join(" + "));
+      expect(html).toContain(escapeText(ex.meta.title));
+      expect(html).toContain(escapeText(ex.meta.tags.join(" + ")));
       for (const op of usedOps(ex.recipe, env, ex.slug)) expect(html).toContain(op.qname);
     }
   });
@@ -491,5 +498,53 @@ describe.skipIf(!slugs.includes("gunzip-log"))("the example gunzip-log", () => {
       ].join("\n"),
     );
     expect(e.pageHtml).not.toMatch(/relix/i);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Regressions of the framework
+// ---------------------------------------------------------------------------------------------
+
+describe("the framework", () => {
+  test("a canonical link is found however the formatter wraps it", () => {
+    const url = "https://forge.darkcollective.com/examples/a-long-slug-of-an-example/";
+    expect(hasCanonical(`<link\n  rel="canonical"\n  href="${url}"\n/>`, url)).toBe(true);
+    expect(hasCanonical(`<link rel="canonical" href="${url}" />`, url)).toBe(true);
+    expect(hasCanonical(`<link rel="canonical" href="${url}x" />`, url)).toBe(false);
+  });
+
+  test("a title or caption with an apostrophe is compared as it is written on the page", () => {
+    const title = 'Who\'s behind <the> "bursts"?';
+    expect(escapeText(title)).toBe("Who&#39;s behind &lt;the&gt; &quot;bursts&quot;?");
+    expect(`<h1>${escapeText(title)}</h1>`).toContain(escapeText(title));
+  });
+
+  test("fl.<vocab>.<word_with_underscore> is read as the operation with the hyphen", () => {
+    const known = new Set([
+      "datetime:from-unix",
+      "asn1-dump:decode",
+      "sha2:digest",
+      "relix:project",
+    ]);
+    const recipe = {
+      steps: [
+        {
+          kind: "op",
+          op: "relix:project",
+          params: {
+            columns:
+              "fl.datetime.from_unix(t) -> d, fl.asn1_dump.decode(x) -> y, fl.sha2.digest(z, 1) -> h",
+          },
+        },
+      ],
+    };
+    const ops = usedOps(recipe, { knownOps: known, relixWords: {} }, "t");
+    expect(ops.map((o) => o.qname)).toEqual([
+      "relix:project",
+      "datetime:from-unix",
+      "asn1-dump:decode",
+      "sha2:digest",
+    ]);
+    expect(ops[1]?.via).toEqual(["fl"]);
   });
 });

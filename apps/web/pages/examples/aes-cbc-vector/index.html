@@ -22,7 +22,7 @@
     <title>How do I decrypt an AES-CBC message with a known key and IV? | Forge examples</title>
     <meta
       name="description"
-      content="A worked example of Forge on its own: decode hex ciphertext, decrypt it with AES-128 in CBC mode using the key and IV of a published test vector, and read the plaintext as a hex dump, with a link that opens the whole recipe in Forge."
+      content="A worked example of Forge on its own: decode hex ciphertext, decrypt it with AES-128 in CBC mode using the key and IV of a published test vector, and read the plaintext bytes, with a link that opens the whole recipe in Forge."
     />
     <link rel="canonical" href="https://forge.darkcollective.com/examples/aes-cbc-vector/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -74,7 +74,7 @@
       <p class="action">
         <a
           class="button"
-          href="/#v=1&amp;r=1bZHLbhsxDEX_RWsXIDV6ULNsPqPoghKpeJD4gZlx0sDwv5cTF0hQWAtCvBLFo8ur66f5Wd2IO7esel7c-OvqXqajuNGdzm63hdHt9c8o2k6ipux52Zvmw0DaSwwxJs8YekbEEj2YKNAgJWSwLXIqPIilhDlXLWXoDQK52-5BJ9Zl6zR_nFeTzjzzwZiubnrb4hu_XgzWAQCChwECREiQgaAAQ7W2AgrdSvXY7uDWx73ox_dyX7NixOSJVTwnrgYfyR5pPfSh_V9-2D4-uqefT59MItPx2fLj6ajb8T9DdOMg33MNPvgiEXzhzNgCIjeUqFR8hVBCLb3WnlKCVmuwlViDPjbEEORyOI8GdLf_yxNe2jS5cZ0vunONl43x9fSus916n2Q1KExffC2TUFceCif03YamKeSiGDCb0IqQIUWpdfCcTeJeClBTqFFsjI_52p7nRddHfJ_S3arL2n_QN6_EZ7OeAsWaGXKGQYlSYy-l-pqoEbcUPHmgBFj8ANJBBXvpmWIv7vb79hc&amp;i=1DcmxAQAhCASw3mk8VODGAcT9R_hPG9PNyCgHmLK1uunNhDRBu-NM10rmmSbgv-cmsIIwNU8ZtrKvpvcq2F5pgLay5ccDHes9VATU8aImIbMr1rTj2ggbHw&amp;ie=utf8"
+          href="/#v=1&amp;r=1bZA9bsMwDIXvwtkDKevXY3OMoAMlUXGQxjbiNGgQ5O6l2w5FUQ2E-ITH91EPaPPlIDBQB-tVlhWG_QNOx6nCAPMC3VYGGOVjqFLmKqqMvI6qGdtHaclZ57xhsi0QUXIGVaxY0Hti1CuxT9xXbSOFkCWlvhW0EZ7dP0ks65Z0uS9XlRa-8FmZHnC8bfXGb-8KC4hIaLBHiw49BoyYkDFrbEXBplaZyje45sBJ7r_tJgchR95ElmrYc1Z4F3VIabb15a_9vC0-wO5l98VU63E6aD_Nk2zPPx8iG0c0LWRrrEnVoUkcmIol4kLVSUwmo002p5Zz895jydnq8SxWR70-PwE&amp;i=1DcmxAQAhCASw3mk8VODGAcT9R_hPG9PNyCgHmLK1uunNhDRBu-NM10rmmSbgv-cmsIIwNU8ZtrKvpvcq2F5pgLay5ccDHes9VATU8aImIbMr1rTj2ggbHw&amp;ie=utf8"
           >Open in Forge</a
         >
       </p>
@@ -111,14 +111,6 @@
           For a message that was padded, leave it on (PKCS#7), and a wrong key or IV is then
           reported as an error.
         </li>
-        <li>
-          <strong>Lay the bytes out</strong>. <code>hexdump:encode</code> writes them as a hex dump,
-          sixteen to a line, with the characters beside them.
-        </li>
-        <li>
-          <strong>Write the text as bytes</strong>. <code>charset:encode</code> turns the text into
-          UTF-8 bytes, which is what a recipe ends with.
-        </li>
       </ol>
       <h2 id="ops">Operations used</h2>
       <p>Each operation links to its reference page in Forge.</p>
@@ -129,26 +121,21 @@
         <li>
           <a href="/ops/aes/decrypt/"><code>aes:decrypt</code></a>
         </li>
-        <li>
-          <a href="/ops/hexdump/encode/"><code>hexdump:encode</code></a>
-        </li>
-        <li>
-          <a href="/ops/charset/encode/"><code>charset:encode</code></a>
-        </li>
       </ul>
       <h2 id="result">The result</h2>
       <p>
-        A hex dump of 64 bytes, in four lines: the plaintext blocks of the publication. They begin
-        <code>6bc1 bee2 2e40 9f96</code> and end <code>ad2b 417b e66c 3710</code>. If your own
-        message gave bytes that look random, the key, the IV or the mode is wrong.
+        The output is 64 bytes, which Forge shows in its hex view: the plaintext blocks of the
+        publication. They begin
+        <code>6bc1bee2 2e409f96</code> and end <code>ad2b417b e66c3710</code>. If your own message
+        gave bytes that look random, the key, the IV or the mode is wrong.
       </p>
       <figure class="sample">
-        <figcaption>The result: the plaintext, as a hex dump</figcaption>
+        <figcaption>The result: the plaintext, as bytes</figcaption>
         <pre class="code">
-00000000: 6bc1 bee2 2e40 9f96 e93d 7e11 7393 172a  k....@...=~.s..*
-00000010: ae2d 8a57 1e03 ac9c 9eb7 6fac 45af 8e51  .-.W......o.E..Q
-00000020: 30c8 1c46 a35c e411 e5fb c119 1a0a 52ef  0..F.\........R.
-00000030: f69f 2445 df4f 9b17 ad2b 417b e66c 3710  ..$E.O...+A{.l7.</pre>
+00000000  6b c1 be e2 2e 40 9f 96  e9 3d 7e 11 73 93 17 2a  |k....@...=~.s..*|
+00000010  ae 2d 8a 57 1e 03 ac 9c  9e b7 6f ac 45 af 8e 51  |.-.W......o.E..Q|
+00000020  30 c8 1c 46 a3 5c e4 11  e5 fb c1 19 1a 0a 52 ef  |0..F.\........R.|
+00000030  f6 9f 24 45 df 4f 9b 17  ad 2b 41 7b e6 6c 37 10  |..$E.O...+A{.l7.|</pre>
       </figure>
     </main>
 

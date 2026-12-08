@@ -3,6 +3,6 @@
   "summary": "Pull the status, path and size out of web-server log lines, then keep the top two pages of each status code.",
   "order": 200,
   "tags": ["Forge", "Relix"],
-  "tabs": [{ "name": "access", "file": "access.log", "format": "text", "limit": 6 }],
+  "tabs": [{ "name": "access", "file": "access.txt", "format": "text", "limit": 6 }],
   "result": { "view": "table", "caption": "The result: the two most-hit pages of each status code" }
 }

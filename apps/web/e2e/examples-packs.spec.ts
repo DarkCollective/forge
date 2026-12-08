@@ -78,7 +78,10 @@ async function expectResult(page: Page, ex: ExampleFiles): Promise<void> {
     // Bytes in any encoding: the output pane shows UTF-8 bytes as text first, so switch it to its hex view.
     const hex = page.locator("forge-output forge-hex-view");
     if (result.text !== null) {
-      await page.getByRole("group", { name: "Output view" }).getByRole("button", { name: "Hex" }).click();
+      await page
+        .getByRole("group", { name: "Output view" })
+        .getByRole("button", { name: "Hex" })
+        .click();
     }
     await expect(hex.locator(".row").first()).toBeVisible({ timeout: 60_000 });
     const first = (await hex.locator(".row .hex").first().innerText()).replace(/\s+/g, "");
