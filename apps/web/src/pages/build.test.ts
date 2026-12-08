@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { mergeCatalogues } from "@forge/packs";
+import { generate } from "../../../../packages/packs/dist/gen/generate.js";
 import { decodeShare } from "@forge/recipe";
 import type { Catalogue, CatalogueOp, HelpDoc, HelpOp } from "@forge/ops";
 import { beforeAll, describe, expect, test } from "vitest";
@@ -366,14 +368,23 @@ describe("template and sitemap", () => {
   });
 });
 
+// The pack's fragments are made here, by the generator `npm run packs:gen` runs, so that this test needs no
+// `npm run build` (CI runs the tests before it).
+const packRead = <T>(name: string): T =>
+  JSON.parse(
+    readFileSync(new URL(`../../../../packs/relix/${name}`, import.meta.url), "utf8"),
+  ) as T;
+const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url)).replace(/\/$/, "");
+const generated = await generate({ repoRoot, corePinsRoot: `${repoRoot}/packages/ops` });
+const relixFragment = generated.fragments.find((f) => f.id === "relix");
+if (relixFragment === undefined) {
+  throw new Error(`no relix fragment: ${JSON.stringify(generated.problems)}`);
+}
+const packCatalogue = JSON.parse(relixFragment.catalogue) as Catalogue;
+const packHelp = JSON.parse(relixFragment.help) as HelpDoc;
+
 // The Relix pack's pages (xl1): built from the pack's own catalogue and help fragments, with the Relix reference section.
 describe("the Relix pack's pages", () => {
-  const packRead = <T>(name: string): T =>
-    JSON.parse(
-      readFileSync(new URL(`../../../../packs/relix/${name}`, import.meta.url), "utf8"),
-    ) as T;
-  const packCatalogue = packRead<Catalogue>("dist/catalogue.json");
-  const packHelp = packRead<HelpDoc>("dist/help.json");
   const reference = packRead<RelixReferenceFile>("gen/relix-reference.json");
   let all: ReferencePage[] = [];
   beforeAll(async () => {
