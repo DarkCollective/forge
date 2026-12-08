@@ -35,6 +35,7 @@ import {
   makeLinks,
   manifestText,
   readCorpus,
+  normaliseScript,
   scriptHash,
 } from "./links-lib.js";
 import type { LinksContext, LinksManifest } from "./links-lib.js";
@@ -82,7 +83,7 @@ describe("the links of the Relix site (RELIX.md section 10.4)", () => {
     // Everything but the bytes of the links.
     const strip = (m: LinksManifest): unknown => ({
       ...m,
-      examples: m.examples.map((e) => ({ id: e.id, sha256: e.sha256 })),
+      examples: m.examples.map((e) => ({ id: e.id, script: e.script, sha256: e.sha256 })),
     });
     expect(
       strip(committed),
@@ -113,6 +114,17 @@ describe("the links of the Relix site (RELIX.md section 10.4)", () => {
     expect(committed.examples.length + committed.unlinked.length).toBe(corpus.length);
     expect(listed.size).toBe(corpus.length);
     for (const ex of corpus) expect(listed.get(ex.id), ex.id).toBe(scriptHash(ex.script));
+    // the script of an entry is the normalised script, and its hash is exactly the hash of it
+    const scripts = new Map(corpus.map((e) => [e.id, normaliseScript(e.script)]));
+    for (const e of [...committed.examples, ...committed.unlinked]) {
+      expect(e.script, e.id).toBe(scripts.get(e.id));
+      expect(scriptHash(e.script), e.id).toBe(e.sha256);
+      expect(e.script, e.id).toBe(e.script.replace(/\s+$/, ""));
+      expect(e.script, e.id).not.toContain("\r\n");
+    }
+    // no probe of the engine is listed
+    for (const e of [...committed.examples, ...committed.unlinked])
+      expect(e.id, e.id).toMatch(/\.md#\d+$/);
     const order = new Map(corpus.map((e, i) => [e.id, i]));
     for (const list of [committed.examples, committed.unlinked]) {
       const at = list.map((e) => order.get(e.id) ?? -1);

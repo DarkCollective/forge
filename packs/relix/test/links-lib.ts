@@ -21,6 +21,9 @@
  * catalogue fragment and the word to page map of `gen/relix-reference.json`; `npm run gen:relix:links` writes it (through
  * `test/links.test.ts` with FORGE_LINKS_WRITE=1) and the test checks the committed file against it.
  *
+ * Only the examples of reference pages (ids of the form `<path>.md#<n>`) are listed; the engine's probes are not.
+ * Each entry carries `script`, the example's script after the normalisation below, and `sha256` is the hash of exactly it.
+ *
  * The hash of an example. `sha256` is the SHA-256, as 64 lowercase hex digits, of the UTF-8 bytes of the example's script
  * after two changes, and no others: every CRLF (a carriage return followed by a line feed) becomes one LF, then the
  * whitespace at the very end of the text is removed (every trailing space, tab, CR, LF and any other character that `\s` of
@@ -77,8 +80,8 @@ export interface LinksManifest {
   catalogue: string;
   words: Record<string, { url: string; pages: string[] }>;
   pages: Record<string, { words: string[] }>;
-  examples: { id: string; sha256: string; url: string }[];
-  unlinked: { id: string; sha256: string; reason: Reason }[];
+  examples: { id: string; script: string; sha256: string; url: string }[];
+  unlinked: { id: string; script: string; sha256: string; reason: Reason }[];
 }
 
 export interface Example {
@@ -90,8 +93,12 @@ export interface Example {
 
 /** The hash rule of the file header: CRLF to LF, trailing whitespace removed, UTF-8, SHA-256, lower case hex. */
 export function scriptHash(script: string): string {
-  const text = script.replace(/\r\n/g, "\n").replace(/\s+$/, "");
-  return createHash("sha256").update(text, "utf8").digest("hex");
+  return createHash("sha256").update(normaliseScript(script), "utf8").digest("hex");
+}
+
+/** The text that is hashed, and that the manifest carries as `script`: CRLF as LF, no whitespace at the very end. */
+export function normaliseScript(script: string): string {
+  return script.replace(/\r\n/g, "\n").replace(/\s+$/, "");
 }
 
 /** Every key sorted, at every depth (arrays keep their order), so that the file is the same whatever built it. */
@@ -116,9 +123,10 @@ export async function manifestText(m: LinksManifest): Promise<string> {
   return prettier.format(`${JSON.stringify(sorted(m), null, 2)}\n`, { ...config, parser: "json" });
 }
 
-/** The corpus of the reference, in its order. */
+/** The examples of the reference pages (ids `<path>.md#<n>`), in corpus order; the probes of the engine are not pages. */
 export function readCorpus(): Example[] {
-  return JSON.parse(readFileSync(here("./corpus/reference-corpus.json"), "utf8")) as Example[];
+  const all = JSON.parse(readFileSync(here("./corpus/reference-corpus.json"), "utf8")) as Example[];
+  return all.filter((e) => /^.+\.md#\d+$/.test(e.id));
 }
 
 /** A cell as the JVM writes it: text. A null stays null; a value that is not text is written as JSON. */
@@ -319,10 +327,12 @@ export async function makeLinks(ctx: LinksContext): Promise<LinksManifest> {
   const examples: LinksManifest["examples"] = [];
   const unlinked: LinksManifest["unlinked"] = [];
   for (const ex of readCorpus()) {
+    const script = normaliseScript(ex.script);
     const sha256 = scriptHash(ex.script);
     const r = await linkOf(ctx, ex);
-    if ("fragment" in r) examples.push({ id: ex.id, sha256, url: `${FORGE_SITE}/#${r.fragment}` });
-    else unlinked.push({ id: ex.id, sha256, reason: r.reason });
+    if ("fragment" in r)
+      examples.push({ id: ex.id, script, sha256, url: `${FORGE_SITE}/#${r.fragment}` });
+    else unlinked.push({ id: ex.id, script, sha256, reason: r.reason });
   }
   return {
     format: 1,
