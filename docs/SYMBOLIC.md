@@ -249,7 +249,7 @@ Solution lists print one `x=…` per line. `mode` is an explicit parameter, neve
 
 ### 3.7 Implementation
 
-**Hand-written, in-repo TypeScript engine (S7).** This follows PLAN §1 ("Independent implementation") and the project's habit of writing small algorithms from the standard description (`sha256.ts` from FIPS 180-4; regex engine seam). The reasons not to take an npm CAS: the `packages/ops` runtime dependencies are only `@noble/*` (`packages/ops/package.json`), the bundle budget (PLAN §6), the CSP (no eval; some CAS libraries compile expressions with `new Function`, UI.md §4 rule 5), and the need to control budgets and exact output text. The cost is real: a CAS is a large surface with subtle bugs, which is why the scope is a documented rule set with vectors, and why the dependency choice stays an open question (§9, Q1).
+**Hand-written, in-repo TypeScript engine (S7).** This follows PLAN §1 ("Independent implementation") and the project's habit of writing small algorithms from the standard description (`sha256.ts` from FIPS 180-4; regex engine seam). The reasons not to take an npm CAS: the bundle budget (PLAN §6), the CSP (no eval; some CAS libraries compile expressions with `new Function`, UI.md §4 rule 5), and the need to control budgets and exact output text. (Correction 2026-12-08: the `packages/ops` runtime dependencies are no longer only `@noble/*`; they now include fflate, fzstd, yaml, jsonata, json-p3, @xmldom/xmldom, xpath, htmlparser2, css-select, dom-serializer, lz-string and lzma1 (`packages/ops/package.json`). Symbolic is now planned as a pack (PACKS §1.4), where npm dependencies are allowed on the rules of PACKS §1.2. So the dependency policy is no longer a reason against a CAS library; the other reasons stand, and Q1 stays open.) The cost is real: a CAS is a large surface with subtle bugs, which is why the scope is a documented rule set with vectors, and why the dependency choice stays an open question (§9, Q1).
 
 **Deviation from "FL first" (PLAN §3.5, §9 item 9).** FL cannot express this: one step is a dispatched instruction, FL has no mutual recursion (D6), immutable aggregate values (§3.1), a return stack of 10 000 frames, and about a million steps cost a 64 KiB checksum; a simplifier in FL would be orders of magnitude slower and could not be bounded. The primitives are therefore the algorithms, not "a minimal private helper". The house pattern is kept where it can be: public words carry their header, `doc`, `category` and `see-also` in `.fth` (`PRIMITIVE` binds a registered primitive, §5.11), and the generic operators' fall-through to core is FL. The deviation is recorded as S7.
 
@@ -274,6 +274,18 @@ Solution lists print one `x=…` per line. `mode` is an explicit parameter, neve
 A rule is `{"sym":"rule","lhs":E,"rhs":E,"cond":E}` (`cond` optional). Text form: `?a*?x+?a*?y -> ?a*(?x+?y) if num?(?a)`. A name starting with `?` is a **pattern variable** (a wildcard that matches any subexpression and, within one rule, must match the same subexpression each time it occurs). Matching works on canonical forms and is modulo the commutativity and associativity that C1 already encodes: `add`/`mul` match by choosing a sub-multiset of their arguments, with backtracking limited by the budget. Conditions are a closed set of predicates, evaluated by the engine, never by FL code: `num?`, `int?`, `rat?`, `const?`, `free(e,x)` (e does not contain x), `neq(a,b)`, `lt(a,b)` and `gt(a,b)` on numeric operands, joined by `and`, `or`, `not`. There are no user-supplied predicates (no code from data, PLAN §5). `rewrite-down` visits nodes pre-order and applies the first matching rule once per node; `rewrite-up` post-order; `rewrite` repeats a full pass until the canonical form stops changing, with an iteration cap and a seen-form set so that a cycle is reported instead of looping (§6).
 
 ---
+
+### 3.11 Proposal: a base pack and topic packs
+
+Status: proposal, 2026-12-08. Not decided.
+
+Symbolic ships as the `symbolic` pack (PACKS §1.4). It owns the kinds (`sym`, `rat`, `cplx`, `qty`, `matrix`) and the engine. Topic packs depend on it through dependency-closure loading (PACKS §4.4), in the manner of the HP 48 expansion libraries (inspired by, not compatible with; S1). Candidate topics: calculus, linear algebra, statistics, number theory, units and constants, financial maths (time value of money), graph theory, and finite fields, elliptic curves and lattices as a teaching bridge to Forge's crypto ops.
+
+Third-party maths libraries would be untrusted FL vocabularies (TOOLKIT §5.3.1) that call the base pack's words. They cannot add kinds or primitives.
+
+Caution: several packs that redefine `+` and its relatives hit `E_AMBIGUOUS` (§3.5). Many topic packs strengthen the case for B2 (runtime dispatch, FL v0.2), so open question 3 in §9 should be decided before topic packs multiply.
+
+Timing: deferred until after Relix (TOOLKIT T56).
 
 ## 4. Stage B: language changes (FL v0.2)
 
@@ -444,7 +456,7 @@ IDs use the prefix S to avoid collisions with LANGUAGE.md's D-numbers and PLAN �
 | S4 | Node shape `{"sym": kind, …}` with canonical form C1 (flatten, fold numbers, sort, no like-term collection); `-` and `/` are encoded with `mul` and `pow`. | Makes `=` meaningful and cheap, and the printer a function of the canonical form. |
 | S5 | Generic arithmetic by shadowing core in the `sym` vocabulary; plain numbers fall through to `core:`. Opt-in per scope. | Works today by §6.2 (imports before core) with no language change; bit-identical results for numbers. |
 | S6 | Value-level vocabularies (`sym*`) are internal (added to `INTERNAL_VOCABS`); catalogue ops live in `algebra` and `units` and are `str` to `str`. | The catalogue checks parameters only, not data or output types (RECIPES §2.2). The edit changes a constant's value, not an export or type; owner approval needed. |
-| S7 | A hand-written in-repo TypeScript engine behind primitives, an explicit exception to "FL first" (PLAN §3.5, §9 item 9). | FL cannot express or bound the algorithms; no CAS dependency (bundle, CSP, `@noble/*`-only policy, independence). |
+| S7 | A hand-written in-repo TypeScript engine behind primitives, an explicit exception to "FL first" (PLAN §3.5, §9 item 9). | FL cannot express or bound the algorithms; no CAS dependency (bundle, CSP, independence; see the correction in §3.7 and open question 1). |
 | S8 | Engine entry points take a tick budget (`E_LIMIT_STEPS`, `detail.where = "sym"`), are async and yield, and observe `ctx.signal`; the Worker watchdog is the backstop. | Uses the existing async-primitive mechanism; no VM change in Stage A. |
 | S9 | No directory or global variable store; environments are `record` values, user functions are lambdas in them. | PLAN §5 (no ambient authority); `put`/`get` exist. |
 | S10 | Exact by default; `/` in `sym` is exact on ints; approximation is explicit (`sym-num:>num`, `mode:approx`); any `num` operand makes the result `num`. No global flags. | Predictable, reproducible recipes; D29 for core `/` is untouched. |
@@ -464,7 +476,7 @@ IDs use the prefix S to avoid collisions with LANGUAGE.md's D-numbers and PLAN �
 
 1. **CAS from scratch or an npm dependency?** S7 chooses from scratch. A mature library would save months but must pass the bundle budget, the CSP (no `eval`/`new Function`), lazy loading, and the independence principle, and would need exact output control. Decide after S.1 and S.3 show the real cost.
 2. **Pretty printing and MathML.** How far does 2-D text go; is a CSP-compatible MathML renderer (DOM built with `createElementNS`, no `innerHTML`) worth an exception to "rendered as text"?
-3. **Is B2 needed at all** if `USING:` shadowing suffices? The gate measures wrapper cost and counts `E_AMBIGUOUS` incidents.
+3. **Is B2 needed at all** if `USING:` shadowing suffices? The gate measures wrapper cost and counts `E_AMBIGUOUS` incidents. Decide this before topic packs multiply (§3.11): several packs that redefine `+` and its relatives hit `E_AMBIGUOUS` (§3.5), which strengthens the case for B2.
 4. **Angle mode.** Radians only (S14), or a `deg` unit/recipe option, or per-function degree variants.
 5. **Branch cuts for complex functions.** Principal values for `ln`, `pow`, `sqrt`, `asin`, `acos`, `atan` need an explicit table with vectors (and a decision on signed zero, which `num` keeps, LANGUAGE §3.3).
 6. **Matrices.** Timing (S.17 or later) and whether vectors are a separate type or a one-column matrix.

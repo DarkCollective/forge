@@ -331,6 +331,25 @@ What may and may not be in a pack is PACKS.md §1.2. Third-party FL-only vocabul
 
 Only FL-only vocabulary files are shared. They import as untrusted units, which exists today as the `user` unit. The extension is named vocabularies with export and import. They cannot bind primitives and run under the untrusted limits (PLAN §5). They are not packs (T7, PK1).
 
+#### 5.3.1 Proposal: importing shared vocabularies
+
+Status: proposal, 2026-12-08. Not decided; no T-id is assigned.
+
+**Rules that stay.** Packs are never loaded from a remote source: they are first-party, same-origin and built with the site (PACKS §1.2, T7). Third-party sharing stays FL-only: an untrusted unit with no primitives, kinds, capabilities or chunks, run under the untrusted limits, with its metadata rendered as text.
+
+**Proposed steps, in order.**
+
+1. Named third-party vocabularies with export and import, so that several can coexist. This is a change to the unit model in the frozen `packages/*` and needs the owner's approval.
+2. A local store of imported vocabularies and a manager, with a "third-party" badge in the catalogue.
+3. Import from a file or a folder. It uses no network and needs no CSP change. Build this first; it is useful on its own.
+4. Optional fetch from GitHub. It needs a `connect-src` addition in `infra/site.tf`, an infrastructure change that the owner approves.
+5. Pinning by commit SHA plus a content hash, with a small `forge-vocab.json` (files, dependencies). Word hashes help.
+6. Recipes and share links may name a pinned source but never fetch by themselves. Opening one shows an explicit prompt that names the repository and the commit.
+
+**Privacy.** A fetch sends no user data, but it tells the host the user's IP address and the repository. It is acceptable only when the user starts it explicitly; it is never automatic and never triggered by a link. This must be reconciled with PLAN §1 ("Client-side only") before step 4.
+
+**Size.** About five or six work packages.
+
 ### 5.4 Capabilities
 
 - `EffectLabel` gains **`+media`** only. `+net` is not defined (T3, PK11).

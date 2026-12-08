@@ -75,9 +75,10 @@ T7 says first-party packs are separate workspace packages built and deployed wit
 | Does it need an effect label beyond the three base labels, a CSP source, or an engine chunk? | Pack. |
 | Does it bring a kind with its own viewer or parameter helper that core does not ship? | Pack. |
 | Is it a distinct product that many users never open (Relix, symbolic algebra, media)? | Pack. |
-| Otherwise (a few small FL vocabularies, no new kind) | Core. A pack costs the user an enable step and costs us a manifest, a budget and a registry entry. |
+| Is it a family of ops that most users rarely need (extra cipher machines, the check-digit family, old text encodings)? | May be a pack (FL-only, off by default). Decided 2026-12-08 (PLAN §9 item 20). The pack may not be depended on by core, and a shared recipe that uses its ops gets the enable offer (section 7.4). |
+| Otherwise (a few small FL vocabularies, no new kind, used by many people) | Core. A pack costs the user an enable step and costs us a manifest, a budget and a registry entry. |
 
-The thresholds are proposals. T5 puts media and code-tidy ops in packs, and none of those ops exists yet (TOOLKIT §2.1), so no existing op moves.
+The thresholds are proposals. T5 puts media and code-tidy ops in packs, and none of those ops exists yet (TOOLKIT §2.1), so no existing op moves. The owner decided on 2026-12-08 that rarely used first-party ops are a valid reason for a pack (PLAN §9 item 20): it is a "may", not a "must", and the choice for each family is made when that family is planned. Existing core ops stay in core until the owner says otherwise.
 
 ### 1.4 The first packs
 

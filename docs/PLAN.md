@@ -19,7 +19,7 @@ Two things set Forge apart:
 - **Validation is first-class.** Parameters reach a word only after schema validation.
 - **Untrusted by default.** Shared recipes and vocabularies run with hard resource limits, have no ambient capabilities, and their metadata is treated as text.
 - **Forge's own design.** Operation names, parameters, defaults, behaviours, recipe formats and URLs are Forge's own, and they change wherever a cleaner design is possible. Compatibility with other tools' recipes is not a goal.
-- **Independent implementation.** Forge is an independent implementation; no third-party code, description strings, data tables or branding are copied.
+- **Independent implementation.** Forge is an independent implementation; no third-party code, description strings, data tables or branding are copied. One exception: a data table that is published as part of a standard or a public record (for example the BIP-39 word list, Unicode data files, historical cipher-machine settings) may be used. Each such table records its source and licence in its file header or the ops README and keeps any licence notice its source requires (PLAN §9 item 19); tables taken from another tool's or library's source code stay excluded.
 
 ## 2. Repository
 
@@ -572,6 +572,8 @@ Magic auto-detection (declarative `checks` in META, depth-limited search). An op
 
 **v0.2 migration of the vocabularies (2026-11-15).** All 207 vocabularies were rewritten into the FL v0.2 forms and the FL style guide (`FL-STYLE.md` in the forge-plugin repository): typed `fail-coerce` and `fail-range` instead of `raise:`, the promoted core words instead of their `util:` copies, `cond`/`case`, `:>` bindings, collectors and `MEMO:`. 17 shared `CHOICE:` types now live in `util`. The `raise` vocabulary (the file, its primitive module and tests) was removed, because no vocabulary calls it any more. The `util` copies of 18 of the 20 promoted words were removed; `util:int>be-bytes` (called by `zip`) and `util:pad-hex` (called by `fingerprint` and `hexdump`) stay until those vocabularies switch to the core words. Every word hash and the catalogue version changed; the catalogue entries are otherwise identical (checked field by field). A share link pinned to an older hash now shows the hash-mismatch warning (RECIPES.md R8).
 
+See also [OPS-CANDIDATES.md](OPS-CANDIDATES.md): a proposal (2026-12-08, nothing scheduled) listing candidate operations and how each would be built.
+
 ### Magic and content checks (WPs 6.21 to 6.33)
 
 The owner wants each operation in the Operations pane to carry a traffic light for the data at the end of the recipe: green (it can handle the data), amber (it can, but a conversion happens or an error may occur), red (it cannot). Type alone gets most of the way (WP 6.21: the §4.2 coercion table, plus a strict UTF-8 check on the real data, so text operations are green on valid text and red on bytes that are not UTF-8). It cannot tell a binary-format operation (Gunzip, a decryptor, an X.509 parser, JA3) given plain text from the same operation given the right format, because both inputs are `bytes`. Magic needs exactly the same per-operation content facts, so there is one mechanism with two consumers:
@@ -641,6 +643,12 @@ Decided 2026-11-24:
 17. **Scope of the toolkit programme** ([TOOLKIT.md](TOOLKIT.md) §3, T56 to T58): Relix is the immediate goal. Symbolic math (Phase T5, SP5) and the media and code packs (Phase T6) are future goals, deferred, with the `media-src blob:` CSP change and Q8 (Render Markdown, OCR). Spike L0, L7b, L11 and the cipher and hash half of L13 leave the critical path. J0 and J1 to J4 stay after Relix 1.0, and Gate T1 is closed for the Relix scope. Relations are expression values (T8 accepted, Q13 closed). The operations drawer gains a "Suggested next" group built from the existing type fit and content checks, shipped as work package F1 with a fix for the stale "Data here" line.
 
 18. **Phase 6 deferred until after Relix** (owner decision Q12, [TOOLKIT.md](TOOLKIT.md) §3, T59): the Magic options pass 6.31, the recipe store backend, the PWA and offline mode, the `@forge/cli`, and recipe diff and swap are deferred until after Relix.
+
+Decided 2026-12-08:
+
+19. **Standards-published data tables are allowed.** An op may use a data table that is published as part of a standard or a public record: for example the BIP-39 word list, Unicode data files (`confusables.txt`, `UnicodeData.txt`) and historical cipher-machine settings (Hagelin M-209 / C-38 lugs and pins, Fialka wiring). Each such table records its source and licence in its file header or the ops README, and keeps any licence notice its source requires (for example the Unicode licence notice, in `NOTICE` where required). Tables taken from another tool's or library's source code are still not allowed (§1, "Independent implementation").
+
+20. **Rarely used first-party ops may live in off-by-default FL-only packs.** Being rarely used is a valid reason for a pack ([PACKS.md](PACKS.md) §1.3): examples are extra cipher machines (Hagelin, Fialka), the check-digit family and old text encodings (uuencode, xxencode, yEnc). Core ops never depend on such a pack (the `core-depends-on-pack` check). A shared recipe that uses an op from a disabled pack still gets the enable offer (PACKS.md §7.4).
 
 ## 10. Hosting and deployment
 
