@@ -1,0 +1,12 @@
+{
+  "title": "What is in this gzipped log line?",
+  "summary": "Turn a Base64 text of gzip data back into the log it holds, with two Forge steps and no pack.",
+  "description": "A worked example of Forge on its own: decode a Base64 text, inflate the gzip data inside it and read the log, with a link that opens the whole recipe in Forge.",
+  "order": 20,
+  "tags": ["Forge"],
+  "input": { "file": "payload.b64", "format": "text" },
+  "result": {
+    "view": "text",
+    "caption": "The result: the log, as text"
+  }
+}

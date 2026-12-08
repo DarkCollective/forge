@@ -1,0 +1,151 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What is in this gzipped log line? | Forge examples</title>
+    <meta
+      name="description"
+      content="A worked example of Forge on its own: decode a Base64 text, inflate the gzip data inside it and read the log, with a link that opens the whole recipe in Forge."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/gunzip-log/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>What is in this gzipped log line?</h1>
+      <p class="lead">
+        Turn a Base64 text of gzip data back into the log it holds, with two Forge steps and no
+        pack.
+      </p>
+      <p class="tags"><span class="tag">Forge</span></p>
+      <p>
+        A log shipper sends its lines gzip-compressed and wrapped in Base64 text, so that they can
+        travel in a JSON field. You have the text and want to read what is in it. This is Forge on
+        its own: two steps, no pack, and the bytes stay in your browser.
+      </p>
+      <p>
+        The recipe uses only Forge's own operations, so no pack is needed. Everything runs in your
+        browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1bY5LboQwEAXv0msWtH-0fZUoi7a7PaBMAAETKYO4-zirKFI2b1EqPdUJddluCgk72A9dd0hvJ3xMs0CCZYXuZxJk3jW4JFoW0QZX3vizuSfwfR0569Gk_eBZeBO4Ohh5HxsaPBa00XMhZlMolIJ9b6SGvohDK-wHV8T6QaWwOCohVvJGTMDgldrVPzWi9c6Hpttjfk7rn5wv3ab6DenYHvqbUYmCJxtM9A6NkmbF2lOVgDbbmLUBR9H1xhuKMWjx6DJZNDkzaYTr_XoB&amp;i=1Jc9JDoIwAADAO1_pQdNSxWMrCAJK2cEb1SAiq9A08HpjnB-MpU5n8nckMHOlPx59SkzVnZnGAbny2Wn53aPJNm5eupyFcR7qFHrQYdY27BQgdqXNZ7uOkd2ZTWYMydscljGXSB3jR2zhgC_Ei6iRUBpmcA8lz1ghwICD0zMAylrJpED40Pf9ZXImbdPiqB1XKnlX5DdD3i_0-pmqNT_ouBQhrNgNNU1XeSAltekuCm0_2Acp-h2ULw&amp;ie=utf8"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input below is written into the address,
+        compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input</h2>
+      <p>
+        The recipe reads the main input, <strong>Input 1</strong>: the Base64 text, wrapped at 64
+        characters. Base64 decoding ignores the line breaks.
+      </p>
+      <figure class="sample">
+        <figcaption>Input 1: all 4 lines</figcaption>
+        <pre class="code">
+H4sIAAAAAAACA2XLwQqCQBAG4LtP8b+ANbtKmbcOBV0UliDwtuEIpjW2O2KPH0Sn
++u6fJbtJjU3JnGlXEpVkGpyqYw34qUdUH5RbyAOTBEVBBSX272wbXPau+p5RFgR+
+zhwVa359oooMsKs8/m5TmqzBwbnaYZEwcMBNrshzY9D5fuS2hPZ3llnhO+WAjGLy
+Bmr5Q+W3AAAA</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <ol class="steps">
+        <li>
+          <strong>Decode the Base64</strong>. <code>base64:decode</code> turns the text into the
+          bytes it stands for: a gzip file.
+        </li>
+        <li>
+          <strong>Inflate the gzip data</strong>. <code>deflate:gunzip</code> reads the gzip header,
+          inflates the data and checks the CRC-32 and the length in the trailer.
+        </li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>Each operation links to its reference page in Forge.</p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/base64/decode/"><code>base64:decode</code></a>
+        </li>
+        <li>
+          <a href="/ops/deflate/gunzip/"><code>deflate:gunzip</code></a>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        The output is bytes that are valid UTF-8, so Forge shows them as text: three log lines, one
+        of them an error.
+      </p>
+      <figure class="sample">
+        <figcaption>The result: the log, as text</figcaption>
+        <pre class="code">
+2026-12-01T09:00:01Z INFO  api started on port 8080
+2026-12-01T09:00:07Z WARN  api slow request /export took 2.4s
+2026-12-01T09:01:13Z ERROR worker job 4411 failed: timeout after 30s</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

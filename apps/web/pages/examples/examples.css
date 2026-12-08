@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-/* The Examples page (UI.md section 8.3): the code block and the tables that are made from the example's sources. */
+/* The Examples pages (UI.md section 8.3): the index cards, the tag, and the code blocks and tables that are made from the example's sources. */
 .examples pre.code {
   margin: var(--space-2) 0 var(--space-5);
   padding: var(--space-3);
@@ -34,4 +34,66 @@
 
 .examples ol.steps li + li {
   margin-top: var(--space-2);
+}
+
+.examples .crumbs {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.examples .tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.examples .tag {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.examples .uses,
+.examples .ext,
+.examples .how {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.examples ul.cards {
+  list-style: none;
+  margin: var(--space-4) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.examples .card {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.examples .card h2 {
+  margin-top: 0;
+}
+
+.examples .card p {
+  margin: var(--space-2) 0;
+}
+
+.examples figure.sample {
+  margin: var(--space-3) 0;
+}
+
+.examples figure.sample figcaption {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }

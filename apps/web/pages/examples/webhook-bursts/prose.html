@@ -1,0 +1,67 @@
+<!--prose:intro-->
+<p>
+  A service sends webhooks and logs every attempt. A failed webhook is retried a few minutes later,
+  so one outage shows up as a burst of failures. The question: for each region, which customers had
+  the worst bursts, and when did they start? The log has the status of each attempt as Base64 text,
+  and the customers' addresses must not appear in the answer.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads two named input tabs. <code>events</code> holds one JSON object per line.
+  <code>customers</code> is a CSV table.
+</p>
+
+<!--prose:steps-->
+<p>
+  Forge does the byte work and Relix does the table work. A Relix step calls a Forge operation by
+  its name with <code>fl.</code> in front, so <code>base64:decode</code> is
+  <code>fl.base64.decode</code>.
+</p>
+<ol class="steps">
+  <li>
+    <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads <code>events</code> as
+    NDJSON.
+  </li>
+  <li>
+    <strong>Decode the status</strong> (Forge, called from Relix). <code>fl.base64.decode</code> and
+    <code>fl.charset.decode</code> turn each <code>payload</code> into the word
+    <code>failed</code> or <code>delivered</code>. Relix turns <code>ts</code> into a timestamp.
+  </li>
+  <li>
+    <strong>Join the customers</strong> (Relix). A theta join on <code>customer_id = id</code>. Its
+    right side is a lane of its own that reads the <code>customers</code> tab.
+  </li>
+  <li>
+    <strong>Find the bursts</strong> (Relix). Sessionize cuts each customer's events into bursts: a
+    quiet gap of ten minutes starts a new one.
+  </li>
+  <li>
+    <strong>Count</strong> (Relix). Group by region, address and burst. Count the failed attempts
+    with a <code>FILTER</code>, count all attempts, and keep the first time.
+  </li>
+  <li><strong>Keep the worst two</strong> (Relix). Top 2 by failures in each region.</li>
+  <li>
+    <strong>Hide the address</strong> (Forge, called from Relix). <code>fl.sha2.digest</code> and
+    <code>fl.hex.encode</code> make a SHA-256 in hex, and Relix keeps its first 12 digits as the
+    customer.
+  </li>
+  <li><strong>Sort</strong> (Relix) by region, then failures, most first.</li>
+</ol>
+
+<!--prose:result-->
+<p>
+  Each region keeps two bursts. The second customer of the NA region is dropped, because one
+  customer had two bursts that day: burst 1 at 10:00 and burst 2 at 16:00, more than ten minutes
+  apart. In the EU the first customer's second burst is dropped: it had fewer failures than another
+  customer's.
+</p>
+
+<!--prose:relix-->
+<p>
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
+  as one Relix query. This is what it prints for this recipe, in keyword spelling. The two input
+  tabs are the tables named <code>events</code> and <code>customers</code>. The printer writes the
+  <code>FILTER</code> count as an <code>IIf</code>, and its first line says that the
+  <code>fl.</code> calls need Forge to run.
+</p>
