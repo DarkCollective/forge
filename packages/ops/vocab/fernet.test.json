@@ -274,6 +274,10 @@
     },
     "expect": {
       "error": "E_RANGE"
+    },
+    "example": {
+      "title": "A key of the wrong size is refused",
+      "note": "A Fernet key is 32 bytes, or their url-safe base64 text. The token is random (a fresh IV and the time), so this example shows the error only."
     }
   },
   {

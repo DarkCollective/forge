@@ -664,5 +664,32 @@
     "expect": {
       "error": "E_TYPE"
     }
+  },
+  {
+    "name": "join: three pieces with a comma and a space",
+    "ref": "hand-computed: one, two, three",
+    "op": "text:join",
+    "params": {
+      "separator": ", "
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "text:split",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "one\ntwo\nthree",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "one, two, three",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Join a list with a separator",
+      "note": "The separator goes between each pair of items. Here it is a comma and a space."
+    }
   }
 ]

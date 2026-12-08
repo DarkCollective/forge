@@ -13,5 +13,32 @@
     "expect": {
       "error": "E_PARAM_INVALID"
     }
+  },
+  {
+    "name": "tab: reads the named input as raw bytes",
+    "ref": "RECIPES-1.2.md 7.4; the bytes are the tab as it is",
+    "op": "input:tab",
+    "params": {
+      "tab": "orders.csv"
+    },
+    "inputs": [
+      {
+        "name": "orders.csv",
+        "value": "id,total\n1,40\n",
+        "enc": "utf8"
+      }
+    ],
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "id,total\n1,40\n",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Read an input tab as raw bytes",
+      "note": "The tab is read exactly as the page holds it, with no decoding and no line ending change."
+    }
   }
 ]

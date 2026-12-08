@@ -230,6 +230,10 @@
     },
     "expect": {
       "error": "E_RANGE"
+    },
+    "example": {
+      "title": "A cost below 4 is refused",
+      "note": "The cost is 4 to 16. The hash itself is random (a fresh salt on each call), so this example shows the error only."
     }
   },
   {

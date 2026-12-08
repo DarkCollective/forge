@@ -13,6 +13,10 @@
     "expect": {
       "value": "",
       "enc": "utf8"
+    },
+    "example": {
+      "title": "Zero bytes is empty",
+      "note": "Asking for no bytes gives empty output. Otherwise the bytes differ on every call."
     }
   },
   {

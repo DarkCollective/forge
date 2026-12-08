@@ -12,6 +12,10 @@
     },
     "expect": {
       "error": "E_RECIPE_INVALID"
+    },
+    "example": {
+      "title": "An unknown time unit is refused",
+      "note": "The time differs on every call, so this example shows the error only."
     }
   },
   {

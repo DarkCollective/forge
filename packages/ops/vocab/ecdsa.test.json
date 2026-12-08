@@ -2967,6 +2967,10 @@
     },
     "expect": {
       "error": "E_RECIPE_INVALID"
+    },
+    "example": {
+      "title": "An unknown curve is refused",
+      "note": "The key pair is random, so this example shows the error only."
     }
   },
   {

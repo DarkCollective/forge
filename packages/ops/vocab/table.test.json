@@ -460,6 +460,10 @@
     "expect": {
       "value": "[{\"id\":1,\"name\":\"Ada\",\"tags\":[\"x\",\"y\"]},{\"id\":2,\"name\":null,\"tags\":[]}]",
       "enc": "utf8"
+    },
+    "example": {
+      "title": "Read a YAML list of mappings as a table",
+      "note": "Each mapping is a row, a null is a null cell, and a nested list stays one cell."
     }
   },
   {
@@ -615,6 +619,10 @@
     "expect": {
       "value": "[{\"id\":1,\"name\":\"Ada\"}]",
       "enc": "utf8"
+    },
+    "example": {
+      "title": "Read a MessagePack array of maps as a table",
+      "note": "Each map is a row. The output is shown as JSON."
     }
   },
   {
@@ -705,6 +713,10 @@
     "expect": {
       "value": "[{\"id\":1,\"name\":\"Ada\"}]",
       "enc": "utf8"
+    },
+    "example": {
+      "title": "Read a CBOR array of maps as a table",
+      "note": "Each map is a row. The output is shown as JSON."
     }
   },
   {
@@ -951,6 +963,137 @@
     "expect": {
       "value": "[{\"id\":1,\"name\":\"Ada\"},{\"id\":2,\"name\":null}]",
       "enc": "utf8"
+    },
+    "example": {
+      "title": "Read an Avro file as a table",
+      "note": "Each record is a row. The schema comes from the file."
+    }
+  },
+  {
+    "name": "to-json: a CSV table written as JSON with two spaces of indent",
+    "ref": "RFC 4180 input, RFC 8259 layout, hand-computed",
+    "op": "table:to-json",
+    "params": {
+      "indent": 2
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "id,name\r\n1,Ada\r\n2,Alan\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[\n  {\n    \"id\": 1,\n    \"name\": \"Ada\"\n  },\n  {\n    \"id\": 2,\n    \"name\": \"Alan\"\n  }\n]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Write a CSV table as indented JSON",
+      "note": "The header row gives the keys of each object, and numbers stay numbers."
+    }
+  },
+  {
+    "name": "to-csv: a cell with a comma is quoted",
+    "ref": "RFC 4180, hand-computed",
+    "op": "table:to-csv",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "id,name\r\n1,\"Ada, Lovelace\"\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "id,name\r\n1,\"Ada, Lovelace\"\r\n",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Write a table as CSV",
+      "note": "A cell with a comma is quoted, and each row ends with a CRLF line end."
+    }
+  },
+  {
+    "name": "to-yaml: a CSV table written as a YAML list of mappings",
+    "ref": "YAML 1.2 output, checked by parsing it back",
+    "op": "table:to-yaml",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "id,name\r\n1,Ada\r\n2,Alan\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "- id: 1\n  name: Ada\n- id: 2\n  name: Alan\n",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Write a table as YAML",
+      "note": "Each row is a mapping keyed by the column names."
+    }
+  },
+  {
+    "name": "to-msgpack: a CSV table as MessagePack bytes",
+    "ref": "hand-computed from the MessagePack specification (msgpack.org)",
+    "op": "table:to-msgpack",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "id,name\r\n1,Ada\r\n2,Alan\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "9282a2696401a46e616d65a341646182a2696402a46e616d65a4416c616e",
+      "enc": "hex"
+    },
+    "example": {
+      "title": "Write a table as MessagePack",
+      "note": "The table is an array of maps keyed by the column names."
+    }
+  },
+  {
+    "name": "to-cbor: a CSV table as CBOR bytes",
+    "ref": "hand-computed from RFC 8949 (CBOR)",
+    "op": "table:to-cbor",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "id,name\r\n1,Ada\r\n2,Alan\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "82a262696401646e616d6563416461a262696402646e616d6564416c616e",
+      "enc": "hex"
+    },
+    "example": {
+      "title": "Write a table as CBOR",
+      "note": "The table is an array of maps keyed by the column names."
     }
   }
 ]

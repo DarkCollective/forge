@@ -407,6 +407,10 @@
     "expect": {
       "value": "x,x,x",
       "enc": "utf8"
+    },
+    "example": {
+      "title": "Shuffling equal pieces changes nothing",
+      "note": "Every order of identical pieces is the same text, so this example has one result. The order of different pieces is random."
     }
   },
   {
@@ -422,6 +426,10 @@
     },
     "expect": {
       "error": "E_RECIPE_INVALID"
+    },
+    "example": {
+      "title": "A delimiter of none is refused",
+      "note": "A shuffle needs a real delimiter. The example shows the error only."
     }
   },
   {

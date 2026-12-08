@@ -792,6 +792,10 @@
     },
     "expect": {
       "error": "E_RANGE"
+    },
+    "example": {
+      "title": "A private key of the wrong size is refused",
+      "note": "The private key is hex, as wide as the curve. The signature is random (a fresh k on each call), so this example shows the error only."
     }
   },
   {
