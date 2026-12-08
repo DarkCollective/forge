@@ -854,6 +854,34 @@ The generator (§4.8) reads `relix-reference.json` and the operator table and wr
 
 `relix-core` is Apache-2.0, "Copyright 2026 Darkcollective, LLC" (`LICENSE.txt`, `NOTICE`). The reference pages are in that repository under that licence. Forge is Apache-2.0 under the same owner. Copying the pages' text into Forge's build output is allowed. The pack's `NOTICE` names Relix and the `relix-core` version the text came from. The TeaVM supplement file in `relix-web` keeps its own Apache-2.0 header and attribution (R0 §4).
 
+### 10.4 Links between the Relix site and Forge
+
+The Relix website (relix.darkcollective.com) shows "Try it in Forge" links on its reference pages. It does not work them out. It reads a pinned manifest that Forge generates and commits: `packs/relix/gen/relix-links.json`. The site is built from another repository, so the file is the only contract between the two; the Relix site's build copies it in.
+
+**Format.** JSON with sorted keys, a two-space indent and a newline at the end, so that the same inputs give the same bytes. `format` is 1.
+
+| Key | Content |
+|---|---|
+| `forge` | The site of the app, `https://forge.darkcollective.com`. |
+| `relixCore` | `version` and `commit` of the `relix-core` reference the corpus and word map come from (`gen/relix-reference.json`). |
+| `catalogue` | The version of the core catalogue the links are encoded against (a link pins the ops it uses to it). |
+| `words` | Every `relix:` word of the pack's catalogue. `url` is `/ops/<vocab>/<name>/` under `forge`, each segment made by the slug rule of `apps/web/src/pages/slug.ts` (UI §8.2). `pages` lists the reference pages that document the word (`gen/relix-reference.json`); empty if none. |
+| `pages` | The other way round: per reference page (as `operators/rolling.md`), the words it documents. |
+| `examples` | The linked examples, in the order of the corpus: `id` (page and number of the example, as `operators/rolling.md#2`), `sha256` and `url`, a share link `https://forge.darkcollective.com/#<fragment>` that opens the example as a recipe, with no tabs and no main input. |
+| `unlinked` | The other examples, in corpus order, with `id`, `sha256` and a `reason`. |
+
+**The hash rule.** `sha256` is the SHA-256 of the UTF-8 bytes of the example's script text, written as 64 lowercase hex digits, after exactly two changes: each CRLF becomes one LF, and then all whitespace at the very end of the text is removed (anything that `\s` matches in a JavaScript regular expression: spaces, tabs, CR, LF). Nothing else is changed: not the whitespace inside the text, nor at its start, not the case, not the Unicode form. The Relix site hashes the text of its rendered code block the same way and shows the link of the example whose hash it finds. A script that differs in any other way has no link, which is the intended behaviour: the link opens the script that the hash names.
+
+**When an example is linked.** All of these hold: the example is a valid one (not a documented refusal); the pack's importer (§9.2) reads it with no refused statement (a `source`, an output) and no expression without a step; the query it imports (the last) reads no relation that the script does not define (binding such a name to an empty tab would run something other than the example); the link encodes; and the recipe that decoding the link gives bakes in Node, through the pack's Worker, to the rows of the JVM's answer for the example (the last result; the columns by name, the cells as text, decimals by value so that `100.0000000000` is `100`). Every other example has the first `reason` that applies, in this order: `invalid`, `refused-statement`, `unbound-name`, `blocked` (the script does not read, or an expression has no step, or the link does not decode), `too-large` (the link does not encode), `result-differs` (the recipe does not bake, or bakes to other rows, or the JVM's own answer is an error). Today most of `result-differs` are scripts whose qualified names (`Customers.id`) the import turns into relations that the qualifier no longer names; the list is the work list of the importer.
+
+**Counts** (relix-core 1.0.0-rc13, 388 examples): 157 linked; 231 unlinked: 62 `refused-statement`, 49 `invalid`, 76 `unbound-name`, 6 `blocked`, 38 `result-differs`, none `too-large`. The longest link is 997 characters.
+
+**Keeping it current.** `packs/relix/test/links.test.ts` makes the manifest again in memory (about ten seconds: every example is imported, encoded, decoded and baked) and fails if the committed file differs from it by what a link opens (the recipe and tabs are compared, not the bytes of the fragment, which depend on the compressor), by a hash, a reason, a word or a page. To refresh the file after a change to the corpus, the importer, the engine, the catalogue or the word map:
+
+    npm run build && npm run gen:relix:links
+
+then commit the file, and have the Relix site take the new copy.
+
 ---
 
 ## 11. Security
