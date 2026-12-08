@@ -22,6 +22,7 @@
 import { escapeText } from "./html.js";
 import { SITE_ORIGIN, opNames } from "./examples-fs.js";
 import type { ExampleFiles, InputMeta, ProseSection, ResultFile } from "./examples-fs.js";
+import { relixReferenceUrl } from "./relix-links.js";
 import { slugSegment } from "./slug.js";
 
 /** What the pages need to know about the catalogue and the Relix reference. */
@@ -30,13 +31,6 @@ export interface PageEnv {
   readonly knownOps: ReadonlySet<string>;
   /** `words` of packs/relix/gen/relix-reference.json: the doc keys of each Relix word. */
   readonly relixWords: Readonly<Record<string, readonly string[]>>;
-}
-
-export const RELIX_REFERENCE = "https://relix.darkcollective.com/reference/";
-
-/** The page of the Relix website for a doc key of relix-reference.json (`operators/project.md`). */
-export function relixDocUrl(docKey: string): string {
-  return `${RELIX_REFERENCE}${docKey.replace(/\.md$/, ".html")}`;
 }
 
 /** An operation that an example uses. */
@@ -276,7 +270,10 @@ export function opsMarkup(ops: readonly UsedOp[], env: PageEnv): string {
     const docs = op.vocab === "relix" ? (env.relixWords[op.name] ?? []) : [];
     const outside = docs.map((key) => {
       const base = key.replace(/^.*\//, "").replace(/\.md$/, "");
-      return ` ${externalLink(relixDocUrl(key), `Relix reference: ${docs.length > 1 ? base : op.name}`)}`;
+      const url = relixReferenceUrl(key);
+      return url === null
+        ? ""
+        : ` ${externalLink(url, `Relix reference: ${docs.length > 1 ? base : op.name}`)}`;
     });
     return `<li><a href="${here}"><code>${escapeText(op.qname)}</code></a>${how}${outside.join("")}</li>`;
   });

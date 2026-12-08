@@ -1,0 +1,45 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "relix:input",
+      "params": {
+        "tab": "ledger",
+        "format": "csv"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "account, posted, fl.charset.decode(fl.url.decode(memo, false), 'utf-8', true) -> note, fl.regex.replace(amount, ',', '', '') -> digits"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "account, posted, note, CAST(digits AS NUMBER) -> amount"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:rolling",
+      "params": {
+        "aggregate": "SUM(amount)",
+        "frame": "ALL ROWS",
+        "sort": "posted",
+        "per": "account",
+        "as": "balance"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:sort",
+      "params": {
+        "keys": "account, posted"
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+<!--prose:intro-->
+<p>
+  Two temperature sensors report every few minutes, and one of them sent a faulty reading. What is
+  the average temperature of each sensor for each hour? Each reading is a 32-bit floating-point
+  number, written as eight hexadecimal digits.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads one named input tab, <code>readings</code>: one JSON object per line, with a
+  <code>sensor</code>, a time <code>at</code> and the hexadecimal <code>raw</code> value. The
+  readings are made up.
+</p>
+
+<!--prose:steps-->
+<p>
+  Forge turns the bytes into numbers and Relix averages them by time. A Relix step calls a Forge
+  operation by its name with <code>fl.</code> in front, so <code>float:decode</code> is
+  <code>fl.float.decode</code>.
+</p>
+<ol class="steps">
+  <li>
+    <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads <code>readings</code> as
+    NDJSON.
+  </li>
+  <li>
+    <strong>Decode the value</strong> (Forge, called from Relix). <code>fl.hex.decode</code> turns
+    the digits into four bytes and <code>fl.float.decode</code> reads them as a big-endian 32-bit
+    float. Relix turns <code>at</code> into a timestamp.
+  </li>
+  <li><strong>Make a number</strong> (Relix). The decoded text is cast to a number.</li>
+  <li>
+    <strong>Drop the fault</strong> (Relix). Keep the readings below 60 degrees. One reading is 85
+    degrees.
+  </li>
+  <li>
+    <strong>Downsample</strong> (Relix). One row for each sensor and each hour, with the average of
+    the readings in that hour.
+  </li>
+  <li><strong>Round and sort</strong> (Relix). One decimal, ordered by sensor and hour.</li>
+</ol>
+
+<!--prose:result-->
+<p>
+  Six rows: three hours for each sensor, from 14 readings. The first hour of
+  <code>sensor-a</code> is 20.8, the average of 20.5, 20.9 and 21.1. Without the filter the faulty
+  85 would have lifted it to 36.9.
+</p>
+
+<!--prose:relix-->
+<p>
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
+  as one Relix query. The tab is the table <code>readings</code>.
+  <code>DOWNSAMPLE at BY '1h' USING AVG PER sensor</code> is one operator that gives the hourly
+  buckets in a column named <code>bucket</code>. SQL needs a truncated timestamp and a
+  <code>GROUP BY</code>. The first line says that the <code>fl.</code> calls need Forge to run.
+</p>

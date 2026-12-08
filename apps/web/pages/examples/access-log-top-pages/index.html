@@ -1,0 +1,286 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Which pages are hit most for each status code? | Forge examples</title>
+    <meta
+      name="description"
+      content="Pull the status, path and size out of web-server log lines, then keep the top two pages of each status code."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/access-log-top-pages/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>Which pages are hit most for each status code?</h1>
+      <p class="lead">
+        Pull the status, path and size out of web-server log lines, then keep the top two pages of
+        each status code.
+      </p>
+      <p class="tags"><span class="tag">Forge + Relix</span></p>
+      <p>
+        A web server writes one line for each request. Which two pages were requested most often for
+        each status code, and how many bytes did they send? The status, the path and the size are
+        all inside the text of the line, and the path is percent-encoded.
+      </p>
+      <p>
+        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1vZNNTxsxEIb_ysqqlAAb5G-vc6hEKUeo1MClEKSxPU5SQna1HxUU8d_rTWiVpMChh17s3XfGfp8Z208klvUMyZjlpGmxasj4-oncLVaBjElZkbwfxqTG5eJhvFhVXZukCmq4T5lP_eJ7aFNC2_xIgTlCwJqMIywbzEkLLoXAe2wa8pzC0MyToAxKIQtGNbLgRAgGhIuWcVDMOmaElxAsEwoicB2LQDmPQUep0QTJWdrqTcSqLr-j34X05bK7X6VPEpfHNc7wIY3VEjwOPcuzwe3x4Q3Jhtd0ZKdHB9lm_jBIkQ-sHwcH2ehj5suAeZZ28HOoG2yPA_bSMCldvdz6e8vh-mT0bXqUfG6ztc3tDZn2xhu_12yTXd_INA-6No6KpLZ1h2ucCtr5Gud1uz_l_FXHElezdr51HMYCY6gFB24pKuo8UKsLrYU3gkkpUSvDlLMGnEZLlZdeWY9WBIsC1L8fx-nJ5HLYty07mWQXV-efzr6uEZsW2q7JX2pcZ22o9_MWP_E_FTKry67aKaOp0KfwHuuXq4vL4eGabr5okz65Oh_2nGvJPba48xJCuvmIwTnroqCCymAQbNBK6EJiuvUgqEXgToWQJBTeq-CjZpQFVcB7xG1Z7bW9W6WXynNyh49993u-7PPZ5HQD3yf3b_eloi1KDlExL7QThcJQKGGcYRa4l7qIwKIKHArvPeeukMx6IYKSKtgIlrq07D3Kpqx3b8cL3O-27kNunTamNqARaJ1iRjFquTYYdKJgngGV6KWjAjQTPhquRAy80N6wvo-moOR5-vwL&amp;t=1rdNBT4MwFAdwLnrwUzRLOJm17722DHozavTmErkZD6QwQjJhAfTz23hwwCA4XNu8Qw-_tC_v710n1mZN43lXAYHkwBEl37C122-A4iGzgoACA6EBMCDZLbj1zlZPjzETaWUbkWdtW5S5T9C0Sd1mKXuO461AjitGAEwjwc0Rj6ZwhUtxjEKu3RUAV-M6GqS-fqgL6-ABJyX8jZPQ56p9uj4lFShG2P09wbhI7vy_t4RTulJ93SY7_176d5H4yMrPgYrhTxfIqcS1HjelQTijpbOY_sW2L69OSw6FqOo0q5sOqB0Y6SMXTHE6XMJNDL4yBBflJI5w-yovylNtNpbahWfZME5EURuMLgzqwQt3yVdhq5K7MgJ2AhiOi65uzh_oeXUY63n1Gw"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input tabs below is written into the
+        address, compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input tabs</h2>
+      <p>
+        The recipe reads one named input tab, <code>access</code>: web-server log lines, one request
+        per line, in the common log format. The example data is made up.
+      </p>
+      <figure class="sample">
+        <figcaption>Tab access: the first 6 of 16 lines</figcaption>
+        <pre class="code">
+203.0.113.7 - - [01/Dec/2026:08:00:03 +0000] &quot;GET /docs/getting%20started HTTP/1.1&quot; 200 5120
+203.0.113.9 - - [01/Dec/2026:08:00:41 +0000] &quot;GET /docs/getting%20started HTTP/1.1&quot; 200 5120
+198.51.100.4 - - [01/Dec/2026:08:01:12 +0000] &quot;GET /pricing HTTP/1.1&quot; 200 3300
+198.51.100.4 - - [01/Dec/2026:08:01:30 +0000] &quot;GET /old-pricing HTTP/1.1&quot; 404 210
+203.0.113.20 - - [01/Dec/2026:08:02:02 +0000] &quot;GET /docs/getting%20started HTTP/1.1&quot; 200 5120
+203.0.113.21 - - [01/Dec/2026:08:02:44 +0000] &quot;GET /caf%C3%A9/menu HTTP/1.1&quot; 200 1800</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <p>
+        Forge takes each line apart and Relix keeps the best rows of each group. A Relix step calls
+        a Forge operation by its name with <code>fl.</code> in front, so
+        <code>regex:replace</code> is <code>fl.regex.replace</code>.
+      </p>
+      <ol class="steps">
+        <li>
+          <strong>Read the tab</strong> (Relix). Each line is read as one row with one column,
+          <code>c1</code>: a tab-separated table with no header, and no tabs in the lines.
+        </li>
+        <li>
+          <strong>Take the line apart</strong> (Forge, called from Relix).
+          <code>fl.regex.replace</code>
+          matches the whole line and keeps one captured part: the status code, the path or the size.
+          <code>fl.url.decode</code> and <code>fl.charset.decode</code> turn <code>%20</code> and
+          <code>%C3%A9</code> in the path back into a space and an accented letter.
+        </li>
+        <li>
+          <strong>Make numbers</strong> (Relix). The status and the size are cast from text to
+          numbers.
+        </li>
+        <li>
+          <strong>Count</strong> (Relix). Group by status and path. Count the requests as
+          <code>hits</code> and add up the bytes.
+        </li>
+        <li>
+          <strong>Keep the top two</strong> (Relix). <code>TOP 2</code> by hits in each status.
+          Equal hits are put in path order, so the choice does not change from one run to the next.
+        </li>
+        <li><strong>Sort</strong> (Relix) by status, then hits, most first.</li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>
+        Each operation links to its reference page in Forge. A Relix word also links to its page on
+        the Relix website, which is another site.
+      </p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/relix/input/"><code>relix:input</code></a>
+        </li>
+        <li>
+          <a href="/ops/relix/project/"><code>relix:project</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/project.html"
+            rel="noopener noreferrer"
+            >Relix reference: project</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/group/"><code>relix:group</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/group.html"
+            rel="noopener noreferrer"
+            >Relix reference: group</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/top/"><code>relix:top</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/advanced/top.html"
+            rel="noopener noreferrer"
+            >Relix reference: top</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/sort/"><code>relix:sort</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/sort.html"
+            rel="noopener noreferrer"
+            >Relix reference: sort</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/regex/replace/"><code>regex:replace</code></a>
+          <span class="how">(called from Relix as <code>fl.regex.replace</code>)</span>
+        </li>
+        <li>
+          <a href="/ops/charset/decode/"><code>charset:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.charset.decode</code>)</span>
+        </li>
+        <li>
+          <a href="/ops/url/decode/"><code>url:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.url.decode</code>)</span>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        Each status code keeps its two busiest paths. Status 200 has a tie of three hits between
+        <code>/café/menu</code> and <code>/docs/getting started</code>, so
+        <code>/pricing</code> (two hits) is left out. Status 404 is mostly
+        <code>/old-pricing</code>, a link that someone should redirect. Status 500 is mostly
+        <code>/api/orders</code>.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            The result: the two most-hit pages of each status code
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">status</th>
+              <th scope="col">path</th>
+              <th scope="col">hits</th>
+              <th scope="col">bytes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>200</td>
+              <td>/café/menu</td>
+              <td>3</td>
+              <td>5400</td>
+            </tr>
+            <tr>
+              <td>200</td>
+              <td>/docs/getting started</td>
+              <td>3</td>
+              <td>15360</td>
+            </tr>
+            <tr>
+              <td>404</td>
+              <td>/old-pricing</td>
+              <td>3</td>
+              <td>630</td>
+            </tr>
+            <tr>
+              <td>404</td>
+              <td>/favicon.ico</td>
+              <td>1</td>
+              <td>210</td>
+            </tr>
+            <tr>
+              <td>500</td>
+              <td>/api/orders</td>
+              <td>3</td>
+              <td>285</td>
+            </tr>
+            <tr>
+              <td>500</td>
+              <td>/api/login</td>
+              <td>1</td>
+              <td>95</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="relix">The same recipe as Relix text</h2>
+      <p>
+        In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+        recipe as one Relix query. The log is a table named <code>access</code>.
+        <code>TOP 2 … PER status</code> is one operator: SQL needs a window function and a filter on
+        a rank for the same thing. The first line says that the <code>fl.</code> calls need Forge to
+        run.
+      </p>
+      <figure class="sample">
+        <figcaption>The Relix text of the recipe</figcaption>
+        <pre class="code">
+-- Calls fl.charset, fl.regex, fl.url: this script runs in JVM Relix only with relix-fl installed.
+query { SORT status, hits DESC, &#96;path&#96; (TOP 2 hits DESC, &#96;path&#96; PER status (GROUP status, &#96;path&#96;, COUNT(1) -&gt; hits, SUM(size) -&gt; bytes (PROJECT IIf((code = NULL), NULL, CDbl(code)) -&gt; status, &#96;path&#96;, IIf((length = NULL), NULL, CDbl(length)) -&gt; size (PROJECT fl.regex.replace(c1, &quot;^.*\&quot; ([0-9]+) [0-9]+$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; code, fl.charset.decode(fl.url.decode(fl.regex.replace(c1, &quot;^.*\&quot;[A-Z]+ ([^ ]+) [^\&quot;]*\&quot; [0-9]+ [0-9]+$&quot;, &quot;$1&quot;, &quot;&quot;), false), &quot;utf-8&quot;, true) -&gt; path, fl.regex.replace(c1, &quot;^.* ([0-9]+)$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; length (access))))) };
+</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

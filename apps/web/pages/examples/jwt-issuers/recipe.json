@@ -1,0 +1,48 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "relix:input",
+      "params": {
+        "tab": "tokens",
+        "format": "csv"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "token_id, fl.charset.decode(fl.jwt.decode(token, 'payload'), 'utf-8', true) -> claims"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "token_id, fl.regex.replace(claims, '^.*\"iss\":\"([^\"]*)\".*$', '$1', '') -> issuer, fl.regex.replace(claims, '^.*\"sub\":\"([^\"]*)\".*$', '$1', '') -> subject, fl.regex.replace(claims, '^.*\"exp\":([0-9]+).*$', '$1', '') -> expiry"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "issuer, subject, CAST(expiry AS NUMBER) -> exp"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:group",
+      "params": {
+        "spec": "issuer, COUNT(*) -> tokens, COUNT(*) FILTER (WHERE exp < 1796100000) -> expired, MAX(exp) -> latest_exp, ARGMAX(exp, subject) -> latest_subject"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:sort",
+      "params": {
+        "keys": "tokens DESC, issuer"
+      }
+    }
+  ]
+}

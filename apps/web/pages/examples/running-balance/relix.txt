@@ -1,0 +1,2 @@
+-- Calls fl.charset, fl.regex, fl.url: this script runs in JVM Relix only with relix-fl installed.
+query { SORT account, posted (ROLLING SUM(amount) OVER ALL ROWS SORT posted PER account AS balance (PROJECT account, posted, note, IIf((digits = NULL), NULL, CDbl(digits)) -> amount (PROJECT account, posted, fl.charset.decode(fl.url.decode(memo, false), "utf-8", true) -> note, fl.regex.replace(amount, ",", "", "") -> digits (ledger)))) };

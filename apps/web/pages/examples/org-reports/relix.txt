@@ -1,0 +1,2 @@
+-- Calls fl.charset, fl.url: this script runs in JVM Relix only with relix-fl installed.
+query { SORT people DESC, boss (GROUP boss, COUNT(1) -> people (CLOSURE boss, person (PROJECT fl.charset.decode(fl.url.decode(manager, false), "utf-8", true) -> boss, fl.charset.decode(fl.url.decode(employee, false), "utf-8", true) -> person (reports)))) };

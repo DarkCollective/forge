@@ -1,0 +1,17 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "status", "type": "int" },
+    { "name": "path", "type": "str" },
+    { "name": "hits", "type": "int" },
+    { "name": "bytes", "type": "int" }
+  ],
+  "rows": [
+    [200, "/café/menu", 3, 5400],
+    [200, "/docs/getting started", 3, 15360],
+    [404, "/old-pricing", 3, 630],
+    [404, "/favicon.ico", 1, 210],
+    [500, "/api/orders", 3, 285],
+    [500, "/api/login", 1, 95]
+  ]
+}

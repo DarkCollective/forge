@@ -1,0 +1,2 @@
+-- Calls fl.base64, fl.charset: this script runs in JVM Relix only with relix-fl installed.
+query { SORT id, plan ((PROJECT id, name, fl.charset.decode(fl.base64.decode(email_b64, "standard"), "utf-8", true) -> email, plan (monday)) SYMDIFF (friday)) };

@@ -1,0 +1,313 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>
+      Which issuers signed these tokens, and which token lasts longest? | Forge examples
+    </title>
+    <meta
+      name="description"
+      content="Read the payload of each JSON Web Token, then count the tokens of each issuer, the expired ones and the holder of the latest expiry."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/jwt-issuers/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>Which issuers signed these tokens, and which token lasts longest?</h1>
+      <p class="lead">
+        Read the payload of each JSON Web Token, then count the tokens of each issuer, the expired
+        ones and the holder of the latest expiry.
+      </p>
+      <p class="tags"><span class="tag">Forge + Relix</span></p>
+      <p>
+        A log holds JSON Web Tokens. For each issuer: how many tokens did it sign, how many have
+        expired, and who holds the token that lasts longest? The facts are in the middle part of
+        each token, which is Base64 text.
+      </p>
+      <p>
+        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1zZRta9swEMe_ihGDOJkbJMuSrDAGWZc9wNpB2rJB05aTdG7dOrXxw9ZS-t0np2mWwra-GWN-IaTT339-d9LpjmRlfY5kwiLStFg1ZHJ8R67ya0cmpKxI1A8TUmOR30zy66prfaiCGpZeedf_vITWC2zzzW-0YPy8La_wuiH3EbmA5sIHhMKEJymjEpkz3DkF3GSaxSCYNkxxm4DTjAvIIJZZ6mgcZ05miUTlkph5q98yVXV5ifYplS2LbukJ1ihnuYuCrBjbC6gbbMcObekw9JHL75vVShkFgwpuixLcYOjnXZvtpIMoaOsOh8HO68AWkC-3M1MaGEPJY4g1RUGNBaplKiW3irMkSVAKxYTRCoxETYVNrNAWNXcaOYi_lFmN53jjx6oAi-EDpec_HY8WJG-aBZksSHh8uiAno-GCjEcvfFKDF6wfB6vEvKjD-lmvpjPPe3lRz_2sGd5U3iw8pjv65OXwF0ZekNe3_0W1H-uzyW13enAYPgAG04Ng_2jvzWz-SP2PkM_rsqueADcV2i3a3c9H-4fhaIX10JRbsXcfPx3O5kH45cNsPuupg1cBU1oy2n8_DwD9Fdubfu2TXQULaLFpz_wyCqbz9-utTWm2NevQ9kvgfOcjOmO0yTjlNHEKQTspuEwT9F0PnGqE2AjnfAi5tcLZzFMxJ1L4Uzmasn56fFd4u-mUJng7O9iN1hd9-4DQm6PiqI1gSjCqY6nQyTg2zDKgCdrEUA6ScZupWPDMxam0ivV0KqXk_uT-Bw&amp;t=1tZLbaoNAEIaFQi_6LCF4iGlzaTSalbhS4_mm6GpxPYO1Wh-lT9vVS1MLgXo3CzPzf__sTz1-VFlcNhT18D1VbzjaTMVTSzOb-EtNQgVhHavAGgADMWhAafBIBHuQ1a4tqoctaaoRp41NSeQa1aWwd57DdKFitZFiD5E4DkHGw2SokDPvSt6kZ1yimYiH6anTJKHTzvQWsXkZFjIduWpOCNg1CNRPgDvsu0kH0qqHQ8ZqqTARvL_OAbi7AQbEvrRkeRK6x8a_8rTvQnoURJyNiSD2uAxfRDWPzwLW0xOnm14PzRHgeJjL79bwb9Qz_4xuLvnn7wbAgdM3gcOXf0PYTXATA20pBvv__wW_kPl5DKC0dIbnFQA4e7jJoWT9CvAD"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input tabs below is written into the
+        address, compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input tabs</h2>
+      <p>
+        The recipe reads one named input tab, <code>tokens</code>, a CSV table with the columns
+        <code>token_id</code> and <code>token</code>. The tokens are made up, and their signature
+        part is not a real signature: the recipe does not check it.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            Tab tokens: all 7 rows
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">token_id</th>
+              <th scope="col">token</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>u01</td>
+              <td>
+                eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhdXRoLmV4YW1wbGUudGVzdCIsInN1YiI6ImFkYSIsImV4cCI6MTc5NjEwMDAwMH0.c2lnbmF0dXJl
+              </td>
+            </tr>
+            <tr>
+              <td>u02</td>
+              <td>
+                eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhdXRoLmV4YW1wbGUudGVzdCIsInN1YiI6ImJvIiwiZXhwIjoxNzk2MjAwMDAwfQ.c2lnbmF0dXJl
+              </td>
+            </tr>
+            <tr>
+              <td>u03</td>
+              <td>
+                eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzc28uZXhhbXBsZS50ZXN0Iiwic3ViIjoiY3kiLCJleHAiOjE3OTYxNTAwMDB9.c2lnbmF0dXJl
+              </td>
+            </tr>
+            <tr>
+              <td>u04</td>
+              <td>
+                eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhdXRoLmV4YW1wbGUudGVzdCIsInN1YiI6ImRpIiwiZXhwIjoxNzk1OTAwMDAwfQ.c2lnbmF0dXJl
+              </td>
+            </tr>
+            <tr>
+              <td>u05</td>
+              <td>
+                eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJiaWxsaW5nLmV4YW1wbGUudGVzdCIsInN1YiI6ImVsaSIsImV4cCI6MTc5NjMwMDAwMH0.c2lnbmF0dXJl
+              </td>
+            </tr>
+            <tr>
+              <td>u06</td>
+              <td>
+                eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzc28uZXhhbXBsZS50ZXN0Iiwic3ViIjoiZmF5IiwiZXhwIjoxNzk2NDAwMDAwfQ.c2lnbmF0dXJl
+              </td>
+            </tr>
+            <tr>
+              <td>u07</td>
+              <td>
+                eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzc28uZXhhbXBsZS50ZXN0Iiwic3ViIjoiZ3VzIiwiZXhwIjoxNzk2MDUwMDAwfQ.c2lnbmF0dXJl
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="steps">The steps</h2>
+      <p>
+        Forge opens the tokens and Relix groups what is inside. A Relix step calls a Forge operation
+        by its name with <code>fl.</code> in front, so <code>jwt:decode</code> is
+        <code>fl.jwt.decode</code>.
+      </p>
+      <ol class="steps">
+        <li>
+          <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads
+          <code>tokens</code> as CSV.
+        </li>
+        <li>
+          <strong>Open the token</strong> (Forge, called from Relix).
+          <code>fl.jwt.decode</code> returns the payload, and <code>fl.charset.decode</code> reads
+          it as text: a small JSON object.
+        </li>
+        <li>
+          <strong>Pick out the claims</strong> (Forge, called from Relix).
+          <code>fl.regex.replace</code>
+          keeps the issuer (<code>iss</code>), the subject (<code>sub</code>) and the expiry
+          (<code>exp</code>) of the object.
+        </li>
+        <li><strong>Make a number</strong> (Relix). The expiry is cast from text to a number.</li>
+        <li>
+          <strong>Group</strong> (Relix). By issuer: count the tokens, count the expired ones with a
+          <code>FILTER</code> (an expiry before 1796100000, a time in Unix seconds), find the latest
+          expiry, and take the subject of the row that has it with <code>ARGMAX</code>.
+        </li>
+        <li><strong>Sort</strong> (Relix) by token count, most first.</li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>
+        Each operation links to its reference page in Forge. A Relix word also links to its page on
+        the Relix website, which is another site.
+      </p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/relix/input/"><code>relix:input</code></a>
+        </li>
+        <li>
+          <a href="/ops/relix/project/"><code>relix:project</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/project.html"
+            rel="noopener noreferrer"
+            >Relix reference: project</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/group/"><code>relix:group</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/group.html"
+            rel="noopener noreferrer"
+            >Relix reference: group</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/sort/"><code>relix:sort</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/sort.html"
+            rel="noopener noreferrer"
+            >Relix reference: sort</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/charset/decode/"><code>charset:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.charset.decode</code>)</span>
+        </li>
+        <li>
+          <a href="/ops/jwt/decode/"><code>jwt:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.jwt.decode</code>)</span>
+        </li>
+        <li>
+          <a href="/ops/regex/replace/"><code>regex:replace</code></a>
+          <span class="how">(called from Relix as <code>fl.regex.replace</code>)</span>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        There is one row for each issuer. <code>auth.example.test</code> and
+        <code>sso.example.test</code>
+        signed three tokens each and one of each has expired. The latest expiry of the first is
+        <code>bo</code>'s, and of the second <code>fay</code>'s.
+        <code>billing.example.test</code> signed one token, which is <code>eli</code>'s and has not
+        expired.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            The result: one row for each issuer
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">issuer</th>
+              <th scope="col">tokens</th>
+              <th scope="col">expired</th>
+              <th scope="col">latest_exp</th>
+              <th scope="col">latest_subject</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>auth.example.test</td>
+              <td>3</td>
+              <td>1</td>
+              <td>1796200000</td>
+              <td>bo</td>
+            </tr>
+            <tr>
+              <td>sso.example.test</td>
+              <td>3</td>
+              <td>1</td>
+              <td>1796400000</td>
+              <td>fay</td>
+            </tr>
+            <tr>
+              <td>billing.example.test</td>
+              <td>1</td>
+              <td>0</td>
+              <td>1796300000</td>
+              <td>eli</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="relix">The same recipe as Relix text</h2>
+      <p>
+        In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+        recipe as one Relix query. The tab is the table <code>tokens</code>.
+        <code>ARGMAX(exp, subject)</code> gives the <code>subject</code> of the row with the largest
+        <code>exp</code> in the group, without a join back to the table. The printer writes the
+        <code>FILTER</code> count as an <code>IIf</code>, and its first line says that the
+        <code>fl.</code> calls need Forge to run.
+      </p>
+      <figure class="sample">
+        <figcaption>The Relix text of the recipe</figcaption>
+        <pre class="code">
+-- Calls fl.charset, fl.jwt, fl.regex: this script runs in JVM Relix only with relix-fl installed.
+query { SORT tokens DESC, issuer (GROUP issuer, COUNT(1) -&gt; tokens, COUNT(IIf((exp &lt; 1796100000), 1, NULL)) -&gt; expired, MAX(exp) -&gt; latest_exp, ARGMAX(exp, &#96;subject&#96;) -&gt; latest_subject (PROJECT issuer, &#96;subject&#96;, IIf((expiry = NULL), NULL, CDbl(expiry)) -&gt; exp (PROJECT token_id, fl.regex.replace(claims, &quot;^.*\&quot;iss\&quot;:\&quot;([^\&quot;]*)\&quot;.*$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; issuer, fl.regex.replace(claims, &quot;^.*\&quot;sub\&quot;:\&quot;([^\&quot;]*)\&quot;.*$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; subject, fl.regex.replace(claims, &quot;^.*\&quot;exp\&quot;:([0-9]+).*$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; expiry (PROJECT token_id, fl.charset.decode(fl.jwt.decode(token, &quot;payload&quot;), &quot;utf-8&quot;, true) -&gt; claims (tokens))))) };
+</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

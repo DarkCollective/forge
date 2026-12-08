@@ -1,0 +1,2 @@
+-- Calls fl.float, fl.hex: this script runs in JVM Relix only with relix-fl installed.
+query { SORT sensor, hour (PROJECT sensor, bucket -> hour, ROUND(avg_celsius, 1) -> celsius (DOWNSAMPLE at BY '1h' USING AVG PER sensor (SELECT celsius < 60 (PROJECT sensor, at, IIf((decoded = NULL), NULL, CDbl(decoded)) -> celsius (PROJECT sensor, to_timestamp(at) -> at, fl.float.decode(fl.hex.decode(raw), "32", "big") -> decoded (readings)))))) };

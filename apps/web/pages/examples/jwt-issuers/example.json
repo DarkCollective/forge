@@ -1,0 +1,8 @@
+{
+  "title": "Which issuers signed these tokens, and which token lasts longest?",
+  "summary": "Read the payload of each JSON Web Token, then count the tokens of each issuer, the expired ones and the holder of the latest expiry.",
+  "order": 230,
+  "tags": ["Forge", "Relix"],
+  "tabs": [{ "name": "tokens", "file": "tokens.csv", "format": "csv", "limit": 100 }],
+  "result": { "view": "table", "caption": "The result: one row for each issuer" }
+}

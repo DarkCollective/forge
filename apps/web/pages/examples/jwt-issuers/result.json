@@ -1,0 +1,15 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "issuer", "type": "str" },
+    { "name": "tokens", "type": "int" },
+    { "name": "expired", "type": "int" },
+    { "name": "latest_exp", "type": "int" },
+    { "name": "latest_subject", "type": "str" }
+  ],
+  "rows": [
+    ["auth.example.test", 3, 1, 1796200000, "bo"],
+    ["sso.example.test", 3, 1, 1796400000, "fay"],
+    ["billing.example.test", 1, 0, 1796300000, "eli"]
+  ]
+}

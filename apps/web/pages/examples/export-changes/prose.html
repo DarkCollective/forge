@@ -1,0 +1,53 @@
+<!--prose:intro-->
+<p>
+  Two exports of the same customer table were made on different days. What changed between them? The
+  Monday export hides the addresses in Base64. The Friday export has them in plain text. A row that
+  changed, or that is in only one export, is what we want to see.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads two named input tabs, both CSV tables. <code>monday</code> has the columns
+  <code>id</code>, <code>name</code>, <code>email_b64</code> and <code>plan</code>.
+  <code>friday</code> has <code>id</code>, <code>name</code>, <code>email</code> and
+  <code>plan</code>. The names and addresses are made up.
+</p>
+
+<!--prose:steps-->
+<p>
+  Forge makes the two tables comparable and Relix compares them. A Relix step calls a Forge
+  operation by its name with <code>fl.</code> in front, so <code>base64:decode</code> is
+  <code>fl.base64.decode</code>.
+</p>
+<ol class="steps">
+  <li><strong>Read the Monday tab</strong> (Relix). <code>relix:input</code> reads it as CSV.</li>
+  <li>
+    <strong>Decode the address</strong> (Forge, called from Relix).
+    <code>fl.base64.decode</code> and <code>fl.charset.decode</code> turn
+    <code>email_b64</code> into the column <code>email</code>, so both tables now have the same
+    columns.
+  </li>
+  <li>
+    <strong>Compare</strong> (Relix). The symmetric difference keeps the rows that are in one table
+    and not in the other. Its other side is a lane of its own that reads the
+    <code>friday</code> tab.
+  </li>
+  <li><strong>Sort</strong> (Relix) by id, then plan.</li>
+</ol>
+
+<!--prose:result-->
+<p>
+  Ada, Cy and Eli are the same in both exports, so they are gone. Bo shows twice: on the
+  <code>pro</code> plan on Monday and on the <code>team</code> plan on Friday, which is a change. Di
+  has one row, from Monday only: the customer left. Fay has one row, from Friday only: a new
+  customer.
+</p>
+
+<!--prose:relix-->
+<p>
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
+  as one Relix query. The two tabs are the tables <code>monday</code> and <code>friday</code>, and
+  <code>SYMDIFF</code> is the operator between them. SQL has no such operator: it needs two
+  <code>EXCEPT</code> queries and a union. The first line says that the <code>fl.</code> calls need
+  Forge to run.
+</p>
