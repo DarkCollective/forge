@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import type { Catalogue, HelpDoc } from "@forge/ops";
 import { addToSitemap, buildReferencePages } from "./src/pages/build.js";
-import type { ReferencePage } from "./src/pages/build.js";
+import type { PackPages, ReferencePage, RelixReferenceFile } from "./src/pages/build.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const requireFromHere = createRequire(import.meta.url);
@@ -40,10 +40,27 @@ function readOps<T>(specifier: string): T {
     file = requireFromHere.resolve(specifier);
   } catch {
     throw new Error(
-      `reference pages: cannot find ${specifier}; run "npm run build -w @forge/ops" first`,
+      `reference pages: cannot find ${specifier}; run "npm run build -w @forge/ops" (or "npm run build -w @forge/pack-relix" for the pack) first`,
     );
   }
   return JSON.parse(readFileSync(file, "utf8")) as T;
+}
+
+/**
+ * The bundled packs whose operations get pages: the Relix pack's fragments as its build wrote them, and its reference file
+ * (gen/relix-reference.json). Read as files, so nothing of a pack enters the app bundle.
+ */
+function readPacks(): PackPages[] {
+  const reference = JSON.parse(
+    readFileSync(join(here, "..", "..", "packs", "relix", "gen", "relix-reference.json"), "utf8"),
+  ) as RelixReferenceFile;
+  return [
+    {
+      catalogue: readOps<Catalogue>("@forge/pack-relix/catalogue.json"),
+      help: readOps<HelpDoc>("@forge/pack-relix/help.json"),
+      reference,
+    },
+  ];
 }
 
 /** Builds the pages for a template. */
@@ -55,7 +72,7 @@ export function generate(template: string): Promise<ReferencePage[]> {
       `reference pages: help.json was built for catalogue ${help.catalogue}, catalogue.json is ${catalogue.version}; rebuild @forge/ops`,
     );
   }
-  return buildReferencePages(catalogue, help, template);
+  return buildReferencePages(catalogue, help, template, readPacks());
 }
 
 /**

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { readFileSync } from "node:fs";
+import { mergeCatalogues } from "@forge/packs";
 import { decodeShare } from "@forge/recipe";
 import type { Catalogue, CatalogueOp, HelpDoc, HelpOp } from "@forge/ops";
 import { beforeAll, describe, expect, test } from "vitest";
@@ -24,7 +25,7 @@ import {
   buildReferencePages,
   fillTemplate,
 } from "./build.js";
-import type { ReferencePage } from "./build.js";
+import type { ReferencePage, RelixReferenceFile } from "./build.js";
 import { planTryIt } from "../ops/try-it.js";
 import { h } from "./html.js";
 import { opPath } from "./slug.js";
@@ -362,5 +363,116 @@ describe("template and sitemap", () => {
     expect(out).toContain("<loc>https://forge.darkcollective.com/ops/pbkdf2/derive/</loc>");
     expect(count(out, /<loc>/g)).toBe(1 + pages.length);
     expect(out.trimEnd().endsWith("</urlset>")).toBe(true);
+  });
+});
+
+// The Relix pack's pages (xl1): built from the pack's own catalogue and help fragments, with the Relix reference section.
+describe("the Relix pack's pages", () => {
+  const packRead = <T>(name: string): T =>
+    JSON.parse(
+      readFileSync(new URL(`../../../../packs/relix/${name}`, import.meta.url), "utf8"),
+    ) as T;
+  const packCatalogue = packRead<Catalogue>("dist/catalogue.json");
+  const packHelp = packRead<HelpDoc>("dist/help.json");
+  const reference = packRead<RelixReferenceFile>("gen/relix-reference.json");
+  let all: ReferencePage[] = [];
+  beforeAll(async () => {
+    all = await buildReferencePages(catalogue, help, TEMPLATE, [
+      { catalogue: packCatalogue, help: packHelp, reference },
+    ]);
+  }, 120_000);
+  const pageOf = (op: Pick<CatalogueOp, "vocab" | "name">): string =>
+    all.find((p) => p.path === opPath(op))?.html ?? "";
+
+  test("every relix word has a page and is in the index and the sitemap", () => {
+    expect(all.length).toBe(catalogue.ops.length + packCatalogue.ops.length + 1);
+    const index = all[0]?.html ?? "";
+    const sitemap = addToSitemap("<urlset>\n</urlset>\n", all);
+    for (const op of packCatalogue.ops) {
+      expect(pageOf(op), op.qname).toContain("<h1>");
+      expect(index).toContain(`<a href="${opPath(op)}">`);
+      expect(sitemap).toContain(`<loc>https://forge.darkcollective.com${opPath(op)}</loc>`);
+    }
+    expect(index).toContain('id="relix-rows"');
+  });
+
+  test("a core page is the same with and without the pack", () => {
+    const core = catalogue.ops.find((o) => o.qname === "fl:hex.encode") ?? catalogue.ops[0];
+    expect(core).toBeDefined();
+    expect(pageOf(core as CatalogueOp)).toBe(
+      pages.find((p) => p.path === opPath(core as CatalogueOp))?.html,
+    );
+  });
+
+  test("a word with a reference page has the Relix reference section, with the link, the host and the version", () => {
+    const html = pageOf({ vocab: "relix", name: "rolling" });
+    expect(html).toContain('<h2 id="relix-reference">Relix reference</h2>');
+    expect(html).toContain(
+      '<a href="https://relix.darkcollective.com/reference/operators/rolling.html" rel="noopener noreferrer">',
+    );
+    expect(html).toContain("(external site: relix.darkcollective.com)");
+    expect(html).toContain(`${reference.source.name} ${reference.source.version}`);
+    expect(count(html, /<h1[ >]/g)).toBe(1);
+  });
+
+  test("every link follows the formula, a word with two pages has two, and a word with none has no section", () => {
+    expect(count(pageOf({ vocab: "relix", name: "window" }), /href="https:\/\/relix\./g)).toBe(2);
+    let linked = 0;
+    for (const op of packCatalogue.ops) {
+      const keys = reference.words[op.name] ?? [];
+      const out = pageOf(op);
+      expect(count(out, /href="https:\/\/relix\.darkcollective\.com\//g), op.qname).toBe(
+        keys.length,
+      );
+      expect(out.includes('id="relix-reference"'), op.qname).toBe(keys.length > 0);
+      if (keys.length === 0) expect(out, op.qname).not.toContain("relix.darkcollective.com");
+      for (const key of keys) {
+        expect(out).toContain(
+          `href="https://relix.darkcollective.com/reference/${key.slice(0, -3)}.html"`,
+        );
+      }
+      if (keys.length > 0) linked++;
+    }
+    expect(linked).toBe(Object.keys(reference.words).length);
+    for (const name of ["run", "from", "input", ">text"]) {
+      expect(pageOf({ vocab: "relix", name }), name).not.toContain("relix-reference");
+    }
+  });
+
+  test("the examples carry an Open in Forge link that decodes against the merged catalogue", async () => {
+    const merged = { ...mergeCatalogues(catalogue, [packCatalogue]), version: catalogue.version };
+    let links = 0;
+    let examples = 0;
+    for (const entry of packHelp.ops) {
+      const html = pageOf({ vocab: "relix", name: entry.qname.slice("relix:".length) });
+      const found = [...html.matchAll(/href="\/#([^"]+)"/g)].map((m) =>
+        (m[1] as string).replace(/&amp;/g, "&"),
+      );
+      examples += entry.examples.length;
+      expect(found.length, entry.qname).toBe(entry.examples.length);
+      for (const fragment of found) {
+        const decoded = await decodeShare(fragment, { catalogue: merged, pins: "strict" });
+        expect(decoded.ok, entry.qname).toBe(true);
+        links++;
+      }
+    }
+    expect(links).toBe(examples);
+    expect(links).toBeGreaterThan(40);
+  });
+
+  test("the pages stay plain: one script, no inline code", () => {
+    for (const p of all.filter((x) => x.path.startsWith("/ops/relix/"))) {
+      expect(count(p.html, /<script/g), p.path).toBe(1);
+      expect(p.html).not.toMatch(/ style=| on[a-z]+=|<style|<iframe|<img|javascript:/i);
+      expect(count(p.html, /<main[ >]/g)).toBe(1);
+    }
+  });
+
+  test("a pack whose help was built for another catalogue is refused", async () => {
+    await expect(
+      buildReferencePages(catalogue, help, TEMPLATE, [
+        { catalogue: packCatalogue, help: { ...packHelp, catalogue: "0000000000000000" } },
+      ]),
+    ).rejects.toThrow(/rebuild the pack/);
   });
 });
