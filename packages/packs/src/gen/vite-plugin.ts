@@ -29,7 +29,14 @@
  * its own, and its static edges are checked the same way. The two share one record, written to the report by the page
  * build, which finishes last.
  */
-import { mkdirSync, readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  existsSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { gzipSync } from "node:zlib";
 import type { Plugin } from "vite";
 import { NOTICES_FILE, gatherNotices, noticesText } from "./notices.js";
@@ -136,14 +143,33 @@ export function readPackFacts(packsDir: string): PackFacts[] {
 const builtPath = (src: string): string =>
   src.replace(/^src\//, "dist/").replace(/\.(ts|tsx|mts)$/, ".js");
 
+const realDirs = new Map<string, string>();
+/** The real path of a directory (symlinks resolved), or the path as given when it does not exist. Cached. */
+function realDir(dir: string): string {
+  let real = realDirs.get(dir);
+  if (real === undefined) {
+    try {
+      real = norm(realpathSync(dir));
+    } catch {
+      real = dir;
+    }
+    realDirs.set(dir, real);
+  }
+  return real;
+}
+
 /**
  * The pack a module id belongs to, or `undefined`: a file under `<packsDir>/<id>/`, or under a `@forge/pack-<id>` package
  * in `node_modules` when the bundler did not resolve the workspace link.
  */
 export function packOfModule(id: string, packsDir: string): string | undefined {
   const p = noQuery(id).replaceAll("\\", "/");
-  const base = `${norm(packsDir)}/`;
-  if (p.startsWith(base)) return p.slice(base.length).split("/")[0];
+  // The bundler reports module ids by their real path, so a packs directory reached through a symlink matches by both.
+  const given = norm(packsDir);
+  for (const dir of [given, realDir(given)]) {
+    const base = `${dir}/`;
+    if (p.startsWith(base)) return p.slice(base.length).split("/")[0];
+  }
   const m = /\/node_modules\/@forge\/pack-([a-z0-9-]+)\//.exec(p);
   return m?.[1];
 }

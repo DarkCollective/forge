@@ -19,7 +19,15 @@
  * tested by real Vite builds of a small project in a temporary directory: a static import from core into `packs/` fails
  * the build, a dynamic one does not, and the report holds the chunks of the pack with their sizes.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { afterEach, describe, expect, test } from "vitest";
 import { build } from "vite";
@@ -56,6 +64,20 @@ describe("packOfModule", () => {
     ["/repo/packs-other/x.js", undefined],
   ])("%s", (id, pack) => {
     expect(packOfModule(id, PACKS)).toBe(pack);
+  });
+
+  test("a module given by its real path belongs to a pack when the packs directory is reached through a symlink", () => {
+    const root = mkdtempSync(`${tmpdir()}/forge-packs-link-`);
+    try {
+      mkdirSync(`${root}/real/demo`, { recursive: true });
+      symlinkSync(`${root}/real`, `${root}/link`);
+      const real = realpathSync(`${root}/real`);
+      expect(packOfModule(`${real}/demo/dist/worker.js`, `${root}/link`)).toBe("demo");
+      expect(packOfModule(`${root}/link/demo/dist/worker.js`, `${root}/link`)).toBe("demo");
+      expect(packOfModule(`${real}-other/demo/x.js`, `${root}/link`)).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
