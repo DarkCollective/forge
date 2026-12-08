@@ -1,0 +1,292 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How many people are under each manager, at any depth? | Forge examples</title>
+    <meta
+      name="description"
+      content="Decode percent-encoded names from a reports-to list, follow the chains of managers all the way down and count everyone under each one."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/org-reports/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>How many people are under each manager, at any depth?</h1>
+      <p class="lead">
+        Decode percent-encoded names from a reports-to list, follow the chains of managers all the
+        way down and count everyone under each one.
+      </p>
+      <p class="tags"><span class="tag">Forge + Relix</span></p>
+      <p>
+        A list says who reports to whom. How many people are under each manager, counting the people
+        who report to them, the people who report to those, and so on down? The names in the list
+        are percent-encoded.
+      </p>
+      <p>
+        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1hZJPbxshEMW_yopLkmoTAcOfxYde0l7bQ9tT1cMAg-1mbVawWzWy_N2LrVSKFdW9IHgMox9v3oGlXNbEVqJndaapstX3A3va7iNbsTyx_rSsWKFx-3u13U_L3KQJC-5a5eH0eIdzKwj1V7uY0Z-Lp1zmyo4922DdNEVbUqAGwQ2J6CFGi-CTExK1cF5YCAqjE6AxoTRpiFzKFE1ShmxUUrRW_4SaSv5J4RIr5HHZ7duWpfEhbLBUmh8ihRzptilLGf-edrjHNZW-SzhWuuu7m2VO98NN381lobvu_n3nc63t_j-NaDeN-ZnoWqeJSs37V75Yh0KQAYnScdLcB-TODMZAsCCUUmS0Fdo7i96Q4zqooF0gB9ERoL7mSxhzXQpdjqvkXSs4_eg0rdz2b5hIWy8Qgk6ORwAYZBuNtMLrYABVUIBWJh714D0qaf2QmugxWYxChqtM65KX6YKoThReiPru8fO3T19v3714laeRXmcotswQRe-dT8CBq2gJXTQazKCo5QWBO0LpdYxNIghBx5CM4KLB4jWu2vJ6gfVEz_Vszgmi-_Dxy2N_zsHr2VFrTRbIeS2sFtxJYykaKb0IArmi5goHNAJCslJDinIwwYoTmx04O_44_gE&amp;t=1bYzLCsIwEEWzE_If2WUhunHbimDxiQqCu4EMJTbJlGkM-Ln-ibEgFnV35tw7V4wYW-LYCSEeHgLUyBp96-iOKKug5lNVzDo1GW-IEW76Qr0qs9kDN_8qB7j2aUQnv-p6bTOd0f4ERYCMR-sSyMGA3nngfCzBGDDy_a4XCTNtKUHzkSfymUrkWg7m9ApehSqSfAI"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input tabs below is written into the
+        address, compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input tabs</h2>
+      <p>
+        The recipe reads one named input tab, <code>reports</code>, a CSV table with the columns
+        <code>manager</code> and <code>employee</code>: one row for each direct report. The people
+        are made up.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            Tab reports: all 8 rows
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">manager</th>
+              <th scope="col">employee</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>In%C3%A8s%20Moreau</td>
+              <td>Zo%C3%AB%20Park</td>
+            </tr>
+            <tr>
+              <td>In%C3%A8s%20Moreau</td>
+              <td>Raj%20Patel</td>
+            </tr>
+            <tr>
+              <td>Zo%C3%AB%20Park</td>
+              <td>Li%20Wei</td>
+            </tr>
+            <tr>
+              <td>Zo%C3%AB%20Park</td>
+              <td>Ana%20Silva</td>
+            </tr>
+            <tr>
+              <td>Raj%20Patel</td>
+              <td>Omar%20Haddad</td>
+            </tr>
+            <tr>
+              <td>Li%20Wei</td>
+              <td>Eve%20Novak</td>
+            </tr>
+            <tr>
+              <td>Li%20Wei</td>
+              <td>Tom%20Berg</td>
+            </tr>
+            <tr>
+              <td>Ana%20Silva</td>
+              <td>Kai%20Ito</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="steps">The steps</h2>
+      <p>
+        Forge decodes the names and Relix follows the chains. A Relix step calls a Forge operation
+        by its name with <code>fl.</code> in front, so <code>url:decode</code> is
+        <code>fl.url.decode</code>.
+      </p>
+      <ol class="steps">
+        <li>
+          <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads
+          <code>reports</code> as CSV.
+        </li>
+        <li>
+          <strong>Decode the names</strong> (Forge, called from Relix).
+          <code>fl.url.decode</code> and <code>fl.charset.decode</code> turn
+          <code>In%C3%A8s%20Moreau</code> into <code>Inès Moreau</code>, in two new columns,
+          <code>boss</code> and <code>person</code>.
+        </li>
+        <li>
+          <strong>Follow the chains</strong> (Relix). <code>CLOSURE</code> adds a row for every
+          manager and every person below them, at any depth.
+        </li>
+        <li><strong>Count</strong> (Relix). Group by boss and count the rows.</li>
+        <li><strong>Sort</strong> (Relix) by size, most first.</li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>
+        Each operation links to its reference page in Forge. A Relix word also links to its page on
+        the Relix website, which is another site.
+      </p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/relix/input/"><code>relix:input</code></a>
+        </li>
+        <li>
+          <a href="/ops/relix/project/"><code>relix:project</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/project.html"
+            rel="noopener noreferrer"
+            >Relix reference: project</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/closure/"><code>relix:closure</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/advanced/closure.html"
+            rel="noopener noreferrer"
+            >Relix reference: closure</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/group/"><code>relix:group</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/group.html"
+            rel="noopener noreferrer"
+            >Relix reference: group</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/sort/"><code>relix:sort</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/sort.html"
+            rel="noopener noreferrer"
+            >Relix reference: sort</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/charset/decode/"><code>charset:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.charset.decode</code>)</span>
+        </li>
+        <li>
+          <a href="/ops/url/decode/"><code>url:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.url.decode</code>)</span>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        Inès Moreau is at the top with 8 people: everybody. Zoë Park has 5, Li Wei has 2, and Ana
+        Silva and Raj Patel have 1 each. A person with nobody below them is not in the result.
+        Counting only the direct reports would give Inès 2.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            The result: everyone under each manager
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">boss</th>
+              <th scope="col">people</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Inès Moreau</td>
+              <td>8</td>
+            </tr>
+            <tr>
+              <td>Zoë Park</td>
+              <td>5</td>
+            </tr>
+            <tr>
+              <td>Li Wei</td>
+              <td>2</td>
+            </tr>
+            <tr>
+              <td>Ana Silva</td>
+              <td>1</td>
+            </tr>
+            <tr>
+              <td>Raj Patel</td>
+              <td>1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="relix">The same recipe as Relix text</h2>
+      <p>
+        In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+        recipe as one Relix query. The tab is the table <code>reports</code>.
+        <code>CLOSURE boss, person</code> is one operator. SQL needs a recursive query for it. The
+        first line says that the <code>fl.</code>
+        calls need Forge to run.
+      </p>
+      <figure class="sample">
+        <figcaption>The Relix text of the recipe</figcaption>
+        <pre class="code">
+-- Calls fl.charset, fl.url: this script runs in JVM Relix only with relix-fl installed.
+query { SORT people DESC, boss (GROUP boss, COUNT(1) -&gt; people (CLOSURE boss, person (PROJECT fl.charset.decode(fl.url.decode(manager, false), &quot;utf-8&quot;, true) -&gt; boss, fl.charset.decode(fl.url.decode(employee, false), &quot;utf-8&quot;, true) -&gt; person (reports)))) };
+</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

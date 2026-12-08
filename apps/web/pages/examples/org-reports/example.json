@@ -1,0 +1,11 @@
+{
+  "title": "How many people are under each manager, at any depth?",
+  "summary": "Decode percent-encoded names from a reports-to list, follow the chains of managers all the way down and count everyone under each one.",
+  "order": 250,
+  "tags": ["Forge", "Relix"],
+  "tabs": [{ "name": "reports", "file": "reports.csv", "format": "csv", "limit": 100 }],
+  "result": {
+    "view": "table",
+    "caption": "The result: everyone under each manager"
+  }
+}

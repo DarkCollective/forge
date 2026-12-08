@@ -1,0 +1,14 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "boss", "type": "str" },
+    { "name": "people", "type": "int" }
+  ],
+  "rows": [
+    ["Inès Moreau", 8],
+    ["Zoë Park", 5],
+    ["Li Wei", 2],
+    ["Ana Silva", 1],
+    ["Raj Patel", 1]
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "forge": 1,
+  "steps": [
+    { "kind": "op", "op": "relix:input", "params": { "tab": "reports", "format": "csv" } },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "fl.charset.decode(fl.url.decode(manager, false), 'utf-8', true) -> boss, fl.charset.decode(fl.url.decode(employee, false), 'utf-8', true) -> person"
+      }
+    },
+    { "kind": "op", "op": "relix:closure", "params": { "from": "boss", "to": "person" } },
+    {
+      "kind": "op",
+      "op": "relix:group",
+      "params": { "spec": "boss, COUNT(*) -> people" }
+    },
+    { "kind": "op", "op": "relix:sort", "params": { "keys": "people DESC, boss" } }
+  ]
+}

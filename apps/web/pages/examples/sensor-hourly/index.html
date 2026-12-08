@@ -1,0 +1,307 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What is the hourly temperature of each sensor? | Forge examples</title>
+    <meta
+      name="description"
+      content="Decode temperatures that arrive as hexadecimal 32-bit floats, drop a faulty reading and average the rest for each hour."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/sensor-hourly/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>What is the hourly temperature of each sensor?</h1>
+      <p class="lead">
+        Decode temperatures that arrive as hexadecimal 32-bit floats, drop a faulty reading and
+        average the rest for each hour.
+      </p>
+      <p class="tags"><span class="tag">Forge + Relix</span></p>
+      <p>
+        Two temperature sensors report every few minutes, and one of them sent a faulty reading.
+        What is the average temperature of each sensor for each hour? Each reading is a 32-bit
+        floating-point number, written as eight hexadecimal digits.
+      </p>
+      <p>
+        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1xZJPb9QwEMW_SpRLWylUHv_3CiEt0AOHFtRtTwihsT3eTZtNVkm2Lar63XGWBW2F4FIJLpZn5tn6Pfs9lqnrl1TOoCqHkTZDOfv8WN7WbSxnZbcpq2mZlT019cOsbjfbMbc22OM6Kx-nw2scs6CNN0PX5tmIfqfHWLfLoXyqyhUOq9xShqSQFpgmiF7EaFD45ICjAufBiCAxOhAKE3KdbGScp6iT1GSi5JCv-iPYpu9uKDxHC12zXbd5Ww7UDl1fFe_mi6tjHIv5orj6cH62uJqffzopXr0pcKyK1JympsPxNFLoIh3nekUPP6se70-q4kjwo7z6enm0O_djGA9MGocApAVH7hgp5gMyp63WIhgBUkrSyoDyzqDX5JgKMigXyInoSKB6ucnJy87oHm5ye3F9_vbscoccqBnq7fCPkAdqfifeKfccxetCswMY0h6Y0hTRqiRkBtFRKcZMoMAkU5YAOY9ZwUlz9JwoCFI6ZwpMYPFvMLG7bwdcbxp6HuFtG8Y6Z3dW4t0yj-p2pP4Om9yA1SSl_tf7TgGv1zSM-Z7pwHgYcHDWSLBSWZTRSCaNSkZra3wSjivPJHCJgknuc-BJGZusUSJnW3Cn7Mv_3m_DLY3TN6-6ba4vP15fvD_Orr7un7sq4H-koOufk9_St0PsCfYQhZIGMoKcV2AUMMe1oag59xAAmaQgPROoQYRkuBIpcquDAaEtGZvj9OXpOw&amp;t=1lZLPCsIwDIcHXsTH6NlB-mez6XN48pZ1Q7xM2AQP4gv5lOagl6aFNaeWwEd-X9Lsl4nG23xdm2b3eal1mtf7osLv0ZI6Knrw34DpW21a0GfwAboAcOHeQk9uOk0OuNT7sBlhIEWcLFcNwiUIQ1Q7RSeC-BjjuB2BQYsgsRZhxRRTz7UZwSPoFDHYKp2M6NIgg0ZEyiKGvE7hAqG4kQLCpUGwHCSLQHmdWD6tAkK4QCpuJIdgEVYgfJULRkgX_9P6Ag"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input tabs below is written into the
+        address, compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input tabs</h2>
+      <p>
+        The recipe reads one named input tab, <code>readings</code>: one JSON object per line, with
+        a <code>sensor</code>, a time <code>at</code> and the hexadecimal <code>raw</code> value.
+        The readings are made up.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            Tab readings: the first 6 of 14 rows
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">sensor</th>
+              <th scope="col">at</th>
+              <th scope="col">raw</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>sensor-a</td>
+              <td>2026-12-01T08:05:00Z</td>
+              <td>41a40000</td>
+            </tr>
+            <tr>
+              <td>sensor-a</td>
+              <td>2026-12-01T08:20:00Z</td>
+              <td>41a73333</td>
+            </tr>
+            <tr>
+              <td>sensor-a</td>
+              <td>2026-12-01T08:40:00Z</td>
+              <td>42aa0000</td>
+            </tr>
+            <tr>
+              <td>sensor-a</td>
+              <td>2026-12-01T08:55:00Z</td>
+              <td>41a8cccd</td>
+            </tr>
+            <tr>
+              <td>sensor-a</td>
+              <td>2026-12-01T09:10:00Z</td>
+              <td>41accccd</td>
+            </tr>
+            <tr>
+              <td>sensor-a</td>
+              <td>2026-12-01T09:35:00Z</td>
+              <td>41ae6666</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="steps">The steps</h2>
+      <p>
+        Forge turns the bytes into numbers and Relix averages them by time. A Relix step calls a
+        Forge operation by its name with <code>fl.</code> in front, so <code>float:decode</code> is
+        <code>fl.float.decode</code>.
+      </p>
+      <ol class="steps">
+        <li>
+          <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads
+          <code>readings</code> as NDJSON.
+        </li>
+        <li>
+          <strong>Decode the value</strong> (Forge, called from Relix).
+          <code>fl.hex.decode</code> turns the digits into four bytes and
+          <code>fl.float.decode</code> reads them as a big-endian 32-bit float. Relix turns
+          <code>at</code> into a timestamp.
+        </li>
+        <li><strong>Make a number</strong> (Relix). The decoded text is cast to a number.</li>
+        <li>
+          <strong>Drop the fault</strong> (Relix). Keep the readings below 60 degrees. One reading
+          is 85 degrees.
+        </li>
+        <li>
+          <strong>Downsample</strong> (Relix). One row for each sensor and each hour, with the
+          average of the readings in that hour.
+        </li>
+        <li><strong>Round and sort</strong> (Relix). One decimal, ordered by sensor and hour.</li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>
+        Each operation links to its reference page in Forge. A Relix word also links to its page on
+        the Relix website, which is another site.
+      </p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/relix/input/"><code>relix:input</code></a>
+        </li>
+        <li>
+          <a href="/ops/relix/project/"><code>relix:project</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/project.html"
+            rel="noopener noreferrer"
+            >Relix reference: project</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/select/"><code>relix:select</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/select.html"
+            rel="noopener noreferrer"
+            >Relix reference: select</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/downsample/"><code>relix:downsample</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/advanced/downsample.html"
+            rel="noopener noreferrer"
+            >Relix reference: downsample</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/sort/"><code>relix:sort</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/sort.html"
+            rel="noopener noreferrer"
+            >Relix reference: sort</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/float/decode/"><code>float:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.float.decode</code>)</span>
+        </li>
+        <li>
+          <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.hex.decode</code>)</span>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        Six rows: three hours for each sensor, from 14 readings. The first hour of
+        <code>sensor-a</code> is 20.8, the average of 20.5, 20.9 and 21.1. Without the filter the
+        faulty 85 would have lifted it to 36.9.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            The result: one average for each sensor and hour
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">sensor</th>
+              <th scope="col">hour</th>
+              <th scope="col">celsius</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>sensor-a</td>
+              <td>2026-12-01T08:00:00Z</td>
+              <td>20.8</td>
+            </tr>
+            <tr>
+              <td>sensor-a</td>
+              <td>2026-12-01T09:00:00Z</td>
+              <td>21.7</td>
+            </tr>
+            <tr>
+              <td>sensor-a</td>
+              <td>2026-12-01T10:00:00Z</td>
+              <td>22.3</td>
+            </tr>
+            <tr>
+              <td>sensor-b</td>
+              <td>2026-12-01T08:00:00Z</td>
+              <td>18.2</td>
+            </tr>
+            <tr>
+              <td>sensor-b</td>
+              <td>2026-12-01T09:00:00Z</td>
+              <td>19.1</td>
+            </tr>
+            <tr>
+              <td>sensor-b</td>
+              <td>2026-12-01T10:00:00Z</td>
+              <td>19.3</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="relix">The same recipe as Relix text</h2>
+      <p>
+        In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+        recipe as one Relix query. The tab is the table <code>readings</code>.
+        <code>DOWNSAMPLE at BY '1h' USING AVG PER sensor</code> is one operator that gives the
+        hourly buckets in a column named <code>bucket</code>. SQL needs a truncated timestamp and a
+        <code>GROUP BY</code>. The first line says that the <code>fl.</code> calls need Forge to
+        run.
+      </p>
+      <figure class="sample">
+        <figcaption>The Relix text of the recipe</figcaption>
+        <pre class="code">
+-- Calls fl.float, fl.hex: this script runs in JVM Relix only with relix-fl installed.
+query { SORT sensor, hour (PROJECT sensor, bucket -&gt; hour, ROUND(avg_celsius, 1) -&gt; celsius (DOWNSAMPLE at BY &#39;1h&#39; USING AVG PER sensor (SELECT celsius &lt; 60 (PROJECT sensor, at, IIf((decoded = NULL), NULL, CDbl(decoded)) -&gt; celsius (PROJECT sensor, to_timestamp(at) -&gt; at, fl.float.decode(fl.hex.decode(raw), &quot;32&quot;, &quot;big&quot;) -&gt; decoded (readings)))))) };
+</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

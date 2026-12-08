@@ -1,0 +1,59 @@
+<!--prose:intro-->
+<p>
+  A web server writes one line for each request. Which two pages were requested most often for each
+  status code, and how many bytes did they send? The status, the path and the size are all inside
+  the text of the line, and the path is percent-encoded.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads one named input tab, <code>access</code>: web-server log lines, one request per
+  line, in the common log format. The example data is made up.
+</p>
+
+<!--prose:steps-->
+<p>
+  Forge takes each line apart and Relix keeps the best rows of each group. A Relix step calls a
+  Forge operation by its name with <code>fl.</code> in front, so <code>regex:replace</code> is
+  <code>fl.regex.replace</code>.
+</p>
+<ol class="steps">
+  <li>
+    <strong>Read the tab</strong> (Relix). Each line is read as one row with one column,
+    <code>c1</code>: a tab-separated table with no header, and no tabs in the lines.
+  </li>
+  <li>
+    <strong>Take the line apart</strong> (Forge, called from Relix). <code>fl.regex.replace</code>
+    matches the whole line and keeps one captured part: the status code, the path or the size.
+    <code>fl.url.decode</code> and <code>fl.charset.decode</code> turn <code>%20</code> and
+    <code>%C3%A9</code> in the path back into a space and an accented letter.
+  </li>
+  <li>
+    <strong>Make numbers</strong> (Relix). The status and the size are cast from text to numbers.
+  </li>
+  <li>
+    <strong>Count</strong> (Relix). Group by status and path. Count the requests as
+    <code>hits</code> and add up the bytes.
+  </li>
+  <li>
+    <strong>Keep the top two</strong> (Relix). <code>TOP 2</code> by hits in each status. Equal hits
+    are put in path order, so the choice does not change from one run to the next.
+  </li>
+  <li><strong>Sort</strong> (Relix) by status, then hits, most first.</li>
+</ol>
+
+<!--prose:result-->
+<p>
+  Each status code keeps its two busiest paths. Status 200 has a tie of three hits between
+  <code>/café/menu</code> and <code>/docs/getting started</code>, so <code>/pricing</code> (two
+  hits) is left out. Status 404 is mostly <code>/old-pricing</code>, a link that someone should
+  redirect. Status 500 is mostly <code>/api/orders</code>.
+</p>
+
+<!--prose:relix-->
+<p>
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
+  as one Relix query. The log is a table named <code>access</code>.
+  <code>TOP 2 … PER status</code> is one operator: SQL needs a window function and a filter on a
+  rank for the same thing. The first line says that the <code>fl.</code> calls need Forge to run.
+</p>

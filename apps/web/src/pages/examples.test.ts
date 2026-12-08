@@ -41,16 +41,10 @@ import { catalogueWithPack, exampleFragment, fragmentDiffers } from "./examples.
 import type { ExampleSources } from "./examples.js";
 import { listExamples, readExample } from "./examples-fs.js";
 import type { ExampleFiles, ResultFile } from "./examples-fs.js";
-import {
-  examplePage,
-  indexPage,
-  relixDocUrl,
-  sitemapWith,
-  usedOps,
-  usesRelix,
-} from "./examples-page.js";
+import { examplePage, indexPage, sitemapWith, usedOps, usesRelix } from "./examples-page.js";
 import type { PageEnv } from "./examples-page.js";
 import { pageInputs } from "../../vite.pages.js";
+import { relixReferenceUrl } from "./relix-links.js";
 import { slugSegment } from "./slug.js";
 
 const requireFromHere = createRequire(import.meta.url);
@@ -353,7 +347,8 @@ describe.each(slugs)("the example %s", (slug) => {
       expect(found.find((a) => a.href === here)?.text).toBe(op.qname);
       if (op.vocab !== "relix") continue;
       for (const key of reference.words[op.name] ?? []) {
-        const url = relixDocUrl(key);
+        const url = relixReferenceUrl(key);
+        expect(url, `${op.qname}: a reference link for ${key}`).not.toBeNull();
         expect(url).toMatch(/^https:\/\/relix\.darkcollective\.com\/reference\/.+\.html$/);
         const link = found.find((a) => a.href === url);
         expect(link, `${op.qname}: the link to ${url}`).toBeDefined();

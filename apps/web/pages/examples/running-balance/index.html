@@ -1,0 +1,357 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What is the running balance of each account? | Forge examples</title>
+    <meta
+      name="description"
+      content="Read amounts and memos that are written as text, then keep a running balance for each account."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/running-balance/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>What is the running balance of each account?</h1>
+      <p class="lead">
+        Read amounts and memos that are written as text, then keep a running balance for each
+        account.
+      </p>
+      <p class="tags"><span class="tag">Forge + Relix</span></p>
+      <p>
+        A bank export lists transactions, not balances. What is the balance of each account after
+        each transaction? The export writes the amounts as text with thousands separators, and the
+        memos are percent-encoded.
+      </p>
+      <p>
+        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1vZJNj9MwEIb_SuRLWym78rfjHpAK4rYL0pYVB8RhbI_TsPlSPtCiqv8dpwXUlYAT4hDLM349fp_JHEnshhLJluVknLAfyfbTkTxVbSBb0vUkX5YtGbCunrdV289TSvUwQJOUx-VyA1MS-PFrOpjApX2NocSBnHJygPGQEsqgFLJgVCMLToRgQLhoGQfFrGNGeAnBMqEgAtexCJTzGHSUGk2QnKVSf_TUD90X9C9d-a6emzZtCXjfze2UZ32X6EKexfrWH2AYcboN6LuA65SZh_pn1GDTJRXUI27ybDVP8aZY5dk0zLjJbl5lbTfhucqAJT6nta_B4xqayzOrPIlX5-8sD1VZTeNVK4wFxlALDtxSVNR5oFYXWgtvBJNSolaGKWcNOI2WKi-9sh6tCBYFqH_YigvKm93-w_piM9vts3eP96_fPpy9X5j-k_ehq-uqLV94h7JMXYYpTSfZP97_aPImaWABclBD6zGFMd1YRLu7u-zh_cf9UiUN4C_mFI_dsIzphf2KyQrwQgdggCIy74xnQXrDvDCcB4eRc8oKKqORQBVFmoCCB2RWoOI0_o3p_OY10BN--82fuO4wRs3QCLROMaMYtVwbDJpzxzwDKtFLRwVoJnw0XIkYeKGTXaELNAUlp8-n7w&amp;t=1hc-9TsMwEAfwsDD0MSp5O0fncxzIGKUVIAYkQN1DcimVGjtyHPFwvBxO1c0gFsuyf__7yG7P3B_ZZ9nNd9t1brEBJjcH7mHk0UE7rk-b5vFZKkQgpFIqkqjgZWJ7skdB2HNMnAJsVfzHHHGbeg2vbEPEYk_iHkWl433HHY8f7EFWZs2lMQNNO4hGi7qK_rzY7hOkKnLzi61ii2GxvdB1tM737Nd-pAuCUudkkogieGjnCyrjObmvdRZFmBe4easPkv5d2QBeV058Ce--tfNwGcMtEUsF5g-tEJ5sYM9zgCJXdykwaTkN5bXcDw"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input tabs below is written into the
+        address, compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input tabs</h2>
+      <p>
+        The recipe reads one named input tab, <code>ledger</code>, a CSV table with the columns
+        <code>account</code>, <code>posted</code>, <code>memo</code> and <code>amount</code>. The
+        accounts and amounts are made up.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            Tab ledger: all 9 rows
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">account</th>
+              <th scope="col">posted</th>
+              <th scope="col">memo</th>
+              <th scope="col">amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-01</td>
+              <td>Opening%20deposit</td>
+              <td>1,200.00</td>
+            </tr>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-03</td>
+              <td>Rent%20%E2%80%93%20December</td>
+              <td>-950.00</td>
+            </tr>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-05</td>
+              <td>Caf%C3%A9%20lunch</td>
+              <td>-14.50</td>
+            </tr>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-09</td>
+              <td>Refund%3A%20order%20%2342</td>
+              <td>63.25</td>
+            </tr>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-12</td>
+              <td>Gas%20%26%20power</td>
+              <td>-120.40</td>
+            </tr>
+            <tr>
+              <td>SAV-200</td>
+              <td>2026-12-01</td>
+              <td>Opening%20deposit</td>
+              <td>5,000.00</td>
+            </tr>
+            <tr>
+              <td>SAV-200</td>
+              <td>2026-12-06</td>
+              <td>Transfer%20out</td>
+              <td>-1,500.00</td>
+            </tr>
+            <tr>
+              <td>SAV-200</td>
+              <td>2026-12-10</td>
+              <td>Interest</td>
+              <td>4.17</td>
+            </tr>
+            <tr>
+              <td>SAV-200</td>
+              <td>2026-12-15</td>
+              <td>Transfer%20out</td>
+              <td>-3,600.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="steps">The steps</h2>
+      <p>
+        Forge cleans the text and Relix does the running total. A Relix step calls a Forge operation
+        by its name with <code>fl.</code> in front, so <code>url:decode</code> is
+        <code>fl.url.decode</code>.
+      </p>
+      <ol class="steps">
+        <li>
+          <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads
+          <code>ledger</code> as CSV.
+        </li>
+        <li>
+          <strong>Clean the text</strong> (Forge, called from Relix). <code>fl.url.decode</code> and
+          <code>fl.charset.decode</code> turn each memo back into plain text.
+          <code>fl.regex.replace</code>
+          removes the commas from the amount.
+        </li>
+        <li><strong>Make a number</strong> (Relix). The amount is cast from text to a number.</li>
+        <li>
+          <strong>Add up</strong> (Relix). <code>ROLLING SUM</code> over all rows so far, in date
+          order, separately for each account. Every row is kept and gets a
+          <code>balance</code> column.
+        </li>
+        <li><strong>Sort</strong> (Relix) by account, then date.</li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>
+        Each operation links to its reference page in Forge. A Relix word also links to its page on
+        the Relix website, which is another site.
+      </p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/relix/input/"><code>relix:input</code></a>
+        </li>
+        <li>
+          <a href="/ops/relix/project/"><code>relix:project</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/project.html"
+            rel="noopener noreferrer"
+            >Relix reference: project</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/rolling/"><code>relix:rolling</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/rolling.html"
+            rel="noopener noreferrer"
+            >Relix reference: rolling</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/sort/"><code>relix:sort</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/sort.html"
+            rel="noopener noreferrer"
+            >Relix reference: sort</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/charset/decode/"><code>charset:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.charset.decode</code>)</span>
+        </li>
+        <li>
+          <a href="/ops/url/decode/"><code>url:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.url.decode</code>)</span>
+        </li>
+        <li>
+          <a href="/ops/regex/replace/"><code>regex:replace</code></a>
+          <span class="how">(called from Relix as <code>fl.regex.replace</code>)</span>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        All nine transactions are still there, each with the balance after it. The checking account
+        ends at 178.35. The savings account ends at -95.83: the last transfer was bigger than what
+        was left.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            The result: every transaction with the balance after it
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">account</th>
+              <th scope="col">posted</th>
+              <th scope="col">note</th>
+              <th scope="col">amount</th>
+              <th scope="col">balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-01</td>
+              <td>Opening deposit</td>
+              <td>1200</td>
+              <td>1200</td>
+            </tr>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-03</td>
+              <td>Rent – December</td>
+              <td>-950</td>
+              <td>250</td>
+            </tr>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-05</td>
+              <td>Café lunch</td>
+              <td>-14.5</td>
+              <td>235.5</td>
+            </tr>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-09</td>
+              <td>Refund: order #42</td>
+              <td>63.25</td>
+              <td>298.75</td>
+            </tr>
+            <tr>
+              <td>CHK-100</td>
+              <td>2026-12-12</td>
+              <td>Gas &amp; power</td>
+              <td>-120.4</td>
+              <td>178.35</td>
+            </tr>
+            <tr>
+              <td>SAV-200</td>
+              <td>2026-12-01</td>
+              <td>Opening deposit</td>
+              <td>5000</td>
+              <td>5000</td>
+            </tr>
+            <tr>
+              <td>SAV-200</td>
+              <td>2026-12-06</td>
+              <td>Transfer out</td>
+              <td>-1500</td>
+              <td>3500</td>
+            </tr>
+            <tr>
+              <td>SAV-200</td>
+              <td>2026-12-10</td>
+              <td>Interest</td>
+              <td>4.17</td>
+              <td>3504.17</td>
+            </tr>
+            <tr>
+              <td>SAV-200</td>
+              <td>2026-12-15</td>
+              <td>Transfer out</td>
+              <td>-3600</td>
+              <td>-95.83</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="relix">The same recipe as Relix text</h2>
+      <p>
+        In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+        recipe as one Relix query. <code>ROLLING SUM(amount) OVER ALL ROWS … PER account</code> is a
+        running total in one clause. SQL needs a window function with a frame for the same thing.
+        The first line says that the <code>fl.</code> calls need Forge to run.
+      </p>
+      <figure class="sample">
+        <figcaption>The Relix text of the recipe</figcaption>
+        <pre class="code">
+-- Calls fl.charset, fl.regex, fl.url: this script runs in JVM Relix only with relix-fl installed.
+query { SORT account, posted (ROLLING SUM(amount) OVER ALL ROWS SORT posted PER account AS balance (PROJECT account, posted, note, IIf((digits = NULL), NULL, CDbl(digits)) -&gt; amount (PROJECT account, posted, fl.charset.decode(fl.url.decode(memo, false), &quot;utf-8&quot;, true) -&gt; note, fl.regex.replace(amount, &quot;,&quot;, &quot;&quot;, &quot;&quot;) -&gt; digits (ledger)))) };
+</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

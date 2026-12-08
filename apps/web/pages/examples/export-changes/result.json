@@ -1,0 +1,15 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "id", "type": "int" },
+    { "name": "name", "type": "str" },
+    { "name": "email", "type": "str" },
+    { "name": "plan", "type": "str" }
+  ],
+  "rows": [
+    [2, "Bo", "bo@example.com", "pro"],
+    [2, "Bo", "bo@example.com", "team"],
+    [4, "Di", "di@example.com", "free"],
+    [6, "Fay", "fay@example.com", "free"]
+  ]
+}

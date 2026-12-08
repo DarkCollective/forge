@@ -1,0 +1,337 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What changed between the Monday and Friday exports? | Forge examples</title>
+    <meta
+      name="description"
+      content="Compare two exports of one table, where one hides the addresses in Base64, and list only the rows that are in one export and not both."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/examples/export-changes/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>What changed between the Monday and Friday exports?</h1>
+      <p class="lead">
+        Compare two exports of one table, where one hides the addresses in Base64, and list only the
+        rows that are in one export and not both.
+      </p>
+      <p class="tags"><span class="tag">Forge + Relix</span></p>
+      <p>
+        Two exports of the same customer table were made on different days. What changed between
+        them? The Monday export hides the addresses in Base64. The Friday export has them in plain
+        text. A row that changed, or that is in only one export, is what we want to see.
+      </p>
+      <p>
+        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1rVLLitwwEPwVo8tkwbOo9bR8yI-EEFqt1o6zfiF7QoZh_z1yYEM2kD3tRbRKrVZVqe4iL-WJRQ-t2HZeN9F_uYvnYU6iF8sq2mPpReFx-NkP83rdK7Riwal23o_LE-61gbYf9WDHWOtpmRPexEsrLrhdKmA9G206kI4hRZ2SRx1zAIUWQgSvyWAKoC1mVC53SSqVk8vGsU9GQR31X05rWb4zvWVFy3id5lqKIbXNjBO3TR4f6YJl4_0xMS2JP1Uk4sbOvAI84TB-i860zWnbsYoo6fRQN9c9n7tT2-zlyg_N-XPzu7Nt1hHnv2T6gADstEIVJFsZCWVwnXOavAZjDDvrwcbgMToO0pIhG4iDToE12vdkbrdp4r0MdE5Dzlx4JhZ_Xu7QUh3qXQJLCZDJm06S8ZlispZcBNAmSu_YKpLGk-qIM9gOVJRgDveGtaZAjJwPL8vwdNkPKz8qE7kMH52Jry_v-bWUt6ye-fYaiH-_jbMD9ppDtOAtyKCc5-SUikCA0jBV6zQ60JS9sjon1TnyoF3HvpMHk18&amp;t=1bc5NDoIwEIbhrlhwlolRfkxcmIh_rNUolo2Z2hJqWkoQoz2IF_GEKm4ksH4z8z3E0abgaAkhL8mhQC1AaJTqxMYBlAoLdwQRR6DJNt_Eh4AmozuL9zfqTWrIKiFcD-YGqJ5E6THP2XF-TXfhhXnDKZSVcX1YWKC-6q8BLCWkcU9tXoewUp-ePMrOdC1Qu8TJKvnTP1v6fzlynIkH6lKJwdnoPzQzrdC8bLxn2wpf6Y8ilOyejGGNFjK03Zk3"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input tabs below are written into the
+        address, compressed but not encrypted. They are made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input tabs</h2>
+      <p>
+        The recipe reads two named input tabs, both CSV tables. <code>monday</code> has the columns
+        <code>id</code>, <code>name</code>, <code>email_b64</code> and <code>plan</code>.
+        <code>friday</code> has <code>id</code>, <code>name</code>, <code>email</code> and
+        <code>plan</code>. The names and addresses are made up.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            Tab monday: all 5 rows
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">id</th>
+              <th scope="col">name</th>
+              <th scope="col">email_b64</th>
+              <th scope="col">plan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>Ada</td>
+              <td>YWRhQGV4YW1wbGUuY29t</td>
+              <td>free</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Bo</td>
+              <td>Ym9AZXhhbXBsZS5jb20=</td>
+              <td>pro</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Cy</td>
+              <td>Y3lAZXhhbXBsZS5jb20=</td>
+              <td>pro</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Di</td>
+              <td>ZGlAZXhhbXBsZS5jb20=</td>
+              <td>free</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Eli</td>
+              <td>ZWxpQGV4YW1wbGUuY29t</td>
+              <td>team</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sample">
+        <table>
+          <caption>
+            Tab friday: all 5 rows
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">id</th>
+              <th scope="col">name</th>
+              <th scope="col">email</th>
+              <th scope="col">plan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>Ada</td>
+              <td>ada@example.com</td>
+              <td>free</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Bo</td>
+              <td>bo@example.com</td>
+              <td>team</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Cy</td>
+              <td>cy@example.com</td>
+              <td>pro</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Eli</td>
+              <td>eli@example.com</td>
+              <td>team</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td>Fay</td>
+              <td>fay@example.com</td>
+              <td>free</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="steps">The steps</h2>
+      <p>
+        Forge makes the two tables comparable and Relix compares them. A Relix step calls a Forge
+        operation by its name with <code>fl.</code> in front, so <code>base64:decode</code> is
+        <code>fl.base64.decode</code>.
+      </p>
+      <ol class="steps">
+        <li>
+          <strong>Read the Monday tab</strong> (Relix). <code>relix:input</code> reads it as CSV.
+        </li>
+        <li>
+          <strong>Decode the address</strong> (Forge, called from Relix).
+          <code>fl.base64.decode</code> and <code>fl.charset.decode</code> turn
+          <code>email_b64</code> into the column <code>email</code>, so both tables now have the
+          same columns.
+        </li>
+        <li>
+          <strong>Compare</strong> (Relix). The symmetric difference keeps the rows that are in one
+          table and not in the other. Its other side is a lane of its own that reads the
+          <code>friday</code> tab.
+        </li>
+        <li><strong>Sort</strong> (Relix) by id, then plan.</li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>
+        Each operation links to its reference page in Forge. A Relix word also links to its page on
+        the Relix website, which is another site.
+      </p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/relix/input/"><code>relix:input</code></a>
+        </li>
+        <li>
+          <a href="/ops/relix/project/"><code>relix:project</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/project.html"
+            rel="noopener noreferrer"
+            >Relix reference: project</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/symmetric-difference/"><code>relix:symmetric-difference</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/set-operations/symmetric-difference.html"
+            rel="noopener noreferrer"
+            >Relix reference: symmetric-difference</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/relix/sort/"><code>relix:sort</code></a>
+          <a
+            href="https://relix.darkcollective.com/reference/operators/sort.html"
+            rel="noopener noreferrer"
+            >Relix reference: sort</a
+          >
+          <span class="ext">(external site: relix.darkcollective.com)</span>
+        </li>
+        <li>
+          <a href="/ops/charset/decode/"><code>charset:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.charset.decode</code>)</span>
+        </li>
+        <li>
+          <a href="/ops/base64/decode/"><code>base64:decode</code></a>
+          <span class="how">(called from Relix as <code>fl.base64.decode</code>)</span>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        Ada, Cy and Eli are the same in both exports, so they are gone. Bo shows twice: on the
+        <code>pro</code> plan on Monday and on the <code>team</code> plan on Friday, which is a
+        change. Di has one row, from Monday only: the customer left. Fay has one row, from Friday
+        only: a new customer.
+      </p>
+      <div class="sample">
+        <table>
+          <caption>
+            The result: the rows that are in only one of the two exports
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">id</th>
+              <th scope="col">name</th>
+              <th scope="col">email</th>
+              <th scope="col">plan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>2</td>
+              <td>Bo</td>
+              <td>bo@example.com</td>
+              <td>pro</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Bo</td>
+              <td>bo@example.com</td>
+              <td>team</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Di</td>
+              <td>di@example.com</td>
+              <td>free</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td>Fay</td>
+              <td>fay@example.com</td>
+              <td>free</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="relix">The same recipe as Relix text</h2>
+      <p>
+        In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+        recipe as one Relix query. The two tabs are the tables <code>monday</code> and
+        <code>friday</code>, and <code>SYMDIFF</code> is the operator between them. SQL has no such
+        operator: it needs two <code>EXCEPT</code> queries and a union. The first line says that the
+        <code>fl.</code> calls need Forge to run.
+      </p>
+      <figure class="sample">
+        <figcaption>The Relix text of the recipe</figcaption>
+        <pre class="code">
+-- Calls fl.base64, fl.charset: this script runs in JVM Relix only with relix-fl installed.
+query { SORT id, plan ((PROJECT id, name, fl.charset.decode(fl.base64.decode(email_b64, &quot;standard&quot;), &quot;utf-8&quot;, true) -&gt; email, plan (monday)) SYMDIFF (friday)) };
+</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "account", "type": "str" },
+    { "name": "posted", "type": "str" },
+    { "name": "note", "type": "str" },
+    { "name": "amount", "type": "num" },
+    { "name": "balance", "type": "num" }
+  ],
+  "rows": [
+    ["CHK-100", "2026-12-01", "Opening deposit", 1200, 1200],
+    ["CHK-100", "2026-12-03", "Rent – December", -950, 250],
+    ["CHK-100", "2026-12-05", "Café lunch", -14.5, 235.5],
+    ["CHK-100", "2026-12-09", "Refund: order #42", 63.25, 298.75],
+    ["CHK-100", "2026-12-12", "Gas & power", -120.4, 178.35],
+    ["SAV-200", "2026-12-01", "Opening deposit", 5000, 5000],
+    ["SAV-200", "2026-12-06", "Transfer out", -1500, 3500],
+    ["SAV-200", "2026-12-10", "Interest", 4.17, 3504.17],
+    ["SAV-200", "2026-12-15", "Transfer out", -3600, -95.83]
+  ]
+}

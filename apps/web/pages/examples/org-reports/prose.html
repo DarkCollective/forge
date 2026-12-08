@@ -1,0 +1,52 @@
+<!--prose:intro-->
+<p>
+  A list says who reports to whom. How many people are under each manager, counting the people who
+  report to them, the people who report to those, and so on down? The names in the list are
+  percent-encoded.
+</p>
+
+<!--prose:inputs-->
+<p>
+  The recipe reads one named input tab, <code>reports</code>, a CSV table with the columns
+  <code>manager</code> and <code>employee</code>: one row for each direct report. The people are
+  made up.
+</p>
+
+<!--prose:steps-->
+<p>
+  Forge decodes the names and Relix follows the chains. A Relix step calls a Forge operation by its
+  name with <code>fl.</code> in front, so <code>url:decode</code> is <code>fl.url.decode</code>.
+</p>
+<ol class="steps">
+  <li>
+    <strong>Read the tab</strong> (Relix). <code>relix:input</code> reads <code>reports</code> as
+    CSV.
+  </li>
+  <li>
+    <strong>Decode the names</strong> (Forge, called from Relix). <code>fl.url.decode</code> and
+    <code>fl.charset.decode</code> turn <code>In%C3%A8s%20Moreau</code> into
+    <code>Inès Moreau</code>, in two new columns, <code>boss</code> and <code>person</code>.
+  </li>
+  <li>
+    <strong>Follow the chains</strong> (Relix). <code>CLOSURE</code> adds a row for every manager
+    and every person below them, at any depth.
+  </li>
+  <li><strong>Count</strong> (Relix). Group by boss and count the rows.</li>
+  <li><strong>Sort</strong> (Relix) by size, most first.</li>
+</ol>
+
+<!--prose:result-->
+<p>
+  Inès Moreau is at the top with 8 people: everybody. Zoë Park has 5, Li Wei has 2, and Ana Silva
+  and Raj Patel have 1 each. A person with nobody below them is not in the result. Counting only the
+  direct reports would give Inès 2.
+</p>
+
+<!--prose:relix-->
+<p>
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
+  as one Relix query. The tab is the table <code>reports</code>.
+  <code>CLOSURE boss, person</code> is one operator. SQL needs a recursive query for it. The first
+  line says that the <code>fl.</code>
+  calls need Forge to run.
+</p>

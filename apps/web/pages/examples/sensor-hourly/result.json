@@ -1,0 +1,16 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "sensor", "type": "str" },
+    { "name": "hour", "type": "str", "origin": "TIMESTAMP" },
+    { "name": "celsius", "type": "num" }
+  ],
+  "rows": [
+    ["sensor-a", "2026-12-01T08:00:00Z", 20.8],
+    ["sensor-a", "2026-12-01T09:00:00Z", 21.7],
+    ["sensor-a", "2026-12-01T10:00:00Z", 22.3],
+    ["sensor-b", "2026-12-01T08:00:00Z", 18.2],
+    ["sensor-b", "2026-12-01T09:00:00Z", 19.1],
+    ["sensor-b", "2026-12-01T10:00:00Z", 19.3]
+  ]
+}

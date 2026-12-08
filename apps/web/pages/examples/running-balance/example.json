@@ -1,0 +1,11 @@
+{
+  "title": "What is the running balance of each account?",
+  "summary": "Read amounts and memos that are written as text, then keep a running balance for each account.",
+  "order": 210,
+  "tags": ["Forge", "Relix"],
+  "tabs": [{ "name": "ledger", "file": "ledger.csv", "format": "csv", "limit": 100 }],
+  "result": {
+    "view": "table",
+    "caption": "The result: every transaction with the balance after it"
+  }
+}
