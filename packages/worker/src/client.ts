@@ -269,7 +269,7 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     const delay = Math.min(Math.max(ms, 0), MAX_TIMER);
     a.deadlineAt = performance.now() + delay;
     a.deadlineTimer = setTimeout(() => {
-      kill("E_LIMIT_TIME", "the bake exceeded its time limit and was terminated");
+      kill("E_LIMIT_TIME", "the run exceeded its time limit and was terminated");
     }, delay);
   }
 
@@ -362,7 +362,7 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
     abortCounts();
     if (active !== null) await cancel();
     const id = nextId++;
-    if (lastInit === null) return notReady(id, "the baker has not been initialised");
+    if (lastInit === null) return notReady(id, "the runner has not been initialised");
     const h = ensureHost();
     if (!(await hostReady)) return notReady(id, "the worker could not be initialised");
     if (h !== host) return synthesised(id, "E_INTERNAL", "the worker failed", null, 0, true);
@@ -560,7 +560,7 @@ export const createBakerClient: CreateBakerClientFn = (options): BakerClient => 
       if (a.flag !== null) Atomics.store(a.flag, 0, 1);
       host?.postMessage({ type: "cancel", id: a.id });
       a.cancelTimer = setTimeout(() => {
-        kill("E_ABORTED", "the bake did not stop and was terminated");
+        kill("E_ABORTED", "the run did not stop and was terminated");
       }, cancelGraceMs);
     }
     await a.settled;

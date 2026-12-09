@@ -77,7 +77,7 @@ export function checkBakeInputs(
   if (inputs === undefined) return null;
   if (inputs.length > BAKE_INPUT_LIMITS.maxInputs) {
     return protocolError(
-      `a bake may have at most ${BAKE_INPUT_LIMITS.maxInputs} named inputs, it has ${inputs.length}`,
+      `a run may have at most ${BAKE_INPUT_LIMITS.maxInputs} named inputs, it has ${inputs.length}`,
       "input-count",
     );
   }

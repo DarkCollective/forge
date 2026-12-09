@@ -418,7 +418,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
   }
 
   function magicEnvironment(): MagicEnvironment {
-    if (ready === null) throw new Error("the baker has not been initialised");
+    if (ready === null) throw new Error("the runner has not been initialised");
     if (environment?.of !== ready) {
       environment = {
         of: ready,
@@ -446,12 +446,12 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     if (options.packLoader !== undefined) return options.packLoader.loadBundle(names, packs);
     const first = packs[0];
     if (first !== undefined) {
-      throw new PackInitError("unknown-pack", `unknown pack '${first}': this baker has no packs`, {
+      throw new PackInitError("unknown-pack", `unknown pack '${first}': this runner has no packs`, {
         pack: first,
       });
     }
     if (options.loadBundle === undefined) {
-      throw new Error("the baker was created with neither loadBundle nor packLoader");
+      throw new Error("the runner was created with neither loadBundle nor packLoader");
     }
     return { ...(await options.loadBundle(names)), packs: [] };
   }
@@ -562,8 +562,8 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     const failed = (code: BakeErrorCode, message: string, e: Partial<BakeError> = {}): BakeResult =>
       finish({ ok: false, error: bakeError(code, message, e) });
 
-    if (myEpoch !== epoch) return failed("E_ABORTED", "superseded by a newer bake");
-    if (ready === null) return failed("E_NOT_READY", "the baker has not been initialised");
+    if (myEpoch !== epoch) return failed("E_ABORTED", "superseded by a newer run");
+    if (ready === null) return failed("E_NOT_READY", "the runner has not been initialised");
     const { runtime, catalogue, hooks } = ready;
 
     // A bad request: no step runs and the recipe is not looked at (RECIPES-1.2.md section 7.2).
@@ -572,7 +572,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
 
     const validation = validateRecipe(recipe, catalogue, { pins: opts.pins ?? "warn" });
     if (!validation.ok) {
-      return failed("E_RECIPE_INVALID", "the recipe is not valid", { issues: validation.issues });
+      return failed("E_RECIPE_INVALID", "the pipeline is not valid", { issues: validation.issues });
     }
     // The baker's catalogue is partial under closure loading (PACKS.md section 5.4), so its version is no one's stamp:
     // the page validated the recipe against the full catalogue and owns this warning.
@@ -596,13 +596,15 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     if (trust === "untrusted" && !hardKill && recipeNeedsHardKill(validation.recipe, catalogue)) {
       return failed(
         "E_UNSAFE_HOST",
-        "this recipe needs a host that can terminate a running bake (it uses a regular expression)",
+        "this pipeline needs a host that can stop a run in progress (it uses a regular expression)",
         { detail: { reason: "regex" } },
       );
     }
     const compiled = compileRecipe(validation.recipe, catalogue, { pins: opts.pins ?? "warn" });
     if (!compiled.ok) {
-      return failed("E_INTERNAL", "a valid recipe failed to compile", { issues: compiled.issues });
+      return failed("E_INTERNAL", "a valid pipeline failed to compile", {
+        issues: compiled.issues,
+      });
     }
 
     const controller = new AbortController();
@@ -916,7 +918,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     if (res.ok) {
       if (top === undefined) {
         return finish(
-          { ok: false, error: bakeError("E_INTERNAL", "the recipe left no value") },
+          { ok: false, error: bakeError("E_INTERNAL", "the pipeline left no value") },
           extra,
         );
       }

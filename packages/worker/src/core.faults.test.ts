@@ -176,7 +176,7 @@ describe("faults", () => {
     fault.call = () => Promise.resolve({ ...base, ok: true, stack: [] } as RunResult);
     expect(error(await baker.bake(recipe, utf8("6162"), T))).toMatchObject({
       code: "E_INTERNAL",
-      message: "the recipe left no value",
+      message: "the pipeline left no value",
     });
     const err = new ForgeError({ code: "E_RANGE", message: "x", frames: [] });
     fault.call = () => Promise.resolve({ ...base, ok: false, stack: [], error: err } as RunResult);

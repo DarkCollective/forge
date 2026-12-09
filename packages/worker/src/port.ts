@@ -104,7 +104,7 @@ export const attachBakerCore: AttachBakerCoreFn = (port, core) => {
       post({
         type: "result",
         id: msg.id,
-        result: failedResult(msg.id, protocolError("bake id is not larger than the last one")),
+        result: failedResult(msg.id, protocolError("run id is not larger than the last one")),
       });
       return;
     }

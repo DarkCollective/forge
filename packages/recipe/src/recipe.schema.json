@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:forge:schema:recipe:1",
-  "title": "Forge recipe, version 1",
+  "title": "Forge pipeline, version 1",
   "type": "object",
   "properties": {
     "forge": {

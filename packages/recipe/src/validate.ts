@@ -1088,7 +1088,7 @@ function validateScopes(ctx: Ctx, input: unknown): void {
           "bad-position",
           e.path,
           e.slot === undefined
-            ? "a return is valid only at the top of the recipe and inside the branches of an if"
+            ? "a return is valid only at the top of the pipeline and inside the branches of an if"
             : "a return is not valid inside a slot lane; put it after the step that owns the slot",
           {
             kind: "return",
@@ -1113,7 +1113,7 @@ function validateScopes(ctx: Ctx, input: unknown): void {
           "unreachable-step",
           "warning",
           e.path,
-          "this step can never run: an earlier return in the same list ends the recipe",
+          "this step can never run: an earlier return in the same list ends the pipeline",
           { after: e.after },
         );
         break;
@@ -1157,7 +1157,7 @@ function validateRoot(ctx: Ctx, input: unknown): void {
         "catalogue-mismatch",
         "warning",
         "/catalogue",
-        "the recipe was made with another catalogue",
+        "the pipeline was made with another catalogue",
         {
           recipe: id,
           current: ctx.catalogue.version,

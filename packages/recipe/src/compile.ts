@@ -344,6 +344,6 @@ export function compileRecipe(
     return { ok: true, text, word: `${vocab}:${word}`, lines, issues: checked.issues };
   } catch {
     // Only a broken catalogue can get here: the recipe itself is validated first.
-    return optionIssue("the recipe could not be compiled", "compiler");
+    return optionIssue("the pipeline could not be compiled", "compiler");
   }
 }
