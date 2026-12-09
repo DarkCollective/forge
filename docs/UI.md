@@ -421,7 +421,7 @@ Rules that follow, which every WP must obey (WP 3.9 tests them against a product
     ...;
   ```
 
-  Insert two lines right after the header line, `  "<doc>" doc` and `  "User recipes" category` (a user word with neither `doc` nor `category` is skipped from the catalogue and a `warn` is issued), append the text to the user unit (which starts with `IN: user`), and `buildCatalogue` then lists `user:<name>` as an op with input `bytes` and output `any`. WP 3.7 owns this (`promote.ts`).
+  Insert two lines right after the header line, `  "<doc>" doc` and `  "User pipelines" category` (a user word with neither `doc` nor `category` is skipped from the catalogue and a `warn` is issued), append the text to the user unit (which starts with `IN: user`), and `buildCatalogue` then lists `user:<name>` as an op with input `bytes` and output `any`. WP 3.7 owns this (`promote.ts`).
 
 ### 5.2 Console worker (`src/fl/`)
 
