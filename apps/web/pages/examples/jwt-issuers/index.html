@@ -68,7 +68,7 @@
         each token, which is Base64 text.
       </p>
       <p>
-        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        The pipeline uses the Relix pack, which Forge asks to turn on when you open it. Everything
         runs in your browser.
       </p>
       <p class="action">
@@ -85,9 +85,9 @@
       </p>
       <h2 id="inputs">The input tabs</h2>
       <p>
-        The recipe reads one named input tab, <code>tokens</code>, a CSV table with the columns
+        The pipeline reads one named input tab, <code>tokens</code>, a CSV table with the columns
         <code>token_id</code> and <code>token</code>. The tokens are made up, and their signature
-        part is not a real signature: the recipe does not check it.
+        part is not a real signature: the pipeline does not check it.
       </p>
       <div class="sample">
         <table>
@@ -273,17 +273,17 @@
           </tbody>
         </table>
       </div>
-      <h2 id="relix">The same recipe as Relix text</h2>
+      <h2 id="relix">The same pipeline as Relix text</h2>
       <p>
         In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
-        recipe as one Relix query. The tab is the table <code>tokens</code>.
+        pipeline as one Relix query. The tab is the table <code>tokens</code>.
         <code>ARGMAX(exp, subject)</code> gives the <code>subject</code> of the row with the largest
         <code>exp</code> in the group, without a join back to the table. The printer writes the
         <code>FILTER</code> count as an <code>IIf</code>, and its first line says that the
         <code>fl.</code> calls need Forge to run.
       </p>
       <figure class="sample">
-        <figcaption>The Relix text of the recipe</figcaption>
+        <figcaption>The Relix text of the pipeline</figcaption>
         <pre class="code">
 -- Calls fl.charset, fl.jwt, fl.regex: this script runs in JVM Relix only with relix-fl installed.
 query { SORT tokens DESC, issuer (GROUP issuer, COUNT(1) -&gt; tokens, COUNT(IIf((exp &lt; 1796100000), 1, NULL)) -&gt; expired, MAX(exp) -&gt; latest_exp, ARGMAX(exp, &#96;subject&#96;) -&gt; latest_subject (PROJECT issuer, &#96;subject&#96;, IIf((expiry = NULL), NULL, CDbl(expiry)) -&gt; exp (PROJECT token_id, fl.regex.replace(claims, &quot;^.*\&quot;iss\&quot;:\&quot;([^\&quot;]*)\&quot;.*$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; issuer, fl.regex.replace(claims, &quot;^.*\&quot;sub\&quot;:\&quot;([^\&quot;]*)\&quot;.*$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; subject, fl.regex.replace(claims, &quot;^.*\&quot;exp\&quot;:([0-9]+).*$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; expiry (PROJECT token_id, fl.charset.decode(fl.jwt.decode(token, &quot;payload&quot;), &quot;utf-8&quot;, true) -&gt; claims (tokens))))) };

@@ -119,7 +119,7 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
               ...(error.inputName === undefined ? {} : { inputName: error.inputName }),
               ...(error.tabs === undefined ? {} : { tabs: error.tabs }),
             });
-            actions.announce("Opened the recipe from the link.");
+            actions.announce("Opened the pipeline from the link.");
           },
         });
         actions.announce(
@@ -143,8 +143,8 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
     ui.set({ notice });
     actions.announce(
       notice === null
-        ? "Opened the recipe from the link."
-        : "Opened the recipe from the link, with warnings.",
+        ? "Opened the pipeline from the link."
+        : "Opened the pipeline from the link, with warnings.",
     );
   }
 

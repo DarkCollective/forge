@@ -184,7 +184,7 @@ export class ForgeShareDialog extends ForgeDialog {
     if (names.length === 0) return nothing;
     const main = s.inputs.find((t) => t.id === s.activeInputId);
     return html`<fieldset class="tabs">
-      <legend>Tabs this recipe reads</legend>
+      <legend>Tabs this pipeline reads</legend>
       <ul>
         ${names.map((name) => {
           const tab = s.inputs.find((t) => t.name === name);
@@ -326,8 +326,8 @@ export class ForgeShareDialog extends ForgeDialog {
     return html`<p class="notice v11" role="note">
         ${
           v12
-            ? "This recipe needs Forge 1.2 or later; older versions show an error."
-            : "This recipe needs Forge 1.1 or later; older versions show an error."
+            ? "This pipeline needs Forge 1.2 or later; older versions show an error."
+            : "This pipeline needs Forge 1.1 or later; older versions show an error."
         }${
           secret
             ? " A register takes its key from the input, so a link that includes the input includes the key."
@@ -342,9 +342,9 @@ export class ForgeShareDialog extends ForgeDialog {
     const tab = s.inputs.find((t) => t.id === s.activeInputId);
     return html`${this.renderNotice()}
       <p class="warn" role="note">
-        <strong>Anyone who has this link can read what is in it.</strong> The recipe, the input (if
-        you include it), toggle values and any key parameters are written in clear text in the link
-        (compressed, not encrypted). Do not share secrets this way.
+        <strong>Anyone who has this link can read what is in it.</strong> The pipeline, the input
+        (if you include it), toggle values and any key parameters are written in clear text in the
+        link (compressed, not encrypted). Do not share secrets this way.
       </p>
       ${this.renderV11Notes()}
       <label class="check">

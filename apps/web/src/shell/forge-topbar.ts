@@ -161,7 +161,7 @@ export class ForgeTopbar extends LitElement {
       checked: t.id === theme,
     }));
     const moreItems: MenuItem[] = [
-      { id: "fl", label: "View recipe as FL" },
+      { id: "fl", label: "View pipeline as FL" },
       { id: "console", label: this.consoleOpen.value ? "Hide console" : "Show console" },
       { id: "packs", label: "Packs..." },
       { id: "shortcuts", label: "Keyboard shortcuts" },
@@ -186,8 +186,8 @@ export class ForgeTopbar extends LitElement {
         class="name"
         type="text"
         maxlength="120"
-        placeholder="Untitled recipe"
-        aria-label="Recipe name"
+        placeholder="Untitled pipeline"
+        aria-label="Pipeline name"
         .value=${this.recipeName.value}
         @change=${(e: Event) => actions.setRecipeName((e.target as HTMLInputElement).value)}
       />

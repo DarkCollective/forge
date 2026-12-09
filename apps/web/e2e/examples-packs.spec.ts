@@ -145,7 +145,7 @@ test.describe("the Examples pages", () => {
         if (!needsRelix(ex)) await expect(external).toHaveCount(0);
       });
 
-      test("Open in Forge loads the recipe and its inputs, bakes it and shows the result", async ({
+      test("Open in Forge loads the pipeline and its inputs, runs it and shows the result", async ({
         page,
       }) => {
         await openExample(page, ex);

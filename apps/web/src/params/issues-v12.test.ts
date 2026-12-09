@@ -65,7 +65,7 @@ describe("bakeErrorText", () => {
       detail: { reason: "no-such-input", tab: "customers.csv", tabs: ["orders.b64"] },
     });
     expect(text).toBe(
-      'This recipe reads the tab "customers.csv". There is no such tab. Add one with that name, or change the step.',
+      'This pipeline reads the tab "customers.csv". There is no such tab. Add one with that name, or change the step.',
     );
   });
   it("leaves every other error alone", () => {

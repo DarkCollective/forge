@@ -7,7 +7,7 @@
 
 <!--prose:inputs-->
 <p>
-  The recipe reads one named input tab, <code>readings</code>: one JSON object per line, with a
+  The pipeline reads one named input tab, <code>readings</code>: one JSON object per line, with a
   <code>sensor</code>, a time <code>at</code> and the hexadecimal <code>raw</code> value. The
   readings are made up.
 </p>
@@ -49,8 +49,8 @@
 
 <!--prose:relix-->
 <p>
-  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
-  as one Relix query. The tab is the table <code>readings</code>.
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+  pipeline as one Relix query. The tab is the table <code>readings</code>.
   <code>DOWNSAMPLE at BY '1h' USING AVG PER sensor</code> is one operator that gives the hourly
   buckets in a column named <code>bucket</code>. SQL needs a truncated timestamp and a
   <code>GROUP BY</code>. The first line says that the <code>fl.</code> calls need Forge to run.

@@ -109,7 +109,7 @@ test("a table suggests the table words, and its shape arrives in the Data here l
   expect(names).not.toContain("hex:encode");
 });
 
-test("the Data here line follows a table viewer that loads after the bake has settled", async ({
+test("the Data here line follows a table viewer that loads after the run has settled", async ({
   page,
 }) => {
   // Hold the lazy viewer back, so that the facts are first read without it and nothing else changes after.

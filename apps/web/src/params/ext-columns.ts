@@ -214,7 +214,7 @@ export function groupText(group: ColumnsGroup): string {
 export function columnsText(info: ColumnsInfo): string {
   switch (info.kind) {
     case "run":
-      return "Run the recipe to see the columns.";
+      return "Run the pipeline to see the columns.";
     case "failed":
       return `Columns are not known: step ${info.step} failed.`;
     case "none":
@@ -300,9 +300,9 @@ export function countStateOf(answer: ExtCountAnswer): CountState {
             phase: "failed",
             message:
               answer.reason === "no-value" || answer.reason === "not-ready"
-                ? "run the recipe, then count."
+                ? "run the pipeline, then count."
                 : answer.reason === "busy"
-                  ? "a bake is running."
+                  ? "a run is running."
                   : "it is not available now.",
           };
   }

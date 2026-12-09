@@ -160,7 +160,7 @@ describe("ExtChecker", () => {
     expect(checker.status).toEqual({ phase: "none" });
   });
 
-  test("the request waits for a running bake", async () => {
+  test("the request waits for a running run", async () => {
     let release: () => void = () => undefined;
     const idle = new Promise<void>((resolve) => (release = resolve));
     const checkAsync = vi.fn(() => Promise.resolve<CheckResult>({ ok: true }));
@@ -201,7 +201,7 @@ describe("inputsFor", () => {
     ).toEqual([{ name: "/steps/0", schema }]);
   });
 
-  test("none before a bake, none for the first step, an input with no schema after a failure", () => {
+  test("none before a run, none for the first step, an input with no schema after a failure", () => {
     expect(inputsFor(recipe, "/steps/1", null)).toEqual([]);
     expect(inputsFor(recipe, "/steps/0", result([]))).toEqual([]);
     expect(inputsFor(recipe, "/steps/1", result([{ path: "/steps/0" }]))).toEqual([

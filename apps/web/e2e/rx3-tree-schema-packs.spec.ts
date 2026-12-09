@@ -80,7 +80,7 @@ async function expectNoClipping(page: Page): Promise<void> {
 test.describe("the schema and count line of a Tree node", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
-  test("each node shows its columns after a bake, and the full list is its title and description", async ({
+  test("each node shows its columns after a run, and the full list is its title and description", async ({
     page,
   }) => {
     await showTree(page, chain);
@@ -94,7 +94,7 @@ test.describe("the schema and count line of a Tree node", () => {
     await expectNoClipping(page);
   });
 
-  test("a table that ends the recipe shows its rows, and a query offers Count rows, only on a click", async ({
+  test("a table that ends the pipeline shows its rows, and a query offers Count rows, only on a click", async ({
     page,
   }) => {
     await showTree(page, chain);

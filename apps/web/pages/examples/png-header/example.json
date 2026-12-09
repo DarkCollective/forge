@@ -1,7 +1,7 @@
 {
   "title": "How big is the image in this hex dump?",
   "summary": "Rebuild the bytes of a PNG header from a hex dump and read the width and height out of the header chunk.",
-  "description": "A worked example of Forge on its own: turn a hex dump back into bytes, cut out the width and height of a PNG image header and show them as hex, with a link that opens the whole recipe in Forge.",
+  "description": "A worked example of Forge on its own: turn a hex dump back into bytes, cut out the width and height of a PNG image header and show them as hex, with a link that opens the whole pipeline in Forge.",
   "order": 120,
   "tags": ["Forge"],
   "input": { "file": "dump.txt", "format": "text" },

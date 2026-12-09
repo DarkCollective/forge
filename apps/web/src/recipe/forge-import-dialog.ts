@@ -548,7 +548,7 @@ export class ForgeImportDialog extends ForgeDialog {
                 this.recipe.value.steps.length === 0
                   ? nothing
                   : html`<fieldset>
-                      <legend>The recipe has steps already</legend>
+                      <legend>The pipeline has steps already</legend>
                       <label class="inline"
                         ><input
                           type="radio"

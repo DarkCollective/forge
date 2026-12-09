@@ -43,7 +43,7 @@ describe("nodeCountOffer", () => {
     expect(nodeCountOffer(baked, false, "/steps/9")).toBeNull();
   });
 
-  it("offers none before a bake, or when the recipe has changed since it", () => {
+  it("offers none before a run, or when the pipeline has changed since it", () => {
     expect(nodeCountOffer(null, false, "/steps/1")).toBeNull();
     expect(nodeCountOffer(baked, true, "/steps/1")).toBeNull();
   });

@@ -156,7 +156,7 @@ export class ForgeMagicDialog extends ForgeDialog {
   ];
 
   protected readonly dialogId: DialogId = "magic";
-  protected readonly heading = "Magic";
+  protected readonly heading = "Detect";
   protected override readonly headingFocusable = true;
 
   private readonly catalogue = new StoreController(this, store, (s) => s.catalogue);
@@ -215,7 +215,7 @@ export class ForgeMagicDialog extends ForgeDialog {
     this.controller.reset();
     this.target = null;
     this.confirming = null;
-    if (wasRunning) actions.announce("Magic cancelled");
+    if (wasRunning) actions.announce("Detect cancelled");
   }
 
   private runNow(): void {
@@ -268,8 +268,8 @@ export class ForgeMagicDialog extends ForgeDialog {
     const what = `${n} ${n === 1 ? "step" : "steps"}`;
     this.closeThenAnnounce(
       had
-        ? `Replaced the recipe with the ${what} Magic found. Undo (Ctrl+Z) brings the old recipe back.`
-        : `Added the ${what} Magic found to the recipe. Undo (Ctrl+Z) removes them.`,
+        ? `Replaced the pipeline with the ${what} Detect found. Undo (Ctrl+Z) brings the old pipeline back.`
+        : `Added the ${what} Detect found to the pipeline. Undo (Ctrl+Z) removes them.`,
     );
   }
 
@@ -277,7 +277,7 @@ export class ForgeMagicDialog extends ForgeDialog {
     const first = this.candidateAt(index)?.ops[0];
     if (first === undefined) return;
     actions.addOp(first);
-    this.closeThenAnnounce(`Added ${first} to the recipe`);
+    this.closeThenAnnounce(`Added ${first} to the pipeline`);
   }
 
   // ---- render --------------------------------------------------------------------------------------
@@ -357,12 +357,12 @@ export class ForgeMagicDialog extends ForgeDialog {
       }
       ${
         this.confirming === raw
-          ? html`<div class="confirm" role="group" aria-label="Replace the recipe?">
+          ? html`<div class="confirm" role="group" aria-label="Replace the pipeline?">
               <p>
-                Your recipe has ${steps} ${steps === 1 ? "step" : "steps"}. Adding this candidate
+                Your pipeline has ${steps} ${steps === 1 ? "step" : "steps"}. Adding this candidate
                 replaces ${steps === 1 ? "it" : "them"} with these ${v.ops.length}
                 ${v.ops.length === 1 ? "step" : "steps"}. Your input is kept. Undo (Ctrl+Z) brings
-                the recipe back.
+                the pipeline back.
               </p>
               <div class="actions">
                 <button
@@ -371,7 +371,7 @@ export class ForgeMagicDialog extends ForgeDialog {
                   id="magic-replace"
                   @click=${() => this.addCandidate(raw)}
                 >
-                  Replace the recipe
+                  Replace the pipeline
                 </button>
                 <button type="button" @click=${() => this.cancelConfirm(raw)}>Cancel</button>
               </div>
@@ -381,10 +381,10 @@ export class ForgeMagicDialog extends ForgeDialog {
                 type="button"
                 class="primary"
                 id="magic-add-${raw}"
-                aria-label="Add to recipe, candidate ${n}"
+                aria-label="Add to pipeline, candidate ${n}"
                 @click=${() => this.requestAdd(raw)}
               >
-                Add to recipe
+                Add to pipeline
               </button>
               ${
                 v.ops.length > 1
@@ -410,7 +410,7 @@ export class ForgeMagicDialog extends ForgeDialog {
     const big = target !== null && target.bytes.length > MAGIC_INPUT_NOTE_BYTES;
     return html`
       <p>
-        Magic tries operations, with their default parameters, on the input and suggests recipes
+        Detect tries operations, with their default parameters, on the input and suggests pipelines
         that make it easier to read. It only suggests: nothing changes until you add a candidate.
       </p>
       ${
@@ -421,7 +421,7 @@ export class ForgeMagicDialog extends ForgeDialog {
               ${target.bytes.length === 1 ? "byte" : "bytes"}.
               ${
                 big
-                  ? "This is more than Magic can work on in one step (4 MiB), so it will probably find nothing."
+                  ? "This is more than Detect can work on in one step (4 MiB), so it will probably find nothing."
                   : ""
               }
             </p>`
@@ -431,11 +431,11 @@ export class ForgeMagicDialog extends ForgeDialog {
       ${
         this.catalogueNotReady()
           ? html`<p class="error" role="note">
-              The operations have not loaded, so Magic cannot run.
+              The operations have not loaded, so Detect cannot run.
             </p>`
           : empty
             ? html`<p id="magic-result" tabindex="-1">
-                The input is empty. Type or load some data, then run Magic again.
+                The input is empty. Type or load some data, then run Detect again.
               </p>`
             : this.renderState()
       }
@@ -454,7 +454,7 @@ export class ForgeMagicDialog extends ForgeDialog {
             ${
               p === null
                 ? st.stage === "loading"
-                  ? "Starting Magic…"
+                  ? "Starting Detect…"
                   : "Searching…"
                 : `Searching: ${p.tried} operation runs, ${p.candidates} ${
                     p.candidates === 1 ? "candidate" : "candidates"
@@ -468,7 +468,7 @@ export class ForgeMagicDialog extends ForgeDialog {
       }
       case "error":
         return html`<p id="magic-result" tabindex="-1" class="error" role="note">
-          Magic could not run: ${st.message}
+          Detect could not run: ${st.message}
         </p>`;
       case "done":
       case "cancelled": {
@@ -476,10 +476,10 @@ export class ForgeMagicDialog extends ForgeDialog {
         const summary =
           st.phase === "cancelled"
             ? found.length === 0
-              ? "Magic was cancelled before it found a candidate."
-              : `Magic was cancelled. These ${found.length === 1 ? "candidate was" : "candidates were"} found so far.`
+              ? "Detect was cancelled before it found a candidate."
+              : `Detect was cancelled. These ${found.length === 1 ? "candidate was" : "candidates were"} found so far.`
             : found.length === 0
-              ? "No candidate. Magic found nothing that makes this input easier to read."
+              ? "No candidate. Detect found nothing that makes this input easier to read."
               : `${found.length} ${found.length === 1 ? "candidate" : "candidates"}, best first.`;
         const note =
           st.phase === "done" && st.result.stopped === "deadline"
@@ -492,7 +492,7 @@ export class ForgeMagicDialog extends ForgeDialog {
           ${
             found.length === 0
               ? html`<p class="muted">
-                  Magic needs data it can recognise behind an encoding or compression. A crib, a
+                  Detect needs data it can recognise behind an encoding or compression. A crib, a
                   regular expression the result should match, lets it try more.
                 </p>`
               : html`<ol class="candidates" aria-label="Candidates">

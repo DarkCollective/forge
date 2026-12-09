@@ -163,7 +163,7 @@ describe("normal form (section 2.3)", () => {
     expect(got.pipe).toBeUndefined();
     expect(got.left).toEqual(lane([]));
   });
-  it("leaves a recipe without slots as the same object, so linear editing is unchanged", () => {
+  it("leaves a pipeline without slots as the same object, so linear editing is unchanged", () => {
     const r = rec([
       op("a:a"),
       {
@@ -418,7 +418,7 @@ describe("main line (section 3.2)", () => {
       op("input:tab", { tab: "orders.b64" }),
     );
     expect(text(r)).toBe(
-      "Redrew the recipe with customers.csv as the main line. The result is unchanged; the steps that were above are now the left side.",
+      "Redrew the pipeline with customers.csv as the main line. The result is unchanged; the steps that were above are now the left side.",
     );
   });
   it("keeps the result-unchanged text when the moved steps begin with a Relix source", () => {
@@ -426,7 +426,7 @@ describe("main line (section 3.2)", () => {
     const m = mainLine(r, "/steps/1", env);
     expect(m.ok).toBe(true);
     expect(text(m)).toBe(
-      "Redrew the recipe with customers.csv as the main line. The result is unchanged; the steps that were above are now the left side.",
+      "Redrew the pipeline with customers.csv as the main line. The result is unchanged; the steps that were above are now the left side.",
     );
   });
   it("announces that the result may change when the moved steps do not begin with a source", () => {
@@ -437,7 +437,7 @@ describe("main line (section 3.2)", () => {
     const m = mainLine(r, "/steps/1", env);
     expect(m.ok).toBe(true);
     expect(text(m)).toBe(
-      "Redrew the recipe with customers.csv as the main line. The steps that were above now read the customers.csv data, so the result may change.",
+      "Redrew the pipeline with customers.csv as the main line. The steps that were above now read the customers.csv data, so the result may change.",
     );
   });
   it("judges the first enabled moved step, so a disabled source above a non-source is not a source", () => {
@@ -450,7 +450,7 @@ describe("main line (section 3.2)", () => {
     const m = mainLine(r, "/steps/2", env);
     expect(m.ok).toBe(true);
     expect(text(m)).toBe(
-      "Redrew the recipe with customers.csv as the main line. The steps that were above now read the customers.csv data, so the result may change.",
+      "Redrew the pipeline with customers.csv as the main line. The steps that were above now read the customers.csv data, so the result may change.",
     );
   });
   it("is an involution", () => {

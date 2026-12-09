@@ -39,7 +39,7 @@ export function steps(n: number): string {
 /** "This recipe needs the Relix pack" or "This recipe needs the Relix and Media packs". */
 export function offerHeading(items: readonly OfferItem[]): string {
   const names = items.map((i) => i.name);
-  return `This recipe needs the ${join(names)} ${names.length === 1 ? "pack" : "packs"}`;
+  return `This pipeline needs the ${join(names)} ${names.length === 1 ? "pack" : "packs"}`;
 }
 
 /** "It uses 7 steps from the Relix pack." */
@@ -120,7 +120,7 @@ export function lostPackLine(n: number): string {
 /** The share dialog's pack note (UI-TOOLKIT.md section 5.6, item 2). */
 export function shareNote(names: readonly string[]): string {
   const one = names.length === 1;
-  return `This recipe uses the ${join(names)} ${one ? "pack" : "packs"}. Anyone who opens the link is asked to turn ${one ? "it" : "them"} on.`;
+  return `This pipeline uses the ${join(names)} ${one ? "pack" : "packs"}. Anyone who opens the link is asked to turn ${one ? "it" : "them"} on.`;
 }
 
 /** Fallback when the offer cannot be shown (UI-TOOLKIT.md section 6.6). */

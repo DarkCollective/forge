@@ -7,7 +7,7 @@
 
 <!--prose:inputs-->
 <p>
-  The recipe reads one named input tab, <code>access</code>: web-server log lines, one request per
+  The pipeline reads one named input tab, <code>access</code>: web-server log lines, one request per
   line, in the common log format. The example data is made up.
 </p>
 
@@ -52,8 +52,8 @@
 
 <!--prose:relix-->
 <p>
-  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
-  as one Relix query. The log is a table named <code>access</code>.
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+  pipeline as one Relix query. The log is a table named <code>access</code>.
   <code>TOP 2 … PER status</code> is one operator: SQL needs a window function and a filter on a
   rank for the same thing. The first line says that the <code>fl.</code> calls need Forge to run.
 </p>

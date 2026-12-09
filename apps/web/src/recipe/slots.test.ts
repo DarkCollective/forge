@@ -238,7 +238,7 @@ describe("badges and texts", () => {
     expect(typeBadge("unknown")).toBeNull();
     expect(typeBadge("ext")).toBeNull();
   });
-  it("prefers what the bake reported", () => {
+  it("prefers what the run reported", () => {
     expect(typeBadge("unknown", { tag: "ext", kind: "table" })).toBe("table");
     expect(typeBadge("ext{table}", { tag: "ext", kind: "relation" })).toBe("relation · lazy");
     expect(typeBadge("unknown", { tag: "bytes" })).toBe("bytes");
@@ -348,7 +348,7 @@ describe("the gestures", () => {
     });
   });
 
-  it("a table on an empty recipe becomes its source", () => {
+  it("a table on an empty pipeline becomes its source", () => {
     const { store, actions } = setup(rec([]));
     expect(actions.dropTable("/steps", 0, tableStep("v.csv", OPS)).ok).toBe(true);
     expect(getList(store.get().recipe, "/steps")).toHaveLength(1);

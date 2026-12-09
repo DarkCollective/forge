@@ -61,7 +61,7 @@ const start = [op("relix:input", { tab: "Input 1" }), op("relix:distinct")];
 test.describe("Import text", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
-  test("without the pack there is no button, and the recipe pane is as it was", async ({
+  test("without the pack there is no button, and the pipeline pane is as it was", async ({
     page,
   }) => {
     await openApp(page);
@@ -69,7 +69,7 @@ test.describe("Import text", () => {
     await expect(page.locator("forge-recipe button[data-action=view-text]")).toHaveCount(0);
   });
 
-  test("a script is checked, its names are bound and its steps replace the recipe", async ({
+  test("a script is checked, its names are bound and its steps replace the pipeline", async ({
     page,
   }) => {
     await open(page, start);

@@ -42,7 +42,7 @@ const CATALOGUE: (SearchableOp & { qname: string })[] = [
   op({ qname: "hash:sha256", doc: "SHA-2 digest, 256 bits.", category: "Hashing" }),
   op({ qname: "hash:md5", doc: "Legacy digest.", category: "Hashing" }),
   op({ qname: "str:reverse", doc: "Reverse the characters.", category: null }),
-  op({ qname: "user:rot47-classic", category: "User recipes" }),
+  op({ qname: "user:rot47-classic", category: "User pipelines" }),
 ];
 
 describe("normaliseText and tokenise", () => {

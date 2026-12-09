@@ -198,7 +198,7 @@ describe("suggestions on a fixture catalogue", () => {
 });
 
 describe("contentBytesAtEnd feeds the same view the suggestions read", () => {
-  test("an empty recipe reads the input", () => {
+  test("an empty pipeline reads the input", () => {
     const bytes = text("hi");
     expect(
       contentBytesAtEnd({

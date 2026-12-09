@@ -128,7 +128,7 @@ describe("dataTypeAtEnd (static)", () => {
   const at = (recipe: Recipe, ops: readonly CatalogueOp[] | null = OPS): DataType =>
     dataTypeAtEnd({ recipe, bake: noBake, ops });
 
-  it("is bytes for an empty recipe", () => {
+  it("is bytes for an empty pipeline", () => {
     expect(at(rec())).toBe("bytes");
   });
 
@@ -172,7 +172,7 @@ describe("dataTypeAtEnd (static)", () => {
   });
 });
 
-describe("dataTypeAtEnd (from the bake)", () => {
+describe("dataTypeAtEnd (from the run)", () => {
   const recipe = rec(o("t:toStr"));
   const at = (bake: Parameters<typeof dataTypeAtEnd>[0]["bake"]): DataType =>
     dataTypeAtEnd({ recipe, bake, ops: OPS });
@@ -294,21 +294,21 @@ describe("dataFactsAtEnd (UTF-8 state)", () => {
     expect(MAX_TEXT_BYTES).toBe(RENDER_LIMITS.maxTextBytes);
   });
 
-  it("is valid when the bake gave text", () => {
+  it("is valid when the run gave text", () => {
     expect(factsOf(bytesOut(new Uint8Array([104, 105]), "hi"))).toEqual({
       type: "bytes",
       utf8: "valid",
     });
   });
 
-  it("is invalid when the bake gave no text for bytes within the limit", () => {
+  it("is invalid when the run gave no text for bytes within the limit", () => {
     expect(factsOf(bytesOut(new Uint8Array([0xff, 0xfe]), null))).toEqual({
       type: "bytes",
       utf8: "invalid",
     });
   });
 
-  it("is unknown when the bake gave no text because the bytes are over the limit", () => {
+  it("is unknown when the run gave no text because the bytes are over the limit", () => {
     const big = { length: MAX_TEXT_BYTES + 1 } as unknown as Uint8Array;
     expect(factsOf(bytesOut(big, null))).toEqual({ type: "bytes", utf8: "unknown" });
   });
@@ -317,7 +317,7 @@ describe("dataFactsAtEnd (UTF-8 state)", () => {
     expect(factsOf({ kind: "str", text: "x" })).toEqual({ type: "str", utf8: "unknown" });
   });
 
-  it("is unknown with no usable bake, unless an empty recipe has input bytes", () => {
+  it("is unknown with no usable run, unless an empty pipeline has input bytes", () => {
     const facts = (r: Recipe, bytes?: Uint8Array) =>
       dataFactsAtEnd({ recipe: r, bake: noBake, ops: OPS, inputBytes: bytes });
     expect(facts(rec(), new Uint8Array([104, 105]))).toEqual({ type: "bytes", utf8: "valid" });
@@ -333,7 +333,7 @@ describe("dataFactsAtEnd (UTF-8 state)", () => {
     expect(facts(fork, new Uint8Array([104]))).toEqual({ type: "bytes", utf8: "unknown" });
   });
 
-  it("ignores a stale bake", () => {
+  it("ignores a stale run", () => {
     const stale = dataFactsAtEnd({
       recipe: rec(),
       bake: { result: result(true, bytesOut(new Uint8Array([0xff]), null)), stale: true },
@@ -395,7 +395,7 @@ describe("registers and returns (RECIPES-1.1.md section 4.12)", () => {
     expect(at(rec(o("t:toStr"), reg("x"), reg("y", [o("t:toNumber")])))).toBe("str");
   });
 
-  it("a recipe that is only registers has the input as its data", () => {
+  it("a pipeline that is only registers has the input as its data", () => {
     expect(at(rec(reg("x", [o("t:toList")])))).toBe("bytes");
     expect(lastActive(rec(reg("x")).steps)).toBeUndefined();
   });

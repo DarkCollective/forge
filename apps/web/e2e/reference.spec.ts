@@ -301,7 +301,7 @@ test("Open in Forge on a text result shows exactly the expected text", async ({ 
   await expectOutput(page, "foobar");
 });
 
-test("Open in Forge on a CR LF example bakes the same bytes as Try it (WP 6.18)", async ({
+test("Open in Forge on a CR LF example runs the same bytes as Try it (WP 6.18)", async ({
   page,
 }) => {
   await page.goto("/ops/csv/to-json/");

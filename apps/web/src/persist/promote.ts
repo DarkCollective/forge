@@ -19,7 +19,7 @@ import type { CatalogueView } from "@forge/recipe";
 
 export const USER_VOCAB = "user";
 export const USER_HEADER = "IN: user";
-export const DEFAULT_CATEGORY = "User recipes";
+export const DEFAULT_CATEGORY = "User pipelines";
 export const WORD_NAME_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
 export const MAX_DOC_CHARS = 500;
 
@@ -97,12 +97,14 @@ export function promoteToWord(input: {
   const compiled = compileRecipe(input.recipe, input.catalogue, { word: name, vocab: USER_VOCAB });
   if (!compiled.ok) {
     const first = compiled.issues.find((i) => i.severity === "error") ?? compiled.issues[0];
-    return fail(`The recipe cannot be compiled${first === undefined ? "." : `: ${first.message}`}`);
+    return fail(
+      `The pipeline cannot be compiled${first === undefined ? "." : `: ${first.message}`}`,
+    );
   }
 
   const lines = compiled.text.split("\n");
   const headerAt = lines.findIndex((l) => l.startsWith(`: ${name} `) || l === `: ${name}`);
-  if (headerAt < 0) return fail("The compiled recipe has an unexpected shape.");
+  if (headerAt < 0) return fail("The compiled pipeline has an unexpected shape.");
   lines.splice(headerAt + 1, 0, `  ${flString(doc)} doc`, `  ${flString(category)} category`);
   const unit = lines.join("\n");
 

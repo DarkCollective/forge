@@ -7,7 +7,7 @@
 
 <!--prose:inputs-->
 <p>
-  The recipe reads one named input tab, <code>ledger</code>, a CSV table with the columns
+  The pipeline reads one named input tab, <code>ledger</code>, a CSV table with the columns
   <code>account</code>, <code>posted</code>, <code>memo</code> and <code>amount</code>. The accounts
   and amounts are made up.
 </p>
@@ -44,8 +44,8 @@
 
 <!--prose:relix-->
 <p>
-  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
-  as one Relix query. <code>ROLLING SUM(amount) OVER ALL ROWS … PER account</code> is a running
-  total in one clause. SQL needs a window function with a frame for the same thing. The first line
-  says that the <code>fl.</code> calls need Forge to run.
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+  pipeline as one Relix query. <code>ROLLING SUM(amount) OVER ALL ROWS … PER account</code> is a
+  running total in one clause. SQL needs a window function with a frame for the same thing. The
+  first line says that the <code>fl.</code> calls need Forge to run.
 </p>

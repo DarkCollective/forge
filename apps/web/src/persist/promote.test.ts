@@ -76,7 +76,7 @@ describe("promoteToWord", () => {
     const lines = r.source.split("\n");
     const header = lines.findIndex((l) => l.startsWith(": rot-five "));
     expect(lines[header + 1]).toBe('  "Rotate by five" doc');
-    expect(lines[header + 2]).toBe('  "User recipes" category');
+    expect(lines[header + 2]).toBe('  "User pipelines" category');
 
     const cat = catalogueWith(r.source);
     const op = cat.ops.find((o) => o.qname === "user:rot-five");
@@ -84,7 +84,7 @@ describe("promoteToWord", () => {
     expect(op?.input).toBe("bytes");
     expect(op?.output).toBe("any");
     expect(op?.doc).toBe("Rotate by five");
-    expect(op?.category).toBe("User recipes");
+    expect(op?.category).toBe("User pipelines");
   });
 
   test("appends to an existing user source and keeps both words", () => {
@@ -115,7 +115,7 @@ describe("promoteToWord", () => {
     expect(catalogueWith(r.source).ops.find((o) => o.qname === "user:quoted")?.doc).toBe(doc);
   });
 
-  test("a recipe with parameters compiles them into the word", () => {
+  test("a pipeline with parameters compiles them into the word", () => {
     const r = promoteToWord({
       recipe: { forge: 1, steps: [{ kind: "op", op: "classical:rot", params: { amount: 7 } }] },
       catalogue,

@@ -68,7 +68,7 @@ const TITLE = "Keep the open tickets older than a week";
 test.describe("the help examples of a Relix word", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
-  test("a word shows its reference example and a hand-written one, and Try it bakes the latter", async ({
+  test("a word shows its reference example and a hand-written one, and Try it runs the latter", async ({
     page,
   }) => {
     await open(page);
@@ -80,7 +80,7 @@ test.describe("the help examples of a Relix word", () => {
     const mine = dialog(page).locator("section.example", { hasText: TITLE });
     await expect(mine).toBeVisible();
     await mine.getByRole("button", { name: `Try it: ${TITLE}` }).click();
-    await dialog(page).getByRole("button", { name: "Replace the recipe" }).click();
+    await dialog(page).getByRole("button", { name: "Replace the pipeline" }).click();
     await expect(dialog(page)).toBeHidden();
     // the table and the word
     await expect(cards(page)).toHaveCount(2);

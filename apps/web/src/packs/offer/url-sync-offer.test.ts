@@ -91,7 +91,7 @@ async function opened(
 }
 
 describe("opening a link that names an op of a pack that is off", () => {
-  it("offers, and changes nothing: the recipe, the store and the pack state stay as they were", async () => {
+  it("offers, and changes nothing: the pipeline, the store and the pack state stay as they were", async () => {
     const recipe = recipeOf("av:one", "core:a");
     const s = await opened(`#${await fragmentFor(recipe, "hello")}`);
     expect(s.store.get().recipe.steps).toHaveLength(0); // nothing has been opened yet
@@ -132,7 +132,7 @@ describe("opening a link that names an op of a pack that is off", () => {
     expect(await s.stored()).toEqual({});
   });
 
-  it("a recipe that names ops of a pack the build does not have is not offered anything", async () => {
+  it("a pipeline that names ops of a pack the build does not have is not offered anything", async () => {
     const s = await opened(`#${await fragmentFor(recipeOf("zz:one"))}`);
     expect(s.store.get().ui.dialog).toBeNull();
     expect(s.ui.get().pending).toBeNull();
@@ -140,13 +140,13 @@ describe("opening a link that names an op of a pack that is off", () => {
     expect(s.setPackEnabled).not.toHaveBeenCalled();
   });
 
-  it("a recipe with one pack op and one unknown op is an invalid recipe, not an offer", async () => {
+  it("a pipeline with one pack op and one unknown op is an invalid pipeline, not an offer", async () => {
     const s = await opened(`#${await fragmentFor(recipeOf("av:one", "zz:one"))}`);
     expect(s.ui.get().pending).toBeNull();
     expect(s.bakeUi.get().notice?.severity).toBe("error");
   });
 
-  it("Turn on and open turns on the pack of the op and then opens the recipe and its input, valid", async () => {
+  it("Turn on and open turns on the pack of the op and then opens the pipeline and its input, valid", async () => {
     const recipe = recipeOf("bv:one");
     const s = await opened(`#${await fragmentFor(recipe, "hello")}`);
     await s.offer.accept();

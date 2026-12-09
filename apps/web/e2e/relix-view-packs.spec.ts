@@ -61,14 +61,16 @@ const chain = [
 test.describe("View as Relix", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
-  test("a recipe with no Relix step has no button, and the FL dialog is as it was", async ({
+  test("a pipeline with no Relix step has no button, and the FL dialog is as it was", async ({
     page,
   }) => {
     await openApp(page, await hashOf([op("csv:parse")]));
     await expect(cards(page)).toHaveCount(1);
     await expect(button(page)).toHaveCount(0);
     await page.getByRole("button", { name: "View FL", exact: true }).click();
-    await expect(dialog(page).getByRole("heading", { name: "View recipe as text" })).toBeVisible();
+    await expect(
+      dialog(page).getByRole("heading", { name: "View pipeline as text" }),
+    ).toBeVisible();
     await expect(dialog(page).getByRole("tab")).toHaveText(["FL", "JSON"]);
   });
 

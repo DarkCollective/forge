@@ -98,7 +98,7 @@ async function showTree(page: Page): Promise<void> {
 }
 
 test.describe("the Tree view of slot steps", () => {
-  test("the default is Lanes, and the Tree shows the same recipe: sources up, the join in the middle, the result at the bottom", async ({
+  test("the default is Lanes, and the Tree shows the same pipeline: sources up, the join in the middle, the result at the bottom", async ({
     page,
   }) => {
     await parseAndJoinTable(page);
@@ -165,7 +165,7 @@ test.describe("the Tree view of slot steps", () => {
     // Main line: customers.csv becomes the line down the middle
     await join.locator("button[data-action=main-line]").click();
     await expect(live(page)).toContainText(
-      "Redrew the recipe with customers.csv as the main line.",
+      "Redrew the pipeline with customers.csv as the main line.",
     );
     await expect(item(page, "/steps/1")).toBeFocused();
     await expect(item(page, "/steps/1")).toHaveAttribute(
@@ -358,7 +358,7 @@ test.describe("the compact layout", () => {
     await addOpByKeyboard(page, "relix:theta-join");
     await showTree(page);
     await page.setViewportSize({ width: 390, height: 800 });
-    await page.getByRole("tab", { name: "Recipe", exact: true }).click();
+    await page.getByRole("tab", { name: "Pipeline", exact: true }).click();
     await expect(slot(page, "/steps/0", "left")).toBeVisible();
     await expect(page.locator("forge-recipe .view-tabs")).toHaveCount(0);
     await expect(page.locator("forge-recipe-tree")).toHaveCount(0);

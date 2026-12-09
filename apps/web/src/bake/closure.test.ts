@@ -36,7 +36,7 @@ const recipe = (...ops: string[]): Recipe => ({
 });
 
 describe("neededVocabs", () => {
-  it("is the vocabularies of the recipe, sorted, with the user unit's", () => {
+  it("is the vocabularies of the pipeline, sorted, with the user unit's", () => {
     const r = recipe("text:upper", "hex:encode");
     expect(neededVocabs({ recipe: r, userSource: "", catalogue })).toEqual(["hex", "text"]);
     const source = "IN: user\n: f ( x:str -- str ) x 13 classical:rot ;\n";
@@ -90,7 +90,7 @@ describe("conversionVocabs", () => {
     enabled: ["relix", "media"],
   };
 
-  it("adds the conversion's vocabulary when the recipe touches its pack", () => {
+  it("adds the conversion's vocabulary when the pipeline touches its pack", () => {
     expect([...conversionVocabs(cat, new Set(["relixcsv"]), packs)]).toEqual(["relix"]);
     expect([...conversionVocabs(cat, new Set(["media"]), packs)]).toEqual([]);
     expect([...conversionVocabs(cat, new Set(["text"]), packs)]).toEqual([]);

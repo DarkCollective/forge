@@ -77,7 +77,7 @@ function setup(failInit?: (init: BakerInit) => Error | undefined) {
   return { controller, bakers, failures, setEnabled };
 }
 
-describe("the bake controller and the enabled packs", () => {
+describe("the run controller and the enabled packs", () => {
   it("sends no packs while none is on", async () => {
     const { controller, bakers } = setup();
     await controller.start();

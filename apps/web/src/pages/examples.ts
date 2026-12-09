@@ -72,7 +72,7 @@ export async function fragmentDiffers(
   if (!then.ok) return [`the link on the page does not decode: ${then.error.message}`];
   const out: string[] = [];
   if (JSON.stringify(then.recipe) !== JSON.stringify(now.recipe)) {
-    out.push("the recipe in the link is not the recipe of the example (or its pins are stale)");
+    out.push("the pipeline in the link is not the pipeline of the example (or its pins are stale)");
   }
   const text = (t: ExampleSources["tabs"] | undefined): string =>
     JSON.stringify((t ?? []).map((x) => [x.name, [...x.bytes]]));

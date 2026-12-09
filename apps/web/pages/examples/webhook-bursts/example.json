@@ -1,7 +1,7 @@
 {
   "title": "Which customers are behind the failed webhook bursts?",
   "summary": "Find the customers behind bursts of failed webhooks: Forge decodes and hides, Relix joins, sessionizes and ranks.",
-  "description": "A worked example of Forge and its Relix pack: find the customers behind bursts of failed webhooks, with a link that opens the whole recipe in Forge.",
+  "description": "A worked example of Forge and its Relix pack: find the customers behind bursts of failed webhooks, with a link that opens the whole pipeline in Forge.",
   "order": 10,
   "tags": ["Forge", "Relix"],
   "tabs": [

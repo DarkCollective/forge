@@ -106,11 +106,11 @@ export function describeWarnings(warnings: readonly RecipeIssue[]): LinkNotice |
 export function describeEncodeError(error: ShareError): string {
   switch (error.code) {
     case "fragment-too-long":
-      return `The link would be too long (${error.message}). Leave out the input or shorten the recipe.`;
+      return `The link would be too long (${error.message}). Leave out the input or shorten the pipeline.`;
     case "input-too-large":
       return `The input is too large to put in a link (${error.message}). Leave it out and share the input another way.`;
     case "invalid-recipe":
-      return `The recipe has errors and cannot be shared yet: ${error.message}`;
+      return `The pipeline has errors and cannot be shared yet: ${error.message}`;
     default:
       return `The link could not be created (${error.code}): ${error.message}`;
   }

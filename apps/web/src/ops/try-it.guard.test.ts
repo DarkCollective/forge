@@ -84,7 +84,7 @@ describe("every help example works through Try it", () => {
     expect(unreadable).toEqual([]);
   });
 
-  test("every Try it recipe validates against the real catalogue", () => {
+  test("every Try it pipeline validates against the real catalogue", () => {
     const failing: string[] = [];
     for (const c of cases) {
       const issues = validateRecipe(c.plan.recipe, catalogue).issues;
@@ -96,7 +96,7 @@ describe("every help example works through Try it", () => {
   });
 
   test(
-    "every Try it recipe bakes to the example's expected result",
+    "every Try it pipeline runs to the example's expected result",
     { timeout: 240_000 },
     async () => {
       const real = createInProcessBaker({ loadBundle: loadBundleNode });
@@ -122,7 +122,7 @@ async function expectTryItResults(
     ...real,
     bake: (_recipe, _input, options) => {
       const c = list[next++];
-      if (c === undefined) throw new Error("more bakes than examples");
+      if (c === undefined) throw new Error("more runs than examples");
       return real.bake(c.plan.recipe, c.plan.bytes, options);
     },
   };
@@ -160,7 +160,7 @@ describe("every pack help example works through Try it", () => {
   });
 
   test(
-    "every example validates, and its recipe bakes to the expected value",
+    "every example validates, and its pipeline runs to the expected value",
     { timeout: 300_000 },
     async () => {
       // The pack's help fragment is built here, by the generator `npm run packs:gen` runs, so that this test does not depend on
@@ -236,7 +236,7 @@ describe("Try it keeps the line endings of an example input", () => {
   });
 
   test(
-    "every csv vector input with CR LF bakes to the vector's own expected result",
+    "every csv vector input with CR LF runs to the vector's own expected result",
     { timeout: 120_000 },
     async () => {
       const file = JSON.parse(
@@ -267,7 +267,7 @@ describe("Try it keeps the line endings of an example input", () => {
         ...real,
         bake: (_recipe, _input, options) => {
           const plan = plans[next++];
-          if (plan === undefined) throw new Error("more bakes than vectors");
+          if (plan === undefined) throw new Error("more runs than vectors");
           return real.bake(plan.recipe, plan.bytes, options);
         },
       };

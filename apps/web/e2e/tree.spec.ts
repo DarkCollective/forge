@@ -31,7 +31,7 @@ async function linear(page: Page): Promise<void> {
   await addOpByKeyboard(page, "hex encode");
 }
 
-test("Lanes is the default view, and a linear recipe is one line of nodes in the Tree", async ({
+test("Lanes is the default view, and a linear pipeline is one line of nodes in the Tree", async ({
   page,
 }) => {
   await linear(page);
@@ -90,7 +90,7 @@ const THEMES = [
 ] as const;
 
 for (const [label, id] of THEMES) {
-  test(`axe: the Tree of a linear recipe, ${id} theme`, async ({ page }) => {
+  test(`axe: the Tree of a linear pipeline, ${id} theme`, async ({ page }) => {
     await linear(page);
     await page.getByRole("button", { name: /^Theme/ }).click();
     await page.getByRole("menuitemradio", { name: label }).click();
@@ -105,7 +105,7 @@ test("axe: the compact layout is Lanes only, with no Tree tab", async ({ page })
   await linear(page);
   await tab(page, "Tree").click();
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.getByRole("tab", { name: "Recipe", exact: true }).click();
+  await page.getByRole("tab", { name: "Pipeline", exact: true }).click();
   await expect(cards(page)).toHaveCount(3);
   await expect(page.locator("forge-recipe .view-tabs")).toHaveCount(0);
   await expect(page.locator("forge-recipe-tree")).toHaveCount(0);

@@ -248,7 +248,7 @@ describe("Data here", () => {
     ops: null,
   });
 
-  it("a finished bake of a table with a view: the noun and the shape", () => {
+  it("a finished run of a table with a view: the noun and the shape", () => {
     const facts = dataFactsAtEnd(result(extOut("table", { rows: 3 })));
     expect(facts).toEqual({ type: TABLE, utf8: "unknown", shape: "2 columns, 3 rows" });
     expect(dataLine(facts)).toBe("table (2 columns, 3 rows)");
@@ -270,7 +270,7 @@ describe("Data here", () => {
     expect(dataLine(facts)).toBe("rat extension value");
   });
 
-  it("without a bake, the last step's declared output kind", () => {
+  it("without a run, the last step's declared output kind", () => {
     const steps = [{ kind: "op", op: "t:parse" }] as unknown as Recipe["steps"];
     const facts = dataFactsAtEnd({
       recipe: { ...recipe, steps } as Recipe,

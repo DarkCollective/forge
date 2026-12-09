@@ -32,7 +32,7 @@ const SPLIT = 6; // px, mirrors --splitter-size
 
 const PANE_LABEL: Record<PaneId, string> = {
   ops: "Operations",
-  recipe: "Recipe",
+  recipe: "Pipeline",
   input: "Input",
   output: "Output",
   console: "Console",
@@ -352,7 +352,7 @@ export class ForgeApp extends LitElement {
           void this.focusPane("recipe");
         }}
       >
-        Skip to recipe
+        Skip to pipeline
       </a>
       <header><forge-topbar></forge-topbar></header>
       <main>
@@ -388,7 +388,7 @@ export class ForgeApp extends LitElement {
             class="pane"
             tabindex="-1"
             role=${role}
-            aria-label=${compact ? nothing : "Recipe"}
+            aria-label=${compact ? nothing : "Pipeline"}
             aria-labelledby=${labelled("recipe")}
             data-active=${active("recipe") ?? nothing}
             ?inert=${!compact && l.recipeCollapsed}
@@ -399,7 +399,7 @@ export class ForgeApp extends LitElement {
             compact
               ? nothing
               : html`<forge-splitter
-                  label="Resize recipe pane"
+                  label="Resize pipeline pane"
                   controls="pane-recipe"
                   .value=${l.recipeWidth}
                   .min=${LAYOUT_LIMITS.recipeWidth.min}

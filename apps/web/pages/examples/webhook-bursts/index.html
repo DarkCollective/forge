@@ -22,7 +22,7 @@
     <title>Which customers are behind the failed webhook bursts? | Forge examples</title>
     <meta
       name="description"
-      content="A worked example of Forge and its Relix pack: find the customers behind bursts of failed webhooks, with a link that opens the whole recipe in Forge."
+      content="A worked example of Forge and its Relix pack: find the customers behind bursts of failed webhooks, with a link that opens the whole pipeline in Forge."
     />
     <link rel="canonical" href="https://forge.darkcollective.com/examples/webhook-bursts/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -67,7 +67,7 @@
         attempt as Base64 text, and the customers' addresses must not appear in the answer.
       </p>
       <p>
-        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        The pipeline uses the Relix pack, which Forge asks to turn on when you open it. Everything
         runs in your browser.
       </p>
       <p class="action">
@@ -84,7 +84,7 @@
       </p>
       <h2 id="inputs">The input tabs</h2>
       <p>
-        The recipe reads two named input tabs. <code>events</code> holds one JSON object per line.
+        The pipeline reads two named input tabs. <code>events</code> holds one JSON object per line.
         <code>customers</code> is a CSV table.
       </p>
       <div class="sample">
@@ -378,16 +378,16 @@
           </tbody>
         </table>
       </div>
-      <h2 id="relix">The same recipe as Relix text</h2>
+      <h2 id="relix">The same pipeline as Relix text</h2>
       <p>
         In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
-        recipe as one Relix query. This is what it prints for this recipe, in keyword spelling. The
-        two input tabs are the tables named <code>events</code> and <code>customers</code>. The
+        pipeline as one Relix query. This is what it prints for this pipeline, in keyword spelling.
+        The two input tabs are the tables named <code>events</code> and <code>customers</code>. The
         printer writes the <code>FILTER</code> count as an <code>IIf</code>, and its first line says
         that the <code>fl.</code> calls need Forge to run.
       </p>
       <figure class="sample">
-        <figcaption>The Relix text of the recipe</figcaption>
+        <figcaption>The Relix text of the pipeline</figcaption>
         <pre class="code">
 -- Calls fl.base64, fl.charset, fl.hex, fl.sha2: this script runs in JVM Relix only with relix-fl installed.
 query { SORT region, failures DESC (PROJECT region, LEFT(fl.hex.encode(fl.sha2.digest(email, &quot;256&quot;), &quot;none&quot;, &quot;lower&quot;), 12) -&gt; customer, burst, failures, attempts, started (TOP 2 failures DESC PER region (GROUP region, email, burst, COUNT(IIf((status = &quot;failed&quot;), 1, NULL)) -&gt; failures, COUNT(1) -&gt; attempts, MIN(at) -&gt; started (SESSIONIZE at GAP DURATION &#39;PT10M&#39; PER customer_id AS burst ((PROJECT event_id, customer_id, to_timestamp(ts) -&gt; at, fl.charset.decode(fl.base64.decode(payload, &quot;standard&quot;), &quot;utf-8&quot;, true) -&gt; status (events)) &gt;&lt; customer_id = id (customers)))))) };

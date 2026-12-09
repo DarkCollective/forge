@@ -106,7 +106,7 @@ describe("the Value / Register switch", () => {
     expect(valueAfterSwitchBack(undefined)).toBeUndefined();
     expect(valueAfterSwitchBack({ ref: "a" })).toBeUndefined();
   });
-  it("a reference skips the static constraint check (it is checked when the recipe runs)", () => {
+  it("a reference skips the static constraint check (it is checked when the pipeline runs)", () => {
     const bad = issuesOf(rec(rot(99)));
     expect(paramIssues(bad, "/steps/0", "amount").length).toBeGreaterThan(0);
     const viaRef = issuesOf(rec(reg("n"), rot({ ref: "n" }, {})));

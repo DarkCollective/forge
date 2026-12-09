@@ -70,7 +70,7 @@ test.describe("compact layout", () => {
     await openApp(page);
     const tabs = page.getByRole("tab");
     await expect(tabs.first()).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Recipe", exact: true })).toHaveAttribute(
+    await expect(page.getByRole("tab", { name: "Pipeline", exact: true })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -79,7 +79,7 @@ test.describe("compact layout", () => {
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
       );
     expect(await overflows()).toBe(false);
-    for (const name of ["Operations", "Input", "Output", "Recipe"]) {
+    for (const name of ["Operations", "Input", "Output", "Pipeline"]) {
       await page.getByRole("tab", { name, exact: true }).click();
       await expect(page.getByRole("tab", { name, exact: true })).toHaveAttribute(
         "aria-selected",

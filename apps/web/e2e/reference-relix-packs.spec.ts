@@ -81,7 +81,7 @@ test.describe("the reference pages of the Relix words", () => {
     expect(xml).toContain("<loc>https://forge.darkcollective.com/ops/relix/_3e_text/</loc>");
   });
 
-  test("Open in Forge turns the pack on, loads the example and bakes the reference's answer", async ({
+  test("Open in Forge turns the pack on, loads the example and runs the reference's answer", async ({
     page,
   }) => {
     await page.goto("/ops/relix/rolling/");

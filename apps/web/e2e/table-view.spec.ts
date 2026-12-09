@@ -201,7 +201,7 @@ test.describe("the table viewer", () => {
     await expect(cell(page, row, 0)).toBeVisible();
   });
 
-  test("Convert to bytes offers CSV and JSON, and the next bake is bytes", async ({ page }) => {
+  test("Convert to bytes offers CSV and JSON, and the next run is bytes", async ({ page }) => {
     await bakeTable(page, people(4));
     await expect(grid(page)).toBeVisible();
     await expect(output(page).getByRole("button", { name: "Move to input" })).toHaveCount(0);

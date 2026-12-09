@@ -217,7 +217,7 @@ describe("returns and registers", () => {
     expect(canPlace(reg("x"), "/steps/0/steps")).toBe(true);
   });
 
-  it("moveStep leaves the recipe unchanged when a return would land in a fork, a register or a repeat", () => {
+  it("moveStep leaves the pipeline unchanged when a return would land in a fork, a register or a repeat", () => {
     const r: Recipe = {
       forge: 1,
       steps: [ret, fork([]), reg("x"), { kind: "repeat", times: 2, steps: [] }, iff([])],

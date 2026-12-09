@@ -94,7 +94,7 @@ async function until(check: () => boolean): Promise<void> {
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 
 describe("auto-bake", () => {
-  it("queues, waits for the debounce, then bakes the active input", async () => {
+  it("queues, waits for the debounce, then runs the active input", async () => {
     const { store, actions, timers, controller } = setup();
     actions.loadDocument({ recipe: HEX });
     await controller.start();
@@ -113,7 +113,7 @@ describe("auto-bake", () => {
     await controller.dispose();
   });
 
-  it("does not bake on change when auto-bake is off; the Bake button does", async () => {
+  it("does not run on change when auto-run is off; the Run button does", async () => {
     const { store, actions, timers, controller } = setup({ autoBake: false });
     actions.loadDocument({ recipe: HEX });
     await controller.start();
@@ -127,7 +127,7 @@ describe("auto-bake", () => {
     await controller.dispose();
   });
 
-  it("skips baking while the recipe has errors and shows the issues", async () => {
+  it("skips running while the pipeline has errors and shows the issues", async () => {
     const { store, actions, controller } = setup({ autoBake: false });
     actions.loadDocument({ recipe: { forge: 1, steps: [{ kind: "op", op: "nope:nope" }] } });
     await controller.start();
@@ -143,7 +143,7 @@ describe("auto-bake", () => {
     await controller.dispose();
   });
 
-  it("a newer edit supersedes a bake in flight", async () => {
+  it("a newer edit supersedes a run in flight", async () => {
     const { store, actions, timers, controller } = setup();
     actions.loadDocument({ recipe: HEX });
     await controller.start();
@@ -240,7 +240,7 @@ describe("debugging", () => {
     await controller.dispose();
   });
 
-  it("cancels a paused bake", async () => {
+  it("cancels a paused run", async () => {
     const { store, actions, controller } = setup({ autoBake: false });
     actions.loadDocument({ recipe: TWO });
     await controller.start();
@@ -281,7 +281,7 @@ describe("user words", () => {
     await controller.dispose();
   });
 
-  it("reports a unit that fails to load and keeps baking without it", async () => {
+  it("reports a unit that fails to load and keeps running without it", async () => {
     const { store, actions, controller, inits } = setup({ autoBake: false });
     actions.loadDocument({ recipe: HEX });
     actions.setInputBytes(store.get().activeInputId, enc("Hi"));
@@ -301,7 +301,7 @@ describe("closure loading (PACKS.md section 4.4)", () => {
   const UPPER: Recipe = { forge: 1, steps: [{ kind: "op", op: "text:upper" }] };
   const MAGIC: Recipe = { forge: 1, steps: [{ kind: "op", op: "magic:identify" }] };
 
-  it("starts with the vocabularies of the recipe, not all of them", async () => {
+  it("starts with the vocabularies of the pipeline, not all of them", async () => {
     const { actions, controller, inits } = setup({ autoBake: false });
     actions.loadDocument({ recipe: HEX });
     await controller.start();
@@ -309,7 +309,7 @@ describe("closure loading (PACKS.md section 4.4)", () => {
     await controller.dispose();
   });
 
-  it("grows the set when a recipe needs a new vocabulary, and only grows", async () => {
+  it("grows the set when a pipeline needs a new vocabulary, and only grows", async () => {
     const { store, actions, controller, inits } = setup({ autoBake: false });
     actions.loadDocument({ recipe: HEX });
     actions.setInputBytes(store.get().activeInputId, enc("Hi"));
@@ -407,7 +407,7 @@ describe("extCheck", () => {
     await bad.controller.dispose();
   });
 
-  it("hands the request and the signal to the baker, and is busy while a bake runs or is paused", async () => {
+  it("hands the request and the signal to the baker, and is busy while a run runs or is paused", async () => {
     const seen: unknown[] = [];
     const { store, controller } = withBaker({
       extCheck: ((r: unknown, signal?: AbortSignal) => {
@@ -459,7 +459,7 @@ describe("extView", () => {
     return { store, actions, controller, inits };
   }
 
-  it("is unavailable before the baker exists, without a viewer, and while a bake runs", async () => {
+  it("is unavailable before the baker exists, without a viewer, and while a run runs", async () => {
     const early = withBaker({});
     expect(await early.controller.extView(request)).toEqual({
       status: "unavailable",
@@ -481,7 +481,7 @@ describe("extView", () => {
     await controller.dispose();
   });
 
-  it("loads what the recipe needs before it asks, as a bake would, and passes the signal on", async () => {
+  it("loads what the pipeline needs before it asks, as a run would, and passes the signal on", async () => {
     const seen: unknown[] = [];
     const { actions, controller, inits } = withBaker({
       extView: ((r: unknown, signal?: AbortSignal) => {
@@ -544,7 +544,7 @@ describe("extCount", () => {
     await bad.controller.dispose();
   });
 
-  it("hands the request and the signal to the baker, and is busy while a bake runs or is paused", async () => {
+  it("hands the request and the signal to the baker, and is busy while a run runs or is paused", async () => {
     const seen: unknown[] = [];
     const { store, controller } = withBaker({
       extCount: ((r: unknown, control?: { signal?: AbortSignal }) => {
@@ -568,7 +568,7 @@ describe("extCount", () => {
     await controller.dispose();
   });
 
-  it("does not count on a bake: only a request reaches the baker", async () => {
+  it("does not count on a run: only a request reaches the baker", async () => {
     let asked = 0;
     const { controller } = withBaker({
       extCount: (() => {
@@ -584,13 +584,13 @@ describe("extCount", () => {
   });
 });
 
-describe("named input tabs reach the bake", () => {
+describe("named input tabs reach the run", () => {
   const READ: Recipe = {
     forge: 1,
     steps: [{ kind: "op", op: "input:tab", params: { tab: "Key" } }],
   };
 
-  it("passes the tabs the recipe reads, by name, and rebakes when one changes", async () => {
+  it("passes the tabs the pipeline reads, by name, and rebakes when one changes", async () => {
     const { store, actions, timers, controller } = setup();
     actions.addInput("Key", enc("abc"));
     actions.addInput("Unread", enc("zzz"));
@@ -627,7 +627,7 @@ describe("named input tabs reach the bake", () => {
     expect(namedInputsOf(store.get()).map((n) => n.name)).toEqual(["Key"]);
   });
 
-  it("a recipe with a relix:parse step sends every tab, also from inside a lane", () => {
+  it("a pipeline with a relix:parse step sends every tab, also from inside a lane", () => {
     const { store, actions } = setup();
     actions.addInput("Key", enc("abc"));
     actions.addInput("Other", enc("zzz"));

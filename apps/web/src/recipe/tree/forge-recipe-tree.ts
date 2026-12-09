@@ -498,15 +498,15 @@ export class ForgeRecipeTree extends LitElement {
     const layout = this.layout();
     if (layout.nodes.length === 0) {
       return html`<p class="empty-tree">
-        <strong>This recipe has no steps yet.</strong> The Tree shows the plan of the recipe once it
-        has steps.
+        <strong>This pipeline has no steps yet.</strong> The Tree shows the plan of the pipeline
+        once it has steps.
       </p>`;
     }
     void this.bake.value; // a new bake changes the types and schemas the nodes show
     const activeId = this.activeId(layout);
     const selected = this.selected.value;
     return html`<div class="tree-scroll">
-      <div class="tree" role="tree" aria-label="Recipe plan">
+      <div class="tree" role="tree" aria-label="Pipeline plan">
         <svg
           class="edges"
           aria-hidden="true"

@@ -19,7 +19,7 @@ import { test, openApp, expectOutput } from "./fixtures";
 const GOLDEN =
   "v=1&r=1bY2xDgIhEAX_5dU0F43F_oqx2IP1jggsYTGaEP7dWBqvmW5mBu7aNgEtDtalGug68IglgKAV7gvCyiaXMwXxGgQOlRtnAw1wqjuv0kGwziVwC5jTHTR8YrPoOVHT_tvI-iwdtJyOzV3eJOVv7dkEhKQvaXAIkmKOXRoIRYtgztv8AA&i=0VlhKNWVXSXNJRXBpWlhseElRPT0&ie=utf8";
 
-test("the golden share fragment bakes to the expected bytes", async ({ page }) => {
+test("the golden share fragment runs to the expected bytes", async ({ page }) => {
   await openApp(page, "#" + GOLDEN);
   await expectOutput(page, "48656c6c6f2c20576f726c6421");
 });

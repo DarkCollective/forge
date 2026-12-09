@@ -16,7 +16,7 @@
 import { test, expect, openApp, cards } from "./fixtures";
 
 const HOSTILE: readonly [name: string, fragment: string][] = [
-  ["a bad recipe payload", "#v=1&r=0A"],
+  ["a bad pipeline payload", "#v=1&r=0A"],
   ["an unknown version", "#v=2&r=AA"],
   ["a 70 000 character fragment", "#v=1&r=" + "A".repeat(70_000)],
   ["random punctuation", "#%%%&&&===v"],

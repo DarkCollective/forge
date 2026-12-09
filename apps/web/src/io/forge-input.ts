@@ -532,10 +532,10 @@ export class ForgeInput extends LitElement {
         <button
           type="button"
           aria-haspopup="dialog"
-          title="Search for recipes that make this input readable"
+          title="Search for pipelines that make this input readable"
           @click=${() => actions.openDialog("magic")}
         >
-          Magic
+          Detect
         </button>
         <input id="file" type="file" multiple hidden @change=${this.onFilePicked} />
       </header>

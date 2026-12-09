@@ -23,7 +23,7 @@ test("save, reload, open", async ({ page }) => {
   await expectOutput(page, "4869");
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.locator("#save-name").fill("e2e saved recipe");
+  await page.locator("#save-name").fill("e2e saved pipeline");
   await page.locator("#save-input").check();
   await page.getByRole("button", { name: "Save", exact: true }).last().click();
   await expect(page.locator("#save-name")).toHaveCount(0);
@@ -35,13 +35,13 @@ test("save, reload, open", async ({ page }) => {
   await expect(cards(page)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Open", exact: true }).click();
-  await page.getByRole("button", { name: "Open e2e saved recipe" }).click();
+  await page.getByRole("button", { name: "Open e2e saved pipeline" }).click();
   await expect(cards(page)).toHaveCount(1);
   await expect(input(page)).toHaveValue("Hi");
   await expectOutput(page, "4869");
 });
 
-test("a saved recipe with CR LF input opens with CR LF and an edit keeps the line breaks (WP 6.19)", async ({
+test("a saved pipeline with CR LF input opens with CR LF and an edit keeps the line breaks (WP 6.19)", async ({
   page,
 }) => {
   await openApp(page);
@@ -52,7 +52,7 @@ test("a saved recipe with CR LF input opens with CR LF and an edit keeps the lin
   await page.keyboard.type("a\nb\n");
   await expectOutput(page, "610d0a620d0a");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.locator("#save-name").fill("e2e crlf recipe");
+  await page.locator("#save-name").fill("e2e crlf pipeline");
   await page.locator("#save-input").check();
   await page.getByRole("button", { name: "Save", exact: true }).last().click();
   await expect(page.locator("#save-name")).toHaveCount(0);
@@ -61,7 +61,7 @@ test("a saved recipe with CR LF input opens with CR LF and an edit keeps the lin
   await page.goto("/");
   await expect(page.getByText(/\d+ operations/)).toBeVisible();
   await page.getByRole("button", { name: "Open", exact: true }).click();
-  await page.getByRole("button", { name: "Open e2e crlf recipe" }).click();
+  await page.getByRole("button", { name: "Open e2e crlf pipeline" }).click();
   await expect(cards(page)).toHaveCount(1);
   await expectOutput(page, "610d0a620d0a");
   await expect(eol).toHaveValue("crlf");
@@ -71,7 +71,7 @@ test("a saved recipe with CR LF input opens with CR LF and an edit keeps the lin
   await expectOutput(page, "610d0a620d0a63");
 });
 
-test("promote a recipe to a user word, find it under User words and bake the same", async ({
+test("promote a pipeline to a user word, find it under User words and run the same", async ({
   page,
 }) => {
   await openApp(page);

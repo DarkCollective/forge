@@ -167,7 +167,7 @@ describe("real pages", () => {
     expect(page).toContain('<a href="/ops/hmac/digest/">');
   });
 
-  test("an Open in Forge link decodes to the example's recipe and input", async () => {
+  test("an Open in Forge link decodes to the example's pipeline and input", async () => {
     const op = catalogue.ops.find((o) => o.qname === "pbkdf2:derive") as CatalogueOp;
     const page = pages.find((p) => p.path === opPath(op))?.html ?? "";
     const link = hrefs(page).find((u) => u.startsWith("/#v=1")) as string;

@@ -36,7 +36,7 @@ async function addTab(page: Page, name: string): Promise<void> {
   await expect(page.locator("forge-input [role=tab]").last()).toContainText(name);
 }
 
-test("input:tab bakes the tab of that name, and follows its edits", async ({ page }) => {
+test("input:tab runs the tab of that name, and follows its edits", async ({ page }) => {
   const recipe = {
     forge: 1,
     steps: [{ kind: "op", op: "input:tab", params: { tab: "Key" } }],
@@ -60,6 +60,6 @@ test("input:tab of a tab that does not exist says so", async ({ page }) => {
   } as unknown as Recipe;
   await openApp(page, await hashOf(recipe));
   await expect(page.locator("forge-output")).toContainText(
-    'This recipe reads the tab "Nowhere". There is no such tab.',
+    'This pipeline reads the tab "Nowhere". There is no such tab.',
   );
 });

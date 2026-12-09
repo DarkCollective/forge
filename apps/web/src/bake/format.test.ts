@@ -53,12 +53,12 @@ describe("describeValue", () => {
 describe("statusText", () => {
   it("renders every status", () => {
     expect(statusText(IDLE_BAKE)).toBe("Ready");
-    expect(statusText(IDLE_BAKE, { autoBake: false })).toBe("Ready. Press Bake.");
-    expect(statusText({ ...IDLE_BAKE, status: "queued" })).toBe("Waiting to bake…");
+    expect(statusText(IDLE_BAKE, { autoBake: false })).toBe("Ready. Press Run.");
+    expect(statusText({ ...IDLE_BAKE, status: "queued" })).toBe("Waiting to run…");
     expect(statusText({ ...IDLE_BAKE, status: "baking", progress: { done: 1, total: 4 } })).toBe(
-      "Baking… (2 of 4)",
+      "Running… (2 of 4)",
     );
-    expect(statusText({ ...IDLE_BAKE, status: "done", elapsedMs: 12 })).toBe("Baked in 12 ms");
+    expect(statusText({ ...IDLE_BAKE, status: "done", elapsedMs: 12 })).toBe("Ran in 12 ms");
     expect(statusText({ ...IDLE_BAKE, status: "cancelled" })).toBe("Cancelled");
     expect(
       statusText({

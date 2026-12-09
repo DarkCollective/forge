@@ -178,7 +178,7 @@ test.describe("slot steps in the lanes", () => {
     await main.focus();
     await page.keyboard.press("Enter");
     await expect(live(page)).toContainText(
-      "Redrew the recipe with customers.csv as the main line. The steps that were above now read the customers.csv data, so the result may change.",
+      "Redrew the pipeline with customers.csv as the main line. The steps that were above now read the customers.csv data, so the result may change.",
     );
     await expect(card(page, "/steps/0")).toContainText("input");
     await expect(slot(page, "/steps/1", "left").locator(".card")).toHaveCount(1);
@@ -363,7 +363,7 @@ test.describe("slot steps in the lanes", () => {
     ["Dark", "dark"],
     ["High contrast", "contrast"],
   ] as const) {
-    test(`axe: a recipe with a join, ${label} theme`, async ({ page }) => {
+    test(`axe: a pipeline with a join, ${label} theme`, async ({ page }) => {
       await ready(page);
       await parseAndJoin(page);
       await chooseTable(page, "/steps/1", "right", "customers.csv");
@@ -381,7 +381,7 @@ test.describe("slot steps in the lanes", () => {
     await addOpByKeyboard(page, "relix:theta-join");
     await audit(page, "lanes with messages");
     await page.setViewportSize({ width: 390, height: 800 });
-    await page.getByRole("tab", { name: "Recipe", exact: true }).click();
+    await page.getByRole("tab", { name: "Pipeline", exact: true }).click();
     await expect(slot(page, "/steps/1", "left")).toBeVisible();
     await audit(page, "lanes compact");
   });

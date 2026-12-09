@@ -171,7 +171,7 @@ test("operations that do not fit are dimmed, explained and still addable", async
   await expect(cards(page)).toHaveCount(1);
 });
 
-test("Fits the data hides what does not fit, in browse and in search, and follows the recipe", async ({
+test("Fits the data hides what does not fit, in browse and in search, and follows the pipeline", async ({
   page,
 }) => {
   await openApp(page);

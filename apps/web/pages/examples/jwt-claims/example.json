@@ -1,7 +1,7 @@
 {
   "title": "What does this bearer token claim?",
   "summary": "Read the claims inside a JWT taken from an Authorization header, without checking its signature.",
-  "description": "A worked example of Forge on its own: strip the header name from a bearer token, read the claims in its payload and pretty-print them, with a link that opens the whole recipe in Forge.",
+  "description": "A worked example of Forge on its own: strip the header name from a bearer token, read the claims in its payload and pretty-print them, with a link that opens the whole pipeline in Forge.",
   "order": 110,
   "tags": ["Forge"],
   "input": { "file": "request.txt", "format": "text" },

@@ -50,7 +50,7 @@ async function openShare(page: Page): Promise<void> {
   await expect(dialog(page).getByRole("heading", { name: "Share" })).toBeVisible();
 }
 
-test("a link that carries a tab opens it, and the recipe bakes from it", async ({ page }) => {
+test("a link that carries a tab opens it, and the pipeline runs from it", async ({ page }) => {
   await openApp(page, await linkWithTab());
   await expect(page.locator("forge-input [role=tab]", { hasText: "Key" })).toHaveCount(1);
   await expectOutput(page, "from the link");
@@ -62,7 +62,7 @@ test("the share dialog lists the tab, and leaving it out changes the link", asyn
   await openShare(page);
   const row = dialog(page).locator("fieldset.tabs [data-tab=Key]");
   await expect(row).toContainText("13 bytes");
-  await expect(dialog(page)).toContainText("This recipe needs Forge 1.2 or later");
+  await expect(dialog(page)).toContainText("This pipeline needs Forge 1.2 or later");
   await expect(link(page)).toBeVisible();
   const withTab = await link(page).inputValue();
   await row.getByRole("checkbox").uncheck();
@@ -76,7 +76,7 @@ test("a tab with no tab of its name is said to be missing in the dialog", async 
   if (!enc.ok) throw new Error(enc.error.message);
   await openApp(page, `#${enc.fragment}`);
   await expect(page.locator("forge-output")).toContainText(
-    'This recipe reads the tab "Key". There is no such tab.',
+    'This pipeline reads the tab "Key". There is no such tab.',
   );
   await openShare(page);
   await expect(dialog(page).locator("fieldset.tabs [data-tab=Key]")).toContainText(

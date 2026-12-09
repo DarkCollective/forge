@@ -385,7 +385,7 @@ export class ForgeOutput extends LitElement {
     const choice = extBytesOps(value).find((o) => o.op === op);
     if (choice === undefined) return;
     actions.addOp(op);
-    actions.announce(`Added ${choice.label} at the end of the recipe. The output is now bytes.`);
+    actions.announce(`Added ${choice.label} at the end of the pipeline. The output is now bytes.`);
   }
 
   private moveToInput(value: OutputValue, newTab: boolean): void {
@@ -619,7 +619,7 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
     return keyed(
       id,
       html`<section class="error-panel" role="alert" aria-labelledby="err-title">
-        <h3 id="err-title">Bake failed: <code>${error.code}</code></h3>
+        <h3 id="err-title">Run failed: <code>${error.code}</code></h3>
         <p class="msg">${bakeErrorText(error)}</p>
         ${
           typeof error.detail?.["register"] === "string"
@@ -660,14 +660,14 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
         ${
           error.terminated === true
             ? html`<p class="note">
-                The worker had to be terminated to stop this bake and was restarted.
+                The worker had to be terminated to stop this run and was restarted.
               </p>`
             : nothing
         }
         ${
           error.issues !== undefined && error.issues.length > 0
             ? html`<div>
-                <h4>Recipe problems (${error.issues.length})</h4>
+                <h4>Pipeline problems (${error.issues.length})</h4>
                 <ul class="issues">
                   ${error.issues.map((i) => this.renderIssue(i))}
                 </ul>
@@ -785,8 +785,8 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
       body = html`<p class="note">
         ${
           running
-            ? "Baking..."
-            : "No output yet. Type some input; the recipe bakes automatically when auto-bake is on."
+            ? "Running..."
+            : "No output yet. Type some input; the pipeline runs automatically when auto-run is on."
         }
       </p>`;
     } else if (result.ok) {
@@ -804,7 +804,7 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
         ${
           bake.progress !== null && running
             ? html`<p class="note" role="status">
-                Baking: step ${bake.progress.done} of ${bake.progress.total}
+                Running: step ${bake.progress.done} of ${bake.progress.total}
               </p>`
             : nothing
         }

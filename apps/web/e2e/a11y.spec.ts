@@ -87,14 +87,14 @@ for (const [label, id] of THEMES) {
       await audit(page, `${id} empty`);
     });
 
-    test("populated recipe with nested blocks and an error", async ({ page }) => {
+    test("populated pipeline with nested blocks and an error", async ({ page }) => {
       await openApp(page);
       await setTheme(page, label, id);
       await populate(page);
       await audit(page, `${id} populated`);
     });
 
-    test("a good bake and the hex view", async ({ page }) => {
+    test("a good run and the hex view", async ({ page }) => {
       await openApp(page);
       await setTheme(page, label, id);
       await addOpByKeyboard(page, "hex decode");
@@ -165,15 +165,15 @@ test.describe("dialogs, menus and the console", () => {
     }
   }
 
-  test("open dialog with a saved recipe and the promote form", async ({ page }) => {
+  test("open dialog with a saved pipeline and the promote form", async ({ page }) => {
     await openApp(page);
     await addOpByKeyboard(page, "hex encode");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await page.locator("#save-name").fill("audit recipe");
+    await page.locator("#save-name").fill("audit pipeline");
     await page.getByRole("button", { name: "Save", exact: true }).last().click();
     await expect(page.locator("#save-name")).toHaveCount(0);
     await page.getByRole("button", { name: "Open", exact: true }).click();
-    await page.getByRole("button", { name: "Promote audit recipe to a word" }).click();
+    await page.getByRole("button", { name: "Promote audit pipeline to a word" }).click();
     await expect(page.locator("#word-name")).toBeVisible();
     await audit(page, "open dialog with promote form");
     await page.getByRole("tab", { name: /My words/ }).click();
@@ -212,7 +212,7 @@ test.describe("dialogs, menus and the console", () => {
     await audit(page, "console");
   });
 
-  test("a recipe opened from a share link with warnings", async ({ page }) => {
+  test("a pipeline opened from a share link with warnings", async ({ page }) => {
     await openApp(page, "#v=2&r=AA");
     await expect(page.locator(".notice").first()).toBeVisible();
     await audit(page, "link notice");
@@ -227,7 +227,7 @@ test.describe("compact layout", () => {
       await openApp(page);
       await setTheme(page, label, id);
       await addOpByKeyboard(page, "hex encode");
-      for (const name of ["Operations", "Recipe", "Input", "Output"]) {
+      for (const name of ["Operations", "Pipeline", "Input", "Output"]) {
         await page.getByRole("tab", { name, exact: true }).click();
         await audit(page, `${id} compact ${name}`);
       }

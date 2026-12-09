@@ -798,7 +798,7 @@ export class ForgeOperations extends LitElement {
         <span class="vocab type-badge">${entry.badge ?? "type unknown"}</span>
         <span class="row-hint"
           >${entry.kind === "tab" ? "input tab" : "saved relation"}${
-            entry.used ? ", read by this recipe" : ""
+            entry.used ? ", read by this pipeline" : ""
           }</span
         >
       </div>
@@ -807,7 +807,7 @@ export class ForgeOperations extends LitElement {
         class="icon"
         tabindex="-1"
         aria-hidden="true"
-        aria-label=${`Add ${entry.name} to the recipe`}
+        aria-label=${`Add ${entry.name} to the pipeline`}
         @click=${() => this.addTable(entry)}
       >
         ${icons.plus}
@@ -898,7 +898,7 @@ export class ForgeOperations extends LitElement {
         class="icon"
         tabindex="-1"
         aria-hidden="true"
-        aria-label=${`Add ${op.qname} to the recipe`}
+        aria-label=${`Add ${op.qname} to the pipeline`}
         @click=${() => this.add(op)}
       >
         ${icons.plus}
@@ -992,7 +992,7 @@ export class ForgeOperations extends LitElement {
 
   private add(op: CatalogueOp): void {
     actions.addOp(op.qname);
-    actions.announce(`Added ${op.qname} to the recipe`);
+    actions.announce(`Added ${op.qname} to the pipeline`);
   }
 
   /**
