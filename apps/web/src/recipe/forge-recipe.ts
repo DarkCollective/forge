@@ -326,7 +326,7 @@ export class ForgeRecipe extends LitElement {
     return html`<div
       class="view-tabs"
       role="tablist"
-      aria-label="Recipe view"
+      aria-label="Pipeline view"
       @keydown=${this.onViewKey}
     >
       ${(["lanes", "tree"] as const).map(
@@ -549,7 +549,7 @@ export class ForgeRecipe extends LitElement {
     if (recipe.steps.length === 0) return;
     actions.setRecipe({ ...recipe, steps: [] } as Recipe);
     actions.selectStep(null);
-    actions.announce("Recipe cleared. Undo with Control Z.");
+    actions.announce("Pipeline cleared. Undo with Control Z.");
   }
 
   private undo(): void {
@@ -1994,7 +1994,7 @@ export class ForgeRecipe extends LitElement {
       ${
         steps.length === 0
           ? html`<p class="lane-empty">${emptyText}</p>`
-          : html`<ol class="steps" role="list" aria-label=${label ?? title ?? "Recipe steps"}>
+          : html`<ol class="steps" role="list" aria-label=${label ?? title ?? "Pipeline steps"}>
               ${steps.map((s, i) =>
                 this.renderStep(s, childPath(listPath, i), i, steps.length, activePath),
               )}
@@ -2014,7 +2014,7 @@ export class ForgeRecipe extends LitElement {
     const empty = recipe.steps.length === 0;
     const tree = this.showsTree();
     return html`<header class="pane-head">
-        <h2 tabindex="-1">Recipe</h2>
+        <h2 tabindex="-1">Pipeline</h2>
         <div class="group">
           <button
             type="button"
@@ -2051,7 +2051,7 @@ export class ForgeRecipe extends LitElement {
                   type="button"
                   class="ghost"
                   data-action="view-text"
-                  title="Show the recipe as text, as Relix or as FL"
+                  title="Show the pipeline as text, as Relix or as FL"
                   @click=${() => openTextView()}
                 >
                   View as text
@@ -2100,7 +2100,7 @@ export class ForgeRecipe extends LitElement {
             : empty
               ? html`<div class="lane root" data-list="/steps">
                   <div class="empty-state">
-                    <p><strong>This recipe has no steps yet.</strong></p>
+                    <p><strong>This pipeline has no steps yet.</strong></p>
                     <p>
                       Search the operations pane and choose Add, or drag an operation here. Use Add
                       block for forks, subsections, conditions, repeats, registers, returns and

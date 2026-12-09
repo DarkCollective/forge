@@ -72,7 +72,7 @@ export class ForgePackBanner extends LitElement {
     const plan = planOffer({ recipe: this.recipe.value, packs: PACKS, index, status, message });
     const lost = lostPackSteps(this.issues.value, status, PACKS);
     if (plan.items.length === 0 && lost === 0) return nothing;
-    return html`<div class="banner" role="region" aria-label="Packs this recipe needs">
+    return html`<div class="banner" role="region" aria-label="Packs this pipeline needs">
       ${plan.items.map((item) => {
         const label = bannerButton(item);
         return html`<div class="line" data-pack=${item.id} data-kind=${item.kind}>

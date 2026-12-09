@@ -31,7 +31,7 @@ export class ForgeSaveDialog extends ForgeDialog {
   static override styles: CSSResultGroup = [ForgeDialog.styles, persistDialogStyles];
 
   protected readonly dialogId: DialogId = "save";
-  protected readonly heading = "Save recipe";
+  protected readonly heading = "Save pipeline";
 
   private readonly doc = new StoreController(this, store, (s) => s.doc);
   private readonly recipe = new StoreController(this, store, (s) => s.recipe);
@@ -71,7 +71,7 @@ export class ForgeSaveDialog extends ForgeDialog {
     const name = this.name.trim();
     const description = this.description.trim();
     if (name === "") {
-      this.error = "Give the recipe a name.";
+      this.error = "Give the pipeline a name.";
       return;
     }
     if (name.length > RECIPE_LIMITS.maxNameChars) {
@@ -105,7 +105,7 @@ export class ForgeSaveDialog extends ForgeDialog {
           : {}),
       });
       actions.markSaved(record.id);
-      actions.announce(`Saved recipe ${name}.`);
+      actions.announce(`Saved pipeline ${name}.`);
       actions.closeDialog();
     } catch (e) {
       this.error = `Could not save: ${e instanceof Error ? e.message : String(e)}`;
@@ -163,7 +163,7 @@ export class ForgeSaveDialog extends ForgeDialog {
           </label>
         </div>
         <p class="hint">
-          Recipes are stored in this browser only. Anything you include, such as key values or the
+          Pipelines are stored in this browser only. Anything you include, such as key values or the
           input, is stored in clear text.
         </p>
         <div class="actions">

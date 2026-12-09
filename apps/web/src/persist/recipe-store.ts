@@ -129,7 +129,7 @@ export function createRecipeStore(
     },
     async rename(id, name) {
       const existing = await read(id);
-      if (existing === undefined) throw new Error("That recipe no longer exists.");
+      if (existing === undefined) throw new Error("That pipeline no longer exists.");
       const recipe =
         typeof existing.recipe === "object" &&
         existing.recipe !== null &&

@@ -7,9 +7,9 @@
 
 <!--prose:inputs-->
 <p>
-  The recipe reads one named input tab, <code>tokens</code>, a CSV table with the columns
+  The pipeline reads one named input tab, <code>tokens</code>, a CSV table with the columns
   <code>token_id</code> and <code>token</code>. The tokens are made up, and their signature part is
-  not a real signature: the recipe does not check it.
+  not a real signature: the pipeline does not check it.
 </p>
 
 <!--prose:steps-->
@@ -50,8 +50,8 @@
 
 <!--prose:relix-->
 <p>
-  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
-  as one Relix query. The tab is the table <code>tokens</code>.
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+  pipeline as one Relix query. The tab is the table <code>tokens</code>.
   <code>ARGMAX(exp, subject)</code> gives the <code>subject</code> of the row with the largest
   <code>exp</code> in the group, without a join back to the table. The printer writes the
   <code>FILTER</code> count as an <code>IIf</code>, and its first line says that the

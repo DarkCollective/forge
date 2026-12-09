@@ -115,7 +115,7 @@ describe("a run", () => {
     const seen: string[] = [];
     c.subscribe(() => seen.push(c.state.phase));
     await c.run(new Uint8Array([1]), catalogue, { depth: 4, crib: "he.*" });
-    expect(c.state).toMatchObject({ phase: "done", announcement: "Magic found 1 candidate" });
+    expect(c.state).toMatchObject({ phase: "done", announcement: "Detect found 1 candidate" });
     expect(seen[0]).toBe("running");
     const o = f.calls[0] as MagicOptions;
     expect(o.depth).toBe(4);
@@ -140,7 +140,7 @@ describe("a run", () => {
     const f = fixture(() => Promise.resolve(result([])));
     const c = createMagicController(f.deps);
     await c.run(new Uint8Array([1]), catalogue, { depth: 3, crib: "" });
-    expect(c.state).toMatchObject({ phase: "done", announcement: "Magic found no candidate" });
+    expect(c.state).toMatchObject({ phase: "done", announcement: "Detect found no candidate" });
   });
 
   test("reports progress while it runs", async () => {
@@ -179,7 +179,7 @@ describe("a run", () => {
     await new Promise((r) => setTimeout(r, 0));
     c.cancel();
     await p;
-    expect(c.state).toMatchObject({ phase: "cancelled", announcement: "Magic cancelled" });
+    expect(c.state).toMatchObject({ phase: "cancelled", announcement: "Detect cancelled" });
     const st = c.state as MagicState;
     expect(st.phase === "cancelled" ? st.result.candidates : []).toHaveLength(1);
   });
@@ -204,7 +204,7 @@ describe("a run", () => {
     expect(c.state).toMatchObject({
       phase: "error",
       message: "bad crib",
-      announcement: "Magic failed: bad crib",
+      announcement: "Detect failed: bad crib",
     });
     fail = false;
     await c.run(new Uint8Array([1]), catalogue, { depth: 3, crib: "" });
@@ -307,9 +307,9 @@ describe("what is shown", () => {
   });
 
   test("the summary says what stopped the search", () => {
-    expect(summarise({ candidates: [], stopped: "done" })).toBe("Magic found no candidate");
+    expect(summarise({ candidates: [], stopped: "done" })).toBe("Detect found no candidate");
     expect(summarise({ candidates: [candidate(["a:b"], "x")], stopped: "deadline" })).toBe(
-      "Magic found 1 candidate; the search stopped at its time limit",
+      "Detect found 1 candidate; the search stopped at its time limit",
     );
   });
 });

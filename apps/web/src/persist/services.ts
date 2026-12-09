@@ -39,4 +39,4 @@ export function getServices(): Promise<PersistServices> {
 }
 
 export const STORAGE_UNAVAILABLE_MESSAGE =
-  "Browser storage is unavailable (a private window, perhaps), so saved recipes, favourites and your words will be lost when you close this tab.";
+  "Browser storage is unavailable (a private window, perhaps), so saved pipelines, favourites and your words will be lost when you close this tab.";

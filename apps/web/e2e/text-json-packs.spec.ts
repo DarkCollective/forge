@@ -57,12 +57,14 @@ const dialog = (page: Page) => page.locator("forge-fl-dialog");
 test.describe("View as text: the JSON tab", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
-  test("a slot recipe: FL and JSON name the slot lane, and the JSON is the recipe", async ({
+  test("a slot pipeline: FL and JSON name the slot lane, and the JSON is the pipeline", async ({
     page,
   }) => {
     await open(page);
     await page.getByRole("button", { name: "View FL", exact: true }).click();
-    await expect(dialog(page).getByRole("heading", { name: "View recipe as text" })).toBeVisible();
+    await expect(
+      dialog(page).getByRole("heading", { name: "View pipeline as text" }),
+    ).toBeVisible();
     const tabs = dialog(page).getByRole("tab");
     await expect(tabs.first()).toHaveText("FL");
     await expect(tabs.last()).toHaveText("JSON");

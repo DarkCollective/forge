@@ -727,7 +727,7 @@ export class ForgeParamForm extends LitElement {
     if (spec.doc !== undefined && spec.doc !== "") helpParts.push(spec.doc);
     if (viaRegister) {
       // A reference is checked when the recipe runs, so the static hints do not apply (RECIPES-1.1.md 2.4).
-      helpParts.push("Reads the register when the recipe runs; its value is checked then.");
+      helpParts.push("Reads the register when the pipeline runs; its value is checked then.");
       const chosen = choices.find((c) => c.name === refName(this.params()[name]));
       if (spec.type === "ext")
         helpParts.push(`Supplied by register ${refName(this.params()[name])}.`);
@@ -1091,7 +1091,7 @@ export class ForgeParamForm extends LitElement {
                       class="ghost"
                       @click=${() => bakeController()?.bakeNow()}
                     >
-                      Bake
+                      Run
                     </button>`
                   : nothing
               }

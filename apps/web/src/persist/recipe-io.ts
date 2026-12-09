@@ -32,7 +32,7 @@ export function parseRecipeFile(
   packs?: PackIndex | null,
 ): ImportResult {
   if (text.length > RECIPE_LIMITS.maxJsonBytes) {
-    return { ok: false, error: "That file is too large to be a recipe." };
+    return { ok: false, error: "That file is too large to be a pipeline." };
   }
   let json: unknown;
   try {
@@ -45,7 +45,7 @@ export function parseRecipeFile(
     const first = result.issues.find((i) => i.severity === "error") ?? result.issues[0];
     return {
       ok: false,
-      error: `That file is not a valid recipe${first === undefined ? "." : `: ${first.message}`}`,
+      error: `That file is not a valid pipeline${first === undefined ? "." : `: ${first.message}`}`,
     };
   }
   return {
@@ -75,7 +75,7 @@ export function fileNameFor(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
-  return `${slug === "" ? "recipe" : slug}.forge.json`;
+  return `${slug === "" ? "pipeline" : slug}.forge.json`;
 }
 
 /** Offer `text` as a download through a blob URL (CSP: blob: navigation of the user's own data). */

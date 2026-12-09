@@ -42,7 +42,7 @@ describe("nodeColumns", () => {
     });
   });
 
-  it("marks columns from an older bake as stale", () => {
+  it("marks columns from an older run as stale", () => {
     expect(nodeColumns(result, true, "/steps/0")).toMatchObject({ kind: "known", stale: true });
   });
 
@@ -51,7 +51,7 @@ describe("nodeColumns", () => {
     expect(nodeColumns(result, false, "/steps/2")).toEqual({ kind: "none" });
   });
 
-  it("asks for a run before the first bake", () => {
+  it("asks for a run before the first run", () => {
     expect(nodeColumns(null, false, "/steps/0")).toEqual({ kind: "run", offerBake: false });
   });
 
@@ -65,7 +65,7 @@ describe("nodeColumns", () => {
     expect(nodeColumns(failed, false, "/steps/0")).toEqual({ kind: "none" });
   });
 
-  it("has nothing to say about a step that never ran in a bake that worked", () => {
+  it("has nothing to say about a step that never ran in a run that worked", () => {
     expect(nodeColumns(result, false, "/steps/9")).toEqual({ kind: "none" });
   });
 });
@@ -118,7 +118,7 @@ describe("columnsView", () => {
 
   it("uses the wording of UI-TOOLKIT.md section 3.4 for the states that are not known", () => {
     expect(columnsView({ kind: "run", offerBake: false })?.text).toBe(
-      "Run the recipe to see the columns.",
+      "Run the pipeline to see the columns.",
     );
     expect(columnsView({ kind: "failed", step: "3" })?.text).toBe(
       "Columns are not known: step 3 failed.",
@@ -136,12 +136,12 @@ describe("knownRows", () => {
     output: { kind: "ext", extKind: "table", view: { total: 1204 } },
   });
 
-  it("is the total of the table the recipe ended with, at the root only", () => {
+  it("is the total of the table the pipeline ended with, at the root only", () => {
     expect(knownRows(table, "/steps/1", true)).toBe(1204);
     expect(knownRows(table, "/steps/1", false)).toBeNull();
   });
 
-  it("is unknown after a failed bake, before a bake, and for a result that is not a table", () => {
+  it("is unknown after a failed run, before a run, and for a result that is not a table", () => {
     expect(knownRows(null, "/steps/1", true)).toBeNull();
     expect(knownRows(baked([], { ok: false, error: { path: null } }), "/steps/1", true)).toBeNull();
     const str = baked([{ path: "/steps/1", out: { tag: "str" } }], {

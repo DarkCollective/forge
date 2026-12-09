@@ -181,7 +181,7 @@ export const slotStyles = css`
     height: 1.1em;
   }
 
-  /* The tables strip: input tabs as chips that click or drag into the recipe. */
+  /* The tables strip: input tabs as chips that click or drag into the pipeline. */
   .tables {
     display: flex;
     flex-wrap: wrap;

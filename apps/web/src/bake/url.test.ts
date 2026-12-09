@@ -59,7 +59,7 @@ describe("fragments and URLs", () => {
 });
 
 describe("autoFragmentFor", () => {
-  it("sets a clean recipe fragment", () => {
+  it("sets a clean pipeline fragment", () => {
     expect(autoFragmentFor({ ok: true, fragment: "v=1&r=a", warnings: [] })).toEqual({
       action: "set",
       fragment: "v=1&r=a",
@@ -76,7 +76,7 @@ describe("autoFragmentFor", () => {
       action: "clear",
     });
   });
-  it("leaves the address alone when the recipe cannot be encoded", () => {
+  it("leaves the address alone when the pipeline cannot be encoded", () => {
     expect(
       autoFragmentFor({ ok: false, error: { code: "invalid-recipe", message: "bad" } }),
     ).toEqual({ action: "keep" });

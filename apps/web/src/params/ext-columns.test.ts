@@ -49,25 +49,25 @@ const failed = (steps: unknown[], path: string) =>
 const on = { stale: false, autoBake: true };
 
 describe("columnsInfo", () => {
-  test("run the recipe before any bake, with a Bake button only when auto-bake is off", () => {
+  test("run the pipeline before any run, with a Run button only when auto-run is off", () => {
     expect(columnsInfo(recipe, "/steps/1", null, on)).toEqual({ kind: "run", offerBake: false });
     expect(columnsInfo(recipe, "/steps/1", null, { ...on, autoBake: false })).toEqual({
       kind: "run",
       offerBake: true,
     });
     expect(columnsText({ kind: "run", offerBake: false })).toBe(
-      "Run the recipe to see the columns.",
+      "Run the pipeline to see the columns.",
     );
   });
 
-  test("the columns of the step that feeds this one, from the last bake", () => {
+  test("the columns of the step that feeds this one, from the last run", () => {
     const r = ok([{ path: "/steps/0", out: { tag: "ext", schema } }]);
     const info = columnsInfo(recipe, "/steps/1", r, on);
     expect(info).toEqual({ kind: "known", columns: schema, truncated: false, stale: false });
     expect(columnsText(info)).toBe("Columns: id int, status str");
   });
 
-  test("a stale bake and a cut schema say so", () => {
+  test("a stale run and a cut schema say so", () => {
     const r = ok([{ path: "/steps/0", out: { tag: "ext", schema, schemaTruncated: true } }]);
     expect(columnsText(columnsInfo(recipe, "/steps/1", r, { ...on, stale: true }))).toBe(
       "Columns: id int, status str The first 256 columns. Columns from the last run.",
@@ -101,7 +101,7 @@ describe("columnsInfo", () => {
     expect(columnsText({ kind: "none" })).toBe("");
   });
 
-  test("a step the bake did not reach, without a failure, is the same as no bake", () => {
+  test("a step the run did not reach, without a failure, is the same as no run", () => {
     expect(columnsInfo(recipe, "/steps/1", ok([]), on)).toEqual({ kind: "run", offerBake: false });
   });
 
@@ -143,7 +143,7 @@ describe("the count of rows", () => {
     expect(countOffer(recipe, "/steps/1", query)).toEqual({ path: "/steps/0", kind: "relation" });
   });
 
-  test("is not offered before a bake, without a data source, or for data that has its rows", () => {
+  test("is not offered before a run, without a data source, or for data that has its rows", () => {
     expect(countOffer(recipe, "/steps/1", null)).toBeNull();
     expect(countOffer(recipe, "/steps/0", query)).toBeNull();
     expect(countOffer(recipe, "/steps/1", ok([]))).toBeNull();
@@ -177,9 +177,9 @@ describe("the count of rows", () => {
     });
     expect(countStateOf({ status: "unavailable", reason: "aborted" })).toEqual({ phase: "idle" });
     for (const [reason, message] of [
-      ["no-value", "run the recipe, then count."],
-      ["not-ready", "run the recipe, then count."],
-      ["busy", "a bake is running."],
+      ["no-value", "run the pipeline, then count."],
+      ["not-ready", "run the pipeline, then count."],
+      ["busy", "a run is running."],
       ["no-counter", "it is not available now."],
     ] as const) {
       expect(countStateOf({ status: "unavailable", reason })).toEqual({ phase: "failed", message });
@@ -416,7 +416,7 @@ describe("columnsGroups", () => {
     ]);
   });
 
-  test("before a bake both sides say to run the recipe", () => {
+  test("before a run both sides say to run the pipeline", () => {
     const groups = columnsGroups(join, "/steps/2", null, { ...on, autoBake: false });
     expect(groups.map((g) => g.info)).toEqual([
       { kind: "run", offerBake: true },

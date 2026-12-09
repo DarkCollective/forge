@@ -23,7 +23,7 @@ function setup() {
   return { store, actions };
 }
 
-describe("recipe actions", () => {
+describe("pipeline actions", () => {
   it("adds ops, revalidates, marks dirty and records history", () => {
     const { store, actions } = setup();
     expect(store.get().doc.dirty).toBe(false);
@@ -36,7 +36,7 @@ describe("recipe actions", () => {
     expect(store.get().issues.filter((i) => i.severity === "error")).toEqual([]);
   });
 
-  it("insertStep refuses a misplaced Return and leaves the recipe and history alone (WP 6.40)", () => {
+  it("insertStep refuses a misplaced Return and leaves the pipeline and history alone (WP 6.40)", () => {
     const { store, actions } = setup();
     const ret = { kind: "return" } as never;
     actions.addOp("a:a");
@@ -110,7 +110,7 @@ describe("recipe actions", () => {
     expect(store.get().ui.selectedPath).toBeNull();
   });
 
-  it("loadDocument replaces recipe and input, resets history and dirty", () => {
+  it("loadDocument replaces pipeline and input, resets history and dirty", () => {
     const { store, actions } = setup();
     actions.addOp("a:a");
     actions.loadDocument({
@@ -188,7 +188,7 @@ describe("recipe actions", () => {
     expect(store.get().inputs[0]!.eol).toBe("crlf");
   });
 
-  it("marks a finished bake stale when the recipe or input changes", () => {
+  it("marks a finished run stale when the pipeline or input changes", () => {
     const { store, actions } = setup();
     actions.setBake({ status: "done", result: { ok: true } as never });
     actions.addOp("a:a");

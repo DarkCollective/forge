@@ -55,7 +55,7 @@ const page = (withViews: boolean): PagePack => ({
 afterEach(resetTextViews);
 
 describe("text views of packs", () => {
-  test("the button's gate: an enabled pack with a source that the recipe uses", () => {
+  test("the button's gate: an enabled pack with a source that the pipeline uses", () => {
     expect(textViewPacks(recipe("relix:select"), index(true))).toEqual([]);
     registerTextViewSource("relix", () => Promise.resolve(page(true)));
     expect(textViewPacks(recipe("relix:select"), index(true))).toEqual(["relix"]);

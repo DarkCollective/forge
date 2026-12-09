@@ -1,7 +1,7 @@
 {
   "title": "Does this file match its published SHA-256 checksum?",
   "summary": "Hash a file with SHA-256 and test the digest against the checksum the publisher lists.",
-  "description": "A worked example of Forge on its own: hash a file with SHA-256, write the digest as hex and test it against a published checksum, with a link that opens the whole recipe in Forge.",
+  "description": "A worked example of Forge on its own: hash a file with SHA-256, write the digest as hex and test it against a published checksum, with a link that opens the whole pipeline in Forge.",
   "order": 130,
   "tags": ["Forge"],
   "input": { "file": "file.txt", "format": "text" },

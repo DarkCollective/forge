@@ -431,7 +431,7 @@ export class ForgeOpHelp extends ForgeDialog {
           ? nothing
           : html`<div class="actions">
               <button type="button" @click=${() => this.addInverse(target)}>
-                ${icons.plus} Add ${target.qname} to the recipe
+                ${icons.plus} Add ${target.qname} to the pipeline
               </button>
               <button type="button" @click=${() => this.follow(target)}>
                 Show help for ${target.qname}
@@ -529,9 +529,9 @@ export class ForgeOpHelp extends ForgeDialog {
       ${ex.ref === null ? nothing : html`<p class="muted">Source: ${ex.ref}</p>`}
       ${
         this.confirming === i
-          ? html`<div class="confirm" role="group" aria-label="Replace the recipe?">
+          ? html`<div class="confirm" role="group" aria-label="Replace the pipeline?">
               <p>
-                Your recipe has ${this.steps.value} ${this.steps.value === 1 ? "step" : "steps"}.
+                Your pipeline has ${this.steps.value} ${this.steps.value === 1 ? "step" : "steps"}.
                 Trying this example replaces ${this.steps.value === 1 ? "it" : "them"} with
                 ${
                   exampleSteps(op.qname, ex).length === 1
@@ -539,7 +539,7 @@ export class ForgeOpHelp extends ForgeDialog {
                     : `its ${exampleSteps(op.qname, ex).length} steps`
                 }.
                 Your input is kept: the example opens in its own input tab. Undo (Ctrl+Z) brings the
-                recipe back.
+                pipeline back.
               </p>
               <div class="actions">
                 <button
@@ -548,7 +548,7 @@ export class ForgeOpHelp extends ForgeDialog {
                   id="op-ex-replace"
                   @click=${() => this.tryIt(ex)}
                 >
-                  Replace the recipe
+                  Replace the pipeline
                 </button>
                 <button type="button" @click=${() => this.cancelConfirm(i)}>Cancel</button>
               </div>
@@ -618,7 +618,7 @@ export class ForgeOpHelp extends ForgeDialog {
 
   private addInverse(target: CatalogueOp): void {
     actions.addOp(target.qname);
-    this.closeThenAnnounce(`Added ${target.qname} to the recipe`);
+    this.closeThenAnnounce(`Added ${target.qname} to the pipeline`);
   }
 
   private requestTry(ex: HelpExample, index: number): void {
@@ -670,11 +670,11 @@ export class ForgeOpHelp extends ForgeDialog {
     const what =
       count === 1
         ? `${op.qname} is now the only step.`
-        : `the recipe is now its ${count} steps, with ${op.qname} among them.`;
+        : `the pipeline is now its ${count} steps, with ${op.qname} among them.`;
     this.closeThenAnnounce(
       `Loaded the example "${ex.title}": ${what}${where}` +
-        (hadWork ? " Undo brings your previous recipe back." : "") +
-        (issues > 0 ? ` The recipe has ${issues} ${issues === 1 ? "issue" : "issues"}.` : ""),
+        (hadWork ? " Undo brings your previous pipeline back." : "") +
+        (issues > 0 ? ` The pipeline has ${issues} ${issues === 1 ? "issue" : "issues"}.` : ""),
     );
   }
 }

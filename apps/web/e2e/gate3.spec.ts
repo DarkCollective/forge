@@ -29,7 +29,7 @@ const UPPER = "534756736247383D";
 
 // Gate 3 (PLAN section 6): in the browser a user can search, add, configure, bake, share a URL, reload it and get
 // the same result, using the keyboard only. Nothing in this test clicks, hovers or uses the mouse.
-test("Gate 3: keyboard only, search, configure, bake, share, reload", async ({
+test("Gate 3: keyboard only, search, configure, run, share, reload", async ({
   page,
   context,
   browser,
@@ -107,7 +107,7 @@ test("Gate 3: keyboard only, search, configure, bake, share, reload", async ({
 // The pointer routes (drag and drop). The keyboard routes are covered above and in layout/params specs.
 test.describe("pointer drag", () => {
   test.use({ viewport: { width: 1400, height: 2000 } });
-  test("drag an op into the recipe, into a fork block, and reorder steps", async ({ page }) => {
+  test("drag an op into the pipeline, into a fork block, and reorder steps", async ({ page }) => {
     await openApp(page);
     const search = page.locator("forge-operations input#op-search");
     await search.fill("hex encode");

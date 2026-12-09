@@ -44,7 +44,7 @@ export function bakeErrorText(error: {
 }): string {
   const d = error.detail;
   if (d !== undefined && d["reason"] === "no-such-input" && typeof d["tab"] === "string") {
-    return `This recipe reads the tab "${d["tab"]}". There is no such tab. Add one with that name, or change the step.`;
+    return `This pipeline reads the tab "${d["tab"]}". There is no such tab. Add one with that name, or change the step.`;
   }
   return error.message;
 }
@@ -108,15 +108,15 @@ export function formatMs(ms: number): string {
 export function statusText(bake: BakeState, hint?: { readonly autoBake: boolean }): string {
   switch (bake.status) {
     case "idle":
-      return hint?.autoBake === false ? "Ready. Press Bake." : "Ready";
+      return hint?.autoBake === false ? "Ready. Press Run." : "Ready";
     case "queued":
-      return "Waiting to bake…";
+      return "Waiting to run…";
     case "baking": {
       const where =
         bake.progress !== null && bake.progress.total > 0
           ? ` (${Math.min(bake.progress.done + 1, bake.progress.total)} of ${bake.progress.total})`
           : "";
-      return `Baking…${where}`;
+      return `Running…${where}`;
     }
     case "paused":
       return bake.paused === null ? "Paused" : `Paused at step ${stepLabel(bake.paused.path)}`;
@@ -127,7 +127,7 @@ export function statusText(bake: BakeState, hint?: { readonly autoBake: boolean 
       return `Failed: ${code}`;
     }
     case "done":
-      return bake.elapsedMs === null ? "Baked" : `Baked in ${formatMs(bake.elapsedMs)}`;
+      return bake.elapsedMs === null ? "Ran" : `Ran in ${formatMs(bake.elapsedMs)}`;
   }
 }
 

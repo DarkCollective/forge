@@ -123,7 +123,7 @@ export function filterTables(entries: readonly TableEntry[], query: string): Tab
 /** The words after a table's name in its row: "input tab, relation · lazy", "saved relation, relation". */
 export function tableSummary(entry: TableEntry): string {
   const what = entry.kind === "tab" ? "input tab" : "saved relation";
-  const read = entry.used ? ", read by this recipe" : "";
+  const read = entry.used ? ", read by this pipeline" : "";
   return `${what}, ${entry.badge ?? "type unknown"}${read}`;
 }
 

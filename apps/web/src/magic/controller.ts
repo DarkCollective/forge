@@ -141,7 +141,7 @@ export function createMagicController(deps: MagicDeps): MagicController {
         set({
           phase: "cancelled",
           result: { candidates: [], stopped: "aborted", stats: ZERO_STATS, quarantined: [] },
-          announcement: "Magic cancelled",
+          announcement: "Detect cancelled",
         });
         return;
       }
@@ -164,7 +164,7 @@ export function createMagicController(deps: MagicDeps): MagicController {
       // A killed or cancelled run may have ended the worker: initialise it again next time.
       if (result.stopped === "aborted" || result.quarantined.length > 0) initedWith = null;
       if (result.stopped === "aborted") {
-        set({ phase: "cancelled", result, announcement: "Magic cancelled" });
+        set({ phase: "cancelled", result, announcement: "Detect cancelled" });
       } else {
         set({ phase: "done", result, announcement: summarise(result) });
       }
@@ -175,12 +175,12 @@ export function createMagicController(deps: MagicDeps): MagicController {
         set({
           phase: "cancelled",
           result: { candidates: [], stopped: "aborted", stats: ZERO_STATS, quarantined: [] },
-          announcement: "Magic cancelled",
+          announcement: "Detect cancelled",
         });
         return;
       }
       const message = errorMessage(e);
-      set({ phase: "error", message, announcement: `Magic failed: ${message}` });
+      set({ phase: "error", message, announcement: `Detect failed: ${message}` });
     }
   }
 
@@ -198,7 +198,7 @@ export function createMagicController(deps: MagicDeps): MagicController {
       const my = ++seq;
       const ac = new AbortController();
       abort = ac;
-      set({ phase: "running", stage: "loading", progress: null, announcement: "Magic started" });
+      set({ phase: "running", stage: "loading", progress: null, announcement: "Detect started" });
       const opts = normaliseOptions(options);
       const mine = previous.then(() => execute(my, ac, input, catalogue, opts));
       current = mine;

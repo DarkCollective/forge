@@ -41,10 +41,10 @@ async function open(page: Page): Promise<void> {
   await expect(cards(page)).toHaveCount(2);
 }
 
-test.describe("imported text bakes with its tabs", () => {
+test.describe("imported text runs with its tabs", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
-  test("a script over the tab Input 1 bakes to its rows", async ({ page }) => {
+  test("a script over the tab Input 1 runs to its rows", async ({ page }) => {
     await open(page);
     await page.locator("forge-recipe button[data-action=import-text]").click();
     const dialog = page.locator("forge-import-dialog");

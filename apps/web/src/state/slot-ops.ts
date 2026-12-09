@@ -332,8 +332,8 @@ export function mainLine(recipe: Recipe, stepPath: StepPath, env: SlotEnv = {}):
     .find((s) => s.kind !== "comment" && s.disabled !== true);
   const sourceFirst = firstEnabled !== undefined && isSource(firstEnabled, env);
   const announcement = sourceFirst
-    ? `Redrew the recipe with ${name} as the main line. The result is unchanged; the steps that were above are now the ${pipeSlot} side.`
-    : `Redrew the recipe with ${name} as the main line. The steps that were above now read the ${name} data, so the result may change.`;
+    ? `Redrew the pipeline with ${name} as the main line. The result is unchanged; the steps that were above are now the ${pipeSlot} side.`
+    : `Redrew the pipeline with ${name} as the main line. The steps that were above now read the ${name} data, so the result may change.`;
   return done(result, announcement, childPath(listPath, other.steps.length));
 }
 

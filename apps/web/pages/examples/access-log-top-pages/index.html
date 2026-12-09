@@ -66,7 +66,7 @@
         all inside the text of the line, and the path is percent-encoded.
       </p>
       <p>
-        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        The pipeline uses the Relix pack, which Forge asks to turn on when you open it. Everything
         runs in your browser.
       </p>
       <p class="action">
@@ -83,8 +83,8 @@
       </p>
       <h2 id="inputs">The input tabs</h2>
       <p>
-        The recipe reads one named input tab, <code>access</code>: web-server log lines, one request
-        per line, in the common log format. The example data is made up.
+        The pipeline reads one named input tab, <code>access</code>: web-server log lines, one
+        request per line, in the common log format. The example data is made up.
       </p>
       <figure class="sample">
         <figcaption>Tab access: the first 6 of 16 lines</figcaption>
@@ -247,16 +247,16 @@
           </tbody>
         </table>
       </div>
-      <h2 id="relix">The same recipe as Relix text</h2>
+      <h2 id="relix">The same pipeline as Relix text</h2>
       <p>
         In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
-        recipe as one Relix query. The log is a table named <code>access</code>.
+        pipeline as one Relix query. The log is a table named <code>access</code>.
         <code>TOP 2 … PER status</code> is one operator: SQL needs a window function and a filter on
         a rank for the same thing. The first line says that the <code>fl.</code> calls need Forge to
         run.
       </p>
       <figure class="sample">
-        <figcaption>The Relix text of the recipe</figcaption>
+        <figcaption>The Relix text of the pipeline</figcaption>
         <pre class="code">
 -- Calls fl.charset, fl.regex, fl.url: this script runs in JVM Relix only with relix-fl installed.
 query { SORT status, hits DESC, &#96;path&#96; (TOP 2 hits DESC, &#96;path&#96; PER status (GROUP status, &#96;path&#96;, COUNT(1) -&gt; hits, SUM(size) -&gt; bytes (PROJECT IIf((code = NULL), NULL, CDbl(code)) -&gt; status, &#96;path&#96;, IIf((length = NULL), NULL, CDbl(length)) -&gt; size (PROJECT fl.regex.replace(c1, &quot;^.*\&quot; ([0-9]+) [0-9]+$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; code, fl.charset.decode(fl.url.decode(fl.regex.replace(c1, &quot;^.*\&quot;[A-Z]+ ([^ ]+) [^\&quot;]*\&quot; [0-9]+ [0-9]+$&quot;, &quot;$1&quot;, &quot;&quot;), false), &quot;utf-8&quot;, true) -&gt; path, fl.regex.replace(c1, &quot;^.* ([0-9]+)$&quot;, &quot;$1&quot;, &quot;&quot;) -&gt; length (access))))) };

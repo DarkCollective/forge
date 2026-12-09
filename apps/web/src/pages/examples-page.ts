@@ -58,7 +58,9 @@ export function usedOps(recipe: unknown, env: PageEnv, slug = "?"): UsedOp[] {
   const found = new Map<string, Set<"step" | "fl">>();
   const add = (qname: string, via: "step" | "fl"): void => {
     if (!env.knownOps.has(qname)) {
-      throw new Error(`examples/${slug}: the recipe uses ${qname}, which is not in the catalogue`);
+      throw new Error(
+        `examples/${slug}: the pipeline uses ${qname}, which is not in the catalogue`,
+      );
     }
     found.set(qname, (found.get(qname) ?? new Set()).add(via));
   };
@@ -314,7 +316,7 @@ export function exampleMain(ex: ExampleFiles, fragment: string, env: PageEnv): s
   const tagged = ex.meta.tags.includes("Relix");
   if (relix !== tagged) {
     throw new Error(
-      `examples/${ex.slug}: the recipe ${relix ? "has" : "has no"} Relix steps but the tags ${tagged ? "include" : "do not include"} Relix`,
+      `examples/${ex.slug}: the pipeline ${relix ? "has" : "has no"} Relix steps but the tags ${tagged ? "include" : "do not include"} Relix`,
     );
   }
   const ops = usedOps(ex.recipe, env, ex.slug);
@@ -332,8 +334,8 @@ export function exampleMain(ex: ExampleFiles, fragment: string, env: PageEnv): s
     `<p class="tags"><span class="tag">${escapeText(tagLabel(ex.meta.tags))}</span></p>`,
     prose(ex, "intro", true),
     relix
-      ? `<p>The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything runs in your browser.</p>`
-      : `<p>The recipe uses only Forge's own operations, so no pack is needed. Everything runs in your browser.</p>`,
+      ? `<p>The pipeline uses the Relix pack, which Forge asks to turn on when you open it. Everything runs in your browser.</p>`
+      : `<p>The pipeline uses only Forge's own operations, so no pack is needed. Everything runs in your browser.</p>`,
     `<p class="action"><a class="button" href="/#${escapeText(fragment)}">Open in Forge</a></p>`,
     clearNotice(ex.meta.input !== undefined, ex.meta.tabs.length),
     `<h2 id="inputs">${ex.meta.tabs.length > 0 ? "The input tabs" : "The input"}</h2>`,
@@ -354,9 +356,9 @@ export function exampleMain(ex: ExampleFiles, fragment: string, env: PageEnv): s
     if (ex.relixText === null)
       throw new Error(`examples/${ex.slug}: relix.txt is missing (run the refresh)`);
     out.push(
-      `<h2 id="relix">The same recipe as Relix text</h2>`,
+      `<h2 id="relix">The same pipeline as Relix text</h2>`,
       prose(ex, "relix", true),
-      preMarkup(ex.relixText, "The Relix text of the recipe"),
+      preMarkup(ex.relixText, "The Relix text of the pipeline"),
     );
   }
   return `<main id="main" class="page examples">\n${out.filter((s) => s !== "").join("\n")}\n</main>`;
@@ -373,7 +375,7 @@ export function indexMain(examples: readonly ExampleFiles[], env: PageEnv): stri
   return [
     `<main id="main" class="page examples">`,
     `<h1>Examples</h1>`,
-    `<p class="lead">Worked examples of Forge, alone and with its packs. Each one has its own page with the data, the steps and the result, and opens in the app with its recipe and its data loaded, so you can read it, change it and run it.</p>`,
+    `<p class="lead">Worked examples of Forge, alone and with its packs. Each one has its own page with the data, the steps and the result, and opens in the app with its pipeline and its data loaded, so you can read it, change it and run it.</p>`,
     `<ul class="cards">${cards.join("")}</ul>`,
     `</main>`,
   ].join("\n");
@@ -439,7 +441,7 @@ export function indexPage(
   return fillTemplate(template, {
     title: "Examples | Forge",
     description:
-      "Worked examples of Forge, alone and with its Relix pack, each with its data, steps and result and a link that opens the whole recipe in Forge.",
+      "Worked examples of Forge, alone and with its Relix pack, each with its data, steps and result and a link that opens the whole pipeline in Forge.",
     path: "/examples/",
     main: indexMain(examples, env),
   });

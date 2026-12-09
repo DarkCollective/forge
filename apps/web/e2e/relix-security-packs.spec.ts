@@ -68,7 +68,7 @@ async function expectInert(page: Page, scope: string): Promise<void> {
 const CSV = (header: string, cell: string): string =>
   `"${header.replace(/"/g, '""')}",b\n"${cell.replace(/"/g, '""')}",2\n`;
 
-test.describe("text from a recipe is text (RELIX.md section 11.2)", () => {
+test.describe("text from a pipeline is text (RELIX.md section 11.2)", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
   test("a step's output: a column name and a cell that a Relix condition keeps are shown as text", async ({

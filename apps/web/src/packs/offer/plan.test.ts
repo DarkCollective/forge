@@ -50,7 +50,7 @@ function plan(recipe: Recipe, status: Record<string, PackStatus> = {}, message =
 }
 
 describe("planOffer", () => {
-  it("lists the packs that the recipe uses and that are off, in order of first use, with step counts", () => {
+  it("lists the packs that the pipeline uses and that are off, in order of first use, with step counts", () => {
     const p = plan(recipeOf("cv:x", "av:one", "cv:y", "core:a"));
     expect(p.items.map((i) => [i.id, i.steps, i.kind])).toEqual([
       ["c", 2, "turn-on"],
@@ -116,10 +116,10 @@ describe("planOffer", () => {
   });
 });
 
-describe("the text of the offer comes from the build, never from the recipe", () => {
+describe("the text of the offer comes from the build, never from the pipeline", () => {
   const HOSTILE = "<img src=x onerror=alert(1)>";
 
-  it("a recipe full of hostile text adds none of it to any sentence", () => {
+  it("a pipeline full of hostile text adds none of it to any sentence", () => {
     const recipe = {
       forge: 1,
       name: HOSTILE,
@@ -149,8 +149,8 @@ describe("the text of the offer comes from the build, never from the recipe", ()
 
   it("the sentences", () => {
     const items = plan(recipeOf("av:one", "av:two", "cv:x")).items;
-    expect(offerHeading(items.slice(0, 1))).toBe("This recipe needs the A pack name pack");
-    expect(offerHeading(items)).toBe("This recipe needs the A pack name and C pack name packs");
+    expect(offerHeading(items.slice(0, 1))).toBe("This pipeline needs the A pack name pack");
+    expect(offerHeading(items)).toBe("This pipeline needs the A pack name and C pack name packs");
     expect(usesLine(items[0]!)).toBe("It uses 2 steps from the A pack name pack.");
     expect(usesLine(items[1]!)).toBe("It uses 1 step from the C pack name pack.");
     expect(primaryLabel(items.slice(0, 1), true)).toBe("Turn on and open");
@@ -158,10 +158,10 @@ describe("the text of the offer comes from the build, never from the recipe", ()
     expect(bannerLine(items[0]!)).toBe("2 steps need the A pack name pack, which is off.");
     expect(bannerButton(items[0]!)).toBe("Turn on the A pack name pack");
     expect(shareNote(["Relix"])).toBe(
-      "This recipe uses the Relix pack. Anyone who opens the link is asked to turn it on.",
+      "This pipeline uses the Relix pack. Anyone who opens the link is asked to turn it on.",
     );
     expect(shareNote(["Relix", "Media"])).toBe(
-      "This recipe uses the Relix and Media packs. Anyone who opens the link is asked to turn them on.",
+      "This pipeline uses the Relix and Media packs. Anyone who opens the link is asked to turn them on.",
     );
     expect(fallbackLine(["Relix"])).toBe("This link uses the Relix pack, which is turned off.");
   });
@@ -189,7 +189,7 @@ describe("the text of the offer comes from the build, never from the recipe", ()
 });
 
 describe("usedPackNames (the share dialog's pack note)", () => {
-  it("names the packs of the build that the recipe uses, on or off, in order of use", () => {
+  it("names the packs of the build that the pipeline uses, on or off, in order of use", () => {
     const names = (r: Recipe, on: string[] = []) =>
       usedPackNames(r, createPackIndex(REGISTRY, new Set(on)), REGISTRY);
     expect(names(recipeOf("cv:x", "core:a", "av:y"))).toEqual(["C pack name", "A pack name"]);

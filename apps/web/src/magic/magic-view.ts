@@ -85,8 +85,8 @@ export function summarise(result: Pick<MagicResult, "candidates" | "stopped">): 
   const n = result.candidates.length;
   const found =
     n === 0
-      ? "Magic found no candidate"
-      : `Magic found ${n} ${n === 1 ? "candidate" : "candidates"}`;
+      ? "Detect found no candidate"
+      : `Detect found ${n} ${n === 1 ? "candidate" : "candidates"}`;
   if (result.stopped === "deadline") return `${found}; the search stopped at its time limit`;
   if (result.stopped === "max-tried")
     return `${found}; the search stopped at its limit of operation runs`;

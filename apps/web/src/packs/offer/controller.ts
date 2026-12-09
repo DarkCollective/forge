@@ -153,7 +153,7 @@ export function createOfferController(deps: OfferDeps): OfferController {
       closeIfOpen();
       offer.open();
       actions.announce(
-        "Opened the recipe without the pack. Its steps show an error until you turn the pack on.",
+        "Opened the pipeline without the pack. Its steps show an error until you turn the pack on.",
       );
     },
     cancel() {

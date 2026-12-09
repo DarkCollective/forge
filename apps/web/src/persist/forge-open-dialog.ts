@@ -115,7 +115,7 @@ export class ForgeOpenDialog extends ForgeDialog {
   ];
 
   protected readonly dialogId: DialogId = "open";
-  protected readonly heading = "Open recipe";
+  protected readonly heading = "Open pipeline";
 
   private readonly docState = new StoreController(this, store, (s) => s.doc);
   private readonly userState = new StoreController(this, store, (s) => s.user);
@@ -182,7 +182,7 @@ export class ForgeOpenDialog extends ForgeDialog {
         const r = checkRecipeForOpen(record.recipe, catalogue, packs);
         if (r.ok) return { record, recipe: r.recipe, problem: "" };
         const first = r.issues.find((i) => i.severity === "error") ?? r.issues[0];
-        return { record, recipe: null, problem: first?.message ?? "Not a valid recipe." };
+        return { record, recipe: null, problem: first?.message ?? "Not a valid pipeline." };
       });
       this.loaded = true;
     } catch (e) {
@@ -227,7 +227,7 @@ export class ForgeOpenDialog extends ForgeDialog {
           }),
       savedId: record.id,
     });
-    actions.announce(`Opened recipe ${record.name === "" ? "(unnamed)" : record.name}.`);
+    actions.announce(`Opened pipeline ${record.name === "" ? "(unnamed)" : record.name}.`);
     actions.closeDialog();
   }
 
@@ -256,7 +256,7 @@ export class ForgeOpenDialog extends ForgeDialog {
       const { recipes } = await getServices();
       await recipes.delete(row.record.id);
       this.confirmDelete = null;
-      this.message = `Deleted ${row.record.name === "" ? "the recipe" : row.record.name}.`;
+      this.message = `Deleted ${row.record.name === "" ? "the pipeline" : row.record.name}.`;
       await this.refresh();
       this.focusNext("input[type='search']");
     } catch (e) {
@@ -271,7 +271,7 @@ export class ForgeOpenDialog extends ForgeDialog {
       recipeToJson(row.recipe ?? row.record.recipe, row.record.name, row.record.description),
     );
     this.message =
-      "Exported. The file holds the recipe in clear text, including any key values you entered.";
+      "Exported. The file holds the pipeline in clear text, including any key values you entered.";
   }
 
   private async onImport(e: Event): Promise<void> {
@@ -281,7 +281,7 @@ export class ForgeOpenDialog extends ForgeDialog {
     this.clearMessages();
     if (file === undefined) return;
     if (file.size > MAX_IMPORT_BYTES) {
-      this.error = "That file is too large to be a recipe.";
+      this.error = "That file is too large to be a pipeline.";
       return;
     }
     try {
@@ -374,7 +374,7 @@ export class ForgeOpenDialog extends ForgeDialog {
         ${
           this.confirmOpen === id
             ? html`<div class="inline-form" role="alert">
-                You have unsaved changes. Opening this recipe discards them.
+                You have unsaved changes. Opening this pipeline discards them.
                 <div class="row-actions">
                   <button
                     type="button"
@@ -499,8 +499,8 @@ export class ForgeOpenDialog extends ForgeDialog {
         }}
       >
         <p class="hint">
-          Turns this recipe into a word in your words. It takes bytes and gives back any value, and
-          shows up in the operations pane as <span class="mono">user:name</span>.
+          Turns this pipeline into a word in your words. It takes bytes and gives back any value,
+          and shows up in the operations pane as <span class="mono">user:name</span>.
         </p>
         ${this.promoteError === "" ? null : html`<p class="error" role="alert">${this.promoteError}</p>`}
         <div class="field">
@@ -551,11 +551,11 @@ export class ForgeOpenDialog extends ForgeDialog {
     const rows = this.visibleRows();
     return html`
       <div class="toolbar">
-        <label class="sr-only" for="open-search">Search recipes</label>
+        <label class="sr-only" for="open-search">Search pipelines</label>
         <input
           id="open-search"
           type="search"
-          placeholder="Search recipes"
+          placeholder="Search pipelines"
           autocomplete="off"
           .value=${this.search}
           @input=${(e: Event) => (this.search = (e.target as HTMLInputElement).value)}
@@ -569,7 +569,7 @@ export class ForgeOpenDialog extends ForgeDialog {
         <input
           id="open-import"
           hidden
-          aria-label="Recipe JSON file to import"
+          aria-label="Pipeline JSON file to import"
           type="file"
           accept=".json,application/json"
           @change=${(e: Event) => void this.onImport(e)}
@@ -580,9 +580,9 @@ export class ForgeOpenDialog extends ForgeDialog {
           ? html`<p class="muted">Loading</p>`
           : rows.length === 0
             ? html`<p class="muted">
-                ${this.rows.length === 0 ? "No saved recipes yet." : "No recipe matches the search."}
+                ${this.rows.length === 0 ? "No saved pipelines yet." : "No pipeline matches the search."}
               </p>`
-            : html`<ul class="list" aria-label="Saved recipes">
+            : html`<ul class="list" aria-label="Saved pipelines">
                 ${rows.map((r) => this.renderRow(r))}
               </ul>`
       }
@@ -594,7 +594,7 @@ export class ForgeOpenDialog extends ForgeDialog {
     return html`
       <p class="hint">
         Your words are one FL source unit that starts with <span class="mono">IN: user</span>.
-        Applying it reloads the console and the baker. The unit is stored in this browser only.
+        Applying it reloads the console and the worker. The unit is stored in this browser only.
       </p>
       ${
         userError === null
@@ -649,7 +649,7 @@ export class ForgeOpenDialog extends ForgeDialog {
           tabindex=${this.tab === "recipes" ? 0 : -1}
           @click=${() => (this.tab = "recipes")}
         >
-          Recipes
+          Pipelines
         </button>
         <button
           id="tab-words"

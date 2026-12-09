@@ -52,7 +52,7 @@ const OPS: CatalogueOp[] = [
   op("hash:sha256", { category: "Hashing" }),
   op("hash:md5", { category: "Hashing" }),
   op("str:reverse", { category: null, doc: "Reverse the characters." }),
-  op("user:rot47-classic", { category: "User recipes" }),
+  op("user:rot47-classic", { category: "User pipelines" }),
   op("user:shout", { category: null }),
   op("hex:encode", { category: "encoding " }),
 ];

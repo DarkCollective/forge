@@ -70,7 +70,7 @@ const TITLE = "Group webhook retries into bursts";
 test.describe("the examples of a Relix word", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
-  test("the sessionize example shows its steps and Try it loads the whole recipe", async ({
+  test("the sessionize example shows its steps and Try it loads the whole pipeline", async ({
     page,
   }) => {
     await open(page);
@@ -88,10 +88,10 @@ test.describe("the examples of a Relix word", () => {
 
     // the recipe has steps, so Try it asks first; then the whole recipe is loaded
     await example.getByRole("button", { name: `Try it: ${TITLE}` }).click();
-    await dialog(page).getByRole("button", { name: "Replace the recipe" }).click();
+    await dialog(page).getByRole("button", { name: "Replace the pipeline" }).click();
     await expect(dialog(page)).toBeHidden();
     await expect(
-      page.locator("[role=status]").filter({ hasText: "the recipe is now its 3 steps" }),
+      page.locator("[role=status]").filter({ hasText: "the pipeline is now its 3 steps" }),
     ).toHaveCount(1);
     // an inline table, the projection, the word: the finish of the vector is not needed to read the table
     await expect(cards(page)).toHaveCount(3);
@@ -119,7 +119,7 @@ test.describe("the examples of a Relix word", () => {
     const example = dialog(page).locator("section.example").first();
     await expect(example.getByText("Start with", { exact: true })).toBeVisible();
     await example.getByRole("button", { name: /^Try it:/ }).click();
-    await dialog(page).getByRole("button", { name: "Replace the recipe" }).click();
+    await dialog(page).getByRole("button", { name: "Replace the pipeline" }).click();
     await expect(dialog(page)).toBeHidden();
     // step 1 is the left table, step 2 the join; its right side is a lane of its own (Step 2.1)
     await expect(page.locator('forge-recipe .card[data-path="/steps/1"]')).toContainText("join");

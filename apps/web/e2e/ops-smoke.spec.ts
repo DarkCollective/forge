@@ -126,7 +126,7 @@ for (const file of files) {
   const chosen = pick(vectors, PER_VOCAB);
   const vocab = file.slice(0, -".test.json".length);
 
-  test(`${vocab}: vectors bake to the expected text through the UI`, async ({ page }) => {
+  test(`${vocab}: vectors run to the expected text through the UI`, async ({ page }) => {
     test.skip(
       chosen.length === 0,
       `${file} has no vector with a text or a short bytes expectation`,

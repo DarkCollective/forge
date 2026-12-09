@@ -15,7 +15,7 @@
  */
 import { test, expect, openApp, addOpByKeyboard, expectOutput, input } from "./fixtures";
 
-test("an invalid parameter is flagged inline and blocks the bake with a reason", async ({
+test("an invalid parameter is flagged inline and blocks the run with a reason", async ({
   page,
 }) => {
   await openApp(page);

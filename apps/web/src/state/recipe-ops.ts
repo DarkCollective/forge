@@ -196,7 +196,7 @@ export function containsReturn(step: Step): boolean {
 
 /** The text announced and shown when a drop or an add is refused because of a `return`. */
 export const BAD_POSITION_TEXT =
-  "A Return can only go at the top of the recipe or inside the branches of an If.";
+  "A Return can only go at the top of the pipeline or inside the branches of an If.";
 
 /**
  * Whether `step` may be placed in the list: always, unless it is or contains a `return` and the list

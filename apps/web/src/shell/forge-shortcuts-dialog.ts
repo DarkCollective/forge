@@ -31,13 +31,13 @@ const SECTIONS: readonly Section[] = [
     title: "Anywhere",
     rows: [
       ["Alt + 1", "Focus the operations pane"],
-      ["Alt + 2", "Focus the recipe pane"],
+      ["Alt + 2", "Focus the pipeline pane"],
       ["Alt + 3", "Focus the input"],
       ["Alt + 4", "Focus the output"],
       ["Alt + 5", "Open the console and focus it"],
       ["Esc", "Close a dialog or menu, cancel a drag"],
-      ["F10", "Step to the next operation (while a bake is paused)"],
-      ["F8", "Continue a paused bake"],
+      ["F10", "Step to the next operation (while a run is paused)"],
+      ["F8", "Continue a paused run"],
       [
         "Left / Right (on a splitter)",
         "Resize a pane; Shift for bigger steps, Home and End for the limits",
@@ -52,7 +52,7 @@ const SECTIONS: readonly Section[] = [
       ["Down or Enter (search box)", "Move into the results"],
       ["Esc (search box)", "Clear the search"],
       ["Up / Down, Home / End, Page Up / Page Down", "Move through the list"],
-      ["Enter (list)", "Add the operation to the recipe"],
+      ["Enter (list)", "Add the operation to the pipeline"],
       ["F (list)", "Toggle favourite"],
       ["?", "Open the operation's full help: use-when line, examples (Try it), inverse and links"],
       ["Esc (list)", "Hide the quick help and return to the search box"],
@@ -61,7 +61,7 @@ const SECTIONS: readonly Section[] = [
     ],
   },
   {
-    title: "Recipe",
+    title: "Pipeline",
     rows: [
       ["Up / Down, Home / End (step)", "Move between steps"],
       ["Left / Right (step)", "Collapse or expand a block"],

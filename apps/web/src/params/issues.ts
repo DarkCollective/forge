@@ -115,7 +115,7 @@ export function describeIssue(issue: RecipeIssue): string {
         case "not-defined":
           return `There is no register named "${name}". Add a Register block above this step, or switch this parameter back to a value.`;
         case "not-yet-defined":
-          return `The register "${name}" is defined later in the recipe, or is the one being computed here, so it has no value yet. Move its Register block above this step.`;
+          return `The register "${name}" is defined later in the pipeline, or is the one being computed here, so it has no value yet. Move its Register block above this step.`;
         case "out-of-scope":
           return `The register "${name}" is defined inside a block that this step is not part of. A register can be used only by the steps after it in its own list, and by the blocks inside those steps.`;
         case "disabled":
@@ -137,16 +137,16 @@ export function describeIssue(issue: RecipeIssue): string {
         return "Recur can be used only inside the step lane of Fix or Iterate. Move it into that lane.";
       }
       if (typeof d["slot"] === "string") {
-        return `A Return cannot go inside the "${d["slot"]}" lane of a step. Move it to the top of the recipe or into an If branch.`;
+        return `A Return cannot go inside the "${d["slot"]}" lane of a step. Move it to the top of the pipeline or into an If branch.`;
       }
       const kind =
         typeof d["containerKind"] === "string"
           ? (KIND_WORDS[d["containerKind"]] ?? d["containerKind"])
           : "block";
-      return `A Return can only go at the top of the recipe or inside the branches of an If. This one is inside ${kind === "block" ? "a block" : `the ${kind} step ${stepNo(d["container"])}`}, so move it out.`;
+      return `A Return can only go at the top of the pipeline or inside the branches of an If. This one is inside ${kind === "block" ? "a block" : `the ${kind} step ${stepNo(d["container"])}`}, so move it out.`;
     }
     case "unreachable-step":
-      return `This step never runs: the Return at step ${stepNo(d["after"])} ends the recipe first. Move it above the Return, or remove it.`;
+      return `This step never runs: the Return at step ${stepNo(d["after"])} ends the pipeline first. Move it above the Return, or remove it.`;
     default:
       return issue.message;
   }

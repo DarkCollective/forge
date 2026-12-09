@@ -159,7 +159,7 @@ export class ForgeFlDialog extends ForgeDialog {
 
   protected readonly dialogId: DialogId = "fl";
   protected get heading(): string {
-    return "View recipe as text";
+    return "View pipeline as text";
   }
 
   @state() private views: readonly LoadedTextView[] = [];
@@ -182,7 +182,7 @@ export class ForgeFlDialog extends ForgeDialog {
     try {
       await navigator.clipboard.writeText(text);
       this.copied = "Copied to the clipboard.";
-      actions.announce("Copied the recipe text to the clipboard");
+      actions.announce("Copied the pipeline text to the clipboard");
     } catch {
       this.copied = "Copying was not allowed. Select the text and copy it by hand.";
       actions.announce(this.copied);
@@ -413,7 +413,7 @@ export class ForgeFlDialog extends ForgeDialog {
         </button>
         <span class="status" role="status">${this.copied}</span>
       </div>
-      <pre class="code" tabindex="0" aria-label="${v.view.label} text of the recipe">
+      <pre class="code" tabindex="0" aria-label="${v.view.label} text of the pipeline">
 ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>`;
   }
 
@@ -432,10 +432,10 @@ ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>`;
         </button>
         <span class="status" role="status">${this.copied}</span>
       </div>
-      <pre class="code" tabindex="0" aria-label="JSON of the recipe">
+      <pre class="code" tabindex="0" aria-label="JSON of the pipeline">
 ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>
       <p class="note">
-        This is the recipe as Forge stores and shares it, with every parameter value, including
+        This is the pipeline as Forge stores and shares it, with every parameter value, including
         keys, in the clear. Do not paste it anywhere you would not paste a secret.
       </p>`;
   }
@@ -447,7 +447,7 @@ ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>
     }
     const outcome: CompileOutcome = compileRecipe(this.recipe.value, c.catalogue);
     if (!outcome.ok) {
-      return html`<p>The recipe cannot be shown as FL until these problems are fixed.</p>
+      return html`<p>The pipeline cannot be shown as FL until these problems are fixed.</p>
         <ul class="problems">
           ${outcome.issues.map((i) => html`<li><code>${i.path || "/"}</code>: ${describeIssue(i)}</li>`)}
         </ul>`;
@@ -466,7 +466,7 @@ ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>
         </button>
         <span class="status" role="status">${this.copied}</span>
       </div>
-      <pre class="code" tabindex="0" aria-label="FL text of the recipe">
+      <pre class="code" tabindex="0" aria-label="FL text of the pipeline">
 ${lines.map((text, i) => {
           const n = i + 1;
           const hl = range !== undefined && n >= range.startLine && n <= range.endLine;

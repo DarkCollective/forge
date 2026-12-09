@@ -63,7 +63,7 @@ async function openM(page: Page): Promise<void> {
   await openApp(page, await link(RECIPE_M, hexBytes(BLOB_HEX), "hex"));
 }
 
-test("recipe M decrypts the 64-byte blob to 'attack at dawn' (CR131)", async ({ page }) => {
+test("pipeline M decrypts the 64-byte blob to 'attack at dawn' (CR131)", async ({ page }) => {
   await openM(page);
   await expect(page.locator("forge-recipe .card")).toHaveCount(6);
   await expectOutput(page, "attack at dawn");
@@ -83,7 +83,7 @@ test("a pause lists the registers, secret ones redacted, and the view is axe cle
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Debug", exact: true }).click();
-  await page.getByRole("button", { name: "Bake", exact: true }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
 
   const panel = page.locator("forge-output .registers");
   await expect(panel).toBeVisible();
@@ -118,7 +118,7 @@ test("a pause shows the plain value of a register that is not secret (CR137)", a
   } as unknown as Recipe;
   await openApp(page, await link(recipe, new TextEncoder().encode("hello"), "utf8"));
   await page.getByRole("button", { name: "Debug", exact: true }).click();
-  await page.getByRole("button", { name: "Bake", exact: true }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
   const row = page.locator("forge-output .registers li");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("head");
@@ -145,27 +145,27 @@ test("a register error names the register that supplied the parameter (CR133)", 
   await audit(page, "register error");
 });
 
-test("the share dialog notes that the recipe needs Forge 1.1, and the key sentence", async ({
+test("the share dialog notes that the pipeline needs Forge 1.1, and the key sentence", async ({
   page,
 }) => {
   await openM(page);
   await page.getByRole("button", { name: "Share" }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(
-    "This recipe needs Forge 1.1 or later; older versions show an error.",
+    "This pipeline needs Forge 1.1 or later; older versions show an error.",
   );
   await expect(dialog).toContainText("A register takes its key from the input");
   await audit(page, "share dialog with the 1.1 note");
 });
 
-test("the share dialog has no 1.1 note for a recipe without registers", async ({ page }) => {
+test("the share dialog has no 1.1 note for a pipeline without registers", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: "Share" }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("dialog")).not.toContainText("Forge 1.1");
 });
 
-test("the FL dialog shows the compiled FL of a recipe with registers", async ({ page }) => {
+test("the FL dialog shows the compiled FL of a pipeline with registers", async ({ page }) => {
   await openM(page);
   await page.getByRole("button", { name: "View FL" }).first().click();
   const dialog = page.getByRole("dialog");

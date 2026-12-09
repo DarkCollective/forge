@@ -7,7 +7,7 @@
 
 <!--prose:inputs-->
 <p>
-  The recipe reads two named input tabs, both CSV tables. <code>monday</code> has the columns
+  The pipeline reads two named input tabs, both CSV tables. <code>monday</code> has the columns
   <code>id</code>, <code>name</code>, <code>email_b64</code> and <code>plan</code>.
   <code>friday</code> has <code>id</code>, <code>name</code>, <code>email</code> and
   <code>plan</code>. The names and addresses are made up.
@@ -45,9 +45,9 @@
 
 <!--prose:relix-->
 <p>
-  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the recipe
-  as one Relix query. The two tabs are the tables <code>monday</code> and <code>friday</code>, and
-  <code>SYMDIFF</code> is the operator between them. SQL has no such operator: it needs two
-  <code>EXCEPT</code> queries and a union. The first line says that the <code>fl.</code> calls need
-  Forge to run.
+  In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
+  pipeline as one Relix query. The two tabs are the tables <code>monday</code> and
+  <code>friday</code>, and <code>SYMDIFF</code> is the operator between them. SQL has no such
+  operator: it needs two <code>EXCEPT</code> queries and a union. The first line says that the
+  <code>fl.</code> calls need Forge to run.
 </p>

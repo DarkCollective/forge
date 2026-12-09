@@ -282,11 +282,11 @@ async function buildByKeyboard(page: Page): Promise<void> {
   await expect(live(page)).toContainText("Changed Join to Join");
 }
 
-test.describe("Gate T4: the recipe", () => {
+test.describe("Gate T4: the pipeline", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
   test.use({ viewport: { width: 1400, height: 3000 } });
 
-  test("built with pointer gestures, it bakes the table", async ({ page }) => {
+  test("built with pointer gestures, it runs the table", async ({ page }) => {
     await buildByPointer(page);
     await expectRows(page);
     // the steps are the ones of the recipe
@@ -303,7 +303,7 @@ test.describe("Gate T4: the recipe", () => {
     await expect(slot(page, "/steps/4", "right").locator(".card")).toHaveCount(1);
   });
 
-  test("built with the keyboard alone, it bakes the same table, and no mouse event was seen", async ({
+  test("built with the keyboard alone, it runs the same table, and no mouse event was seen", async ({
     page,
   }) => {
     await buildByKeyboard(page);
@@ -340,7 +340,7 @@ test.describe("Gate T4: the recipe", () => {
     await main.focus();
     await page.keyboard.press("Enter");
     await expect(live(page)).toContainText(
-      "Redrew the recipe with customers.csv as the main line. The result is unchanged",
+      "Redrew the pipeline with customers.csv as the main line. The result is unchanged",
     );
     await expect(card(page, "/steps/0")).toContainText("input");
     await expect(card(page, "/steps/1")).toContainText("join");
@@ -371,7 +371,7 @@ test.describe("Gate T4: the recipe", () => {
     await expectNoMouse(page);
   });
 
-  test("the Tree view reads the recipe, by keyboard: the structure, the walk, and a swap", async ({
+  test("the Tree view reads the pipeline, by keyboard: the structure, the walk, and a swap", async ({
     page,
   }) => {
     await buildByKeyboard(page);
@@ -423,7 +423,7 @@ test.describe("Gate T4: the recipe", () => {
     await expectNoMouse(page);
   });
 
-  test("View as Relix: the text, imported again with its tabs bound, bakes the same rows", async ({
+  test("View as Relix: the text, imported again with its tabs bound, runs the same rows", async ({
     page,
   }) => {
     await buildByKeyboard(page);
@@ -528,7 +528,7 @@ for (const [label, id] of THEMES) {
 
       // the compact layout is Lanes alone
       await page.setViewportSize({ width: 390, height: 800 });
-      await page.getByRole("tab", { name: "Recipe", exact: true }).click();
+      await page.getByRole("tab", { name: "Pipeline", exact: true }).click();
       await expect(slot(page, "/steps/4", "left")).toBeVisible();
       await expect(page.locator("forge-recipe .view-tabs")).toHaveCount(0);
       await expect(page.locator("forge-recipe-tree")).toHaveCount(0);

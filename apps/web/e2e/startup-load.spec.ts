@@ -45,7 +45,7 @@ test("the default page loads a handful of chunks, not every primitive module", a
   expect(chunks().length).toBeLessThanOrEqual(MAX_DEFAULT_CHUNKS);
 });
 
-test("a one-op share link loads that op's closure and bakes it", async ({ page }) => {
+test("a one-op share link loads that op's closure and runs it", async ({ page }) => {
   const recipe = {
     forge: 1,
     steps: [{ kind: "op", op: "hex:encode", params: { case: "lower", delimiter: "none" } }],

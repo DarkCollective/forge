@@ -280,7 +280,7 @@ describe("the data source", () => {
   const bytes = Uint8Array.of(1, 2, 3);
   const other = Uint8Array.of(9);
 
-  test("the last successful, non-stale bake output wins", () => {
+  test("the last successful, non-stale run output wins", () => {
     expect(
       contentBytesAtEnd({
         recipe: recipe([{ kind: "op", op: "a:b" }]),
@@ -290,7 +290,7 @@ describe("the data source", () => {
       }),
     ).toBe(bytes);
   });
-  test("a stale bake with steps gives no bytes; an empty recipe gives the input", () => {
+  test("a stale run with steps gives no bytes; an empty pipeline gives the input", () => {
     const stale = bake({ kind: "bytes", bytes, text: null }, true);
     expect(
       contentBytesAtEnd({
@@ -312,7 +312,7 @@ describe("the data source", () => {
       }),
     ).toBe(other);
   });
-  test("a bake whose output is not bytes gives none", () => {
+  test("a run whose output is not bytes gives none", () => {
     expect(
       contentBytesAtEnd({
         recipe: recipe([]),

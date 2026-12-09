@@ -126,10 +126,10 @@ test("Try it with existing work asks first and loses nothing", async ({ page }) 
   await openHelp(page, "base64:decode");
   await tryIt(page, "Decode plain text").click();
   // Not yet: the dialog asks, and nothing has changed.
-  const confirm = dialog(page).getByRole("group", { name: "Replace the recipe?" });
+  const confirm = dialog(page).getByRole("group", { name: "Replace the pipeline?" });
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText("Undo");
-  await expect(dialog(page).getByRole("button", { name: "Replace the recipe" })).toBeFocused();
+  await expect(dialog(page).getByRole("button", { name: "Replace the pipeline" })).toBeFocused();
   await expect(input(page)).toHaveValue("my own data");
   await expect(cards(page)).toHaveCount(1);
   await dialog(page).getByRole("button", { name: "Cancel" }).click();
@@ -218,11 +218,11 @@ test("the inverse can be added or followed", async ({ page }) => {
   await expect(dialog(page).locator("h2")).toBeFocused();
   // Transient UI state: nothing about the open help reaches the URL.
   expect(page.url()).not.toContain("help");
-  await dialog(page).getByRole("button", { name: "Add base64:encode to the recipe" }).click();
+  await dialog(page).getByRole("button", { name: "Add base64:encode to the pipeline" }).click();
   await expect(dialog(page)).toBeHidden();
   // The announcement is made after the dialog has closed (the live region is inert behind a modal).
   await expect(
-    page.locator("[role=status]").filter({ hasText: "Added base64:encode to the recipe" }),
+    page.locator("[role=status]").filter({ hasText: "Added base64:encode to the pipeline" }),
   ).toHaveCount(1);
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page).first()).toContainText("encode");

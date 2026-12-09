@@ -66,7 +66,7 @@
         text. A row that changed, or that is in only one export, is what we want to see.
       </p>
       <p>
-        The recipe uses the Relix pack, which Forge asks to turn on when you open it. Everything
+        The pipeline uses the Relix pack, which Forge asks to turn on when you open it. Everything
         runs in your browser.
       </p>
       <p class="action">
@@ -83,8 +83,8 @@
       </p>
       <h2 id="inputs">The input tabs</h2>
       <p>
-        The recipe reads two named input tabs, both CSV tables. <code>monday</code> has the columns
-        <code>id</code>, <code>name</code>, <code>email_b64</code> and <code>plan</code>.
+        The pipeline reads two named input tabs, both CSV tables. <code>monday</code> has the
+        columns <code>id</code>, <code>name</code>, <code>email_b64</code> and <code>plan</code>.
         <code>friday</code> has <code>id</code>, <code>name</code>, <code>email</code> and
         <code>plan</code>. The names and addresses are made up.
       </p>
@@ -298,16 +298,16 @@
           </tbody>
         </table>
       </div>
-      <h2 id="relix">The same recipe as Relix text</h2>
+      <h2 id="relix">The same pipeline as Relix text</h2>
       <p>
         In the app, <strong>View as text</strong> has a <strong>Relix</strong> tab that prints the
-        recipe as one Relix query. The two tabs are the tables <code>monday</code> and
+        pipeline as one Relix query. The two tabs are the tables <code>monday</code> and
         <code>friday</code>, and <code>SYMDIFF</code> is the operator between them. SQL has no such
         operator: it needs two <code>EXCEPT</code> queries and a union. The first line says that the
         <code>fl.</code> calls need Forge to run.
       </p>
       <figure class="sample">
-        <figcaption>The Relix text of the recipe</figcaption>
+        <figcaption>The Relix text of the pipeline</figcaption>
         <pre class="code">
 -- Calls fl.base64, fl.charset: this script runs in JVM Relix only with relix-fl installed.
 query { SORT id, plan ((PROJECT id, name, fl.charset.decode(fl.base64.decode(email_b64, &quot;standard&quot;), &quot;utf-8&quot;, true) -&gt; email, plan (monday)) SYMDIFF (friday)) };

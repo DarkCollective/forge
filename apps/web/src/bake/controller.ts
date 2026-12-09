@@ -294,7 +294,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       );
       if (mine !== info.catalogueVersion) {
         warn(
-          `bake: the baker's catalogue version (${info.catalogueVersion}) differs from the loaded catalogue's ops of its vocabularies (${mine})`,
+          `run: the baker's catalogue version (${info.catalogueVersion}) differs from the loaded catalogue's ops of its vocabularies (${mine})`,
         );
       }
     }
@@ -313,7 +313,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       // A new init is a reset: the set starts from what the current recipe and user unit need.
       await loadInto(b, closureFor(), units);
     } catch (e) {
-      warn(`bake: the baker could not start: ${errorMessage(e)}`);
+      warn(`run: the baker could not start: ${errorMessage(e)}`);
     }
   }
 
@@ -331,7 +331,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       const units = source === "" ? [] : [{ name: "user", source }];
       await loadInto(b, grownRequest(needed, loaded), units);
     });
-    ready = step.catch((e) => warn(`bake: init failed: ${errorMessage(e)}`));
+    ready = step.catch((e) => warn(`run: init failed: ${errorMessage(e)}`));
     try {
       await step;
       return null;
@@ -352,14 +352,14 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
         loaded = null;
         await initBaker(store.get().user.source);
       })
-      .catch((e) => warn(`bake: init failed: ${errorMessage(e)}`));
+      .catch((e) => warn(`run: init failed: ${errorMessage(e)}`));
   }
 
   function reinit(): void {
     const source = store.get().user.source;
     ready = ready
       .then(() => initBaker(source))
-      .catch((e) => warn(`bake: init failed: ${errorMessage(e)}`));
+      .catch((e) => warn(`run: init failed: ${errorMessage(e)}`));
   }
 
   // ---- baking ----------------------------------------------------------------------------------
@@ -433,7 +433,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
         status: "failed",
         result: syntheticFailure(
           "E_RECIPE_INVALID",
-          `The recipe has ${errors.length} problem${errors.length === 1 ? "" : "s"}, so it was not baked.`,
+          `The pipeline has ${errors.length} problem${errors.length === 1 ? "" : "s"}, so it was not run.`,
           errors,
         ),
         elapsedMs: null,
@@ -459,7 +459,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
           ...(debug === undefined ? {} : { debug }),
         });
       } catch (e) {
-        result = syntheticFailure("E_INTERNAL", `The baker failed: ${errorMessage(e)}`);
+        result = syntheticFailure("E_INTERNAL", `The worker failed: ${errorMessage(e)}`);
       }
       if (mySeq !== seq) return; // a newer bake or a reload took over; its result is the one to show
       finish(result, snapshot);

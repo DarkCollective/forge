@@ -38,7 +38,7 @@ describe("recipeView (PK9)", () => {
     expect(recipeView(core, core.version)).toBe(core);
   });
 
-  it("a pack-free recipe stamped with the core version has no catalogue-mismatch through the view", () => {
+  it("a pack-free pipeline stamped with the core version has no catalogue-mismatch through the view", () => {
     const recipe = {
       forge: 1,
       catalogue: core.version,

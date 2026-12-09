@@ -22,7 +22,7 @@
     <title>How big is the image in this hex dump? | Forge examples</title>
     <meta
       name="description"
-      content="A worked example of Forge on its own: turn a hex dump back into bytes, cut out the width and height of a PNG image header and show them as hex, with a link that opens the whole recipe in Forge."
+      content="A worked example of Forge on its own: turn a hex dump back into bytes, cut out the width and height of a PNG image header and show them as hex, with a link that opens the whole pipeline in Forge."
     />
     <link rel="canonical" href="https://forge.darkcollective.com/examples/png-header/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -68,7 +68,7 @@
         its own.
       </p>
       <p>
-        The recipe uses only Forge's own operations, so no pack is needed. Everything runs in your
+        The pipeline uses only Forge's own operations, so no pack is needed. Everything runs in your
         browser.
       </p>
       <p class="action">
@@ -85,7 +85,7 @@
       </p>
       <h2 id="inputs">The input</h2>
       <p>
-        The recipe reads the main input, <strong>Input 1</strong>: a dump in the layout of
+        The pipeline reads the main input, <strong>Input 1</strong>: a dump in the layout of
         <code>hexdump -C</code>, with the offset, sixteen bytes in hex and the same bytes as
         characters. It is made up and holds only a header and an empty end chunk.
       </p>

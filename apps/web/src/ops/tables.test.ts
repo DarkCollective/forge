@@ -94,11 +94,11 @@ describe("the tables the drawer offers", () => {
     expect(tableEntries(tabs, null, rec([]))).toEqual([]);
   });
 
-  it("says which tabs the recipe reads by name", () => {
+  it("says which tabs the pipeline reads by name", () => {
     const read = rec([op("relix:input", { tab: "orders.csv" })]);
     const list = tableEntries(tabs, OPS, read);
     expect(list.map((t) => t.used)).toEqual([true, false, false]);
-    expect(tableSummary(list[0]!)).toBe("input tab, relation · lazy, read by this recipe");
+    expect(tableSummary(list[0]!)).toBe("input tab, relation · lazy, read by this pipeline");
     expect(tableSummary(list[1]!)).toBe("input tab, bytes");
     expect(tableSummary(list[2]!)).toBe("saved relation, relation");
   });

@@ -126,7 +126,7 @@ describe("RecipeStore", () => {
     expect((await s.list())[0]?.id).toBe(a.id);
   });
 
-  test("rename updates the record and the name inside the recipe", async () => {
+  test("rename updates the record and the name inside the pipeline", async () => {
     const s = make();
     const a = await s.save({ name: "A", description: "", recipe: { ...recipe, name: "A" } });
     const r = await s.rename(a.id, "New");
@@ -143,7 +143,7 @@ describe("RecipeStore", () => {
     expect(await s.get(a.id)).toBeUndefined();
   });
 
-  test("sanitiseRecord drops junk and keeps the damaged recipe as data", () => {
+  test("sanitiseRecord drops junk and keeps the damaged pipeline as data", () => {
     expect(sanitiseRecord(null)).toBeNull();
     expect(sanitiseRecord({ id: 5 })).toBeNull();
     const r = sanitiseRecord({
@@ -158,8 +158,8 @@ describe("RecipeStore", () => {
   });
 });
 
-describe("recipe files", () => {
-  test("imports a valid recipe and rejects bad input", () => {
+describe("pipeline files", () => {
+  test("imports a valid pipeline and rejects bad input", () => {
     const ok = parseRecipeFile(JSON.stringify({ forge: 1, name: "n", steps: [] }));
     expect(ok.ok).toBe(true);
     expect(parseRecipeFile("not json")).toMatchObject({ ok: false });
@@ -168,12 +168,12 @@ describe("recipe files", () => {
     expect(parseRecipeFile(" ".repeat(300_000))).toMatchObject({ ok: false });
   });
   test("export round-trips through import", () => {
-    const text = recipeToJson({ forge: 1, steps: [] }, "My recipe", "about");
+    const text = recipeToJson({ forge: 1, steps: [] }, "My pipeline", "about");
     const back = parseRecipeFile(text);
     expect(back).toMatchObject({ ok: true });
-    if (back.ok) expect(back.recipe).toMatchObject({ name: "My recipe", description: "about" });
-    expect(fileNameFor("My  Recipe!")).toBe("my-recipe.forge.json");
-    expect(fileNameFor("???")).toBe("recipe.forge.json");
+    if (back.ok) expect(back.recipe).toMatchObject({ name: "My pipeline", description: "about" });
+    expect(fileNameFor("My  Pipeline!")).toBe("my-pipeline.forge.json");
+    expect(fileNameFor("???")).toBe("pipeline.forge.json");
   });
 });
 

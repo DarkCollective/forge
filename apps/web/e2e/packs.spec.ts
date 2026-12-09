@@ -184,7 +184,7 @@ test("1. at start-up with a fresh profile no request names a chunk of a pack, an
 
 // 2. Enable -----------------------------------------------------------------------------------------------------------
 
-test("2. enable through the manager by keyboard: no extra capabilities, the ops appear, the chunks load at the first bake", async ({
+test("2. enable through the manager by keyboard: no extra capabilities, the ops appear, the chunks load at the first run", async ({
   page,
 }) => {
   await openApp(page);
@@ -352,7 +352,7 @@ test("5. a link that uses demo:tally opens with the offer, in any form, and enab
   await expect(offer).toBeVisible();
   // the text comes from the manifest of the build
   await expect(
-    dialog.getByRole("heading", { name: `This recipe needs the ${demoManifest.name} pack` }),
+    dialog.getByRole("heading", { name: `This pipeline needs the ${demoManifest.name} pack` }),
   ).toBeVisible();
   await expect(dialog).toContainText(demoManifest.description);
   await expect(dialog).toContainText("No extra capabilities.");

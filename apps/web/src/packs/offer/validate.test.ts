@@ -22,8 +22,8 @@ import { checkRecipeForOpen } from "./validate.js";
 
 const index = (on: string[] = []) => createPackIndex(PACKS, new Set(on));
 
-describe("checkRecipeForOpen (saved recipes and imported files)", () => {
-  it("a recipe that names an op of a pack that is off can open: it waits for the pack", () => {
+describe("checkRecipeForOpen (saved pipelines and imported files)", () => {
+  it("a pipeline that names an op of a pack that is off can open: it waits for the pack", () => {
     const r = checkRecipeForOpen(recipeOf("av:one", "core:a"), core, index());
     expect(r).toMatchObject({ ok: true, needsPacks: true });
     if (r.ok) {
@@ -32,14 +32,14 @@ describe("checkRecipeForOpen (saved recipes and imported files)", () => {
     }
   });
 
-  it("a recipe with a second kind of error is still refused", () => {
+  it("a pipeline with a second kind of error is still refused", () => {
     expect(checkRecipeForOpen(recipeOf("av:one", "zz:one"), core, index())).toMatchObject({
       ok: false,
     });
     expect(checkRecipeForOpen({ forge: 2, steps: [] }, core, index())).toMatchObject({ ok: false });
   });
 
-  it("an ordinary recipe is as before, and with no index an op of a pack is an unknown op", () => {
+  it("an ordinary pipeline is as before, and with no index an op of a pack is an unknown op", () => {
     expect(checkRecipeForOpen(recipeOf("core:a"), core, index())).toMatchObject({
       ok: true,
       needsPacks: false,

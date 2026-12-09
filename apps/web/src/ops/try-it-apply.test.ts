@@ -66,7 +66,7 @@ describe("applyTryIt", () => {
 });
 
 describe("planTryIt with steps around the op", () => {
-  test("the recipe is the setup, the op and the finish; the input is the example's", () => {
+  test("the pipeline is the setup, the op and the finish; the input is the example's", () => {
     const setup = [{ kind: "op", op: "csv:parse" }];
     const finish = [{ kind: "op", op: "table:to-json" }];
     const plan = planTryIt("table:sort", {

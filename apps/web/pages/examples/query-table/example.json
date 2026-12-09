@@ -1,7 +1,7 @@
 {
   "title": "What is in this URL query string?",
   "summary": "Split a query string into its parameters, decode the percent escapes and lay the pairs out as a table.",
-  "description": "A worked example of Forge on its own: split a URL query string at the ampersands, decode it, separate each name from its value and draw a table, with a link that opens the whole recipe in Forge.",
+  "description": "A worked example of Forge on its own: split a URL query string at the ampersands, decode it, separate each name from its value and draw a table, with a link that opens the whole pipeline in Forge.",
   "order": 150,
   "tags": ["Forge"],
   "input": { "file": "query.txt", "format": "text" },

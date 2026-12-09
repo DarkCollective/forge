@@ -77,7 +77,7 @@ function setup(hash: string, withCatalogue = true) {
 }
 
 describe("loading a link", () => {
-  it("loads the golden fragment: recipe and input", async () => {
+  it("loads the golden fragment: pipeline and input", async () => {
     const { store, sync, ui } = setup(`#${GOLDEN}`);
     sync.start();
     await sync.idle();
@@ -143,7 +143,7 @@ describe("loading a link", () => {
 });
 
 describe("keeping the fragment current", () => {
-  it("writes the recipe only, debounced, with replaceState", async () => {
+  it("writes the pipeline only, debounced, with replaceState", async () => {
     const { actions, sync, fake, timers, store } = setup("");
     sync.start();
     await sync.idle();
@@ -170,7 +170,7 @@ describe("keeping the fragment current", () => {
     expect(fake.env.location.hash).toBe(`#${GOLDEN}`);
   });
 
-  it("writes after the first edit of a loaded link (recipe only)", async () => {
+  it("writes after the first edit of a loaded link (pipeline only)", async () => {
     const { actions, sync, fake, timers } = setup(`#${GOLDEN}`);
     sync.start();
     await sync.idle();
@@ -208,7 +208,7 @@ describe("keeping the fragment current", () => {
     expect(fake.env.location.hash).toBe("");
   });
 
-  it("leaves the address alone when the recipe is invalid", async () => {
+  it("leaves the address alone when the pipeline is invalid", async () => {
     const { actions, sync, fake, timers } = setup("");
     sync.start();
     await sync.idle();

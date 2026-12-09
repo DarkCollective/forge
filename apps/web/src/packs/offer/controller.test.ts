@@ -47,7 +47,7 @@ describe("the offer asks and enables nothing by itself", () => {
     expect(await h.stored()).toEqual({});
   });
 
-  it("a recipe that needs no pack that is off is not offered one", async () => {
+  it("a pipeline that needs no pack that is off is not offered one", async () => {
     const h = await started();
     h.actions.loadDocument({ recipe: recipeOf("core:a") });
     h.offer.offerForCurrent();
@@ -61,7 +61,7 @@ describe("the offer asks and enables nothing by itself", () => {
 });
 
 describe("Turn on and open", () => {
-  it("turns on the pack and the packs it requires, then opens the recipe valid", async () => {
+  it("turns on the pack and the packs it requires, then opens the pipeline valid", async () => {
     const h = await started();
     const recipe = recipeOf("bv:one");
     const open = vi.fn(() => h.actions.loadDocument({ recipe }));
@@ -76,7 +76,7 @@ describe("Turn on and open", () => {
     expect(Object.keys(await h.stored()).sort()).toEqual(["a", "b"]);
   });
 
-  it("turns on only the packs the recipe uses, as the build names them", async () => {
+  it("turns on only the packs the pipeline uses, as the build names them", async () => {
     const h = await started();
     h.offer.present({ recipe: recipeOf("av:one", "cv:two"), open: () => undefined });
     await h.offer.accept();
@@ -165,7 +165,7 @@ describe("Turn on and open", () => {
 });
 
 describe("Open without the pack and Cancel", () => {
-  it("Open without the pack loads the recipe with its errors and turns nothing on", async () => {
+  it("Open without the pack loads the pipeline with its errors and turns nothing on", async () => {
     const h = await started();
     const recipe = recipeOf("av:one");
     h.offer.present({ recipe, open: () => h.actions.loadDocument({ recipe }) });

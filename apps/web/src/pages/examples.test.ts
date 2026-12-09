@@ -152,7 +152,7 @@ async function run(ex: ExampleFiles): Promise<Run> {
   for (let again = 0; again < 2 && !baked.ok && baked.error.code === "E_LIMIT_TIME"; again++) {
     baked = await bakeOnce();
   }
-  expect(baked.ok ? null : baked.error, `${ex.slug}: the recipe bakes`).toBeNull();
+  expect(baked.ok ? null : baked.error, `${ex.slug}: the pipeline runs`).toBeNull();
   const output = (baked as { output: Record<string, unknown> }).output;
   // What the output pane shows for each type of final value: bytes as text or hex, a str, int, num or bool as its text, and
   // a relation as a table. A value that is not bytes is written to result.json as the UTF-8 bytes of its text, so that one
@@ -294,7 +294,7 @@ test("there is at least one example, and each directory has the files an example
 describe.each(slugs)("the example %s", (slug) => {
   const ex = (): ExampleFiles => readExample(slug);
 
-  test("the tags say whether the recipe has Relix steps, and the Relix text exists only then", () => {
+  test("the tags say whether the pipeline has Relix steps, and the Relix text exists only then", () => {
     const e = ex();
     expect(e.meta.tags.includes("Relix")).toBe(usesRelix(e.recipe));
     expect(e.relixText === null).toBe(!usesRelix(e.recipe));
@@ -307,7 +307,7 @@ describe.each(slugs)("the example %s", (slug) => {
     }
   });
 
-  test("the recipe bakes to the result that result.json holds", async () => {
+  test("the pipeline runs to the result that result.json holds", async () => {
     const e = ex();
     const done = runs.get(slug) as Run;
     const file = `${e.dir}/result.json`;
@@ -317,7 +317,7 @@ describe.each(slugs)("the example %s", (slug) => {
     ).toBe(await resultText(done.result, file));
   });
 
-  test("the Relix text is the printer's text of the recipe", () => {
+  test("the Relix text is the printer's text of the pipeline", () => {
     const e = ex();
     const done = runs.get(slug) as Run;
     expect(e.relixText, "relix.txt is stale: FORGE_EXAMPLES_WRITE=1 refreshes it").toBe(
@@ -332,7 +332,7 @@ describe.each(slugs)("the example %s", (slug) => {
     expect(e.pageHtml, "the page is stale: FORGE_EXAMPLES_WRITE=1 refreshes it").toBe(expected);
   });
 
-  test("the link opens this recipe, this input and these tabs, and nothing else", async () => {
+  test("the link opens this pipeline, this input and these tabs, and nothing else", async () => {
     const e = ex();
     const committed = linkOf(e.pageHtml);
     expect(committed, "the page has no Open in Forge link").not.toBeNull();
@@ -453,7 +453,7 @@ describe("the index of the examples", () => {
 // ---------------------------------------------------------------------------------------------
 
 describe.skipIf(!slugs.includes("webhook-bursts"))("the example webhook-bursts", () => {
-  test("bakes, with its fl.* calls, to the two worst bursts of each region, the customers pseudonymised", () => {
+  test("runs, with its fl.* calls, to the two worst bursts of each region, the customers pseudonymised", () => {
     const r = (runs.get("webhook-bursts") as Run).result;
     expect(r.kind).toBe("table");
     const table = r as Extract<ResultFile, { kind: "table" }>;

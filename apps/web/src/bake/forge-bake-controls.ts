@@ -154,7 +154,7 @@ export class ForgeBakeControls extends LitElement {
           : nothing
       }
       <button type="button" class="primary" @click=${() => controller?.bakeNow()}>
-        ${icons.play}<span>Bake</span>
+        ${icons.play}<span>Run</span>
       </button>
       <label>
         <input
@@ -163,12 +163,12 @@ export class ForgeBakeControls extends LitElement {
           @change=${(e: Event) =>
             actions.setSetting("autoBake", (e.target as HTMLInputElement).checked)}
         />
-        <span>Auto-bake</span>
+        <span>Auto-run</span>
       </label>
       <button
         type="button"
         aria-pressed=${debug ? "true" : "false"}
-        title="Debug: pause at breakpoints and step through the recipe"
+        title="Debug: pause at breakpoints and step through the pipeline"
         @click=${() => bakeUi.set({ debug: !debug })}
       >
         <span>Debug</span>

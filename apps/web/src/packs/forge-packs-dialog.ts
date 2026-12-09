@@ -196,7 +196,7 @@ export class ForgePacksDialog extends ForgeDialog {
     }
     if (!p.turnOn && p.steps > 0) {
       lines.push(
-        `${plural(p.steps, "step uses", "steps use")} this pack. They stay in the recipe and show an error until you turn it on again.`,
+        `${plural(p.steps, "step uses", "steps use")} this pack. They stay in the pipeline and show an error until you turn it on again.`,
       );
     }
     return html`<div class="confirm" role="group" aria-label="Confirm">
@@ -270,7 +270,7 @@ export class ForgePacksDialog extends ForgeDialog {
               </p>`
             : nothing
         }
-        ${used > 0 ? html`<p class="detail">${plural(used, "step", "steps")} of this recipe use it.</p>` : nothing}
+        ${used > 0 ? html`<p class="detail">${plural(used, "step", "steps")} of this pipeline use it.</p>` : nothing}
       </div>
       <div role="status">${loading ? "Turning on..." : nothing}</div>
       ${

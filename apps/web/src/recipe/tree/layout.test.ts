@@ -69,7 +69,7 @@ const byId = (l: TreeLayout, id: string): TreeNode => {
 };
 const ids = (l: TreeLayout): string[] => l.nodes.map((n) => n.id);
 
-describe("an empty recipe", () => {
+describe("an empty pipeline", () => {
   it("has no root and no nodes", () => {
     const plan = buildPlan(rec([]), slotOf);
     expect(plan.root).toBeNull();
@@ -80,7 +80,7 @@ describe("an empty recipe", () => {
   });
 });
 
-describe("a linear recipe", () => {
+describe("a linear pipeline", () => {
   const recipe = rec([op("input:tab"), op("base64:decode"), op("csv:parse")]);
   const l = layoutRecipe(recipe, slotOf);
 
@@ -113,7 +113,7 @@ describe("a linear recipe", () => {
     expect(l.height).toBe(PAD * 2 + 2 * ROW_H + NODE_H);
   });
 
-  it("is a pure function: the same recipe gives an equal layout", () => {
+  it("is a pure function: the same pipeline gives an equal layout", () => {
     expect(layoutRecipe(recipe, slotOf)).toEqual(l);
   });
 
@@ -128,7 +128,7 @@ describe("a linear recipe", () => {
   });
 });
 
-describe("a recipe with a join", () => {
+describe("a pipeline with a join", () => {
   const recipe = orders();
   const plan = buildPlan(recipe, slotOf);
   const l = layoutPlan(plan);

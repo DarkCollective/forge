@@ -22,7 +22,7 @@
     <title>How do I decrypt an AES-CBC message with a known key and IV? | Forge examples</title>
     <meta
       name="description"
-      content="A worked example of Forge on its own: decode hex ciphertext, decrypt it with AES-128 in CBC mode using the key and IV of a published test vector, and read the plaintext bytes, with a link that opens the whole recipe in Forge."
+      content="A worked example of Forge on its own: decode hex ciphertext, decrypt it with AES-128 in CBC mode using the key and IV of a published test vector, and read the plaintext bytes, with a link that opens the whole pipeline in Forge."
     />
     <link rel="canonical" href="https://forge.darkcollective.com/examples/aes-cbc-vector/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -68,7 +68,7 @@
         secret. This is Forge on its own.
       </p>
       <p>
-        The recipe uses only Forge's own operations, so no pack is needed. Everything runs in your
+        The pipeline uses only Forge's own operations, so no pack is needed. Everything runs in your
         browser.
       </p>
       <p class="action">
@@ -85,8 +85,8 @@
       </p>
       <h2 id="inputs">The input</h2>
       <p>
-        The recipe reads the main input, <strong>Input 1</strong>: the four ciphertext blocks of the
-        published example as hex, one block to a line. The key (<code
+        The pipeline reads the main input, <strong>Input 1</strong>: the four ciphertext blocks of
+        the published example as hex, one block to a line. The key (<code
           >2b7e1516 28aed2a6 abf71588 09cf4f3c</code
         >) and the IV (<code>00010203 04050607 08090a0b 0c0d0e0f</code>) are settings of the
         decryption step, in hex, as the publication gives them.

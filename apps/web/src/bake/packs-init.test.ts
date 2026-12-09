@@ -122,8 +122,8 @@ async function refused(promise: Promise<unknown>): Promise<InitError> {
   return e as InitError;
 }
 
-describe("the bake worker's core over the pack loader", () => {
-  it("an enabled pack loads, is echoed in InitInfo, and its ops bake", async () => {
+describe("the run worker's core over the pack loader", () => {
+  it("an enabled pack loads, is echoed in InitInfo, and its ops run", async () => {
     const log: string[] = [];
     const baker = createBakerCore({ packLoader: loaderOver(registry(log)), hardKill: true });
     const info = await baker.init({ packs: ["fxa", "fxb"] });
@@ -135,7 +135,7 @@ describe("the bake worker's core over the pack loader", () => {
     expect(result).toMatchObject({ ok: true, output: { kind: "str", text: "6869" } });
   });
 
-  it("with no packs behaviour is core alone: the pack's op is not in the recipe layer", async () => {
+  it("with no packs behaviour is core alone: the pack's op is not in the pipeline layer", async () => {
     const log: string[] = [];
     const baker = createBakerCore({ packLoader: loaderOver(registry(log)) });
     const info = await baker.init({ vocabs: "all" });

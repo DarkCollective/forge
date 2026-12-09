@@ -1,7 +1,7 @@
 {
   "title": "How do I decrypt an AES-CBC message with a known key and IV?",
   "summary": "Decrypt the four-block AES-128-CBC example of NIST SP 800-38A and check it against the published plaintext.",
-  "description": "A worked example of Forge on its own: decode hex ciphertext, decrypt it with AES-128 in CBC mode using the key and IV of a published test vector, and read the plaintext bytes, with a link that opens the whole recipe in Forge.",
+  "description": "A worked example of Forge on its own: decode hex ciphertext, decrypt it with AES-128 in CBC mode using the key and IV of a published test vector, and read the plaintext bytes, with a link that opens the whole pipeline in Forge.",
   "order": 140,
   "tags": ["Forge"],
   "input": {

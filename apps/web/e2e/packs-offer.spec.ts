@@ -93,7 +93,7 @@ test.describe("with the demo pack in the build", () => {
     await expect(openOffer(page)).toBeVisible();
     const dialog = offer(page);
     await expect(
-      dialog.getByRole("heading", { name: "This recipe needs the Demo pack" }),
+      dialog.getByRole("heading", { name: "This pipeline needs the Demo pack" }),
     ).toBeVisible();
     // The words come from the build's manifest and the fixed wording.
     await expect(dialog).toContainText(
@@ -132,7 +132,7 @@ test.describe("with the demo pack in the build", () => {
     expect(await storedPacks(page)).toMatchObject({ packs: { demo: { enabled: true } } });
   });
 
-  test("Open without the pack reads the recipe read-only-ish and the banner asks again; Cancel changes nothing", async ({
+  test("Open without the pack reads the pipeline read-only-ish and the banner asks again; Cancel changes nothing", async ({
     page,
   }) => {
     await openApp(page, await demoHash());
@@ -157,17 +157,17 @@ test.describe("with the demo pack in the build", () => {
     expect(await storedPacks(page)).toMatchObject({ packs: { demo: { enabled: true } } });
   });
 
-  test("the share dialog names the packs a recipe uses", async ({ page }) => {
+  test("the share dialog names the packs a pipeline uses", async ({ page }) => {
     await openApp(page, await demoHash());
     await offer(page).getByRole("button", { name: "Turn on and open" }).click();
     await expect(cards(page)).toHaveCount(1);
     await page.getByRole("button", { name: "Share" }).click();
     const share = page.locator("forge-share-dialog");
     await expect(share).toContainText(
-      "This recipe uses the Demo pack. Anyone who opens the link is asked to turn it on.",
+      "This pipeline uses the Demo pack. Anyone who opens the link is asked to turn it on.",
     );
     await expect(share).toContainText(
-      "This recipe needs Forge 1.2 or later; older versions show an error.",
+      "This pipeline needs Forge 1.2 or later; older versions show an error.",
     );
   });
 

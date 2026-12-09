@@ -325,7 +325,7 @@ test.describe("the text fallback", () => {
   });
 });
 
-test.describe("the partial value of a failed bake", () => {
+test.describe("the partial value of a failed run", () => {
   test("is drawn by the viewer too", async ({ page }) => {
     await installRewrite(page);
     await openApp(page);

@@ -99,7 +99,7 @@ test.describe("the schema and the count of a Relix step", () => {
     await expect(options(page, 3).first()).toHaveAccessibleName(/^total, num/);
   });
 
-  test("the engine is fetched by a recipe that makes a query, once, and not by one that makes none", async ({
+  test("the engine is fetched by a pipeline that makes a query, once, and not by one that makes none", async ({
     page,
   }) => {
     const fetched: string[] = [];
@@ -115,7 +115,7 @@ test.describe("the schema and the count of a Relix step", () => {
     expect(fetched).toEqual([]);
   });
 
-  test("the engine is fetched once for the schema of a query, in the bake that makes it", async ({
+  test("the engine is fetched once for the schema of a query, in the run that makes it", async ({
     page,
   }) => {
     const fetched: string[] = [];
@@ -127,7 +127,7 @@ test.describe("the schema and the count of a Relix step", () => {
     expect(fetched).toHaveLength(1);
   });
 
-  test("rows are counted only when asked, and a new bake forgets the count", async ({ page }) => {
+  test("rows are counted only when asked, and a new run forgets the count", async ({ page }) => {
     await open(page, chain, 2);
     await expect(columns(page, 2)).toContainText("Columns:");
     await expect(rows(page, 2)).toHaveText("");

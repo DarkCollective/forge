@@ -108,7 +108,7 @@ export class ForgePackOfferDialog extends ForgeDialog {
 
   protected get heading(): string {
     const plan = this.plan();
-    return plan.items.length === 0 ? "This recipe needs a pack" : offerHeading(plan.items);
+    return plan.items.length === 0 ? "This pipeline needs a pack" : offerHeading(plan.items);
   }
 
   private plan(): OfferPlan {
@@ -158,14 +158,14 @@ export class ForgePackOfferDialog extends ForgeDialog {
     void this.packsState.value; // re-render when a pack changes state
     const plan = this.plan();
     if (pending === null || plan.items.length === 0) {
-      return html`<p>This recipe does not need a pack that is off.</p>
+      return html`<p>This pipeline does not need a pack that is off.</p>
         <div class="actions">
           <button type="button" @click=${() => getOfferController().cancel()}>Close</button>
         </div>`;
     }
     const controller = getOfferController();
     const canAct = plan.actionable.length > 0;
-    return html`<ul role="list" aria-label="Packs this recipe needs">
+    return html`<ul role="list" aria-label="Packs this pipeline needs">
         ${plan.items.map((i) => this.renderItem(i, failed))}
       </ul>
       <p class="notice">${FIRST_PARTY_NOTICE}</p>
