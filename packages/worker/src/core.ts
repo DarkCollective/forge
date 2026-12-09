@@ -596,7 +596,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     if (trust === "untrusted" && !hardKill && recipeNeedsHardKill(validation.recipe, catalogue)) {
       return failed(
         "E_UNSAFE_HOST",
-        "this pipeline needs a host that can terminate a running pipeline (it uses a regular expression)",
+        "this pipeline needs a host that can stop a run in progress (it uses a regular expression)",
         { detail: { reason: "regex" } },
       );
     }

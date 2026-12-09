@@ -1,6 +1,6 @@
 # @forge/recipe
 
-The recipe model for Forge: recipe JSON v1, validation and normal forms, the recipe to FL compiler, the
+The pipeline model for Forge: pipeline JSON v1, validation and normal forms, the pipeline to FL compiler, the
 canonical FL text form and its restricted parser, the step to instruction map, and the share-URL codec.
 
 Every function is pure. The package never creates an FL runtime (it uses `read` and a few name predicates
