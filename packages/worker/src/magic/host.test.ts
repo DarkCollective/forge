@@ -45,27 +45,27 @@ const RECIPE = { forge: 1, steps: [{ kind: "op", op: "magic:magic" }] };
 
 /** What the report for LAYERED is (the five best candidates; the right one is the third, as in 6.29; gzip with its time fixed at 0). */
 const LAYERED_REPORT = [
-  "recipe: oid:from-hex",
+  "pipeline: oid:from-hex",
   "score: 0.57",
   "reasons: valid UTF-8 text, 100% printable; looks like ASCII text; takes apart the hex data; entropy 3.7 to 3.3 bits per byte",
   "output: 0.31.1416.0.0.0.0.0.0.3.11.118.15.43.78.114.7080.15220.75.41.75.21033532172.118.",
   "",
-  "recipe: asn1-dump:parse",
+  "pipeline: asn1-dump:parse",
   "score: 0.55",
   "reasons: valid UTF-8 text, 100% printable; looks like ASCII text, LF line endings; takes apart the hex data",
   "output: [UNIVERSAL 1416]\\n",
   "",
-  "recipe: hex:decode deflate:gunzip base64:decode",
+  "pipeline: hex:decode deflate:gunzip base64:decode",
   "score: 0.55",
   "reasons: valid UTF-8 text, 100% printable; looks like ASCII text; takes apart the base64 data",
   `output: ${PLAIN}`,
   "",
-  "recipe: hex:decode deflate:gunzip",
+  "pipeline: hex:decode deflate:gunzip",
   "score: 0.45",
   "reasons: valid UTF-8 text, 100% printable; takes apart the gzip data",
   "output: SGVsbG8sIFdvcmxkISBUaGlzIGlzIGEgc2VjcmV0IG1lc3NhZ2UgZm9yIHRoZSBtYWdpYyBlbmdpbmUu",
   "",
-  "recipe: hex:decode",
+  "pipeline: hex:decode",
   "score: 0.35",
   expect.stringMatching(/^reasons: takes apart the hex data; detected as gzip data$/),
   expect.stringMatching(/^output: \\x1f/),
@@ -133,12 +133,12 @@ describe("the report", () => {
       { forge: 1, steps: [{ kind: "op", op: "magic:magic", params: { crib: "Hello, World" } }] },
       rot13,
     );
-    expect(text(withCrib).split("\n")[0]).toBe("recipe: base64:decode classical:rot");
+    expect(text(withCrib).split("\n")[0]).toBe("pipeline: base64:decode classical:rot");
     const shallow = await c.bake(
       { forge: 1, steps: [{ kind: "op", op: "magic:magic", params: { depth: 1 } }] },
       LAYERED,
     );
-    expect(text(shallow)).not.toContain("recipe: hex:decode deflate:gunzip base64:decode");
+    expect(text(shallow)).not.toContain("pipeline: hex:decode deflate:gunzip base64:decode");
     const intense = await c.bake(
       { forge: 1, steps: [{ kind: "op", op: "magic:magic", params: { intensive: true } }] },
       LAYERED,
@@ -158,10 +158,10 @@ describe("the report", () => {
     await core.init({ vocabs: ["magic", "base64", "hex"] });
     expect(
       text(await core.bake(RECIPE, enc("SGVsbG8sIFdvcmxkIQ=="), { trust: "trusted" })),
-    ).toContain("recipe: base64:decode");
+    ).toContain("pipeline: base64:decode");
     await core.init({ vocabs: ["magic", "base64", "hex"] });
     expect(text(await core.bake(RECIPE, enc("48656c6c6f"), { trust: "trusted" }))).toContain(
-      "recipe: hex:decode",
+      "pipeline: hex:decode",
     );
     await core.dispose();
   }, 60_000);
