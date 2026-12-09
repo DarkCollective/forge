@@ -6,7 +6,7 @@ It says, section by section, what each later work package will change in UI.md. 
 
 ## What it builds on
 
-- [UI.md](UI.md): §1 layout and tokens; §2.3 the panes (operations pane type fit and content tier, recipe pane drag and drop, parameter form, input and output panes, bake controller and share dialog, registers and return); §3 contracts (state, tree paths, the pointer drag service); **§4 the CSP rules**; §6 testing (the e2e fixture and the axe audit).
+- [UI.md](UI.md): §1 layout and tokens; §2.3 the panes (operations pane type fit and content tier, pipeline pane drag and drop, parameter form, input and output panes, run controller and share dialog, registers and return); §3 contracts (state, tree paths, the pointer drag service); **§4 the CSP rules**; §6 testing (the e2e fixture and the axe audit).
 - [TOOLKIT.md](TOOLKIT.md): §3 decisions T9 to T34; §4 architecture; §5 packs; §6 extension values and viewers; §7 the table; §8 the Relix pack; §10 media and code packs; §13.3 to §13.6 the work packages; §14 risks and questions.
 - [RELIX-LANES.md](RELIX-LANES.md): the lane and slot design, and its open editor questions (Q1, Q4 and the second point of Q5).
 - [RECIPES-1.2.md](RECIPES-1.2.md): ext parameters (§3), slots (§4, §5), named inputs and the per-step schema (§7), pack ops (§8), the share URL (§11), and §19.2, the list of UI.md edits that file asks for.
@@ -58,8 +58,8 @@ The output pane draws an `OutputValue` in four places today, and a viewer must w
 
 | Place | What it is | `ViewerContext.place` |
 |---|---|---|
-| The output | The final value of a successful bake | `"output"` |
-| The error panel's partial output | `result.partial` of a failed bake | `"partial"` |
+| The output | The final value of a successful run | `"output"` |
+| The error panel's partial output | `result.partial` of a failed run | `"partial"` |
 | The paused data | `bake.paused.data`, the value that enters the next step | `"paused"` |
 | The register list | A register's value in the paused view (UI.md, "Registers and return") | `"register"` |
 
@@ -114,7 +114,7 @@ The fallback is `<pre class="scalar" tabindex="0">` with `output.text` as a text
 
 A viewer that throws **never hides the value.** `renderExt` calls `render` in a `try`. It does not log to the console (the e2e fixture fails on any console message, UI.md §6), and instead it calls `actions.announce("The viewer for <kind> failed. Showing the text form.")` once per output. A viewer that fails later, in an event handler, is its own bug: viewers catch their own handler errors and say so in their own node.
 
-An unknown kind is not an error. A recipe opened while its pack is off can still hold a value of that kind only if the pack was on when the bake ran, so the case is rare. It still has to be tidy.
+An unknown kind is not an error. A pipeline opened while its pack is off can still hold a value of that kind only if the pack was on when the run ran, so the case is rare. It still has to be tidy.
 
 ### 1.4 Text only, built by script
 
@@ -133,7 +133,7 @@ The toolbar keeps the three buttons of WP 3.5. What they do for each kind of val
 
 **Copy and Download never silently give less than the value.** For an `ext` value the page only holds `output.text`, which is cut at 4,000 characters. When the text was cut, the Copy and Download buttons say so in their accessible name ("Copy the first 4,000 characters", "Download the first 4,000 characters") and the live region repeats it when they act. The complete data is reached by turning the value into bytes.
 
-**Convert to bytes.** An `ext` value has no bytes, so "Move to input" cannot work (X0 §5.3 left it disabled). Rather than a dead button, the toolbar shows a **Convert to bytes** menu (`forge-menu`, as the More menu) when the viewer declares `bytesOps`. Each item adds that op at the end of the main line with `actions.addOp` and announces it: "Added Table to CSV at the end of the recipe. The output is now bytes." After the next bake the output is `bytes`, and Copy, Download and Move to input work in full. For `table` the items are **Table to CSV** (`table:to-csv`) and **Table to JSON** (`table:to-json`). For `relation` the recipe compiler already ends a recipe with `relix:run` (RECIPES-1.2 §6.9), so a relation reaches the output pane only in a paused view or a register, and there is no menu. Kinds with no `bytesOps` (`relix-expr`, `rat`) show Copy and Download of the text form, and no menu.
+**Convert to bytes.** An `ext` value has no bytes, so "Move to input" cannot work (X0 §5.3 left it disabled). Rather than a dead button, the toolbar shows a **Convert to bytes** menu (`forge-menu`, as the More menu) when the viewer declares `bytesOps`. Each item adds that op at the end of the main line with `actions.addOp` and announces it: "Added Table to CSV at the end of the pipeline. The output is now bytes." After the next run the output is `bytes`, and Copy, Download and Move to input work in full. For `table` the items are **Table to CSV** (`table:to-csv`) and **Table to JSON** (`table:to-json`). For `relation` the pipeline compiler already ends a pipeline with `relix:run` (RECIPES-1.2 §6.9), so a relation reaches the output pane only in a paused view or a register, and there is no menu. Kinds with no `bytesOps` (`relix-expr`, `rat`) show Copy and Download of the text form, and no menu.
 
 ### 1.6 The footer and the "Type" readout
 
@@ -186,7 +186,7 @@ D3 ships **the first N rows with the total and a stated limit** (T21). Rows on d
 
 ### 1.8 The relation viewer (R3)
 
-A `relation` is a lazy query. Its viewer shows the Relix text form in monospace and wrapping, one line that reads "N nodes", and, when `relix:schema` has run, a schema line "columns: id int, name str" (RELIX.md §2.2). It never runs the query. Below it, one sentence says what that means: "This is a query that has not run yet. A step that needs rows, or the end of the recipe, runs it." The text form is cut as any other (§1.5). The Copy button copies the text form, which is the Relix text of the expression with the table leaves shown by name and no data. This answers RELIX.md §16, item 11, for the relation viewer.
+A `relation` is a lazy query. Its viewer shows the Relix text form in monospace and wrapping, one line that reads "N nodes", and, when `relix:schema` has run, a schema line "columns: id int, name str" (RELIX.md §2.2). It never runs the query. Below it, one sentence says what that means: "This is a query that has not run yet. A step that needs rows, or the end of the pipeline, runs it." The text form is cut as any other (§1.5). The Copy button copies the text form, which is the Relix text of the expression with the table leaves shown by name and no data. This answers RELIX.md §16, item 11, for the relation viewer.
 
 ### 1.9 Other kinds
 
@@ -198,7 +198,7 @@ A `relation` is a lazy query. Its viewer shows the Relix text form in monospace 
 
 **UI.md changes.** §2.3 WP 3.2 ("Type fit", "Content tier" and the "Fits the data" filter); §2.3 WP 3.3 (the step card gains a type badge); §2.2 (`fit.ts` stays in `src/ops/`); §1.2 (no new token: the fit tokens exist).
 
-Today `fit.ts` compares tags. A value of tag `ext` fits every `ext` slot, so a `relix-expr` would look like valid input for a table step (X0 R5). X2 makes `fit.ts`, the card badges and the "Data here" line compare **kinds**. The catalogue already carries `inputKind` and `outputKind` for ext slots (X0 §7), and a bake step report carries the kind of what the step left (RECIPES-1.2 §7.5, `StepReport.out`).
+Today `fit.ts` compares tags. A value of tag `ext` fits every `ext` slot, so a `relix-expr` would look like valid input for a table step (X0 R5). X2 makes `fit.ts`, the card badges and the "Data here" line compare **kinds**. The catalogue already carries `inputKind` and `outputKind` for ext slots (X0 §7), and a run step report carries the kind of what the step left (RECIPES-1.2 §7.5, `StepReport.out`).
 
 ### 2.1 The data types
 
@@ -234,31 +234,31 @@ The repair text comes from the kind's registration: the table kind registers `{ 
 
 ### 2.3 "Data here"
 
-The pane header states the type of the data at the end of the recipe (WP 6.1). With kinds:
+The pane header states the type of the data at the end of the pipeline (WP 6.1). With kinds:
 
 | Source of the answer | Line |
 |---|---|
-| A finished, successful, non-stale bake whose output is `ext{table}` | "Data here: table (4 columns, 12,408 rows)" (the shape from `view`) |
+| A finished, successful, non-stale run whose output is `ext{table}` | "Data here: table (4 columns, 12,408 rows)" (the shape from `view`) |
 | The same, from a step report with a schema but no `view` | "Data here: table (4 columns)" |
-| The last step's declared `outputKind`, no bake | "Data here: table" |
+| The last step's declared `outputKind`, no run | "Data here: table" |
 | `ext{relation}` | "Data here: relation (lazy)" |
 | An unregistered kind | "Data here: `<kind>` extension value" |
 
-The line is the pane's header text, so it is read by a screen reader as the existing line is. It updates when the recipe, the bake or the catalogue changes, as now.
+The line is the pane's header text, so it is read by a screen reader as the existing line is. It updates when the pipeline, the run or the catalogue changes, as now.
 
 ### 2.4 Badges on step cards
 
 Step cards gain two small pieces (UI.md WP 3.3, the card header):
 
-- **An output badge**: the type the step leaves, as text with a shape mark: `bytes`, `text`, `table`, `relation · lazy`. Before a bake it comes from the catalogue (`output`, `outputKind`). After a bake it comes from `StepReport.out` (`tag`, `kind`), so it is true for `fork` and other containers. The badge for a table with a known schema reads "table, 4 columns".
-- **An input mark**: the fit level of this step's input against the data above, the same marks as the operations pane. It is shown only when the level is amber or red, so a correct recipe stays quiet. Its text is part of the card's accessible name ("Step 3, Select. Needs a table; the data above is bytes. Add Parse CSV first."). The data above comes from `dataSourcePath(recipe, path)` (RECIPES-1.2 §7.5): the output of the previous step, or, for the first step of a slot lane, the data entering the slot step.
-- **A coercion badge**: when `planConversions(recipe, catalogue)` plans an insertion before this step, the card shows "table → relation" or "relation → table" with the word the compiler writes. After a bake, `StepReport.implicit` confirms what ran. The badge is informative, not a warning, and carries an accessible name that says "added for you".
+- **An output badge**: the type the step leaves, as text with a shape mark: `bytes`, `text`, `table`, `relation · lazy`. Before a run it comes from the catalogue (`output`, `outputKind`). After a run it comes from `StepReport.out` (`tag`, `kind`), so it is true for `fork` and other containers. The badge for a table with a known schema reads "table, 4 columns".
+- **An input mark**: the fit level of this step's input against the data above, the same marks as the operations pane. It is shown only when the level is amber or red, so a correct pipeline stays quiet. Its text is part of the card's accessible name ("Step 3, Select. Needs a table; the data above is bytes. Add Parse CSV first."). The data above comes from `dataSourcePath(recipe, path)` (RECIPES-1.2 §7.5): the output of the previous step, or, for the first step of a slot lane, the data entering the slot step.
+- **A coercion badge**: when `planConversions(recipe, catalogue)` plans an insertion before this step, the card shows "table → relation" or "relation → table" with the word the compiler writes. After a run, `StepReport.implicit` confirms what ran. The badge is informative, not a warning, and carries an accessible name that says "added for you".
 
 `fit.ts` and these badges are the pure part of X2. `planConversions` is the one function the compiler, `recipeNeedsHardKill` and the editor share (RECIPES-1.2 §6.9), so the editor never decides a conversion on its own.
 
 ### 2.5 Inside lanes
 
-The checks of RELIX-LANES §6 hold, using the same function: a slot lane is checked from its first step; a lane that starts with a source ignores the data it is given; a lane must end in `table` or `relation`. The message on a slot (not a card) says what to add: "The data above is bytes. Add Parse CSV above this step." or "This side ends as bytes. Add Parse CSV to it." These are page checks. The validator reports no `slot-type` (T24), and the bake's `E_TYPE` is the last defence.
+The checks of RELIX-LANES §6 hold, using the same function: a slot lane is checked from its first step; a lane that starts with a source ignores the data it is given; a lane must end in `table` or `relation`. The message on a slot (not a card) says what to add: "The data above is bytes. Add Parse CSV above this step." or "This side ends as bytes. Add Parse CSV to it." These are page checks. The validator reports no `slot-type` (T24), and the run's `E_TYPE` is the last defence.
 
 ### 2.6 "Suggested next" (T58)
 
@@ -304,7 +304,7 @@ A parameter whose type is `ext{kind}` carries the kind's **text form** as a JSON
 ```
 
 - The input is a `<textarea>` in `--font-mono`, one row high that grows to six rows. Enter inserts a newline (an expression may span lines). The value is written with `actions.setParam` after 150 ms of typing, as for other fields.
-- The text is never normalised (RECIPES-1.2 §3.4). Two spellings of one expression are two recipes. An optional **Tidy** button appears only when the kind's helper provides `tidy`, and it is one undo step.
+- The text is never normalised (RECIPES-1.2 §3.4). Two spellings of one expression are two pipelines. An optional **Tidy** button appears only when the kind's helper provides `tidy`, and it is one undo step.
 - A **count** appears near the limit: from 3,800 code points on, "4,012 of 4,096" (code points, `RECIPE_LIMITS.maxExtChars`, counted with the spread operator, not `.length`). The validator's `bad-param` (`constraint: "length <= 4096"`) is shown through the existing `issuesForPath` route.
 - The field switches between **Value** and **Register** as every other type does. A register that holds a `str` or an `ext` of the same kind is accepted (RECIPES-1.2 §3.2). While a register supplies the value, the check is off and the field says "Supplied by register `<name>`."
 - An ext parameter is **not secret**. It never gets the key hint or the reveal toggle.
@@ -332,7 +332,7 @@ interface ExtWidget {
 interface Completion { readonly label: string; readonly insert: string; readonly detail?: string } // detail: the type or a short doc
 ```
 
-This is X0's helper contract (`check(text, schema) => { ok, message }`, optional `complete`) with the changes of RELIX.md §2.3 and §16 item 9: the result may carry a position, and `checkAsync` is a promise. `check` is **tier 1**: a small shape check in the module that the worker and the page share (T20). It runs on every change. `checkAsync` is **tier 2**: the engine's own parser, reached through the bake Worker (§3.5). The `insert` text is the helper's job: for a column name that is not a plain identifier it writes the backticked form (RELIX.md §4.2).
+This is X0's helper contract (`check(text, schema) => { ok, message }`, optional `complete`) with the changes of RELIX.md §2.3 and §16 item 9: the result may carry a position, and `checkAsync` is a promise. `check` is **tier 1**: a small shape check in the module that the worker and the page share (T20). It runs on every change. `checkAsync` is **tier 2**: the engine's own parser, reached through the run Worker (§3.5). The `insert` text is the helper's job: for a column name that is not a plain identifier it writes the backticked form (RELIX.md §4.2).
 
 ### 3.3 What the field shows, and when
 
@@ -347,30 +347,30 @@ This is X0's helper contract (`check(text, schema) => { ok, message }`, optional
 
 The status line is `role="status"` and polite, in the same region as the field's help. The field has `aria-describedby` for the help, the status and any validator message, and `aria-invalid="true"` when a check or the validator says so. Messages arrive as text, set with `textContent`.
 
-**Checks are advice.** `validateRecipe` never reports a grammar error in an ext string (RECIPES-1.2 §3.3). A bad expression does not block a bake, and the bake's own `E_COERCE` is what stops the run. The page check only tells the person earlier. So the status line says "Check:", not "Invalid:", and an issue from the validator keeps its own line.
+**Checks are advice.** `validateRecipe` never reports a grammar error in an ext string (RECIPES-1.2 §3.3). A bad expression does not block a run, and the run's own `E_COERCE` is what stops the run. The page check only tells the person earlier. So the status line says "Check:", not "Invalid:", and an issue from the validator keeps its own line.
 
 **Show where.** The button focuses the field and calls `setSelectionRange` on the span the check gave (converted from code points to UTF-16 indices by a pure helper). It does not move the selection unasked, because that would take over the caret while the person is typing.
 
 ### 3.4 Columns and completion
 
-The field offers the names of the columns that the data entering the step has. They come from the **per-step schema** of the last bake (`StepReport.out.schema`, RECIPES-1.2 §7.5; T28):
+The field offers the names of the columns that the data entering the step has. They come from the **per-step schema** of the last run (`StepReport.out.schema`, RECIPES-1.2 §7.5; T28):
 
-- For a unary step, the schema of `dataSourcePath(recipe, path)`. While a bake is paused, the `dataInfo` of the `paused` event serves for the step about to run.
+- For a unary step, the schema of `dataSourcePath(recipe, path)`. While a run is paused, the `dataInfo` of the `paused` event serves for the step about to run.
 - For a binary step's `on` or similar field, **both** inputs are listed, in two groups: the piped side and the lane's value (the `out` of the last enabled step of the lane). Each group is headed with its source ("Left: from step 3", "Right: customers.csv"). This is the page's answer to RECIPES-1.2 §7.5's closing paragraph. A column that appears on both sides is listed in both groups, and the field adds no qualification of its own, because qualification is Relix's syntax and the helper's `insert` knows it.
 - Schemas are known **up to the first failure**. A step after one has none. The field then says "Columns are not known: step 3 failed." and offers no list.
-- Before the first bake, or when auto-bake is off and the recipe changed, the field says "Run the recipe to see the columns." with a **Bake** button when auto-bake is off. A schema from an older bake is used and labelled "Columns from the last run." (the bake is stale).
+- Before the first run, or when auto-run is off and the pipeline changed, the field says "Run the pipeline to see the columns." with a **Run** button when auto-run is off. A schema from an older run is used and labelled "Columns from the last run." (the run is stale).
 - If `schemaTruncated` is true, the list says "The first 256 columns."
 
 The completion is an ARIA 1.2 **combobox**: the textarea has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` (the listbox) and `aria-activedescendant`. The list opens on **Ctrl+Space**, or while typing an identifier character when the helper offers items. Up and Down move in it, **Enter or Tab** accepts (only when the list is open), **Escape** closes it, and Tab never gets trapped. Each option reads "name, type". The visible **Columns** button opens the same list, so a mouse or touch person has the way the spike's per-column buttons gave, without 256 tab stops. The list is a native `popover="manual"` element (as the help popover is, WP 6.13), built with `createElement`.
 
 ### 3.5 The async check through the Worker
 
-R5b's tier-2 check asks the engine's parser, which lives in the lazily loaded Relix chunk (RELIX.md §2.3.1). The page sends a generic `ext.check` request to the **bake Worker** (RELIX.md §16 item 9; the message belongs to X5/R13). The UI rules, which this file fixes:
+R5b's tier-2 check asks the engine's parser, which lives in the lazily loaded Relix chunk (RELIX.md §2.3.1). The page sends a generic `ext.check` request to the **run Worker** (RELIX.md §16 item 9; the message belongs to X5/R13). The UI rules, which this file fixes:
 
 1. **Sequence numbers.** Each request carries a number. A reply for an older number is discarded.
 2. **Debounce.** The request is sent 400 ms after typing stops, and only after tier 1 passed.
-3. **Never cancel a bake.** If a bake is running, the request waits (one slot, the newest wins) and is answered after it. A check is advice; a bake is the work. The page does not start a second worker, and a second copy of the engine, to answer a check.
-4. **Never load the pack for a check.** If the pack is on and its chunk is not loaded yet, the check waits for the bake that loads it. If the pack is off, there is no field (the step is `pack-not-enabled`).
+3. **Never cancel a run.** If a run is running, the request waits (one slot, the newest wins) and is answered after it. A check is advice; a run is the work. The page does not start a second worker, and a second copy of the engine, to answer a check.
+4. **Never load the pack for a check.** If the pack is on and its chunk is not loaded yet, the check waits for the run that loads it. If the pack is off, there is no field (the step is `pack-not-enabled`).
 5. **Failure is quiet.** A check that cannot run shows nothing. It is never an error banner.
 6. **No console output.** The e2e fixture treats any console message as a failure.
 
@@ -383,7 +383,7 @@ A step whose op is `pack-not-enabled` has no `ParamSpec`, so the form shows no f
 ---
 ## 4. The lanes and slots UI
 
-**UI.md changes.** §1.1 (the recipe pane line, the pane header's view control); §1.5 (no global key change; the shortcuts dialog gains a "Lanes" group); §2.2 (new files under `src/recipe/`); §2.3 WP 3.3 (cards for slot steps, drag and drop, keyboard lift, the three views, announcements); §3.2 (new actions; `DragPayload` gains `source` and `pipe`); §3 "Recipe tree paths" (slot paths and `childLists`); §2.3 "Registers and return" (slot lanes); §6 (tests).
+**UI.md changes.** §1.1 (the pipeline pane line, the pane header's view control); §1.5 (no global key change; the shortcuts dialog gains a "Lanes" group); §2.2 (new files under `src/recipe/`); §2.3 WP 3.3 (cards for slot steps, drag and drop, keyboard lift, the three views, announcements); §3.2 (new actions; `DragPayload` gains `source` and `pipe`); §3 "Pipeline tree paths" (slot paths and `childLists`); §2.3 "Registers and return" (slot lanes); §6 (tests).
 
 This section makes RELIX-LANES concrete against RECIPES-1.2. Where the two differ, RECIPES-1.2 and RELIX.md win (as RELIX-LANES says of itself). The model (lanes, slots, the pipe rule, the normal form) is RELIX-LANES §2 and RECIPES-1.2 §4 and is not repeated. The decisions of Gate T1 stand: two slots `left` and `right` and a chain for N-ary union (T24); `FIX` and `ITERATE` have the slots `base` and `step` (T25); a lane may start with byte steps (RELIX-LANES Q5, first point).
 
@@ -465,7 +465,7 @@ Announcements (all through `actions.announce`, all plain text):
 | Swap, left join | "Swapped sides. Left join now keeps every row of `<new left>`." |
 | Swap, anti join | "Swapped sides. Anti join now returns rows of `<new left>` that have no match." |
 | Swap, minus | "Swapped sides. Minus now takes the data above away from `<new left>`." |
-| Main line | When the steps that move begin with a source: "Redrew the recipe with `<name>` as the main line. The result is unchanged; the steps that were above are now the left side." Otherwise: "Redrew the recipe with `<name>` as the main line. The steps that were above now read the `<name>` data, so the result may change." (RELIX-LANES.md §3.2; 2026-12-07) |
+| Main line | When the steps that move begin with a source: "Redrew the pipeline with `<name>` as the main line. The result is unchanged; the steps that were above are now the left side." Otherwise: "Redrew the pipeline with `<name>` as the main line. The steps that were above now read the `<name>` data, so the result may change." (RELIX-LANES.md §3.2; 2026-12-07) |
 | Join it in | "Joined `<table>` to the data above. The data above is on the left. Press Swap sides to put `<table>` on the left." |
 
 `<name>` is the lane's source (the tab name, or the saved relation's name), or "the right side" when the lane has no source. The Swap texts for the order-sensitive operators come from RELIX-LANES §3.1.
@@ -474,9 +474,9 @@ Announcements (all through `actions.announce`, all plain text):
 
 RELIX-LANES L4 defines three views of one model. This proposal sets their UI as follows.
 
-- **A view control in the recipe pane header**: a `role="tablist"` with two tabs, **Lanes** and **Tree**, with roving tabindex and Arrow keys, Home and End (as the compact tab bar, UI.md §1.4). Lanes is the default and the only view in the compact layout (below 900 px, the Tree tab is hidden). Edits in either view call the same tree actions, so undo and redo are shared and `ui.selectedPath` carries across views.
-- **As text** is a button beside the tablist, **As text...**, that opens the existing `forge-fl-dialog`, which becomes the **"View as text"** dialog with a tab per text form: **FL** (as now, `compileRecipe`), **Relix** (R7a, the engine's printer; keywords by default, with a "Use symbols" switch, an "Include data" option capped at 200 rows per table, and the list of what the text lost, RELIX.md §9.1) and **JSON** (the recipe). A dialog is wider than the 350 px pane and works in the compact layout. It reuses the dialog's Copy button and its `lines` highlight. Q9 in §11 records the choice (decided at Gate T1). RELIX-LANES §5.3 was amended to match: As text is a dialog.
-- **Import** (R7b, `.relix` into a recipe) is a button in the same dialog, "Import a .relix script...". It opens an import dialog with the statement check (refused statements listed with positions) and the binding step ("Which tab is `Orders`?", RELIX.md §9.2).
+- **A view control in the pipeline pane header**: a `role="tablist"` with two tabs, **Lanes** and **Tree**, with roving tabindex and Arrow keys, Home and End (as the compact tab bar, UI.md §1.4). Lanes is the default and the only view in the compact layout (below 900 px, the Tree tab is hidden). Edits in either view call the same tree actions, so undo and redo are shared and `ui.selectedPath` carries across views.
+- **As text** is a button beside the tablist, **As text...**, that opens the existing `forge-fl-dialog`, which becomes the **"View as text"** dialog with a tab per text form: **FL** (as now, `compileRecipe`), **Relix** (R7a, the engine's printer; keywords by default, with a "Use symbols" switch, an "Include data" option capped at 200 rows per table, and the list of what the text lost, RELIX.md §9.1) and **JSON** (the pipeline). A dialog is wider than the 350 px pane and works in the compact layout. It reuses the dialog's Copy button and its `lines` highlight. Q9 in §11 records the choice (decided at Gate T1). RELIX-LANES §5.3 was amended to match: As text is a dialog.
+- **Import** (R7b, `.relix` into a pipeline) is a button in the same dialog, "Import a .relix script...". It opens an import dialog with the statement check (refused statements listed with positions) and the binding step ("Which tab is `Orders`?", RELIX.md §9.2).
 
 ### 4.6 The Tree view (RL4)
 
@@ -500,27 +500,27 @@ The Tree is the query plan: sources at the top, the result at the bottom, data f
 
 - **It is read-only in v1** (Q6 in §11, which is RELIX-LANES Q4). Editing stays in Lanes. Each binary node shows its two **sockets** L and R as buttons that swap sides (the filled one holds the pipe), and the node carries **Swap sides** and **Make main line** with the same rules as the card. **Enter** or a click on a node selects the step (`actions.selectStep`) and switches to Lanes with focus on that card. There is no drag in the Tree.
 - **Structure for assistive technology.** The Tree is a nested list, not a picture: a `role="tree"` whose items carry `aria-level`, root first. The root is the last step (the result). A unary node has one child, the step above it; a binary node has two children, one per input. The SVG that draws the connectors is one `aria-hidden` layer. A node's name reads "Join, 2 inputs, takes the data above on the left". Arrow keys follow the tree pattern: Up and Down move among visible nodes, Right opens and enters, Left closes and leaves, Home and End jump.
-- **Layout** is a pure function of the recipe (a depth-first layout with a fixed column width), tested without a DOM. A node is an element, not a drawing primitive with its own hit model.
+- **Layout** is a pure function of the pipeline (a depth-first layout with a fixed column width), tested without a DOM. A node is an element, not a drawing primitive with its own hit model.
 - **Room for R8.** Each node reserves a line for the per-step schema and the row count. §4.6.1 says what the line holds. The count is a **Count rows** button on the node, never automatic (RQ2).
 - A saved relation used twice is drawn as two source nodes (RELIX-LANES §8.1).
 
 ### 4.6.1 Tree view: schema and count line
 
-Each step node of the Tree shows, under the operator, what the step left, from the last bake (RX3). A placeholder, a comment and a disabled step have no line. The detail line above it keeps the type badge and the number of columns ("table · 4 columns"). Nothing is read or run to draw the columns line: the columns are `StepReport.out.schema` (§3.4), the same per-step schema that fields use.
+Each step node of the Tree shows, under the operator, what the step left, from the last run (RX3). A placeholder, a comment and a disabled step have no line. The detail line above it keeps the type badge and the number of columns ("table · 4 columns"). Nothing is read or run to draw the columns line: the columns are `StepReport.out.schema` (§3.4), the same per-step schema that fields use.
 
 **The columns line.** Up to two lines of text under the node's title and type badge, with no label:
 
 - A known schema lists the column **names** in order and stops when the next name would not fit in 48 characters with its tail. The tail is `+N more`, and at least one name is always shown. A schema cut at 256 columns says `+N+ more`. A schema with no column says "No columns." The title (hover) and the node's `aria-description` carry the full list as §3.4 words it: "Columns: id num, total num", at most 12 columns and then "and N more", with "The first 256 columns." when cut.
-- Before the first bake: "Run the recipe to see the columns." A step that failed, and every step after it that has no report: "Columns are not known: step 3 failed." (the number is the step that failed, as in §3.4). A step that left a query that could not be analysed: "Columns are not known: the query could not be analysed." A step that left something with no columns (bytes, text) has no line.
-- When the recipe has changed since the bake (the bake is stale), the schema of the last bake is kept and the line starts "From the last run:" in italics. Its title says "Columns from the last run." as §3.4 does. The type badge, which depends on the bake, is not shown while stale (as before).
+- Before the first run: "Run the pipeline to see the columns." A step that failed, and every step after it that has no report: "Columns are not known: step 3 failed." (the number is the step that failed, as in §3.4). A step that left a query that could not be analysed: "Columns are not known: the query could not be analysed." A step that left something with no columns (bytes, text) has no line.
+- When the pipeline has changed since the run (the run is stale), the schema of the last run is kept and the line starts "From the last run:" in italics. Its title says "Columns from the last run." as §3.4 does. The type badge, which depends on the run, is not shown while stale (as before).
 
 **The rows.** Shown on the node's count row, below the actions:
 
 - The **result** (the root, the last step) is a table, so its rows are known: "1,204 rows." This is the `total` of the table viewer, not the rows held. Only the last step's value reaches the page, so no other node has a known count. When stale it reads "1,204 rows, from the last run."
-- A step that left a query (a value of an `ext` kind other than `table`) has a **Count rows** button, and **Cancel count** while it runs. It sends R8's request for that node's path (`extCount`, RELIX.md R8) and only on a click, never on a bake. While it runs the node says "Counting rows."; the answer reads "2 rows."; a failure reads "The rows could not be counted: ..." with the reasons of the field (§3.5). A new bake forgets every count, and the button is not offered while the bake is stale.
+- A step that left a query (a value of an `ext` kind other than `table`) has a **Count rows** button, and **Cancel count** while it runs. It sends R8's request for that node's path (`extCount`, RELIX.md R8) and only on a click, never on a run. While it runs the node says "Counting rows."; the answer reads "2 rows."; a failure reads "The rows could not be counted: ..." with the reasons of the field (§3.5). A new run forgets every count, and the button is not offered while the run is stale.
 - A count that has been made is part of the node's accessible name (the columns are in its description, not its name, so the name stays short) ("..., 2 rows"), and the count itself is a polite live region.
 
-**Layout.** The line is part of the node box: `NODE_H` is the old 144 px plus `LINE_H` (32 px, two lines of the small text), and `ROW_H` is `NODE_H` plus the same 40 px of connector as before, so the geometry stays a pure function of the recipe (layout.ts) and a test checks both. The line is clamped to two lines with an ellipsis; the title has the rest. Its text is `textContent`, and its colour is the muted text token, and the axe check of §10.2 stays clean.
+**Layout.** The line is part of the node box: `NODE_H` is the old 144 px plus `LINE_H` (32 px, two lines of the small text), and `ROW_H` is `NODE_H` plus the same 40 px of connector as before, so the geometry stays a pure function of the pipeline (layout.ts) and a test checks both. The line is clamped to two lines with an ellipsis; the title has the rest. Its text is `textContent`, and its colour is the muted text token, and the axe check of §10.2 stays clean.
 
 **Files.** `apps/web/src/recipe/tree/schema-line.ts` (the pure part: `nodeColumns`, `columnsLine`, `columnsView`, `knownRows`) with `schema-line.test.ts`; `count.ts` still decides which node offers the button; `forge-recipe-tree.ts` draws the line. End to end: `e2e/rx3-tree-schema-packs.spec.ts`.
 
@@ -547,23 +547,23 @@ The slot-step card still shows its own timing, and a failing step inside a lane 
 
 ### 4.8 What this section asks of others
 
-RL3 asks the shell owner for the `DragPayload` change and the new actions. RL5 (the drawer's Tables group: input tabs and saved relations) needs D2 for the badge type and RW6's `inputNames` for "read by this recipe" (§5.4). RL6 needs RW3's compiler, so the "View as text" dialog shows FL for slot steps. RL7 needs R3 and X5.
+RL3 asks the shell owner for the `DragPayload` change and the new actions. RL5 (the drawer's Tables group: input tabs and saved relations) needs D2 for the badge type and RW6's `inputNames` for "read by this pipeline" (§5.4). RL6 needs RW3's compiler, so the "View as text" dialog shows FL for slot steps. RL7 needs R3 and X5.
 
 ---
 
 ## 5. Named inputs and the share dialog
 
-**UI.md changes.** §2.3 WP 3.4 (a tab picker for the `tab` parameter); §2.3 WP 3.5 (input tabs: unique names, "read by the recipe" marker, rename offer; the error panel's missing-tab text); §2.3 WP 3.6 (the bake controller sends `inputs`; the share dialog lists the tabs; opening a link that carries tabs); §4 rule 12 (§7.3).
+**UI.md changes.** §2.3 WP 3.4 (a tab picker for the `tab` parameter); §2.3 WP 3.5 (input tabs: unique names, "read by the pipeline" marker, rename offer; the error panel's missing-tab text); §2.3 WP 3.6 (the run controller sends `inputs`; the share dialog lists the tabs; opening a link that carries tabs); §4 rule 12 (§7.3).
 
-The bake protocol gains named inputs (X5, `PROTOCOL_VERSION` 2, T23). `input:tab` reads a tab as bytes and `relix:input` reads and parses it (T30). Both take a `tab` parameter that is matched against tab names **exactly**: case-sensitive, no trimming, no Unicode normalisation (RECIPES-1.2 §7.1).
+The run protocol gains named inputs (X5, `PROTOCOL_VERSION` 2, T23). `input:tab` reads a tab as bytes and `relix:input` reads and parses it (T30). Both take a `tab` parameter that is matched against tab names **exactly**: case-sensitive, no trimming, no Unicode normalisation (RECIPES-1.2 §7.1).
 
 ### 5.1 Tab names must be unique and valid
 
-The bake rejects two inputs with one name (`E_PROTOCOL`, `input-duplicate`) and a name outside 1 to 120 code points or with a control character (`input-name`). So the input pane must never let that happen:
+The run rejects two inputs with one name (`E_PROTOCOL`, `input-duplicate`) and a name outside 1 to 120 code points or with a control character (`input-name`). So the input pane must never let that happen:
 
 - **Rename** (F2, WP 3.5) refuses a name that another tab has: "A tab named `<name>` already exists." The same check runs on **New input tab** (which picks "Input 2", "Input 3" and so on, the first free name) and on every route that adds a tab (a file drop, Try it, the share link).
 - It refuses an empty name, a name over 120 code points and a name with a control character, with the reason as text next to the field.
-- At **32 tabs** (`BAKE_INPUT_LIMITS.maxInputs`) the New tab button is disabled with the reason "A recipe can read at most 32 tabs."
+- At **32 tabs** (`BAKE_INPUT_LIMITS.maxInputs`) the New tab button is disabled with the reason "A pipeline can read at most 32 tabs."
 
 ### 5.2 The `tab` parameter field
 
@@ -578,7 +578,7 @@ For an op in `NAMED_INPUT_OPS` (`input:tab`, `relix:input`) the parameter `NAMED
  [Add a tab named "customers.csv"]   [Show tabs]
 ```
 
-- A `<select>`-style combobox lists the tab names in order, and one last item, **Other name...**, which turns the field into a text input. The text input is needed because a recipe from a link may name a tab that does not exist yet, and because the name may be set by a register.
+- A `<select>`-style combobox lists the tab names in order, and one last item, **Other name...**, which turns the field into a text input. The text input is needed because a pipeline from a link may name a tab that does not exist yet, and because the name may be set by a register.
 - Names are shown exactly as stored. A note under the field reads "Names must match exactly, including capitals and spaces." when the typed name is not a tab but differs from one only by case or surrounding spaces ("Did you mean `Customers.csv`?").
 - When the name is not a tab, the field shows the missing-tab text of §5.3 and two buttons, **Add a tab named "..."** (`actions.addInput`, empty bytes, then selects it) and **Show tabs** (focuses the input pane, `Alt+3`).
 - A register may supply the name (`{ "ref": ... }`, RECIPES-1.2 §7.1 item 3). The field then says "Supplied by register `<name>`." and cannot check the name.
@@ -586,29 +586,29 @@ For an op in `NAMED_INPUT_OPS` (`input:tab`, `relix:input`) the parameter `NAMED
 
 ### 5.3 Missing-tab messages
 
-Two places, one text. Before a bake, the page compares `inputNames(recipe)` with the tab names and marks the step: a warning on the card and the field. After a bake, the error `E_PARAM_INVALID` with `detail.reason = "no-such-input"` (RECIPES-1.2 §7.4) is shown by the error panel. The page-side check is a page notice, **not** a recipe issue and not a new issue code: it never enters `state.issues`, and it does not stop a bake (the baker's early check fails it before any step runs anyway). The text, from RECIPES-1.2 §7.4:
+Two places, one text. Before a run, the page compares `inputNames(recipe)` with the tab names and marks the step: a warning on the card and the field. After a run, the error `E_PARAM_INVALID` with `detail.reason = "no-such-input"` (RECIPES-1.2 §7.4) is shown by the error panel. The page-side check is a page notice, **not** a pipeline issue and not a new issue code: it never enters `state.issues`, and it does not stop a run (the runner's early check fails it before any step runs anyway). The text, from RECIPES-1.2 §7.4:
 
-> This recipe reads the tab "customers.csv". There is no such tab. Add one with that name, or change the step.
+> This pipeline reads the tab "customers.csv". There is no such tab. Add one with that name, or change the step.
 
 The error panel adds `detail.tabs` as "Tabs you have: orders.b64" (at most 20, each cut to 80 code points, as the detail is), the **Show step** button of the panel, and **Add a tab named "customers.csv"**. A tab name is data, so it is rendered with `textContent`, and the hostile-name test of §10 covers it.
 
 ### 5.4 The input pane
 
-- A tab that a step of the recipe reads by a literal name gets a marker in its tab label: visible text "read by recipe" in a smaller line under the name, and the same words in its accessible name. The list comes from `inputNames(recipe)`.
-- **Renaming a tab that steps read.** If a rename leaves steps that named the old name, the pane says "2 steps read the tab `<old>`. Update them to `<new>`?" with **Update steps** and **Leave them**. **Update steps** is one undo step that renames the tab and the parameters together. This is Q11 in §11. Without it, a rename silently breaks the recipe at the next bake.
+- A tab that a step of the pipeline reads by a literal name gets a marker in its tab label: visible text "read by pipeline" in a smaller line under the name, and the same words in its accessible name. The list comes from `inputNames(recipe)`.
+- **Renaming a tab that steps read.** If a rename leaves steps that named the old name, the pane says "2 steps read the tab `<old>`. Update them to `<new>`?" with **Update steps** and **Leave them**. **Update steps** is one undo step that renames the tab and the parameters together. This is Q11 in §11. Without it, a rename silently breaks the pipeline at the next run.
 - **Closing a tab** that steps read asks the same question differently: "2 steps read this tab. Close it anyway?"
 
-### 5.5 The bake controller sends the tabs
+### 5.5 The run controller sends the tabs
 
-The controller builds `BakeOptions.inputs` (RECIPES-1.2 §7.2). The active tab is included under its name, because the main input is not named implicitly. **Only tabs the recipe reads are sent**: the literal names from `inputNames(recipe)`, plus the active tab, and **all** tabs only if some `input:tab` or `relix:input` step takes its tab from a register (a `{ ref }` name is not listed by `inputNames`). The reason: each bake copies and transfers the buffers of every named input, and an auto-bake runs after every keystroke, so sending ten 5 MB tabs that no step reads would be a large and invisible cost (Q10 in §11). If the total passes `limits.maxTotalBytes`, the bake fails with `E_PROTOCOL` (`input-size`), and the error panel says "The tabs together are too large to bake. Close or shrink a tab." with the sizes of the tabs, largest first.
+The controller builds `BakeOptions.inputs` (RECIPES-1.2 §7.2). The active tab is included under its name, because the main input is not named implicitly. **Only tabs the pipeline reads are sent**: the literal names from `inputNames(recipe)`, plus the active tab, and **all** tabs only if some `input:tab` or `relix:input` step takes its tab from a register (a `{ ref }` name is not listed by `inputNames`). The reason: each run copies and transfers the buffers of every named input, and an auto-run runs after every keystroke, so sending ten 5 MB tabs that no step reads would be a large and invisible cost (Q10 in §11). If the total passes `limits.maxTotalBytes`, the run fails with `E_PROTOCOL` (`input-size`), and the error panel says "The tabs together are too large to run. Close or shrink a tab." with the sizes of the tabs, largest first.
 
 ### 5.6 The share dialog
 
-UI.md WP 3.6's dialog shows the link, a **Copy** button, "Include the input" (default off), the clear-text warning, and the key confirmation. The v1.1 note says "This recipe needs Forge 1.1 or later; older versions show an error." The wave adds, in this order, above the link:
+UI.md WP 3.6's dialog shows the link, a **Copy** button, "Include the input" (default off), the clear-text warning, and the key confirmation. The v1.1 note says "This pipeline needs Forge 1.1 or later; older versions show an error." The wave adds, in this order, above the link:
 
-1. **The version note.** When `recipeUsesV12(recipe)` is true: "This recipe needs Forge 1.2 or later; older versions show an error." It replaces the v1.1 sentence (v1.2 contains v1.1's features), and the register-key sentence stays.
-2. **The pack note.** When `packsUsed(recipe, index)` is not empty: "This recipe uses the Relix pack. Anyone who opens the link is asked to turn it on." (one pack name per pack, in the order of use). The link omits `catalogue`; the dialog does not mention it.
-3. **The tab list**, only when `inputNames(recipe)` names tabs. A fieldset, "Tabs this recipe reads", with one row per tab:
+1. **The version note.** When `recipeUsesV12(recipe)` is true: "This pipeline needs Forge 1.2 or later; older versions show an error." It replaces the v1.1 sentence (v1.2 contains v1.1's features), and the register-key sentence stays.
+2. **The pack note.** When `packsUsed(recipe, index)` is not empty: "This pipeline uses the Relix pack. Anyone who opens the link is asked to turn it on." (one pack name per pack, in the order of use). The link omits `catalogue`; the dialog does not mention it.
+3. **The tab list**, only when `inputNames(recipe)` names tabs. A fieldset, "Tabs this pipeline reads", with one row per tab:
 
 ```
  Tabs this recipe reads. They are stored in the link, in clear text.
@@ -622,12 +622,12 @@ UI.md WP 3.6's dialog shows the link, a **Copy** button, "Include the input" (de
 
 - Every tab that `inputNames` lists is a row, **selected by default** (T26). The rows are checkboxes, each with the name, the size (bytes as KB or MB, one decimal) and the step that reads it. A name is data: `textContent`.
 - The **main tab**, when a step reads it by name, is a row that mirrors "Include the input" (it cannot be on while that box is off). This is the `n` key (RECIPES-1.2 §11.1).
-- A tab left out gets a visible consequence line ("Without `<name>`, the recipe cannot run for whoever opens this link."). It is allowed. It is the user's choice (RECIPES-1.2 §11.3 item 2, Q7).
+- A tab left out gets a visible consequence line ("Without `<name>`, the pipeline cannot run for whoever opens this link."). It is allowed. It is the user's choice (RECIPES-1.2 §11.3 item 2, Q7).
 - **Other tabs are never added** (§11.3 item 1 is a MUST). The dialog says so once, in the same line as the list, so a person is not left wondering what else the link holds.
 - The size of the whole link is shown, with the limits that fire: `input-too-large` (sum of `i` and the bundle) and `fragment-too-long` appear as text beside the list, naming the largest included tab, so the person can see what to drop. At 16 tabs (`SHARE_LIMITS.maxTabs`) the dialog says "A link can carry at most 16 tabs."
-- The existing clear-text warning (UI.md §4, rule 12) gains the tabs: "the recipe, the input, **the tabs listed above** and any key values are stored in clear text in the link."
+- The existing clear-text warning (UI.md §4, rule 12) gains the tabs: "the pipeline, the input, **the tabs listed above** and any key values are stored in clear text in the link."
 
-The URL sync of WP 3.6 is unchanged in spirit: the automatic `history.replaceState` fragment holds the recipe alone, never an input or a tab. A recipe that names a tab or a pack op is still written; the automatic fragment omits `catalogue` for a pack op as `encodeShare` does.
+The URL sync of WP 3.6 is unchanged in spirit: the automatic `history.replaceState` fragment holds the pipeline alone, never an input or a tab. A pipeline that names a tab or a pack op is still written; the automatic fragment omits `catalogue` for a pack op as `encodeShare` does.
 
 ### 5.7 Opening a link that carries tabs
 
@@ -636,7 +636,7 @@ The URL sync of WP 3.6 is unchanged in spirit: the automatic `history.replaceSta
 - The active tab takes the bytes of `i`, and the name `n` when present.
 - Each tab of `t` becomes a tab with exactly that name.
 - A carried name that **equals an existing tab's name replaces that tab's bytes**, and the open flow says so first: "This link carries the tabs `a` and `b`. It replaces your tab `b`." with **Open** and **Cancel**. The confirm step shows only when something would be replaced or added.
-- The new recipe replaces the old one (as today), so no existing step is left naming a tab that changed.
+- The new pipeline replaces the old one (as today), so no existing step is left naming a tab that changed.
 - A decoding failure is shown as now (a dismissible banner with the `ShareError` code), and a missing tab is reported by §5.3.
 
 ---
@@ -674,24 +674,24 @@ The top bar's More menu gains **Packs...**, above "Keyboard shortcuts". It opens
 ```
 
 - One row per pack from the build-time manifest: **name**, a **one-line summary**, what it **adds** (a count of operations and the names of its kinds), the **size** (the pack's budget, gzip, from the manifest, P7; **not built:** the row shows no size line, because the generated `PackInfo` has no `budget`, P4), and a **switch** (`role="switch"`, `aria-checked`, labelled with the pack name). The list is a `role="list"`; the dialog's heading is `h2` and the pack names are `h3`.
-- **States** are those of PACKS.md §7.3: **off**, **on**, **needs-review**, **failed**, **unavailable** and **blocked**, plus a transient **turning on** (the switch is disabled and the row says "Turning on..." in a `role="status"` line). `failed` shows "The Relix pack did not load: `<message>`." and **Try again**. `needs-review` means this build asks for more than the user granted before (a new capability): the row is off, shows what is new, and the switch turns it on after the user has read it ("Review and turn on"). `unavailable` is a stored record for a pack this build does not have: the row says "This pack is not part of this version of Forge." and has no switch. `blocked` is on but a required pack is not on: the row names the pack and offers to turn it on. The row says how many steps of the current recipe use the pack, "3 steps of this recipe use it", from `packsUsed`.
-- **Turning off** a pack that the recipe uses first shows the row's own confirm text, not a second dialog: "3 steps use this pack. They stay in the recipe and show an error until you turn it on again." with **Turn off** and **Keep on**. A pack the recipe does not use turns off at once.
-- **Capability sentences.** Each row, and the offer of §6.5, says in plain words what the pack can do ("plays audio you produce"; "no extra capabilities"). The app derives the sentences from `capabilities` in the manifest by **one fixed table in the app**: each effect label and each CSP source maps to one sentence (PACKS.md §2.8, §6.6; decision PK15). A pack author writes no sentence, and nothing from a link or a recipe reaches it.
-- **Turning on** loads the pack's chunks lazily (§6.4), then updates the catalogue and the baker. The person hears "Relix pack is on. 51 operations added." through `actions.announce`. Turning off says "Relix pack is off. 51 operations removed."
+- **States** are those of PACKS.md §7.3: **off**, **on**, **needs-review**, **failed**, **unavailable** and **blocked**, plus a transient **turning on** (the switch is disabled and the row says "Turning on..." in a `role="status"` line). `failed` shows "The Relix pack did not load: `<message>`." and **Try again**. `needs-review` means this build asks for more than the user granted before (a new capability): the row is off, shows what is new, and the switch turns it on after the user has read it ("Review and turn on"). `unavailable` is a stored record for a pack this build does not have: the row says "This pack is not part of this version of Forge." and has no switch. `blocked` is on but a required pack is not on: the row names the pack and offers to turn it on. The row says how many steps of the current pipeline use the pack, "3 steps of this pipeline use it", from `packsUsed`.
+- **Turning off** a pack that the pipeline uses first shows the row's own confirm text, not a second dialog: "3 steps use this pack. They stay in the pipeline and show an error until you turn it on again." with **Turn off** and **Keep on**. A pack the pipeline does not use turns off at once.
+- **Capability sentences.** Each row, and the offer of §6.5, says in plain words what the pack can do ("plays audio you produce"; "no extra capabilities"). The app derives the sentences from `capabilities` in the manifest by **one fixed table in the app**: each effect label and each CSP source maps to one sentence (PACKS.md §2.8, §6.6; decision PK15). A pack author writes no sentence, and nothing from a link or a pipeline reaches it.
+- **Turning on** loads the pack's chunks lazily (§6.4), then updates the catalogue and the runner. The person hears "Relix pack is on. 51 operations added." through `actions.announce`. Turning off says "Relix pack is off. 51 operations removed."
 - **Persistence.** The enabled set is data, so it lives in IndexedDB, in the existing `kv` store under the key `packs` (so no schema migration, `DB_VERSION` stays 1), as the one document of PACKS.md §7.1: `{ v: 1, packs: { <id>: { enabled, version, granted, at } }, pending }`. It is read on start-up, and every record is validated and checked against the build's registry. A record that fails validation is dropped silently (UI.md §4 rule 6: nothing from storage is used unchecked). The `pending` mark guards against a pack that crashed while loading (PACKS.md §8.4). It is **per browser**, never part of a share link, and not in `localStorage`. All packs are off in a fresh browser (Q13 in §11). **The privacy page** (UI.md §8, `/privacy/`) says that the list of enabled packs is stored in this browser only and is never sent anywhere.
-- **No "always allow".** The dialog has no "turn on packs for shared links" setting. Every shared recipe that needs a pack asks (§6.5).
+- **No "always allow".** The dialog has no "turn on packs for shared links" setting. Every shared pipeline that needs a pack asks (§6.5).
 - **Keyboard and screen reader.** Each switch is reachable in tab order, toggles with Space, and its row text is its description (`aria-describedby`). A running state is announced once. Focus stays on the switch after a change.
 - Axe in three themes, and the compact layout (the dialog already has a compact form).
 
-### 6.3 Loading and the baker
+### 6.3 Loading and the runner
 
 Enabling a pack does three things in order, and the row reports the first that fails:
 
 1. **The UI chunk.** The pack's UI feature (its viewers, ext widgets and any pane) loads with one dynamic `import()` from a fixed table the build generates (§7.3, rule 8). Its viewers register (§1.2) and its ext widgets register (§3.2).
 2. **The catalogue.** The catalogue fragment of the pack (and of the packs it requires) is fetched from a same-origin file whose name the build's generated registry holds (PACKS.md §5.1), and merged with the core catalogue. `state.catalogue` changes, so the operations pane, fit, issues and the drawer update at once.
-3. **The baker.** The baker is re-initialised with the enabled pack ids (`baker.init`, P2b; `packs` rides protocol 2 with the named inputs, because P2b lands with RW5, PACKS.md PQ7). The engine chunk itself is **not** loaded until a bake needs it: a recipe with no `relix:` word never pays the 1.3 MB (R13, RELIX.md §1.5). The first bake that does needs it shows the status "Loading the Relix engine..." in the bake controls' `role="status"` text (a worker event for this is an ask of R13, §6.7). If the load fails, the bake fails with `E_INTERNAL` and the load error, and the error panel shows **Bake again** (§8).
+3. **The runner.** The runner is re-initialised with the enabled pack ids (`baker.init`, P2b; `packs` rides protocol 2 with the named inputs, because P2b lands with RW5, PACKS.md PQ7). The engine chunk itself is **not** loaded until a run needs it: a pipeline with no `relix:` word never pays the 1.3 MB (R13, RELIX.md §1.5). The first run that does needs it shows the status "Loading the Relix engine..." in the run controls' `role="status"` text (a worker event for this is an ask of R13, §6.7). If the load fails, the run fails with `E_INTERNAL` and the load error, and the error panel shows **Run again** (§8).
 
-Disabling reverses 1 to 3, and replaces the workers, because the kind registry has no unregister (PACKS.md §4.7, PK16). A running bake is cancelled and restarted by the existing auto-bake rule, because the catalogue changed.
+Disabling reverses 1 to 3, and replaces the workers, because the kind registry has no unregister (PACKS.md §4.7, PK16). A running run is cancelled and restarted by the existing auto-run rule, because the catalogue changed.
 
 ### 6.4 State and actions
 
@@ -709,9 +709,9 @@ interface PacksState {
 // actions: setPackEnabled(id: string, enabled: boolean): Promise<void>; the one place a pack is switched
 ```
 
-`state.issues` is computed with `validateRecipe(recipe, catalogueView, { packs: packIndex(state) })`, where `packIndex` is `createPackIndex` of PACKS.md §5.3 (`vocabs` from the build's registry, `enabled` from `state.packs`, without the packs in `needs-review` or `failed`). `catalogueView` is the **recipe view** of the merged catalogue: the same ops, with `version` replaced by the core catalogue version (PACKS.md §5.4, PK9; RECIPES-1.2 §8.5). The same view goes to `encodeShare` and `compileRecipe`; the ops pane and the forms read the merged catalogue itself. `decodeShare` gets the same option. `src/packs/` holds the manager, the offer dialog, the persistence and these helpers (TOOLKIT P4 names `apps/web/src/packs/*`). **Feature order.** The app's feature list (UI.md §3.4, `modules.ts`) gains a `packs` feature that starts **after `persist` and before `bake`**: it needs the stored set first, and the bake controller needs the enabled set and the merged catalogue to initialise the baker.
+`state.issues` is computed with `validateRecipe(recipe, catalogueView, { packs: packIndex(state) })`, where `packIndex` is `createPackIndex` of PACKS.md §5.3 (`vocabs` from the build's registry, `enabled` from `state.packs`, without the packs in `needs-review` or `failed`). `catalogueView` is the **pipeline view** of the merged catalogue: the same ops, with `version` replaced by the core catalogue version (PACKS.md §5.4, PK9; RECIPES-1.2 §8.5). The same view goes to `encodeShare` and `compileRecipe`; the ops pane and the forms read the merged catalogue itself. `decodeShare` gets the same option. `src/packs/` holds the manager, the offer dialog, the persistence and these helpers (TOOLKIT P4 names `apps/web/src/packs/*`). **Feature order.** The app's feature list (UI.md §3.4, `modules.ts`) gains a `packs` feature that starts **after `persist` and before `bake`**: it needs the stored set first, and the run controller needs the enabled set and the merged catalogue to initialise the runner.
 
-### 6.5 The enable offer for a shared recipe (P5)
+### 6.5 The enable offer for a shared pipeline (P5)
 
 `decodeShare` fails with the code `packs-needed` when every error is `pack-not-enabled` (RECIPES-1.2 §8.3). The failure carries the decoded `recipe`, the pack ids `packs` and what the link held (`input`, `inputName`, `tabs`). The page shows `forge-pack-offer-dialog` (`DialogId` `"pack-offer"`), not a banner, because it asks for a decision. Its text uses **only values from the build** (PACKS.md §7.4, PK15): the pack's `name` and `description`, the packs it requires, the capability sentences of §6.2 and the first-party notice. Nothing in it comes from the link:
 
@@ -729,19 +729,19 @@ interface PacksState {
  [ Turn on and open ]   [ Open without the pack ]   [ Cancel ]
 ```
 
-- **Turn on and open** is the primary button and has the focus. It is the "Enable" of PACKS.md §7.4. It enables every pack the link needs, with the packs they require (all are first-party; one button covers several: "Turn on Relix and Media and open"), writes the store with the grant, waits for the catalogue, validates again with the new `PackIndex`, and opens the recipe with its input and tabs by the flow of §5.7. A pack in `needs-review` is offered as "Review and turn on", with what is new. A click is required: **no link, URL parameter or recipe turns a pack on** (PK15). If the pack fails to load, the dialog stays open with the failure text and **Try again**.
-- **Open without the pack** (the "Not now" of PACKS.md §7.4) loads the recipe into the editor with `pack-not-enabled` shown on each step. Nothing runs (the recipe has errors, so auto-bake is skipped, as it is for any invalid recipe). It lets a person read a recipe without enabling anything.
+- **Turn on and open** is the primary button and has the focus. It is the "Enable" of PACKS.md §7.4. It enables every pack the link needs, with the packs they require (all are first-party; one button covers several: "Turn on Relix and Media and open"), writes the store with the grant, waits for the catalogue, validates again with the new `PackIndex`, and opens the pipeline with its input and tabs by the flow of §5.7. A pack in `needs-review` is offered as "Review and turn on", with what is new. A click is required: **no link, URL parameter or pipeline turns a pack on** (PK15). If the pack fails to load, the dialog stays open with the failure text and **Try again**.
+- **Open without the pack** (the "Not now" of PACKS.md §7.4) loads the pipeline into the editor with `pack-not-enabled` shown on each step. Nothing runs (the pipeline has errors, so auto-run is skipped, as it is for any invalid pipeline). It lets a person read a pipeline without enabling anything.
 - **Cancel** discards the link and leaves the document as it was.
 - The pack ids come from the page's own `PackIndex`, not from the link's text, and are still checked against the manifest before use (TOOLKIT §5.2; UI.md §4 rule 6). The link carries no pack list at all (T26).
 - The list of steps comes from `packsUsed(recipe, index).paths`, shown as display names (text).
-- The same offer, as an inline banner at the top of the recipe pane, appears for any recipe that is **already** loaded and has `pack-not-enabled` issues: a saved recipe opened from the Open dialog (WP 3.7), a recipe after a pack was turned off, or one loaded with **Open without the pack**. "3 steps need the Relix pack, which is off. [Turn on]". Both use `setPackEnabled`.
+- The same offer, as an inline banner at the top of the pipeline pane, appears for any pipeline that is **already** loaded and has `pack-not-enabled` issues: a saved pipeline opened from the Open dialog (WP 3.7), a pipeline after a pack was turned off, or one loaded with **Open without the pack**. "3 steps need the Relix pack, which is off. [Turn on]". Both use `setPackEnabled`.
 
 ### 6.6 Texts
 
 | Case | Text | Where |
 |---|---|---|
 | `pack-not-enabled` (an issue, error) | "`relix:select` is part of the Relix pack, which is turned off. Turn it on in Packs." with a **Turn on the Relix pack** button | the step card, the issue list, the output pane's issue list |
-| Every issue is `pack-not-enabled` and the output pane has no result | "Turn on the Relix pack to run this recipe." | the output pane body |
+| Every issue is `pack-not-enabled` and the output pane has no result | "Turn on the Relix pack to run this pipeline." | the output pane body |
 | `packs-needed` (a share failure) | "This link uses the Relix pack, which is turned off." | the offer dialog's fallback line, and the banner if the dialog cannot open |
 | `unknown-op` | unchanged: "There is no operation `<name>`." (and the existing wording) | the step card |
 | A pack failed to load | "The Relix pack did not load: `<message>`. Try again." | the pack row |
@@ -801,9 +801,9 @@ The question the task asks, feature by feature. The answer is no, except where t
 | Feature | Directive that governs it | Change? |
 |---|---|---|
 | Lazy pack chunks, imported on the main thread with `import()` | `script-src 'self'` | none |
-| `import()` of the `relix-web` module from inside the bake Worker (RELIX.md §1.5, §11.4) | the worker's own `script-src`, taken from the CSP header of the **worker script's response** | none, as long as the response-headers policy covers the worker script and the chunk. It does: the distribution attaches the same CSP to the default and the assets (`/assets/*`) policies. A test checks it (§10). |
+| `import()` of the `relix-web` module from inside the run Worker (RELIX.md §1.5, §11.4) | the worker's own `script-src`, taken from the CSP header of the **worker script's response** | none, as long as the response-headers policy covers the worker script and the chunk. It does: the distribution attaches the same CSP to the default and the assets (`/assets/*`) policies. A test checks it (§10). |
 | Module workers (`new Worker(url, { type: "module" })`, `?worker` with `format: "es"`, UI.md §4 rule 4) | `worker-src 'self'` | none. They are the workers Forge already has. |
-| A pack that starts its own worker, or a worker nested in the bake Worker | `worker-src 'self'` | none to the CSP, but **not planned**: a pack worker needs its own cancellation design (R13) and its own review. Rule 13 says so. |
+| A pack that starts its own worker, or a worker nested in the run Worker | `worker-src 'self'` | none to the CSP, but **not planned**: a pack worker needs its own cancellation design (R13) and its own review. Rule 13 says so. |
 | `new CSSStyleSheet()`, `replaceSync`, `adoptedStyleSheets` in a viewer's shadow root | `style-src 'self'` | none. Constructable stylesheets raised no violation in X0 (§8, Chromium). Lit already depends on adopted stylesheets (UI.md §2.1). See §7.4. |
 | `<style>` elements and `style="..."` attributes | `style-src 'self'` | still forbidden (rule 2). |
 | `el.style.setProperty(...)`, `el.style.transform = ...` (CSSOM) | not governed by `style-src` | none; still the way to position anything dynamic. |
@@ -825,13 +825,13 @@ This is the proposed text. A change relative to today is marked **(changed)** or
 
 **Rule 5 (changed).**
 
-> 5. **No `eval`, no `new Function`**, no string timers, and no `import()` of data. A dynamic `import()` takes a literal same-origin specifier, or an entry of the build's own chunk table; it never takes a string made from data (a URL fragment, a recipe, a pack id from a link). `'unsafe-eval'` is not allowed. Ajv is a test-only dependency and must not be imported by app code. `'wasm-unsafe-eval'` exists only for WebAssembly that a pack compiles; it does **not** allow `new Function`, so a WebAssembly or Wasm GC runtime that builds functions with `new Function` stays out until it is fixed (TOOLKIT T15).
+> 5. **No `eval`, no `new Function`**, no string timers, and no `import()` of data. A dynamic `import()` takes a literal same-origin specifier, or an entry of the build's own chunk table; it never takes a string made from data (a URL fragment, a pipeline, a pack id from a link). `'unsafe-eval'` is not allowed. Ajv is a test-only dependency and must not be imported by app code. `'wasm-unsafe-eval'` exists only for WebAssembly that a pack compiles; it does **not** allow `new Function`, so a WebAssembly or Wasm GC runtime that builds functions with `new Function` stays out until it is fixed (TOOLKIT T15).
 
 **Rule 6 (changed).**
 
 > 6. **Everything that came from data is rendered as text, and everything that draws it is built by script.**
 >
-> a. Metadata, help, error messages, issue messages, op docs, recipe names, tab names, user words, column names, cell values, the text form of an extension value, engine messages, and everything from a share URL or storage is rendered as text: `${text}` bindings, `.textContent` or `createTextNode`. Never `unsafeHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `DOMParser`, `document.write`, `srcdoc`, `createContextualFragment`, a `<template>` filled from data, or a Markdown renderer. Links the app creates are `href` to same-origin pages only. Untrusted strings never reach `href`, `src` (the one exception is a `blob:` URL that the app made itself with `URL.createObjectURL`), `import`, or the text of a stylesheet.
+> a. Metadata, help, error messages, issue messages, op docs, pipeline names, tab names, user words, column names, cell values, the text form of an extension value, engine messages, and everything from a share URL or storage is rendered as text: `${text}` bindings, `.textContent` or `createTextNode`. Never `unsafeHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `DOMParser`, `document.write`, `srcdoc`, `createContextualFragment`, a `<template>` filled from data, or a Markdown renderer. Links the app creates are `href` to same-origin pages only. Untrusted strings never reach `href`, `src` (the one exception is a `blob:` URL that the app made itself with `URL.createObjectURL`), `import`, or the text of a stylesheet.
 >
 > b. **Viewers and parameter widgets** (extension kinds; TOOLKIT §6) follow (a) and these rules: (i) a viewer returns a DOM node built with `document.createElement`, `createTextNode` and `textContent`; (ii) a viewer or widget in a shadow root takes its styles from **one constructable stylesheet**, `new CSSStyleSheet()` with `replaceSync(text)` assigned to `shadowRoot.adoptedStyleSheets`, where `text` is a string literal in the source and contains no data; (iii) it never adds a `<style>` element, never sets a `style` attribute, and never falls back to either when `adoptedStyleSheets` is missing (it renders unstyled instead); (iv) per-element dynamic values (a row offset, a width) go through the CSSOM (`el.style.setProperty`), as in rule 2; (v) it uses only the colour, size and font tokens of `tokens.css`, which pass into the shadow root as custom properties, so the three themes and forced colours need no code of their own; (vi) it fetches nothing and reads only its `output` and `ctx` arguments; (vii) if it cannot build its node it throws, and the host shows the text form of the value instead (it never shows a half-built node).
 >
@@ -855,7 +855,7 @@ This is the proposed text. A change relative to today is marked **(changed)** or
 
 **Rule 12 (changed).**
 
-> 12. Share links contain the recipe, optionally the input, **the other tabs that the recipe reads and the person chose to include**, and any key values, **in the clear** (RECIPES §3.4, §7.4; RECIPES-1.2 §11). The UI must say so wherever it creates a link or a text form (WP 3.6 dialog, WP 3.3 FL dialog note, WP 3.7 export), and must list each tab with its size and let the person leave it out.
+> 12. Share links contain the pipeline, optionally the input, **the other tabs that the pipeline reads and the person chose to include**, and any key values, **in the clear** (RECIPES §3.4, §7.4; RECIPES-1.2 §11). The UI must say so wherever it creates a link or a text form (WP 3.6 dialog, WP 3.3 FL dialog note, WP 3.7 export), and must list each tab with its size and let the person leave it out.
 
 **Rule 13 (new).**
 
@@ -893,7 +893,7 @@ A pure helper, `describePath(recipe, path)`, turns a path into a sentence a pers
 | `/steps/4/params/on` | "Step 5, Join, parameter on" |
 | `/steps/4/right/steps/1/params/cond` | "Step 5, Join, right side, step 2, Select, parameter cond" |
 
-Positions are counted from 1. Op names are the catalogue's display names, as text. The role of the failing step in a fork or an `if` is named in the same way (`then`, `else`, `fork child 2`). The failure announcement (`role="alert"`, once per failure) reads "Baking failed at step 5, Join, right side, step 2, Select: `<short message>`."
+Positions are counted from 1. Op names are the catalogue's display names, as text. The role of the failing step in a fork or an `if` is named in the same way (`then`, `else`, `fork child 2`). The failure announcement (`role="alert"`, once per failure) reads "Running failed at step 5, Join, right side, step 2, Select: `<short message>`."
 
 ### 8.2 The "From Relix" block
 
@@ -916,7 +916,7 @@ When `detail.source === "relix"`, the panel adds a block after the message:
 
 - **The engine's message** is text, plain, in the panel's message style (`textContent`). The line and column come from `detail.relix`.
 - **The parameter excerpt.** When `detail.span` is present the panel shows the parameter's text, cut to 200 code points around the span with `...` marks, as three text nodes: before, the marked part, after. The marked part is a `<span class="span">` with a wavy underline and, in the contrast theme and forced colours, a 2 px outline, so colour is never the only cue. A second line draws a `^` under the start. Both lines are in a `<pre>`, with the caret line `aria-hidden`; the locator sentence ("Line 1, column 28") is the accessible way to the same fact. When `span.approximate` is true the panel adds "The end of the marked part is approximate." Code point offsets are converted to UTF-16 indices by a pure helper, with a unit test on a string that holds a surrogate pair. When there is no span (an execution error with no position), there is no excerpt and no caret.
-- **Show in field** (shown when the path ends in `/params/<name>` and the field exists) selects the step (`actions.selectStep`), dispatches the existing `forge-focus-pane` event for the recipe pane with the extra detail `{ param, selection }` (`FocusPaneDetail` gains the two optional fields; the shell owner makes that change), expands a collapsed card or lane on the way, focuses the field and sets its selection to the span. This is the one place the page moves the caret, and it is on a button press.
+- **Show in field** (shown when the path ends in `/params/<name>` and the field exists) selects the step (`actions.selectStep`), dispatches the existing `forge-focus-pane` event for the pipeline pane with the extra detail `{ param, selection }` (`FocusPaneDetail` gains the two optional fields; the shell owner makes that change), expands a collapsed card or lane on the way, focuses the field and sets its selection to the span. This is the one place the page moves the caret, and it is on a button press.
 - **Show step** is the existing button.
 - A parameter supplied by a register keeps its sentence ("The parameter `cond` was supplied by register `v`."), above the Relix block, because the text the engine saw is the register's.
 
@@ -928,22 +928,22 @@ When `detail.source === "relix"`, the panel adds a block after the message:
 | `E_USER`, `reason: "unbounded"` | The engine's message, and the sentence "A query over data that never ends needs a limit before a step that must see every row." |
 | `E_LIMIT_VALUE` for a relation over the node or text limit | The existing limit text; no new sentence. |
 | `E_PARAM_INVALID` for `cover` with `exact`, or `optimize` | The existing parameter mapping puts the message beside the field. The step card also shows "Not in the browser" (§9.2). |
-| `E_INTERNAL`, the engine chunk failed to load | "The Relix engine could not be loaded: `<error>`. Check your connection, then bake again." and a **Bake again** button. |
-| `E_INTERNAL`, generated text failed to parse | "This is a bug in the Relix pack, not in your recipe." and the details, collapsed. |
+| `E_INTERNAL`, the engine chunk failed to load | "The Relix engine could not be loaded: `<error>`. Check your connection, then run again." and a **Run again** button. |
+| `E_INTERNAL`, generated text failed to parse | "This is a bug in the Relix pack, not in your pipeline." and the details, collapsed. |
 | `E_ABORTED`, `E_LIMIT_TIME` from a cancelled engine query | The existing texts. |
-| Analysis warnings (`Severity.WARNING`) | They are not errors. If the bake result carries step warnings (RELIX.md §7.1: "a bake warning on the step"), the step card shows a warning mark and the text. The result field is an ask of R13. |
+| Analysis warnings (`Severity.WARNING`) | They are not errors. If the run result carries step warnings (RELIX.md §7.1: "a run warning on the step"), the step card shows a warning mark and the text. The result field is an ask of R13. |
 
 ---
 ## 9. Smaller items and a list of UI.md edits by section
 
 ### 9.1 The help dialog
 
-- **`setup`, `finish`, `inputs` and slots in an example** (RECIPES-1.2 §10.3). A help example may carry steps before and after the op, named inputs and slot lanes. The dialog shows them in plain text: "Start with: Parse CSV", "Then: Table to CSV", "Tab `customers.csv` contains: ..." (the input, as the dialog shows other inputs, with the same cut and escapes) and, for a slot op, "Right side: Input tab `customers.csv`, Select `country = 'NZ'`". **Try it** loads the whole recipe (the setup, the op and the finish, with any lanes) and creates the tabs that `inputs` names, with exactly those names, in tabs of their own, never over the person's work (the existing "Replace the recipe?" step and the never-overwrite-the-input rule stand). `planTryIt` and its guard test grow to cover the new fields, and the guard still runs over every example of the built `help.json`. **As built (2026-12-07, ex2):** the dialog shows "Start with", the lanes and "Then" as text, and Try it loads setup, op (with its lanes) and finish as one recipe, built the way the vector runner builds it; the guard also runs over the Relix pack's examples. **Not built:** `inputs` (an example that names input tabs is refused by Try it; no example has them).
+- **`setup`, `finish`, `inputs` and slots in an example** (RECIPES-1.2 §10.3). A help example may carry steps before and after the op, named inputs and slot lanes. The dialog shows them in plain text: "Start with: Parse CSV", "Then: Table to CSV", "Tab `customers.csv` contains: ..." (the input, as the dialog shows other inputs, with the same cut and escapes) and, for a slot op, "Right side: Input tab `customers.csv`, Select `country = 'NZ'`". **Try it** loads the whole pipeline (the setup, the op and the finish, with any lanes) and creates the tabs that `inputs` names, with exactly those names, in tabs of their own, never over the person's work (the existing "Replace the pipeline?" step and the never-overwrite-the-input rule stand). `planTryIt` and its guard test grow to cover the new fields, and the guard still runs over every example of the built `help.json`. **As built (2026-12-07, ex2):** the dialog shows "Start with", the lanes and "Then" as text, and Try it loads setup, op (with its lanes) and finish as one pipeline, built the way the vector runner builds it; the guard also runs over the Relix pack's examples. **Not built:** `inputs` (an example that names input tabs is refused by Try it; no example has them).
 - **The full reference page of a Relix operation** (RELIX.md §10.2) is plain text from `relix-reference.json`, **fetched when help for a `relix:` word is first opened** (a hashed asset of the app, not a chunk of the pack, R10): each `#` section as a heading element, its body as text in a `<pre>` (rule 6; Markdown is not rendered). A code block is a `<pre>`; a link is plain text. **As built (R10):** the dialog shows the reference's version, commit and licence under the sections, a word with no page (the 13 hand-written sources and terminals) shows its own doc only, and `use-when` and the generated examples are not shown for pack words, because the app has never loaded a pack's help fragment.
 
 ### 9.2 "Not in the browser"
 
-An operation that cannot run in the browser build (`relix:optimize`; `relix:cover` with `exact`, RELIX.md §4.6) is listed, and its row and card show the text **Not in the browser** with a short sentence in the quick help ("OPTIMIZE needs a solver, which is not part of the browser build"). It is not a fit level, and not red. Adding it is allowed, because the pack fails it at build with a clear error (§8.3) and a person may be preparing a recipe for the JVM. This is the badge asked for in RELIX.md §16, item 11.
+An operation that cannot run in the browser build (`relix:optimize`; `relix:cover` with `exact`, RELIX.md §4.6) is listed, and its row and card show the text **Not in the browser** with a short sentence in the quick help ("OPTIMIZE needs a solver, which is not part of the browser build"). It is not a fit level, and not red. Adding it is allowed, because the pack fails it at build with a clear error (§8.3) and a person may be preparing a pipeline for the JVM. This is the badge asked for in RELIX.md §16, item 11.
 
 ### 9.3 Reference pages (UI.md §8)
 
@@ -982,23 +982,23 @@ This is the list to apply, section by section, as the work packages land.
 | UI.md section | Change | This file | Work package |
 |---|---|---|---|
 | Title block and §1 intro | Status line names UI-TOOLKIT.md as the proposal until folded in | none | the last landing package |
-| §1.1 Regions | Output line (viewers); recipe pane line (the Lanes/Tree control and As text button); top bar More menu (Packs...); status bar (packs on); dialog list gains `forge-packs-dialog`, `forge-pack-offer-dialog` | §1, §4.5, §6 | X2, RL3, P4 |
+| §1.1 Regions | Output line (viewers); pipeline pane line (the Lanes/Tree control and As text button); top bar More menu (Packs...); status bar (packs on); dialog list gains `forge-packs-dialog`, `forge-pack-offer-dialog` | §1, §4.5, §6 | X2, RL3, P4 |
 | §1.2 Tokens | No new token. Viewers use the existing ones. A token may be added only if D3 finds a missing one (for example a row-hover surface), and then it goes in `tokens.css` for all three themes | §1.7 | D3 |
 | §1.4 Responsive | The Tree view is hidden below 900 px; grid and lane behaviour at 390 px | §1.7, §4.5 | D3, RL3 |
 | §1.5 Keyboard map | No global key. The shortcuts dialog gains three groups | §9.4 | D3, X3, RL3 |
 | §1.6 Accessibility | No change to the baseline. The three themes and compact checks of §10 apply to every new component | §10 | all |
 | §2.2 File layout | The rows of §9.5 | §9.5 | all |
 | §2.3 WP 3.2 Operations pane | Kind-aware fit; Data here line; Tables group in the drawer; the packs footer line; Not in the browser | §2, §6.7, §9.2 | X2, RL5, P4 |
-| §2.3 WP 3.3 Recipe pane | Output badge, input mark and coercion badge on cards; slot cards, drop rules, keyboard stops, the views; issue texts; `pack-not-enabled` card; the pack banner | §2.4, §4, §6.5 | X2, RL3, RL4, RW10, P5 |
+| §2.3 WP 3.3 Pipeline pane | Output badge, input mark and coercion badge on cards; slot cards, drop rules, keyboard stops, the views; issue texts; `pack-not-enabled` card; the pack banner | §2.4, §4, §6.5 | X2, RL3, RL4, RW10, P5 |
 | §2.3 WP 3.4 Parameter form | The `ext` field, helper registry, completion, async check; the tab picker; Register switch for ext | §3, §5.2 | X3, R5b, X5 |
-| §2.3 WP 3.5 Input and Output | Viewer host, toolbar per kind, the footer, error panel Relix block, missing-tab text; unique tab names, read-by-recipe marker, rename offer | §1, §5.1, §5.3, §5.4, §8 | X2, D3, X5, RW10 |
-| §2.3 WP 3.6 Bake controller | `inputs` in the bake call; the share dialog's version note, pack note and tab list; opening a link with tabs; the offer on `packs-needed` | §5.5 to §5.7, §6.5 | X5, RW10, P5 |
+| §2.3 WP 3.5 Input and Output | Viewer host, toolbar per kind, the footer, error panel Relix block, missing-tab text; unique tab names, read-by-pipeline marker, rename offer | §1, §5.1, §5.3, §5.4, §8 | X2, D3, X5, RW10 |
+| §2.3 WP 3.6 Run controller | `inputs` in the run call; the share dialog's version note, pack note and tab list; opening a link with tabs; the offer on `packs-needed` | §5.5 to §5.7, §6.5 | X5, RW10, P5 |
 | §2.3 WP 3.7 Persistence | Open dialog uses the pack banner; the `kv` key `packs` | §6.2, §6.5 | P4 |
 | §2.3 "Registers and return" | Slot lanes: scope, `return` refused, register shown in a lane; the pause list draws ext values with viewers | §1.1, §4.1 | RL2, X2 |
 | §3.1 to §3.3 Store, actions, events | `packs` slice, `setPackEnabled`, slot actions, `FocusPaneDetail` extension, `DialogId` additions | §4.1, §6.4, §8.2 | RL2, P4, R5b |
 | §3.4 Feature entry, §3.5 Catalogue loading | Packs register a feature when their chunk loads; the catalogue is per enabled set | §6.3 | P4 |
 | §3.6 Pointer drag service | `source` and `pipe` payloads; slot targets | §4.1, §4.3 | RL3 |
-| §3 "Recipe tree paths" | Slot paths and `childLists` | §4.1 | RL2 |
+| §3 "Pipeline tree paths" | Slot paths and `childLists` | §4.1 | RL2 |
 | §4 Security rules | The header block; rules 5, 6, 7, 8, 10, 12 amended; rule 13 new | §7 | X2 (6), P4 (8, 10, 13), RW10 (12), T6 media WP (header, 7) |
 | §5 User words and the console | The console `init` takes pack ids | §6.7 | P3 |
 | §6 Testing | The suites of §10; a CSP golden test; the optional Firefox and WebKit smoke | §10, §7.5 | WP 3.9 owners |
@@ -1018,7 +1018,7 @@ Every new component passes the bar of UI.md §1.6 and §6: keyboard only, an acc
 - `fit.test.ts`: every row of the table in §2.2, including the conversions and repair text; the old rows are unchanged; `dataLine` for each source of the answer.
 - `ext-check.test.ts`: sequence numbers discard a stale reply; tier 2 runs only after tier 1 passes; a failed check shows nothing; the code point and UTF-16 conversion on a surrogate pair; the 4,096 count uses code points.
 - `lane-ops` tests (RL2): every row of the drop-rule table, swap and main line give the layouts of RELIX-LANES §3.2 and are involutions where they should be, main line is refused with an empty other slot, undo restores the tree, `relix:recur` placement, Return refused in a lane.
-- `tree-layout.test.ts`: the layout is a pure function; the same recipe gives the same boxes; a shared relation draws two sources.
+- `tree-layout.test.ts`: the layout is a pure function; the same pipeline gives the same boxes; a shared relation draws two sources.
 - `share-tabs.test.ts`: only tabs from `inputNames` are listed; sizes; the limits (16 tabs, bundle size, fragment length) give the right text; the main tab row follows "Include the input".
 - `tab-picker.test.ts`: exact matching, the "Did you mean" case, a register-supplied name, unique-name rules (empty, 121 code points, a control character, a duplicate).
 - `pack-state.test.ts`: `packIndex`; unknown stored ids dropped; the states and the disable confirm text; the offer's pack list comes from the index and not from the link.
@@ -1030,13 +1030,13 @@ Every new component passes the bar of UI.md §1.6 and §6: keyboard only, an acc
 |---|---|
 | `viewers.spec.ts` | A table output shows the grid; an unknown kind and a failing viewer show the text with the right sentence and the value is still there; Copy says "first 4,000 characters" when cut; Convert to bytes adds a step and the output becomes bytes; the paused view and a register show an ext value |
 | `table-view.spec.ts` | Summary and limit text; keyboard through the grid (arrows, Home, End, Ctrl+Home, Page Down); null and empty look different; a 100 by 60 table windows and keeps row indexes; hostile cell and column text (`<img src=x onerror=...>`, `</script>`, a right-to-left override) renders as text and fires nothing; axe in three themes, wide and compact; forced-colours emulation keeps a visible focus |
-| `ext-field.spec.ts` | Live check text and Show where; completion opens with Ctrl+Space, accepts with Enter, closes with Escape and never traps Tab; columns from the schema; both groups for a join; "Columns are not known" after a failed step; the async check does not cancel a running bake; axe |
-| `lanes.spec.ts` | The Gate T4 recipe built with the keyboard only: add a join, choose a table, swap, make main line, join in, move a step into a slot, with each announcement asserted; drop refusals; `FIX` with `relix:recur`; `unused-pipe` text; compact layout; axe |
-| `tree.spec.ts` | The Tree shows the same recipe as Lanes; sockets swap; Enter selects and returns to Lanes; the tree keys; hidden below 900 px; axe |
-| `named-inputs.spec.ts` | The tab picker; the missing-tab text before and after a bake; Add a tab named...; unique names; read-by-recipe marker; the rename offer and one undo; only the named tabs are sent (a hook counts the buffers); a hostile tab name |
-| `share-tabs.spec.ts` | The dialog lists tabs with sizes; leaving one out gives the consequence line; the notes (version, pack); a link round trip with two tabs; opening it asks before replacing a tab; a v1.1 recipe's link is unchanged |
-| `packs.spec.ts` | The manager: turn on, off, persistence across reload, an unknown stored id dropped, the failed state and Try again; the offer from a link with `packs-needed` (Turn on and open, Open without the pack, Cancel); a hostile pack id in a fragment; the banner for a saved recipe; the demo pack (P8) loads lazily under the production headers |
-| `relix-errors.spec.ts` | The block, the excerpt and caret, Show in field moves the caret and selection; an FL error inside a query; the engine-load failure and Bake again; hostile engine text |
+| `ext-field.spec.ts` | Live check text and Show where; completion opens with Ctrl+Space, accepts with Enter, closes with Escape and never traps Tab; columns from the schema; both groups for a join; "Columns are not known" after a failed step; the async check does not cancel a running run; axe |
+| `lanes.spec.ts` | The Gate T4 pipeline built with the keyboard only: add a join, choose a table, swap, make main line, join in, move a step into a slot, with each announcement asserted; drop refusals; `FIX` with `relix:recur`; `unused-pipe` text; compact layout; axe |
+| `tree.spec.ts` | The Tree shows the same pipeline as Lanes; sockets swap; Enter selects and returns to Lanes; the tree keys; hidden below 900 px; axe |
+| `named-inputs.spec.ts` | The tab picker; the missing-tab text before and after a run; Add a tab named...; unique names; read-by-pipeline marker; the rename offer and one undo; only the named tabs are sent (a hook counts the buffers); a hostile tab name |
+| `share-tabs.spec.ts` | The dialog lists tabs with sizes; leaving one out gives the consequence line; the notes (version, pack); a link round trip with two tabs; opening it asks before replacing a tab; a v1.1 pipeline's link is unchanged |
+| `packs.spec.ts` | The manager: turn on, off, persistence across reload, an unknown stored id dropped, the failed state and Try again; the offer from a link with `packs-needed` (Turn on and open, Open without the pack, Cancel); a hostile pack id in a fragment; the banner for a saved pipeline; the demo pack (P8) loads lazily under the production headers |
+| `relix-errors.spec.ts` | The block, the excerpt and caret, Show in field moves the caret and selection; an FL error inside a query; the engine-load failure and Run again; hostile engine text |
 | `csp.spec.ts` | The CSP golden test (below); `new Function("return 1")` throws `EvalError` (the positive control, so a regression that adds `unsafe-eval` is caught); a module worker `import()`s a pack chunk; adopted stylesheets raise no violation; a `blob:` image loads; **after T6**, a `blob:` audio element loads |
 
 **The CSP golden test.** It parses `infra/site.tf` (as `serve-prod.mjs` does) and compares the directives, one by one, to an expected list in the test. A change to the header fails the test until the test and UI.md §4 change together. Before T6 the expected list is today's string. At T6 it gains `media-src blob:` in the same pull request as the `site.tf` edit.
@@ -1057,14 +1057,14 @@ Every new text sink is covered by the same set of strings (`<img src=x onerror=a
 | Q2 | Copy and Download only see `output.text`, cut at 4,000 characters. How does the page know it was cut? | Decided: X2 adds `truncated: true` to the `ext` output (a field of the contract bump of T19, no extra cost). The buttons say "first 4,000 characters", and Convert to bytes gives the whole value. Without the flag the page would have to guess from a trailing `...`. |
 | Q3 | "Move to input" cannot work for an ext value. A disabled button, or a menu? | Decided: A **Convert to bytes** menu that adds `table:to-csv` or `table:to-json` (the viewer's `bytesOps`). One click, visible, one undo step, and the bytes route is then the existing one. |
 | Q4 | Which conversions show as amber? | Decided: The lift (`table` to `relation`) is green with a badge: it cannot fail and costs nothing. The run (`relation` to `table`) is amber with "runs the query first": it executes, can fail, may be slow. Both carry the coercion badge. |
-| Q5 | Where does the async `relix-expr` check run? | Decided: In the bake Worker, only when it is idle, one request queued, never cancelling a bake. The page never starts a second engine for a check. A bake is the work and a check is advice. Needs the generic `ext.check` message from X5 and R13. |
+| Q5 | Where does the async `relix-expr` check run? | Decided: In the run Worker, only when it is idle, one request queued, never cancelling a run. The page never starts a second engine for a check. A run is the work and a check is advice. Needs the generic `ext.check` message from X5 and R13. |
 | Q6 | RELIX-LANES Q4: is the Tree view editable in v1? | Decided: **Read-only**, with the L and R sockets and Swap sides and Make main line as buttons, and "Enter selects and goes to Lanes". A second editable view needs a second hit-test and keyboard design, and a 2-D diagram is the hard part of accessibility. Revisit after v1 with the keyboard tests in hand. |
 | Q7 | RELIX-LANES Q1: the default pipe side of "join it in". | Decided: The data above on the **left**, the dropped table on the right, with an announcement that names the Swap. No toast: a toast with a button is a poor fit for assistive technology, and Undo and Swap sides already exist. |
 | Q8 | RELIX-LANES Q5, second point: after Main line, if the other slot is empty, what is the first step? | Decided: The question goes away: **Make main line is disabled** when the other lane has no enabled step, with the reason shown. The normal-form rule 1 case is then unreachable by this button. |
 | Q9 | RELIX-LANES §5.3: is As text a third in-pane view or a dialog? | Decided: A **dialog** (the "View as text" dialog with tabs FL, Relix, JSON), opened by a button beside the Lanes and Tree tabs. It is wider than the pane, works in the compact layout, and extends the dialog that exists. |
-| Q10 | Which tabs does a bake send? | Decided: Only the tabs `inputNames(recipe)` lists, plus the active tab, and all tabs if any tab name comes from a register. Each bake copies and transfers the buffers, and auto-bake runs on every keystroke. This is a rule for X5's controller. |
+| Q10 | Which tabs does a run send? | Decided: Only the tabs `inputNames(recipe)` lists, plus the active tab, and all tabs if any tab name comes from a register. Each run copies and transfers the buffers, and auto-run runs on every keystroke. This is a rule for X5's controller. |
 | Q11 | What happens when a tab that steps read is renamed or closed? | Decided: Offer, in one undo step, to update the steps (rename) or confirm (close). A silent break is the worst outcome. |
-| Q12 | A link that carries tabs: merge or replace? | Decided: The carried names win: same name replaces that tab's bytes, a new name adds a tab, the recipe replaces the recipe, and a confirm step lists what will be replaced. Exact names are the contract, so merging by renaming would break the recipe. |
+| Q12 | A link that carries tabs: merge or replace? | Decided: The carried names win: same name replaces that tab's bytes, a new name adds a tab, the pipeline replaces the pipeline, and a confirm step lists what will be replaced. Exact names are the contract, so merging by renaming would break the pipeline. |
 | Q13 | Pack defaults and discovery. | Decided: All packs **off** in a fresh browser (T5), the choice kept per browser in IndexedDB, **no "always trust" setting**, and no search into packs that are off in 1.0 (the drawer's one-line "Packs: ..." and the Packs dialog are the way in). Search into off packs needs an index of operation names and text, which is a build and size decision for P1 and P7. |
 | Q14 | Reference pages (`/ops/`) for pack operations? | Decided: **Yes**, generated from pack metadata, marked as part of an optional pack, with an Open in Forge link that goes through the offer. People find operations through search engines. |
 | Q15 | When is `media-src blob:` applied? | Decided: At **T6**, with the media pack, not now. Least privilege until used. Land the UI.md text and the CSP golden test earlier, against today's string. The owner approves and applies the one-line `site.tf` change. |
@@ -1093,7 +1093,7 @@ Which package carries each change. Rows are those of TOOLKIT §13.5 and §13.6, 
 | `.relix` import dialog | §4.5 | **R7b** |
 | Lanes, Tree and accessibility end-to-end | §10 | **RL7** |
 | Per-step schema and row counts on Tree nodes | §4.6 | **R8** |
-| Unique tab names, the tab picker, missing-tab text, read-by-recipe marker, rename offer, sending `inputs` | §5.1 to §5.5 | **X5** (RW5 for the worker, RW10 for the page) |
+| Unique tab names, the tab picker, missing-tab text, read-by-pipeline marker, rename offer, sending `inputs` | §5.1 to §5.5 | **X5** (RW5 for the worker, RW10 for the page) |
 | Share dialog: version note, pack note, tab list; opening a link with tabs | §5.6, §5.7 | **RW10** (RW6 for the codec) |
 | Pack manager, persistence, state, `PackIndex` in the store | §6.2 to §6.4 | **P4** |
 | Enable offer, banner, `packs-needed` and `pack-not-enabled` texts | §6.5, §6.6 | **P5** (needs RW6), texts with **RW10** |
@@ -1128,7 +1128,7 @@ This file edits none of them. The orchestrator applies or briefs these. **Applie
 
 **RECIPES-1.2.md** (§19.2, "UI.md (SP3)")
 
-11. *Applied.* The bullet that asks for UI.md edits is met by UI-TOOLKIT.md §5.6 (share dialog sentence, tab and pack lists), §5.3 (the missing-tab text), §6.6 (the `pack-not-enabled` text), §3 (the use of `StepReport.out`) and §9.1 (`setup` and `finish` in the help dialog). Note the page-level "missing tab" notice is not a recipe issue code.
+11. *Applied.* The bullet that asks for UI.md edits is met by UI-TOOLKIT.md §5.6 (share dialog sentence, tab and pack lists), §5.3 (the missing-tab text), §6.6 (the `pack-not-enabled` text), §3 (the use of `StepReport.out`) and §9.1 (`setup` and `finish` in the help dialog). Note the page-level "missing tab" notice is not a pipeline issue code.
 
 **RELIX-LANES.md**
 
@@ -1136,7 +1136,7 @@ This file edits none of them. The orchestrator applies or briefs these. **Applie
 
 **RELIX.md** (§16, item 11)
 
-13. *Applied.* Item 11 (SP3 / UI.md) is met by UI-TOOLKIT.md §1.8 (the relation viewer), §9.1 (the plain-text reference view) and §9.2 (the "Not in the browser" badge). §16 item 9 adds: the generic `ext.check` request is a message of the bake Worker that the page sends only when it is idle (UI-TOOLKIT.md §3.5).
+13. *Applied.* Item 11 (SP3 / UI.md) is met by UI-TOOLKIT.md §1.8 (the relation viewer), §9.1 (the plain-text reference view) and §9.2 (the "Not in the browser" badge). §16 item 9 adds: the generic `ext.check` request is a message of the run Worker that the page sends only when it is idle (UI-TOOLKIT.md §3.5).
 
 **PLAN.md**
 

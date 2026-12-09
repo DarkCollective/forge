@@ -22,13 +22,13 @@ Code commit: `0f6b9a7` on `wp/x0`. This document: the commit after it, which tou
 
 ## 1. Verdict
 
-**The X0 shape is accepted for X1, X2, X3, D2 and D3, with the amendments in §11.** A recipe of Parse CSV over a pasted CSV input bakes, the output pane shows a table viewer, and a second step with an `ext{relix-expr}` parameter filters it. This ran in the built app served with the production headers (`node apps/web/scripts/serve-prod.mjs`), in the light, dark and high-contrast themes, with no CSP violation, no console message and no axe violation (§9).
+**The X0 shape is accepted for X1, X2, X3, D2 and D3, with the amendments in §11.** A pipeline of Parse CSV over a pasted CSV input runs, the output pane shows a table viewer, and a second step with an `ext{relix-expr}` parameter filters it. This ran in the built app served with the production headers (`node apps/web/scripts/serve-prod.mjs`), in the light, dark and high-contrast themes, with no CSP violation, no console message and no axe violation (§9).
 
 Nothing in the spike contradicts the plan in TOOLKIT §6 and §7. Five things came out that the plan does not say, and they change the work packages (§10 and §11):
 
 1. The registry cannot be per runtime without a bigger change to `@forge/lang` than X1 describes, because `equals`, `sizeOf` and `repr` are module functions with no runtime handle. The spike used a process-wide registry. A registration must be idempotent by name (last one wins), because one pack module is evaluated twice when two entry points load it.
 2. A catalogue op's `input` and `output` are a bare `ParamType`, so `ext{table}` is just `ext`. The type badges of RELIX-LANES §6 and the fit rules need the kind.
-3. `ext` parameter completion needs the **schema of the data entering that step**. The bake protocol reports only the final output (and the paused data), so the spike completes from the last bake output. A per-step schema in the bake result is a protocol change that X3 depends on.
+3. `ext` parameter completion needs the **schema of the data entering that step**. The run protocol reports only the final output (and the paused data), so the spike completes from the last run output. A per-step schema in the run result is a protocol change that X3 depends on.
 4. A kind's `sizeOf` is called by the VM each time a value is produced, so it must be O(1). The spike caches it.
 5. The csv reader that exists today builds a list of lists of `str` first. That transient is what limits a CSV to between 40,000 and 60,000 rows of 10 cells under the untrusted 16 MiB limit, not the table (§4). D1 should parse straight into columns.
 
@@ -42,7 +42,7 @@ Nothing in the spike contradicts the plan in TOOLKIT §6 and §7. Five things ca
 | `OutputValue` kind `ext` | `packages/worker/src/{types,render}.ts` | e2e |
 | Viewer registry and table viewer | `apps/web/src/io/{viewers,table-view}.ts`, `forge-output.ts` | e2e, axe in three themes, screenshots |
 | `ext` parameter field with live check and column names | `apps/web/src/params/{ext-widgets,forge-param-form}.ts` | e2e |
-| Recipe layer accepts an `ext` parameter | `packages/recipe/src/validate.ts` | e2e (share URL round trip) |
+| Pipeline layer accepts an `ext` parameter | `packages/recipe/src/validate.ts` | e2e (share URL round trip) |
 
 The e2e spec is `apps/web/e2e/x0-ext.spec.ts`. `apps/web/playwright.x0.config.ts` only points it at the Chromium installed in the sandbox. Screenshots at deviceScaleFactor 1 are in `docs/research/x0-shots/` on the spike branch.
 
@@ -96,7 +96,7 @@ How the VM uses it:
 ### 3.4 Coercion and the primitive boundary
 
 - A value of the right kind passes. A value of another kind is `E_TYPE` ("expected ext{table}, got ext{relix-expr}"). Any other tag is `E_TYPE`.
-- A `str` given to an `ext{kind}` slot is parsed with the kind's `fromText`. A bad text is `E_COERCE` with the kind's own message and column. The coercion is recorded in `RunResult.coercions` as `str -> ext`. This is the whole recipe-to-VM path for an `ext` parameter (§6).
+- A `str` given to an `ext{kind}` slot is parsed with the kind's `fromText`. A bad text is `E_COERCE` with the kind's own message and column. The coercion is recorded in `RunResult.coercions` as `str -> ext`. This is the whole pipeline-to-VM path for an `ext` parameter (§6).
 - A primitive whose slot is `ext{kind}` receives the bare payload and returns the bare payload. The call boundary tags it with the slot's kind. A primitive typed `any` sees and returns whole values.
 
 ## 4. The table kind: layout and measured size
@@ -192,10 +192,10 @@ The pane's footer still says "Type: ext" and the left pane says "Data here: exte
 
 `ext{relix-expr}` is a parameter type whose value is the kind's **text form**. In the catalogue, the `expr` parameter of `table:filter` is `{ name: "expr", type: "ext", options: ["relix-expr"], required: true }`.
 
-- **Recipe JSON.** The value is a string: `{ "kind": "op", "op": "table:filter", "params": { "expr": "age > 30 and name <> \"Bob\"" } }`. The recipe validator (`checkParamValue`) accepts a string of at most 4096 characters for an `ext` parameter. It cannot run `fromText`, because `@forge/recipe` has no kind registry; the text is checked when the recipe bakes and live in the field.
+- **Pipeline JSON.** The value is a string: `{ "kind": "op", "op": "table:filter", "params": { "expr": "age > 30 and name <> \"Bob\"" } }`. The pipeline validator (`checkParamValue`) accepts a string of at most 4096 characters for an `ext` parameter. It cannot run `fromText`, because `@forge/recipe` has no kind registry; the text is checked when the pipeline runs and live in the field.
 - **FL text.** `compileRecipe` needed no change. Its default branch writes the string literal: `"age > 30 and name <> \"Bob\"" table:filter`. The VM coerces the `str` to `ext{relix-expr}` with `fromText` (§3.4).
-- **Share URL.** Nothing new: the recipe JSON is the payload. A recipe with the filter step encoded to a 317-character fragment, decoded to the same JSON (with the usual per-op `hash` pins), and opened in the app showed `age > 30` in the field and the filtered table in the output. The e2e spec does this.
-- **Errors.** A bad text is `E_COERCE` from `fromText` ("cannot convert str to relix-expr: expected a value at column 6"). An unknown column is `E_PARAM_INVALID` from the word ("no column 'height' (columns: name, age, active)"). Both are normal bake errors with the step path.
+- **Share URL.** Nothing new: the pipeline JSON is the payload. A pipeline with the filter step encoded to a 317-character fragment, decoded to the same JSON (with the usual per-op `hash` pins), and opened in the app showed `age > 30` in the field and the filtered table in the output. The e2e spec does this.
+- **Errors.** A bad text is `E_COERCE` from `fromText` ("cannot convert str to relix-expr: expected a value at column 6"). An unknown column is `E_PARAM_INVALID` from the word ("no column 'height' (columns: name, age, active)"). Both are normal run errors with the step path.
 
 ### 6.2 The field
 
@@ -208,7 +208,7 @@ The check is a stub (about 50 lines) written for the spike. It repeats the gramm
 
 ### 6.3 Where the schema comes from
 
-The spike uses the final output of the last bake when it is a table. That works for "Parse CSV, then Filter" because Filter keeps the schema, and it fails for a step in the middle of a pipeline, or before the first bake. The data entering a step is available only while the bake is paused (`BakeState.paused.data`). X3 needs the bake result to carry a per-step output schema (a small `schema?: {name, type}[]` on `StepReport`, filled by the kind's `view`). This is a `@forge/worker` protocol change and is the main new dependency of X3 (§11).
+The spike uses the final output of the last run when it is a table. That works for "Parse CSV, then Filter" because Filter keeps the schema, and it fails for a step in the middle of a pipeline, or before the first run. The data entering a step is available only while the run is paused (`BakeState.paused.data`). X3 needs the run result to carry a per-step output schema (a small `schema?: {name, type}[]` on `StepReport`, filled by the kind's `view`). This is a `@forge/worker` protocol change and is the main new dependency of X3 (§11).
 
 ### 6.4 Not tried
 
@@ -278,7 +278,7 @@ Run on the spike branch at the code commit, in the sandbox (Node 22, Chromium fr
 
 1. `catalogue.test.ts` "constants" asserts the exact list `UI_PARAM_TYPES`. It now lists `"ext"`. (A contract list, so it is a frozen-contract change, §7.)
 2. `sources.test.ts` "the package entries share one module graph" failed with `ext kind 'table' is already registered`: the registry threw on a repeated name. Registration is now last-wins (§3.2, R2).
-3. `vectors.test.ts` "every op is covered" requires a vector for every catalogue op. Vectors bake one step on bytes, so an op whose data input is a table (`to-json`, `to-csv`, `filter`) can only be given an `E_TYPE` vector; the real tests are in `table.test.ts`. A vector with setup steps would fix that (§11, X1 or a test-format item).
+3. `vectors.test.ts` "every op is covered" requires a vector for every catalogue op. Vectors run one step on bytes, so an op whose data input is a table (`to-json`, `to-csv`, `filter`) can only be given an `E_TYPE` vector; the real tests are in `table.test.ts`. A vector with setup steps would fix that (§11, X1 or a test-format item).
 
 The vector JSON form of an ext output, `{ "$ext": kind, "text": ... }`, worked as the way to state an expected table: it compares the kind's text form.
 
@@ -291,15 +291,15 @@ Not run: `npm run gate2:browser -w @forge/worker`, and the per-theme screenshots
 
 | # | Risk or question | Why it matters | Suggested answer |
 |---|---|---|---|
-| R1 | Process-wide registry against a per-runtime registry | `equals`, `sizeOf` and `repr` are free functions. A per-runtime registry means passing a handle through `ValueHelpers`, the VM, the renderer and every helper user. It also gives two runtimes in one page (baker and console worker) separate kinds, which is correct but means each must register. | Accept a process-wide registry for X1, keyed by name. Revisit only if two packs want different definitions of one kind name. Owner decision. |
+| R1 | Process-wide registry against a per-runtime registry | `equals`, `sizeOf` and `repr` are free functions. A per-runtime registry means passing a handle through `ValueHelpers`, the VM, the renderer and every helper user. It also gives two runtimes in one page (runner and console worker) separate kinds, which is correct but means each must register. | Accept a process-wide registry for X1, keyed by name. Revisit only if two packs want different definitions of one kind name. Owner decision. |
 | R2 | Duplicate registration | The same pack module is evaluated twice when two entries load it (dist and src in the tests). A throwing registry breaks `sources.test.ts`. | Last wins, silently, for the same name. A pack that registers a kind another pack already owns should be refused at the manifest level (P1), not at run time. |
 | R3 | The kind is stored in `StackSlot.options[0]` | It works and it reuses the printer, but `options` also means choice options. Code that treats `options` as a list of choices (the param form for `choice`, `catalogue`) must remember `ext`. | X1 adds `StackSlot.kind` and `ParamSpec.kind`. |
 | R4 | Source-breaking union changes | `Tag`, `Value`, `ParamType` and `OutputValue` each gained a member. Exhaustive switches in `apps/web` (4 sites) and one conformance table stopped compiling. Any other consumer of the frozen types, such as a JVM bridge or the CLI of J0, hits the same. | Treat X1 and X2 as a contract version bump at Gate T1 (TOOLKIT §14.1, risk 6), as already planned. |
 | R5 | Kind-blind type checks | `fit.ts` and the type badges compare tags, so every `ext` fits every `ext` slot (a `relix-expr` output would look valid input for a table step). RELIX-LANES §6 needs `table` against `relation` against `bytes`. | The catalogue carries `inputKind` and `outputKind` (done). `fit.ts` and the badges must compare kinds. Put that in X2. |
 | R6 | Two validators for one grammar | The worker-side `fromText` and the page-side live check are separate code. They will drift. The web app cannot import `@forge/ops` at run time (size budget). | A kind ships its parser as a small, dependency-free module in the pack. Worker and page both import that one file (a second entry of the pack chunk). Decide with P1 (manifest) what a pack exports to the page. |
-| R7 | Per-step schema | See §6.3. | Add `schema` to `StepReport` or to a new per-step result in the bake protocol. It belongs with X5 (named inputs), which already changes `protocol.ts`. |
+| R7 | Per-step schema | See §6.3. | Add `schema` to `StepReport` or to a new per-step result in the run protocol. It belongs with X5 (named inputs), which already changes `protocol.ts`. |
 | R8 | `sizeOf` cost and honesty | The VM meters every produced value. A kind that is slow or under-reports breaks the limit guarantee. | Contract: O(1), a conservative upper bound, cached. Add a conformance test per kind (X1): size is stable across calls and at least the bytes the payload holds. |
-| R9 | Memory of a viewed table | The worker keeps the table alive only for the bake. The page receives 100 rows. A virtualised grid that scrolls needs rows after the bake. | Either keep the last output table in the worker (a second message type, `rows(from, count)`) or accept first N only for 1.0. Owner decision for D3. |
+| R9 | Memory of a viewed table | The worker keeps the table alive only for the run. The page receives 100 rows. A virtualised grid that scrolls needs rows after the run. | Either keep the last output table in the worker (a second message type, `rows(from, count)`) or accept first N only for 1.0. Owner decision for D3. |
 | R10 | Table text form is lossy | Typed CSV cannot distinguish null from an empty string, so `table` has no `fromText` and cannot be a parameter. A saved or shared table input needs a faithful form. | D2 defines a faithful text form (JSON with a column header and null) before a table can be an input tab or a `relation` literal. |
 | R11 | No integer column | `num` is a double. CSV ids above 2^53 lose digits (the existing `csv` ops keep text). | D2: add `int` (BigInt64 or text-backed) and a `str` fallback rule when a column does not fit. |
 | R12 | Parameter helpers run on the page, kinds run in the worker | An `ext` parameter that needs the kind's code on the page (completion) needs that code shipped to the main thread, which the pack system treats as a lazy chunk. | Part of R6. |
@@ -324,10 +324,10 @@ Dependencies stay as in TOOLKIT §13.5. Each item below is an amendment to the "
 - Done when: unknown kinds fall back to text (spike: tested), DOM without `innerHTML` (spike: yes), the viewer passes axe in three themes (spike: yes), and a viewer that throws does not hide the value (spike: yes by design, not tested).
 
 **X3 (`ext` parameters).**
-- Depends on a per-step schema in the bake result (R7). Either add it to X3 or make X5 provide it first.
-- `@forge/recipe` stays kind-blind: a string, length-limited (done). Validation is the kind's `fromText` at bake plus the widget.
+- Depends on a per-step schema in the run result (R7). Either add it to X3 or make X5 provide it first.
+- `@forge/recipe` stays kind-blind: a string, length-limited (done). Validation is the kind's `fromText` at run plus the widget.
 - Define the helper contract (`check(text, schema) => {ok, message}`, optional `complete`) and where the helper code lives (R6, R12).
-- Done when: an `ext` parameter round-trips recipe JSON, FL text and the share URL (spike: yes, all three), and the field reports a bad text before the bake.
+- Done when: an `ext` parameter round-trips pipeline JSON, FL text and the share URL (spike: yes, all three), and the field reports a bad text before the run.
 
 **D2 (`table` kind).**
 - Replace the prototype: an `int` column, a faithful text form, bit-packed booleans, a `date` or `time` column later (R10, R11).

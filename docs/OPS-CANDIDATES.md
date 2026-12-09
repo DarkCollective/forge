@@ -2,7 +2,7 @@
 
 Status: proposal, 2026-12-08. Nothing here is scheduled.
 
-Updated 2026-12-08 with a second review of binary forensics, wire formats, cryptanalysis, steganography and recipe control.
+Updated 2026-12-08 with a second review of binary forensics, wire formats, cryptanalysis, steganography and pipeline control.
 
 This list records operations that Forge could add, and what each would take to build. It is a menu for the owner, not a plan. It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §9 items 9, 19 and 20) and [PACKS.md](PACKS.md) (§1.3 core against pack).
 
@@ -17,7 +17,7 @@ None of the candidates requires a base language change.
 | **Existing dep** | A thin new TypeScript primitive over a library already in `packages/ops/package.json`. |
 | **New dep** | Probably a new third-party package, or a substantial in-house TypeScript primitive. |
 | **TS prim (speed)** | Expressible in FL but too slow. FL ints promote to bigints, so 32-bit and 64-bit maths is exact in FL and only slow. The parked 32-bit words (L7b) and the mutable array would also help. |
-| **Runtime** | A recipe runtime or UI change, not an FL change. |
+| **Runtime** | A pipeline runtime or UI change, not an FL change. |
 
 ## 1. Modern crypto
 
@@ -109,7 +109,7 @@ None of the candidates requires a base language change.
 
 | Suggestion | Notation | Notes |
 |---|---|---|
-| `recipe:for-each`: split the input by a delimiter or into fixed-length chunks, run a nested recipe on each item, join; the chunk index is available to the nested recipe (for example XOR each chunk with its index) | Runtime | A recipe control primitive like `repeat` and `branch`, plus a nested-recipe editor. Conditional branching already exists as `recipe:branch`. |
+| `recipe:for-each`: split the input by a delimiter or into fixed-length chunks, run a nested pipeline on each item, join; the chunk index is available to the nested pipeline (for example XOR each chunk with its index) | Runtime | A pipeline control primitive like `repeat` and `branch`, plus a nested-pipeline editor. Conditional branching already exists as `recipe:branch`. |
 | A table output option on `extract:*`, `analysis:frequency`, `filetype:scan` and `x509:parse*` | FL | The `table` kind exists. |
 
 ## 8. Binary structure and steganography
@@ -125,7 +125,7 @@ None of the candidates requires a base language change.
 - Scanning every offset for embedded file signatures and extracting them: `filetype:scan`, `filetype:extract`, `filetype:entry`. A table manifest of offsets and lengths would come from the table output option in section 7.
 - Schemaless Protocol Buffers decode with recursive nested-message and UTF-8 guesses: `protobuf:decode`.
 - MessagePack and CBOR decode and encode: `msgpack:*`, `cbor:*`. BSON is already a candidate (section 6).
-- Conditional branching in a recipe: `recipe:branch` (and `recipe:repeat`, `recipe:settle`, `recipe:section`).
+- Conditional branching in a pipeline: `recipe:branch` (and `recipe:repeat`, `recipe:settle`, `recipe:section`).
 - Index of coincidence and repeating-XOR brute force with a crib: `analysis:index-of-coincidence`, `bits:xor-brute`.
 
 ## Suggested first wave
@@ -134,13 +134,13 @@ AEAD and the 25519 family, check digits, case conversions with the zero-width an
 
 ## Pack candidates (PLAN §9 item 20)
 
-The extra cipher machines (Hagelin, Fialka), the check-digit family and the old text encodings (uuencode, xxencode, yEnc) are candidates for off-by-default FL-only packs (PACKS §1.3). Core ops would not depend on them, and a shared recipe that uses them gets the enable offer (PACKS §7.4). The cryptanalysis helpers (known-plaintext recovery, LFSR recovery, CBC bit-flipping) are a possible "cryptanalysis" pack. Whether each family becomes a pack is decided when it is planned.
+The extra cipher machines (Hagelin, Fialka), the check-digit family and the old text encodings (uuencode, xxencode, yEnc) are candidates for off-by-default FL-only packs (PACKS §1.3). Core ops would not depend on them, and a shared pipeline that uses them gets the enable offer (PACKS §7.4). The cryptanalysis helpers (known-plaintext recovery, LFSR recovery, CBC bit-flipping) are a possible "cryptanalysis" pack. Whether each family becomes a pack is decided when it is planned.
 
 ## Already planned or excluded elsewhere
 
-- Deferred in [PLAN.md](PLAN.md) and [TOOLKIT.md](TOOLKIT.md): PGP ops, disassembly, image forensics, Parse QR, Protobuf Encode, the Magic options pass, Register and Return, Render Markdown and OCR.
+- Deferred in [PLAN.md](PLAN.md) and [TOOLKIT.md](TOOLKIT.md): PGP ops, disassembly, image forensics, Parse QR, Protobuf Encode, the Detect options pass, Register and Return, Render Markdown and OCR.
 - Dropped because Forge has no network access: HTTP request and DNS over HTTPS.
 
 ## Open question: visibility tiers
 
-An `advanced` metadata flag would make the operations drawer hide a word from browsing, while search still finds it and recipes keep working. It complements packs for single odd words, where a whole pack is too much. It would add a metadata field to the frozen `packages/lang` meta schema, so it needs the owner's approval. Not decided.
+An `advanced` metadata flag would make the operations drawer hide a word from browsing, while search still finds it and pipelines keep working. It complements packs for single odd words, where a whole pack is too much. It would add a metadata field to the frozen `packages/lang` meta schema, so it needs the owner's approval. Not decided.

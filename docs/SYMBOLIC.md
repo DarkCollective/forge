@@ -1,6 +1,6 @@
 # Symbolic math (HP 48-style): design, v1
 
-Status: draft v1 (2026-11-11). A design proposal, not yet normative. It builds on [PLAN.md](PLAN.md) (§1 principles, §3 language, §3.5 primitives, §5 security, §6 testing, §7–8 phases and orchestration, §9 decisions), [LANGUAGE.md](LANGUAGE.md) (FL v0.1, frozen), [RECIPES.md](RECIPES.md) (catalogue, recipe JSON, bake host) and [UI.md](UI.md) (§4 CSP). Code contracts referred to: `packages/lang/src/types.ts`, `packages/lang/src/values.ts`, `packages/lang/src/meta.schema.json`, `packages/worker/src/protocol.ts`, `packages/worker/src/render.ts`, `packages/ops/src/catalogue.ts`, `packages/ops/src/types.ts`.
+Status: draft v1 (2026-11-11). A design proposal, not yet normative. It builds on [PLAN.md](PLAN.md) (§1 principles, §3 language, §3.5 primitives, §5 security, §6 testing, §7–8 phases and orchestration, §9 decisions), [LANGUAGE.md](LANGUAGE.md) (FL v0.1, frozen), [RECIPES.md](RECIPES.md) (catalogue, pipeline JSON, run host) and [UI.md](UI.md) (§4 CSP). Code contracts referred to: `packages/lang/src/types.ts`, `packages/lang/src/values.ts`, `packages/lang/src/meta.schema.json`, `packages/worker/src/protocol.ts`, `packages/worker/src/render.ts`, `packages/ops/src/catalogue.ts`, `packages/ops/src/types.ts`.
 
 > **Project rule.** Forge is inspired by the HP 48G/GX symbolic calculator, not compatible with it (the same independence rule as PLAN §1). Word names, text syntax, error messages and tables are Forge's own. No HP command names, ROM tables or documentation text are copied, and keystroke or RPL compatibility is not a goal.
 
@@ -12,7 +12,7 @@ Status: draft v1 (2026-11-11). A design proposal, not yet normative. It builds o
 2. Gap analysis
 3. Stage A: library only
 4. Stage B: language changes (FL v0.2)
-5. UI and recipes
+5. UI and pipelines
 6. Security and limits
 7. Testing
 8. Phasing and work packages
@@ -76,12 +76,12 @@ Stage A adds vocabularies to `packages/ops` and changes nothing in `packages/lan
 | `sym-solve` | value | no | `isolate`, `solve-quad`, `solve-poly`, `roots`, `root` |
 | `sym-rules` | value | no | `rule`, `match`, `rewrite-down`, `rewrite-up`, `rewrite` |
 | `sym-units` | value | no | `parse`, `convert`, `base`, `value`, `unit` |
-| `algebra` | recipe | yes | text-in, text-out ops over the above (§3.6) |
-| `units` | recipe | yes | `convert`, `base` as text ops |
+| `algebra` | pipeline | yes | text-in, text-out ops over the above (§3.6) |
+| `units` | pipeline | yes | `convert`, `base` as text ops |
 
 The split into several `sym-*` vocabularies follows how `packages/ops` is built, not taste: the bundle loader maps one `.fth` unit to one vocabulary and loads one primitive module per vocabulary, `prims/<vocab>.ts`, which must export a `primitives` array whose entries all name that vocabulary (`packages/ops/src/bundle.ts`). One file per vocabulary also gives parallel work packages disjoint file sets (§8). A user pulls in what is needed: `USING: sym sym-calc`.
 
-Value-level words take and return expression values (§3.2). Recipe-level words take and return `str`. The split exists because the catalogue rule (RECIPES §2.2) checks only the **parameters** (inputs after the first) against `UI_PARAM_TYPES`, never the data input or the output type: a unary word such as `sym-alg:simplify ( any -- any )` has no parameters and would be listed as an op whose data input a recipe cannot supply (a recipe feeds `bytes`, and there is no `bytes` to expression coercion). Marking the value-level vocabularies internal removes them from the catalogue and from recipes (refused as unknown ops, as for `util`), while leaving them fully usable at the FL console and in user vocabularies. The words with an `any` parameter (the generic operators) are excluded by rule 4 anyway.
+Value-level words take and return expression values (§3.2). Pipeline-level words take and return `str`. The split exists because the catalogue rule (RECIPES §2.2) checks only the **parameters** (inputs after the first) against `UI_PARAM_TYPES`, never the data input or the output type: a unary word such as `sym-alg:simplify ( any -- any )` has no parameters and would be listed as an op whose data input a pipeline cannot supply (a pipeline feeds `bytes`, and there is no `bytes` to expression coercion). Marking the value-level vocabularies internal removes them from the catalogue and from pipelines (refused as unknown ops, as for `util`), while leaving them fully usable at the FL console and in user vocabularies. The words with an `any` parameter (the generic operators) are excluded by rule 4 anyway.
 
 Files, following the existing layout (`packages/ops/vocab/<name>.fth` with `<name>.test.json`, primitives in `packages/ops/src/prims/<name>.ts`):
 
@@ -128,7 +128,7 @@ C1 deliberately does **not** collect like terms (`x+x` stays two arguments) or a
 
 **Boundary.** Words convert a `Value` to the engine's internal tree (hash-consed, with the node count capped, §6) at entry and back at exit, with iterative walkers, as `equals` and `sizeOf` in `values.ts` do. Hand-built records that violate C1 are accepted at entry and canonicalised, except for malformed shapes, which are `E_TYPE` with `detail.path`.
 
-**Text syntax** (the parameter and output format of recipe ops, and `sym:parse`/`sym:>str`):
+**Text syntax** (the parameter and output format of pipeline ops, and `sym:parse`/`sym:>str`):
 
 ```
 expr  = sum ;  sum = term { ("+" | "-") term } ;  term = factor { ("*" | "/") factor } ;
@@ -223,9 +223,9 @@ Inside `IN: sym` the current vocabulary shadows imports and core (step 2), so th
 - The catalogue and UI cannot offer an expression input type; a parameter is a `str` (§3.6).
 - Core `=` works (structural), `<` does not (`E_TYPE`); there is no ordering of expressions in Stage A.
 
-### 3.6 Recipe and catalogue exposure
+### 3.6 Pipeline and catalogue exposure
 
-The `algebra` and `units` vocabularies hold ops of type `( str … -- str )`: the op parses its input, runs the engine and prints the result. They are ordinary catalogue ops (`doc` and `category` required, RECIPES §2.4), they take a `bytes` recipe value through the strict `bytes` to `str` coercion (LANGUAGE §4.2), and their vectors use the existing `vocab/<name>.test.json` form. Expression-valued parameters are `str` parameters (for example a list of `name=value` bindings), which the existing parameter form, JSON encoding (RECIPES §3.4) and share URL already carry.
+The `algebra` and `units` vocabularies hold ops of type `( str … -- str )`: the op parses its input, runs the engine and prints the result. They are ordinary catalogue ops (`doc` and `category` required, RECIPES §2.4), they take a `bytes` pipeline value through the strict `bytes` to `str` coercion (LANGUAGE §4.2), and their vectors use the existing `vocab/<name>.test.json` form. Expression-valued parameters are `str` parameters (for example a list of `name=value` bindings), which the existing parameter form, JSON encoding (RECIPES §3.4) and share URL already carry.
 
 | Op | Effect | Category |
 |---|---|---|
@@ -246,7 +246,7 @@ The `algebra` and `units` vocabularies hold ops of type `( str … -- str )`: th
 | `units:convert` | `( str to:str -- str )` | Units |
 | `units:base` | `( str -- str )` | Units |
 
-Solution lists print one `x=…` per line. `mode` is an explicit parameter, never a global flag (S10), so a shared recipe means the same thing everywhere. A `mode:approx` result is printed with up to 15 significant digits.
+Solution lists print one `x=…` per line. `mode` is an explicit parameter, never a global flag (S10), so a shared pipeline means the same thing everywhere. A `mode:approx` result is printed with up to 15 significant digits.
 
 ### 3.7 Implementation
 
@@ -258,7 +258,7 @@ Solution lists print one `x=…` per line. `mode` is an explicit parameter, neve
 
 ### 3.8 Numeric tower and units (in the library)
 
-- **Exact by default.** `int` is exact (bigint, bounded by `maxIntBits`, 16 384 in untrusted bakes, `UNTRUSTED_LIMITS`). `rat` and `cplx` leaves are normalised as in §3.2. A `num` in any operand makes the result `num` (float contagion, as core already does for int with num, §3.2). `sym-num:>num` and `mode:approx` turn exact values into `num`; there is no global flag (S10).
+- **Exact by default.** `int` is exact (bigint, bounded by `maxIntBits`, 16 384 in untrusted runs, `UNTRUSTED_LIMITS`). `rat` and `cplx` leaves are normalised as in §3.2. A `num` in any operand makes the result `num` (float contagion, as core already does for int with num, §3.2). `sym-num:>num` and `mode:approx` turn exact values into `num`; there is no global flag (S10).
 - **Complex.** Exact complex arithmetic over int and rat parts; `sqrt` of a negative exact number gives `i*sqrt(|n|)`-style results; functions use the principal branch, documented per function; `ln` and `pow` with a complex or negative-base argument need an explicit branch-cut table (open question Q5).
 - **Units.** A table of SI base and derived units, SI prefixes, and common non-SI units with exact conversion factors (from the SI brochure and NIST exact definitions; written by hand, no table copied from another calculator). A quantity is `qty` (§3.2): the value is kept in the unit the user wrote, `unit` is the exponent record. `+`/`-` require equal dimensions (the right operand converts to the left's unit); `*`/`/`/`pow` combine exponents; `convert` and `base` change unit. A mismatch is `E_TYPE` with `detail.dimension` (no new error code in Stage A). Affine units (degC, degF) are accepted only by `convert`; arithmetic on them is `E_TYPE` (S12), which avoids the 48's ambiguities with offset units. Dimensionless results collapse to plain numbers.
 
@@ -305,14 +305,14 @@ Everything here changes frozen contracts. Each item gives motivation, spec secti
 | `display(v)`, `repr(v)` | `.`, `.s`, nested printing (§3.3); for `sym` the infix text |
 | `sizeOf(v)` | §10.8 meters (the VM calls it where it calls `sizeOf` in `values.ts`) |
 | `coerceFrom: { int?, num? }` | optional coercions into the type, recorded in `RunResult.coercions` |
-| `toText(v)`, `fromText(s)` | the single text form used for recipe JSON params, share URLs, vector JSON (`$ext`) and UI input; `fromText` is the parser and is pure |
+| `toText(v)`, `fromText(s)` | the single text form used for pipeline JSON params, share URLs, vector JSON (`$ext`) and UI input; `fromText` is the parser and is pure |
 | `limits` | max nodes and depth, validated at construction |
 
 **Spec touched.** LANGUAGE §3.1 (tag table, tenth row), §3.3 (printing), §4.2 (a column and row for `ext`), §5.4/§5.6 (header: `ptype = … | "ext" "{" name "}"`, parallel to `choice{…}`, so that `parseHeader` stays pure and context-free, §5.8), §10.8 (size), §12.1 and `meta.schema.json` (`paramType` enum gets `"ext"`, with `options: [name]` reusing the existing `options` array).
 
-**Code touched.** `packages/lang/src/types.ts` (`Value` union, `Tag`, `ParamType`), `values.ts` (`equals`, `repr`, `display`, `sizeOf`, `coerceTracked`, `runtimeTypeOf`; these are exhaustive `switch`es on `tag`), `meta.ts`/`meta.schema.json`, `vm.ts` and `primitives.ts` (plain-JS conversion, §4.4: an `ext{sym}` slot passes the payload), `packages/worker/src/render.ts` (today any unknown tag falls to the `other` branch with `reprShort`, which already works as a text rendering; a dedicated `text` kind is optional), `packages/worker/src/protocol.ts` (no change: values never cross the protocol, only `OutputValue`), `packages/ops/src/types.ts` (`UI_PARAM_TYPES` gains `ext`), `catalogue.ts` and the recipe parameter encoder (an `ext` parameter is its `toText` string).
+**Code touched.** `packages/lang/src/types.ts` (`Value` union, `Tag`, `ParamType`), `values.ts` (`equals`, `repr`, `display`, `sizeOf`, `coerceTracked`, `runtimeTypeOf`; these are exhaustive `switch`es on `tag`), `meta.ts`/`meta.schema.json`, `vm.ts` and `primitives.ts` (plain-JS conversion, §4.4: an `ext{sym}` slot passes the payload), `packages/worker/src/render.ts` (today any unknown tag falls to the `other` branch with `reprShort`, which already works as a text rendering; a dedicated `text` kind is optional), `packages/worker/src/protocol.ts` (no change: values never cross the protocol, only `OutputValue`), `packages/ops/src/types.ts` (`UI_PARAM_TYPES` gains `ext`), `catalogue.ts` and the pipeline parameter encoder (an `ext` parameter is its `toText` string).
 
-**Compatibility.** Additive: no existing program, recipe or hash changes. A `Value` consumer with an exhaustive `switch` fails typecheck until updated, which is the desired reminder. Word hashes (§12.4) are unaffected for existing words.
+**Compatibility.** Additive: no existing program, pipeline or hash changes. A `Value` consumer with an exhaustive `switch` fails typecheck until updated, which is the desired reminder. Word hashes (§12.4) are unaffected for existing words.
 
 ### B2. Generic words (runtime dispatch) (S16)
 
@@ -347,7 +347,7 @@ METHOD: + ( ext{sym} any -- ext{sym} ) … ;
 
 ### B4. Numeric tower and modes (S18)
 
-Rational and complex numbers become `ext` types (`rat`, `cplx`) shipped in `@forge/ops`, not core tags; the core stays at nine tags plus `ext`, and `int`/`num` keep their rules (§3.2). Exact division is a separate word (`sym:/` or a core `//`, decided at the gate), not a change to `/` (D29 stands). The exact/approximate and angle settings are **recipe options** carried in the recipe JSON and the share URL and exposed to primitives through `PrimitiveContext`, never as mutable global flags: a flag stored in the runtime would make a shared recipe depend on the viewer's state. Until B4, the explicit `mode` parameter of §3.6 does the same job. Touched: `PrimitiveContext` and `RunOptions` in `types.ts`, `packages/recipe` schema (an `options` addition, an additive change under a version bump), `runtime.ts`.
+Rational and complex numbers become `ext` types (`rat`, `cplx`) shipped in `@forge/ops`, not core tags; the core stays at nine tags plus `ext`, and `int`/`num` keep their rules (§3.2). Exact division is a separate word (`sym:/` or a core `//`, decided at the gate), not a change to `/` (D29 stands). The exact/approximate and angle settings are **pipeline options** carried in the pipeline JSON and the share URL and exposed to primitives through `PrimitiveContext`, never as mutable global flags: a flag stored in the runtime would make a shared pipeline depend on the viewer's state. Until B4, the explicit `mode` parameter of §3.6 does the same job. Touched: `PrimitiveContext` and `RunOptions` in `types.ts`, `packages/recipe` schema (an `options` addition, an additive change under a version bump), `runtime.ts`.
 
 ### B5. Budgeted and interruptible primitives (S19)
 
@@ -362,9 +362,9 @@ Stage A's async yielding makes CAS interruptible and gives it a private budget (
 
 ---
 
-## 5. UI and recipes
+## 5. UI and pipelines
 
-- **Input.** Stage A: a `str` parameter, shown as the existing single-line text field; parse errors from `algebra:*` ops are `E_COERCE` with the offending offset in the message, which the existing error panel shows. Stage B (S15, S17): an `ext{sym}` parameter type shows the same field with live validation through `fromText`, and a literal `sym" … "` in the FL console and in the recipe's text form.
+- **Input.** Stage A: a `str` parameter, shown as the existing single-line text field; parse errors from `algebra:*` ops are `E_COERCE` with the offending offset in the message, which the existing error panel shows. Stage B (S15, S17): an `ext{sym}` parameter type shows the same field with live validation through `fromText`, and a literal `sym" … "` in the FL console and in the pipeline's text form.
 - **Output.** Results are `str`, rendered as text. The strict CSP (UI.md §4) is already satisfied: no HTML, no `innerHTML`, no Markdown from computed text (rule 6), no inline style, no external font. A numeric result (an `integrate-num` value) is printed as text too (§3.6).
 - **Pretty printing.** `algebra:pretty` returns plain text with fraction bars, raised exponents on a separate line and sqrt signs made of ASCII or Unicode box characters, cut to a width parameter. It is output only; it is not parsed back. Whether monospace is guaranteed for the output pane is checked against UI.md during S.9.
 - **MathML** (open question Q2). Building MathML with `createElementNS` from the parsed tree is CSP-compatible in principle (no `innerHTML`, no style), but it conflicts with the "rendered as text" rule in UI.md §4, adds a rendering path to test, and needs accessibility work. Not in this design; revisit after Stage A feedback.
@@ -375,7 +375,7 @@ Stage A's async yielding makes CAS interruptible and gives it a private budget (
 
 ## 6. Security and limits
 
-Recipes and shared URLs are untrusted (PLAN §1, §5), and a CAS is the classic source of exponential blow-up. Every limit below is a named constant in `packages/ops/src/sym/types.ts`, can only be tightened by a caller, and is smaller for untrusted bakes.
+Pipelines and shared URLs are untrusted (PLAN §1, §5), and a CAS is the classic source of exponential blow-up. Every limit below is a named constant in `packages/ops/src/sym/types.ts`, can only be tightened by a caller, and is smaller for untrusted runs.
 
 | Threat | Mitigation | Error |
 |---|---|---|
@@ -402,7 +402,7 @@ Error mapping used throughout: syntax error → `E_COERCE` (as `raise:coerce` do
 - **Per-word minimum.** Each word has vectors for the happy path, the identity and the empty/degenerate case, every documented error code, each limit (at the boundary and just over), and a regression vector per bug.
 - **Property tests.** The generator in `packages/ops/src/sym/gen.ts` builds random canonical expressions with a seeded PRNG (so failures reproduce): `parse(print(e)) = e`; `canon` is idempotent; `simplify(simplify(e)) = simplify(e)`; `eval` agrees with direct float evaluation of the tree at random points (relative error bound, away from singularities); `deriv` agrees with a central difference; `integrate` then `deriv` returns an expression that `zero?`-differs from the integrand by 0 or agrees numerically; `integrate-def` agrees with `integrate-num`; `expand` then evaluate equals evaluate; `solve-poly` roots satisfy the polynomial exactly or to tolerance; units: `convert` there-and-back is the identity and `base` agrees with a conversion through base. PLAN §6 names fast-check for property tests; it is not a dependency in any `package.json` today, so adding it (or using the seeded generator alone) is a decision for WP S.0 (Q7).
 - **Independent cross-checks, done locally and deleted.** As with the cross-checks in PLAN §7 (WPs 5.13 and 5.20), a throwaway script compares many thousand random cases against an independent CAS (SymPy or Maxima, installed locally, not a dependency), for derivatives, polynomial expansion and factor-free simplification, exact roots, definite integrals, and unit conversions (against exact factors from a standard). Disagreements are triaged into either Forge bugs or documented convention differences (for example `0^0`, branch cuts), the script is deleted, and the result is summarised in this document the way PLAN §7 records the cross-checks.
-- **Limit tests.** Each row of §6 has a test that the error fires with the right code and detail, and that a Worker bake of `(x+1)^500` terminates promptly with an error, not a hang.
+- **Limit tests.** Each row of §6 has a test that the error fires with the right code and detail, and that a Worker run of `(x+1)^500` terminates promptly with an error, not a hang.
 
 ---
 
@@ -423,24 +423,24 @@ Same conventions as PLAN §7–8: each WP is sized for one sub-agent in its own 
 | S.6 | `isolate`, `solve-quad`, `solve-poly`, `roots`, `root` | `sym/solve.ts`, `prims/sym-solve.ts`, `vocab/sym-solve.fth`, tests | S.4, S.5, S.7, S.8 | roots satisfy their polynomials; no silent wrong answers (every returned root checked by substitution) |
 | S.7 | Rewrite rules: `rule`, `match`, `rewrite-*`, cycle detection | `sym/rules.ts`, `prims/sym-rules.ts`, `vocab/sym-rules.fth`, tests | S.4–S.6, S.8 | match modulo commutativity vectors; non-terminating rule set reports the cycle within the cap |
 | S.8 | Units: table, parse, convert, base, quantity arithmetic hooks | `sym/units.ts`, `prims/sym-units.ts`, `vocab/sym-units.fth`, tests | S.4–S.7 | conversion vectors against exact factors; dimension errors; affine units only in `convert` |
-| S.9 | Recipe ops and catalogue: `algebra.fth`, `units.fth`, vectors, `pretty`, bake tests in a Worker, limit tests, docs and category entries | `vocab/algebra.fth`, `algebra.test.json`, `units.fth`, `units.test.json`, `sym/pretty.ts`, `packages/worker/test/sym-recipes.test.ts` (new file), this document's status line | none (last) | `gate4:browser` passes with the new vectors; `(x+1)^500` bake ends in an error; catalogue lists exactly the intended ops |
+| S.9 | Pipeline ops and catalogue: `algebra.fth`, `units.fth`, vectors, `pretty`, run tests in a Worker, limit tests, docs and category entries | `vocab/algebra.fth`, `algebra.test.json`, `units.fth`, `units.test.json`, `sym/pretty.ts`, `packages/worker/test/sym-recipes.test.ts` (new file), this document's status line | none (last) | `gate4:browser` passes with the new vectors; `(x+1)^500` run ends in an error; catalogue lists exactly the intended ops |
 
 File ownership follows the vocabulary: each WP owns its `sym/<area>.ts`, `prims/<vocab>.ts`, `vocab/<vocab>.fth` and its tests, and nothing else, so S.4 to S.8 can run as parallel agents. All of them import the S.0 types and the S.1 canonicaliser read-only; a defect found in S.1 or S.2 goes back to that WP rather than being patched by the finder. The S.0 contract is merged first; S.1 is merged before any of S.2 to S.8 is merged (they may start against the S.0 stub). WP ids carry a dot (S.3); decision ids do not (S3).
 
 **Cross-check and close-out (S.10).** The throwaway independent-CAS cross-check (§7), the summary paragraph in this document, and the Stage A user guide section. Done when the cross-check disagreements are all explained and the script is deleted.
 
-**Decision gate (G-sym).** Owner decision after S.10, with data from the Stage A work: (1) is `USING:` shadowing good enough (measure wrapper step overhead on a 1 000-term sum; count the places where `E_AMBIGUOUS` or core-only vocabularies got in the way); (2) is the `str`-only parameter model enough for recipe users; (3) is the engine's worst-case behaviour acceptable under the watchdog; (4) which of B1–B5 to start. Stage B is not scheduled before this gate.
+**Decision gate (G-sym).** Owner decision after S.10, with data from the Stage A work: (1) is `USING:` shadowing good enough (measure wrapper step overhead on a 1 000-term sum; count the places where `E_AMBIGUOUS` or core-only vocabularies got in the way); (2) is the `str`-only parameter model enough for pipeline users; (3) is the engine's worst-case behaviour acceptable under the watchdog; (4) which of B1–B5 to start. Stage B is not scheduled before this gate.
 
 ### Stage B (after the gate; owner-approved FL v0.2)
 
 | WP | Deliverable | Owns | Parallel with | Done when |
 |---|---|---|---|---|
 | S.11 | B1 core: the `ext` tag, registry in `RuntimeOptions`, `values.ts` (`equals`, `repr`, `display`, `sizeOf`, coercion), header `ext{name}`, schema, LANGUAGE.md v0.2 sections | `packages/lang/src/types.ts`, `values.ts`, `meta.ts`, `meta.schema.json`, `primitives.ts`, `docs/LANGUAGE.md` | none (first) | existing 171 conformance and unit tests unchanged; new conformance blocks for a test `ext` type; hashes of existing words unchanged |
-| S.12 | B1 outer: render, vectors, recipe param encoding, `UI_PARAM_TYPES`, catalogue, UI text input with `fromText` validation | `packages/worker/src/render.ts`, `packages/ops/src/types.ts` and `catalogue.ts`, `packages/recipe/*` (additive), `apps/web/src/params/*` | S.13, S.15 | an `ext{sym}` param round-trips JSON ⇄ FL ⇄ URL; UI e2e and axe pass |
+| S.12 | B1 outer: render, vectors, pipeline param encoding, `UI_PARAM_TYPES`, catalogue, UI text input with `fromText` validation | `packages/worker/src/render.ts`, `packages/ops/src/types.ts` and `catalogue.ts`, `packages/recipe/*` (additive), `apps/web/src/params/*` | S.13, S.15 | an `ext{sym}` param round-trips JSON ⇄ FL ⇄ URL; UI e2e and axe pass |
 | S.13 | B3 literals: `tstr` token, compile-time parse, positions | `packages/lang/src/reader.ts`, `compiler.ts`, LANGUAGE.md §2 | S.12, S.15 | `sym" x^2 "` compiles to a `lit`; error offset points at the bad character; no existing valid program changes token kinds |
 | S.14 | B2 generic words (only if the gate asks): `GENERIC:`, `METHOD:`, `EXTENDS:`, method tables, hash, metadata | `packages/lang/src/compiler.ts` (after S.13 merges), `dictionary.ts`, `vm.ts`, `meta.ts`, LANGUAGE.md §5, §6, §10, §12 | S.15 | dispatch conformance; D5 behaviour preserved (old callers unchanged); ambiguity detected at definition; step overhead measured |
 | S.15 | B5 `charge`, plus the abort/deadline polling inside primitives | `packages/lang/src/vm.ts`, `types.ts` (after S.11 merges), `primitives.ts` | S.12, S.13 | a CAS primitive hits `maxSteps` deterministically in Node and in a Worker; abort during a primitive stops it without the watchdog |
-| S.16 | B4: `rat`, `cplx` as `ext` types; migrate the in-library records; exact-mode recipe option | `packages/ops/src/sym/*`, `packages/recipe` schema (version bump) | after S.11 | Stage A vectors pass unchanged on the new types; shared URLs from before the bump still decode |
+| S.16 | B4: `rat`, `cplx` as `ext` types; migrate the in-library records; exact-mode pipeline option | `packages/ops/src/sym/*`, `packages/recipe` schema (version bump) | after S.11 | Stage A vectors pass unchanged on the new types; shared URLs from before the bump still decode |
 | S.17 | Matrices and vectors (Q6): `matrix` ext type, determinant, inverse, solve linear systems, eigenvalues (numeric) | `sym/matrix.ts`, `vocab/matrix.fth`, tests | after S.11 | exact `det`/`inverse` over rationals; dimension errors; size caps |
 
 ---
@@ -460,7 +460,7 @@ IDs use the prefix S to avoid collisions with LANGUAGE.md's D-numbers and PLAN �
 | S7 | A hand-written in-repo TypeScript engine behind primitives, an explicit exception to "FL first" (PLAN §3.5, §9 item 9). | FL cannot express or bound the algorithms; no CAS dependency (bundle, CSP, independence; see the correction in §3.7 and open question 1). |
 | S8 | Engine entry points take a tick budget (`E_LIMIT_STEPS`, `detail.where = "sym"`), are async and yield, and observe `ctx.signal`; the Worker watchdog is the backstop. | Uses the existing async-primitive mechanism; no VM change in Stage A. |
 | S9 | No directory or global variable store; environments are `record` values, user functions are lambdas in them. | PLAN §5 (no ambient authority); `put`/`get` exist. |
-| S10 | Exact by default; `/` in `sym` is exact on ints; approximation is explicit (`sym-num:>num`, `mode:approx`); any `num` operand makes the result `num`. No global flags. | Predictable, reproducible recipes; D29 for core `/` is untouched. |
+| S10 | Exact by default; `/` in `sym` is exact on ints; approximation is explicit (`sym-num:>num`, `mode:approx`); any `num` operand makes the result `num`. No global flags. | Predictable, reproducible pipelines; D29 for core `/` is untouched. |
 | S11 | Complex numbers are exact (int/rat parts), principal branch for functions, documented per function. | Needed for `sqrt(-4)`, quadratic roots. |
 | S12 | Affine units (degC, degF) are accepted only by `convert`. | Avoids ambiguous offset arithmetic. |
 | S13 | Rewrite rules use `?x` wildcards, matching modulo C1's commutativity, a closed predicate set for conditions, and iteration and cycle caps. | No code from data; terminating by construction. |
@@ -468,9 +468,9 @@ IDs use the prefix S to avoid collisions with LANGUAGE.md's D-numbers and PLAN �
 | S15 | (Stage B) One registered `ext` value tag serves sym, rat, cplx, quantity and matrix; header spelling `ext{name}`; no hard-coded `sym` tag. | One mechanism; `parseHeader` stays pure (§5.8). |
 | S16 | (Stage B, conditional) Generic words as closed method tables frozen at unit commit, selected by tags at call time, extension by `EXTENDS:` into a new word. Alternative: `any` core arithmetic with registered handlers. | Keeps D5 early binding, per-word metadata and hashes. |
 | S17 | (Stage B) Tagged string literal `sym" … "`, host-registered parsers, compile-time parse. | `sym"` is `E_LEX` today so nothing valid changes; D8 preserved. |
-| S18 | (Stage B) `rat`/`cplx` are `ext` types in `@forge/ops`; exact/angle settings are recipe options, not global flags. | Core stays small; shared recipes mean the same everywhere. |
+| S18 | (Stage B) `rat`/`cplx` are `ext` types in `@forge/ops`; exact/angle settings are pipeline options, not global flags. | Core stays small; shared pipelines mean the same everywhere. |
 | S19 | (Stage B) `PrimitiveContext.charge(n)` accounts primitive work in `maxSteps` and polls abort and deadline. | Deterministic limits across hosts. |
-| S20 | Value-level sizes are bounded by named limits (§6) smaller in untrusted bakes; all walkers are iterative. | Same discipline as `values.ts`. |
+| S20 | Value-level sizes are bounded by named limits (§6) smaller in untrusted runs; all walkers are iterative. | Same discipline as `values.ts`. |
 | S21 | Output is plain text; the 2-D layout (`pretty`) is text; no HTML or MathML in v1. | UI.md §4 rule 6; strict CSP. |
 
 **Open questions.**
@@ -478,7 +478,7 @@ IDs use the prefix S to avoid collisions with LANGUAGE.md's D-numbers and PLAN �
 1. **CAS from scratch or an npm dependency?** S7 chooses from scratch. A mature library would save months but must pass the bundle budget, the CSP (no `eval`/`new Function`), lazy loading, and the independence principle, and would need exact output control. Decide after S.1 and S.3 show the real cost.
 2. **Pretty printing and MathML.** How far does 2-D text go; is a CSP-compatible MathML renderer (DOM built with `createElementNS`, no `innerHTML`) worth an exception to "rendered as text"?
 3. **Is B2 needed at all** if `USING:` shadowing suffices? The gate measures wrapper cost and counts `E_AMBIGUOUS` incidents. Decide this before topic packs multiply (§3.11): several packs that redefine `+` and its relatives hit `E_AMBIGUOUS` (§3.5), which strengthens the case for B2.
-4. **Angle mode.** Radians only (S14), or a `deg` unit/recipe option, or per-function degree variants.
+4. **Angle mode.** Radians only (S14), or a `deg` unit/pipeline option, or per-function degree variants.
 5. **Branch cuts for complex functions.** Principal values for `ln`, `pow`, `sqrt`, `asin`, `acos`, `atan` need an explicit table with vectors (and a decision on signed zero, which `num` keeps, LANGUAGE §3.3).
 6. **Matrices.** Timing (S.17 or later) and whether vectors are a separate type or a one-column matrix.
 7. **Property-test library.** fast-check (named in PLAN §6, not currently a dependency) or the seeded in-repo generator alone.

@@ -19,7 +19,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. "Error `E_
 11. Errors
 12. Metadata
 13. The `core` vocabulary
-14. Recipe compilation (summary)
+14. Pipeline compilation (summary)
 15. Worked examples
 16. Conformance
 17. Design decisions
@@ -457,7 +457,7 @@ default     = integer | float | string | "true" | "false" | option ;
 
 Semantics:
 
-- **Order.** Items are listed deepest-first: the first input is the deepest on the stack (it is the **data input**); the last input is on top. A recipe step is therefore `<data already on stack> <param literals in order> word`.
+- **Order.** Items are listed deepest-first: the first input is the deepest on the stack (it is the **data input**); the last input is on top. A pipeline step is therefore `<data already on stack> <param literals in order> word`.
 - **Bare items** (no `:`): a bare `type-name` is an **anonymous input** of that type (it stays on the stack, §7). A bare `label` is a **named input of type `any`** (it is bound as a local, §7), e.g. `( a b -- c )`. `str` always means the type: you cannot name something `str` (write `s:str`).
 - **Named items** (`pname:ptype…`): a **named input**. It is bound as a local (§7).
 - **Data input** = the first input, if there is one. It may be bare or named. Its `ptype` may not carry a default (`E_HEADER`).
@@ -478,7 +478,7 @@ Semantics:
 | `regex`, `charset` | string | `str` |
 | `any`, `number`, `list`, `quot`, `record`, `file` | none allowed | |
 
-- **Defaults are metadata only.** The VM never supplies a missing argument. The recipe compiler (Phase 2) and the UI push the default literal when a parameter is not supplied. A parameter without a default is **required** (`required: true` in the metadata).
+- **Defaults are metadata only.** The VM never supplies a missing argument. The pipeline compiler (Phase 2) and the UI push the default literal when a parameter is not supplied. A parameter without a default is **required** (`required: true` in the metadata).
 - A default MUST satisfy its own constraint, and a `choice` default MUST be one of the options (for `choice<…>`, of the options of the type): otherwise `E_HEADER` (a static error, not `E_PARAM_INVALID`).
 - **`choice<type>`** (v0.2) refers to a shared choice type (§5.12). It is valid only as the `ptype` of a **named input**: a bare `choice<…>`, an output item, and a primitive's `effect` string (parsed without a source unit) are `E_HEADER` ("type references need a source unit" for the last). The reference needs `<` directly after `choice`, so it cannot be confused with the inline `choice{…}`. A malformed reference (`choice<>`, an unterminated `<`, a name that is not a `word-name` or `vocab-name:word-name`) is `E_HEADER`; a reference that does not resolve is `E_UNDEFINED`, `E_AMBIGUOUS`, `E_NO_VOCAB` or `E_PRIVATE` (§5.12), positioned at the header item. A constraint after it is `E_HEADER` as for `choice{…}`. The expanded slot is exactly the slot `choice{…}` with the same options would give (§12.3).
 - Duplicate names among the named items of one header, a reserved name, or an unknown type is `E_HEADER`.
@@ -510,7 +510,7 @@ A constraint is checked at every word boundary where the slot is an input (§4.3
 
 At most one length/range part and at most one `pattern` part may appear per constraint. `lo > hi`, a negative length, or `..` with no bounds is `E_HEADER`. Bounds of `int` constraints MUST be safe integers.
 
-`pattern` is a JavaScript regular expression source compiled with the `u` flag and tested as `^(?:source)$`. It MUST compile (else `E_HEADER`) and be at most `limits.maxRegexLength` (default 1024) code points. Patterns are evaluated by the host regex engine. (Phase 2 exception, see RECIPES.md §4.1: the regex primitives of `@forge/ops` run user regexes on the host `RegExp` and are time-boxed from outside, by terminating the Worker; a bake that uses them is refused on a host that cannot do that.) **Risk**: a JavaScript regex can backtrack catastrophically, and a synchronous `RegExp.test` cannot be interrupted by the VM (§10.7). v0.2 only bounds the pattern length; real time-boxing of user-supplied regexes (a restricted engine or a step budget) is Phase 5 work, and primitives that run user regexes against input SHOULD NOT be exposed to untrusted recipes before then.
+`pattern` is a JavaScript regular expression source compiled with the `u` flag and tested as `^(?:source)$`. It MUST compile (else `E_HEADER`) and be at most `limits.maxRegexLength` (default 1024) code points. Patterns are evaluated by the host regex engine. (Phase 2 exception, see RECIPES.md §4.1: the regex primitives of `@forge/ops` run user regexes on the host `RegExp` and are time-boxed from outside, by terminating the Worker; a run that uses them is refused on a host that cannot do that.) **Risk**: a JavaScript regex can backtrack catastrophically, and a synchronous `RegExp.test` cannot be interrupted by the VM (§10.7). v0.2 only bounds the pattern length; real time-boxing of user-supplied regexes (a restricted engine or a step budget) is Phase 5 work, and primitives that run user regexes against input SHOULD NOT be exposed to untrusted pipelines before then.
 
 ### 5.6 Parameter types: runtime type and validation
 
@@ -520,12 +520,12 @@ At most one length/range part and at most one `pattern` part may appear per cons
 | `bytes` `str` `int` `num` `bool` `list` `quot` `record` `file` | same | constraint (§5.5) |
 | `number` | `int` or `num` | none (accepts both, no coercion) |
 | `choice{a\|b\|c}`, `choice<type>` | `str` | value is exactly one of the options (case-sensitive) |
-| `toggle{enc…}` | `bytes` | byte-length constraint. The **listed encodings** are metadata for the UI/recipe layer (how a user may type the value); the word receives decoded bytes. Bare `toggle` means `{utf8\|hex\|latin1\|base64}`. |
+| `toggle{enc…}` | `bytes` | byte-length constraint. The **listed encodings** are metadata for the UI/pipeline layer (how a user may type the value); the word receives decoded bytes. Bare `toggle` means `{utf8\|hex\|latin1\|base64}`. |
 | `key{enc…}` | `bytes` | as `toggle`; additionally marks the value as secret key material (UI may mask it). Bare `key` means `{utf8\|hex\|latin1\|base64}`. |
 | `regex` | `str` | at most `limits.maxRegexLength` code points and `new RegExp(source, "u")` compiles |
 | `charset` | `str` | non-empty, **no repeated code point**, length constraint if any |
 
-Because `toggle`, `key` and `charset` take their runtime type only, the recipe layer (Phase 2) is responsible for turning a user's `{ value, enc }` into bytes before pushing it (§14). The word never sees an encoding name.
+Because `toggle`, `key` and `charset` take their runtime type only, the pipeline layer (Phase 2) is responsible for turning a user's `{ value, enc }` into bytes before pushing it (§14). The word never sees an encoding name.
 
 ### 5.7 Public and private words
 
@@ -567,7 +567,7 @@ META: rot
 | `expects` | one string | singular. A short name of the data the word expects (`gzip data`), for a UI to show beside what the data looks like. The `use-when` text rules with a limit of **64** code points: one line, no control character, not empty or white space only, no leading or trailing white space. Plain text only |
 | `checks` | `<scope> <test> <arguments>` | repeatable, accumulates in order; at most **8** per word over all `META:` blocks. A declarative test on the word's data, see "`checks` and `expects`" below. Besides strings, the arguments are words and numbers: this is the one clause in which a number token is allowed |
 
-**`checks` and `expects`.** Content facts about a word's data, for tools that reason about it (the Operations pane's type fit, Magic). They are data: strings and numbers, never FL, and a user word's checks have the same limits as a bundled word's. The clauses are validated here; what a test means on real data is decided by the evaluator that reads them (`@forge/ops/checks`), not by the language, and a check never changes how a word runs. `checks` and `expects` are not part of a word's hashed source, so they never change `meta.hash`.
+**`checks` and `expects`.** Content facts about a word's data, for tools that reason about it (the Operations pane's type fit, Detect). They are data: strings and numbers, never FL, and a user word's checks have the same limits as a bundled word's. The clauses are validated here; what a test means on real data is decided by the evaluator that reads them (`@forge/ops/checks`), not by the language, and a check never changes how a word runs. `checks` and `expects` are not part of a word's hashed source, so they never change `meta.hash`.
 
 `checks <scope> <test> <arguments> ;`: the scope is `input` (the data the word receives) or `output` (the data it returns); anything else is `E_META`. Each string argument is at most **1024** code points (`E_META` over it). A numeric argument is an integer or float literal of §2.4 and §2.5. The tests:
 
@@ -582,7 +582,7 @@ META: rot
 | `utf8` | none | `{ kind: "utf8" }` | the whole data is well-formed UTF-8 |
 | `binary` | none | `{ kind: "binary" }` | the negation of `utf8`: the data is **not** well-formed UTF-8. For an operation that expects binary data and has no signature. Allowed for either scope, used on `input` in practice |
 
-A `<share>` is a number above 0 and at most 1, and the stored `min` is always present (the default is written out). The two forms of `magic-bytes` are told apart by the first argument (`format`, a bare word, or a string). A wrong number or kind of arguments, a number out of range, a bad pattern and a ninth check are `E_META` with `detail.clause = "checks"`; all but the ninth also carry `detail.reason`. How several checks combine (checks of one scope all have to hold, three-valued results, prefix limits) belongs to the evaluator and is described in PLAN.md ("Magic and content checks").
+A `<share>` is a number above 0 and at most 1, and the stored `min` is always present (the default is written out). The two forms of `magic-bytes` are told apart by the first argument (`format`, a bare word, or a string). A wrong number or kind of arguments, a number out of range, a bad pattern and a ninth check are `E_META` with `detail.clause = "checks"`; all but the ninth also carry `detail.reason`. How several checks combine (checks of one scope all have to hold, three-valued results, prefix limits) belongs to the evaluator and is described in PLAN.md ("Detect and content checks").
 
 `expects "<what>" ;` sets the name the word has for the data it expects. A tool may fall back to the name of the word's named signature when a word has none.
 
@@ -614,7 +614,7 @@ So the scheme is lowercase `https` only (no `http`, `javascript:`, `data:`, `mai
 - The runtime stores only the direction that was declared, as `discovery.inverse`, a qualified name. It does not make the relation symmetric: `@forge/ops`'s `buildHelp` computes the symmetric closure ([RECIPES.md](RECIPES.md) §2.7).
 - A repeated `inverse` is `E_META` (`'inverse' is already set`).
 
-**`helper`.** `helper ;` sets `WordMeta.op` to `false`. `exported` stays `true`: the word is public, found by `USING:`, listed by `words`, callable from other vocabularies and shown by `help`. It is just not an operation, so the catalogue excludes it, a recipe cannot name it and a UI does not list it (§5.7; [RECIPES.md](RECIPES.md) §2.2). The clause takes no arguments (`E_META` otherwise); a repeat is harmless; on a word with no input it is accepted (`op` is already false). It is the way to share a word with inputs between vocabularies without a catalogue entry.
+**`helper`.** `helper ;` sets `WordMeta.op` to `false`. `exported` stays `true`: the word is public, found by `USING:`, listed by `words`, callable from other vocabularies and shown by `help`. It is just not an operation, so the catalogue excludes it, a pipeline cannot name it and a UI does not list it (§5.7; [RECIPES.md](RECIPES.md) §2.2). The clause takes no arguments (`E_META` otherwise); a repeat is harmless; on a word with no input it is accepted (`op` is already false). It is the way to share a word with inputs between vocabularies without a catalogue entry.
 
 
 ### 5.10 `CONSTANT` and `VARIABLE`
@@ -1045,7 +1045,7 @@ A `bytes` value that is bound to a `key`-typed input slot (§5.6) is marked **se
 | `detail` | `Record<string, unknown>` | code-specific fields, see table |
 | `cause` | `unknown` | wrapped original (for `E_PRIMITIVE`); `Error.cause` |
 
-`name` is `"ForgeError"`. `toJSON()` returns all fields (`framesSkipped` included) with values replaced by `.s` reprs. Errors are never smuggled into output text. The outermost frames are kept because the recipe layer attributes an error to a recipe step from the frame of the compiled recipe word, which sits at the **bottom** of the return stack; 32 outermost frames always contain every frame of it (RECIPES.md §5.7). The snapshot of values stays at the top 16 (`stackSnapshot`).
+`name` is `"ForgeError"`. `toJSON()` returns all fields (`framesSkipped` included) with values replaced by `.s` reprs. Errors are never smuggled into output text. The outermost frames are kept because the pipeline layer attributes an error to a pipeline step from the frame of the compiled pipeline word, which sits at the **bottom** of the return stack; 32 outermost frames always contain every frame of it (RECIPES.md §5.7). The snapshot of values stays at the top 16 (`stackSnapshot`).
 
 ### 11.0 Malformed forms: which code
 
@@ -1434,13 +1434,13 @@ Resolution is unaffected for existing code (§6.2 puts the current vocabulary an
 
 Total: **173** words (12 stack + 39 arithmetic, comparison and maths, counting `< > <= >=` individually + 9 logic and bitwise + 25 sequences and records + 25 conversion + 29 control + 7 printing and introspection + 19 prelude words). By kind: 40 intrinsic, 109 primitive (69 from v0.1, 21 from v0.2, 6 integer words added after v0.2, `int>be-bytes` among them, moved from the prelude, 11 of Group L-A, §8 of LANGUAGE-0.3, and the 2 JSON words `json>value` and `value>json`, §7 of LANGUAGE-0.3), 5 runtime-supplied and 19 prelude words. The 102 words of v0.1 are unchanged. The prelude also defines one private helper, `core:_lead-step`, which is not counted.
 
-Recipe-oriented vocabularies (`encoding`, `classical`, …) arrive in Phase 4. Nothing in `core` can reach the network, DOM, storage or clock.
+Pipeline-oriented vocabularies (`encoding`, `classical`, …) arrive in Phase 4. Nothing in `core` can reach the network, DOM, storage or clock.
 
 ---
 
-## 14. Recipe compilation
+## 14. Pipeline compilation
 
-Superseded by [RECIPES.md](RECIPES.md) (§3 recipe JSON, §5 compilation to FL, §6 the canonical text form). In short: a recipe compiles to one colon word of literals followed by qualified word calls, one step per line, and `fork` uses the `fork` combinator of §8. The header is `( bytes -- any )`, not `( bytes -- bytes )`, and the exact text, the parameter literals, disabled steps and breakpoints are defined there.
+Superseded by [RECIPES.md](RECIPES.md) (§3 pipeline JSON, §5 compilation to FL, §6 the canonical text form). In short: a pipeline compiles to one colon word of literals followed by qualified word calls, one step per line, and `fork` uses the `fork` combinator of §8. The header is `( bytes -- any )`, not `( bytes -- bytes )`, and the exact text, the parameter literals, disabled steps and breakpoints are defined there.
 
 ---
 
@@ -5082,16 +5082,16 @@ Decisions the plan did not fix. D1 to D49 are final for v0.1; D50 to D68 were ta
 | D4 | `CONSTANT`/`VARIABLE` take exactly one preceding literal. | No compile-time evaluation engine needed; identical in units and console. A computed table is a `MEMO:` word (D57). |
 | D5 | Redefinition allowed across units and at the console with old references bound early; an error within one unit. | Forth semantics for the REPL, but catches copy-paste mistakes in files. |
 | D6 | No forward references and no mutual recursion; `recurse` for self-calls; no TCO. | Keeps the compiler single-pass and the return-stack limit meaningful. |
-| D7 | No `IF ELSE THEN` / `DO LOOP`; combinators only. | One control-flow model that also covers recipes and the lowering rules. |
+| D7 | No `IF ELSE THEN` / `DO LOOP`; combinators only. | One control-flow model that also covers pipelines and the lowering rules. |
 | D8 | No user-defined parsing or immediate words. | Keeps the reader context-free except the header rule, and untrusted code unable to change parsing. |
 | D9 | No truthiness; `bool` only. | Avoids `0`/`""` surprises in a language for data transformation. |
-| D10 | List literal `{ … }` exists and evaluates its contents; there is no record literal. | Needed to build data in tests and recipes; records come from `>record` or primitives. |
+| D10 | List literal `{ … }` exists and evaluates its contents; there is no record literal. | Needed to build data in tests and pipelines; records come from `>record` or primitives. |
 | D11 | Char literal produces an `int` (code point); no `char` tag. | Keeps the value model to the nine PLAN tags. |
-| D12 | `true`/`false` are reader literals. | Defaults in headers and recipes need them; cannot be shadowed. |
+| D12 | `true`/`false` are reader literals. | Defaults in headers and pipelines need them; cannot be shadowed. |
 | D13 | Coercion applies to inputs only; outputs are validated, not coerced. | A word's output type is a promise the word must keep. |
 | D14 | Named inputs are consumed into locals; anonymous inputs stay on the stack. | Matches the `rot` example (`str` flows through, `amount` is local). |
-| D15 | Defaults are metadata; the VM never supplies missing arguments. | Keeps the VM simple and the recipe compiler explicit. |
-| D16 | `toggle`/`key` parameters receive decoded `bytes`; the listed encodings are UI metadata. | One stack slot per parameter; the recipe layer owns text-to-bytes. |
+| D15 | Defaults are metadata; the VM never supplies missing arguments. | Keeps the VM simple and the pipeline compiler explicit. |
+| D16 | `toggle`/`key` parameters receive decoded `bytes`; the listed encodings are UI metadata. | One stack slot per parameter; the pipeline layer owns text-to-bytes. |
 | D17 | Stack effects are enforced at runtime on word exit (`E_EFFECT`); `-- ..` opts out of the output check. | Containment without a static checker; combinators stay expressible. |
 | D18 | Loop bodies must be stack-neutral per iteration. | Makes loops analysable and error messages local. |
 | D19 | `try` takes body and handler quotations; `E_ABORTED`, all `E_LIMIT_*`, `E_FORBIDDEN` and `E_INTERNAL` are uncatchable; the handler gets an error record (including `detail`) and is itself unprotected. | Untrusted code cannot swallow resource limits or policy denials. |
@@ -5109,8 +5109,8 @@ Decisions the plan did not fix. D1 to D49 are final for v0.1; D50 to D68 were ta
 | D31 | Variables are `n` / `n!` word pairs, type-fixed by the initial literal. | No `ref` tag or `@`/`!` needed. |
 | D32 | Console segments share one stack; definitions are staged first. | Predictable `: f … ; f` on one line. |
 | D33 | Hash covers the verbatim source text of the definition only. | Identity of code, not documentation. |
-| D34 | `breakpoints` are `{word, ip?}`; the debugger maps lines to `ip` using `positions`. | Keeps VM hooks independent of the recipe layer. |
-| D35 | `fork` is a `core` intrinsic over `str`/`bytes`. | PLAN §3.6 compiles recipe forks to it. |
+| D34 | `breakpoints` are `{word, ip?}`; the debugger maps lines to `ip` using `positions`. | Keeps VM hooks independent of the pipeline layer. |
+| D35 | `fork` is a `core` intrinsic over `str`/`bytes`. | PLAN §3.6 compiles pipeline forks to it. |
 | D36 | A frame floor: a word cannot pop below its own `base`, nor a `try` body below the stack at `try` entry; `depth`/`clear` are floor-relative. | Contains a buggy word's damage to its own frame; makes `E_EFFECT` reliable. |
 | D37 | Classical-cipher words take and return `bytes` and touch only ASCII letters. | Binary-safe by construction; text enters through the documented `str`→`bytes` coercion. |
 | D38 | `each map mapi filter reduce` accept `list`, `bytes` (elements are ints 0..255) and `str` (elements are code-point ints). | Byte-level ciphers need no list round trip. |
@@ -5118,7 +5118,7 @@ Decisions the plan did not fix. D1 to D49 are final for v0.1; D50 to D68 were ta
 | D40 | Lowered loops emit `dmark`/`dcheck` so that they check depth exactly like intrinsic loops. | Lowering is unobservable except for step counts. |
 | D41 | `fork` pieces follow `split` rules (empty input is one empty piece; trailing separator a trailing empty piece); separator, joiner and results are coerced to the data's tag. | Round-trips (`split` then `join`) are lossless. |
 | D42 | `key`-typed values are marked secret and rendered `<redacted>` in diagnostics. | Keys do not leak into logs, traces or shared error reports. |
-| D43 | Sync SHA-256 in-repo; the hash covers callees transitively; intrinsics/primitives hash name, effect and version. | A recipe pinned to a hash detects drift anywhere below it. |
+| D43 | Sync SHA-256 in-repo; the hash covers callees transitively; intrinsics/primitives hash name, effect and version. | A pipeline pinned to a hash detects drift anywhere below it. |
 | D44 | Primitives must be pure with respect to their arguments (no mutation, no aliased results); the harness enforces it. | Values are shared structurally by the VM. |
 | D45 | `W_SHADOW` warns when a local, a header name or a `:>` name (D56), hides a visible word. | Locals shadow words silently otherwise. |
 | D46 | An oversize integer literal is `E_LIMIT_VALUE`, raised by the reader. | One code for every over-`maxIntBits` integer. |
@@ -5130,14 +5130,14 @@ Decisions the plan did not fix. D1 to D49 are final for v0.1; D50 to D68 were ta
 | D52 | `inverse` names one public word of the **same vocabulary**, checked at the end of the unit; the runtime stores only the declared direction and `buildHelp` computes the symmetric closure. | No cross-vocabulary dependency cycles in the scanner; `META:` edits only its own word. |
 | D53 | `helper ;` sets `WordMeta.op` to `false`; `INTERNAL_VOCABS` is unchanged. | The smallest way to be public but not an operation. |
 | D54 | Shared `choice` types are expanded at compile time, live in a namespace of their own, and a word's hash gains a `choice <typehash>` line only when its header uses one. A type name may not contain `<` or `>`. | Pins notice a changed option list; every other hash is untouched. |
-| D55 | `help.json` is a separate, lazily loaded build output; `catalogue.json`, `CatalogueOp` and `Catalogue.format` do not change. | A lean start-up and stable `catalogue` versions in stored recipes. |
+| D55 | `help.json` is a separate, lazily loaded build output; `catalogue.json`, `CatalogueOp` and `Catalogue.format` do not change. | A lean start-up and stable `catalogue` versions in stored pipelines. |
 | D56 | `:>` binds one name. A quotation that contains one (transitively through parts lowered inline) is marked `own` and starts every call from a fresh copy of its environment. A `while` or `loop` that contains one is not lowered. | Closures stay correct without mutable shared slots. |
 | D57 | `MEMO:` words are evaluated on first use inside the calling run (the caller's limits are the budget), cached per entry and per runtime under a byte cap, and must be pure. `warm()` is the explicit load budget. A value that holds a `quot`, or does not fit the cap, is returned and not cached. | One async path; `load()` stays free of user code (§1, D23). |
 | D58 | `collect*` is a return-stack frame; `emit` acts on the innermost active collector in the dynamic extent; the size is checked as the collector grows and the result is charged once. A memo build hides its callers' collectors. | Linear time and allocation without a mutable value (D44). |
 | D59 | `cond` and `case` take lists of quotations and are not lowered; `find` returns an index or −1; `sort-by` takes a list; `exit` is valid only where it compiles to a jump (so never inside `cond`/`case` branches or a loop that contains `:>`). | No new syntax (D7, D8); no null value (§3.1). |
 | D60 | The transcendental words follow the host `Math`; `str>num` is strict and returns `num`. | Smallest implementation; the non-guarantee is documented (§3.2). |
 | D61 | Twenty `util` words are promoted into `core` as an FL prelude (verbatim `util` bodies, `raise:range` replaced by `fail-range`), compiled under the default limits, never the caller's; `util` and `raise` stay unchanged; `fail-coerce` and `fail-range` raise the errors of `raise:coerce` and `raise:range`. The hash covers text and callees, not the vocabulary, so a promoted word can equal its `util` twin. `createRuntime` is about 1.7 ms slower (accepted). | No behaviour change; equivalence by construction. |
-| D62 | `ForgeError.frames` keeps the word and quotation frames: all of them up to 64, otherwise the 32 innermost and the 32 outermost, and reports `framesSkipped`. | Recipe step attribution needs the outermost frames. |
+| D62 | `ForgeError.frames` keeps the word and quotation frames: all of them up to 64, otherwise the 32 innermost and the 32 outermost, and reports `framesSkipped`. | Pipeline step attribution needs the outermost frames. |
 | D63 | `checks` (declarative tests on a word's input and output) and `expects` (the name of the data it expects) are `META:` clauses of WP 6.22, stored in `WordDiscovery` and never in a word hash or the catalogue; `checks` has the tests `regex`, `charset`, `entropy`, `magic-bytes` (a hex signature, or `format "<id>"` for a named one), `printable`, `utf8` and `binary`, at most 8 per word, and is the only clause that takes number tokens. `@forge/ops` extracts them into a lazily loaded `checks.json`. | The content facts of an operation have one source, with the limits of any other untrusted text. |
 | D64 | The cases of a feature that did not exist yet were staged in LANGUAGE-0.2.md under an `fl-proposed` fence and numbered C201 and up; they are now in §16 under their numbers, and the harness reads this document only. | The harness ran only what existed. |
 | D65 | `use-when` is one line of at most 160 code points; at most 8 `link` clauses of an `https` URL (at most 300 code points) and an optional label (80); `link` is accepted in every unit and the UI treats non-bundle links as untrusted. | Short enough for a list row; navigation only, never a load. |

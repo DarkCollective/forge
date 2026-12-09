@@ -27,7 +27,7 @@ The words:
 
 `VOCABULARY` is not in the standard set. It is a common system word, a named wordlist that replaces the top of the order when invoked (from memory). The usual idiom is `ALSO crypto DEFINITIONS`, then `PREVIOUS DEFINITIONS` to undo it.
 
-**Problems for Forge.** The search order is mutable global state. The meaning of a source file depends on whatever order was active when it was read. There is no qualified lookup in standard Forth, so a name in a hidden list can be reached only by editing the order. Shadowing is silent. None of that suits shared recipes.
+**Problems for Forge.** The search order is mutable global state. The meaning of a source file depends on whatever order was active when it was read. There is no qualified lookup in standard Forth, so a name in a hidden list can be reached only by editing the order. Shadowing is silent. None of that suits shared pipelines.
 
 **What to borrow.** Keep the data structure, a wordlist per vocabulary, and make resolution lexical and per-compilation-unit.
 
@@ -49,7 +49,7 @@ Factor's loader works along these lines. I could not confirm the exact Factor se
 - Lesson: the declared-effect-with-names idea is exactly what Forge needs for parameters. Factor treats the names as comments, and Forge can make them meaningful.
 
 ### Joy and Cat
-- Joy is purely functional and concatenative. Programs are lists, and a quotation is a data list that can be run. Cat adds static type inference for stack effects (from memory). Lesson: quotations as plain data make a recipe trivially serialisable, and inferred effects let the UI check that op N's output type fits op N+1's input.
+- Joy is purely functional and concatenative. Programs are lists, and a quotation is a data list that can be run. Cat adds static type inference for stack effects (from memory). Lesson: quotations as plain data make a pipeline trivially serialisable, and inferred effects let the UI check that op N's output type fits op N+1's input.
 
 ### Kitten
 - [kittenlang.org](https://kittenlang.org/) (verified): concatenative, statically typed with Hindley-Milner inference, with a permission/effect system (`+IO`). Lesson: tracking an effect label such as `+async` or `+random` on words is cheap. Forge could use it to mark words that need WebCrypto or randomness, which matters for determinism and sandboxing.
@@ -77,7 +77,7 @@ Forge's central abstraction is that data flows as bytes and ops are lenient abou
 
 - **Bytes is the canonical interchange type.** A string is a UTF-8 view of bytes. An op declares input and output types in its effect (`bytes -- bytes`, `str -- str`).
 - The runtime owns a small **coercion table**, applied only at word boundaries where the declared input type differs from the actual top of stack. Examples: `str -> bytes` (UTF-8 encode), `bytes -> str` (UTF-8 decode, with a replacement-character policy), `number -> bigint`, `list<byte-ish> -> bytes`. Anything else is a type error.
-- Make coercions visible. A recipe's trace records "coerced str to bytes before XOR", and the UI can show a small badge. Make lossy ones (`bytes -> str` on invalid UTF-8) configurable per recipe, with a strict default.
+- Make coercions visible. A pipeline's trace records "coerced str to bytes before XOR", and the UI can show a small badge. Make lossy ones (`bytes -> str` on invalid UTF-8) configurable per pipeline, with a strict default.
 - Bytes are immutable by convention. Copy-on-write avoids defensive copies, and large inputs can be transferred to Workers.
 - Add a `record` (string-keyed map) for structured outputs and for parameter bags. This is a small cost and pays off for later features.
 
@@ -133,20 +133,20 @@ defineOp({ name: "rot13", vocab: "crypto",
 ```
 Pros: type-checked in TS and trivial UI generation. Cons: the metadata and the word can drift, and user-defined ops cannot carry metadata unless they also go through TS.
 
-**Recommendation: sketch 1 for the common case, desugaring into sketch 2's data.** The parser turns the header into a metadata record (`{params, in, out}`) stored on the word entry. A trailing optional `META{ ... }` block adds category, help, choices and per-parameter docs. Stored metadata is plain JSON, so the TS-side registry (sketch 3) and the language are two views of the same record. Parameters become ordinary stack inputs in the body, in declaration order. A recipe supplies them by pushing literals before the call, with no hidden binding machinery.
+**Recommendation: sketch 1 for the common case, desugaring into sketch 2's data.** The parser turns the header into a metadata record (`{params, in, out}`) stored on the word entry. A trailing optional `META{ ... }` block adds category, help, choices and per-parameter docs. Stored metadata is plain JSON, so the TS-side registry (sketch 3) and the language are two views of the same record. Parameters become ordinary stack inputs in the body, in declaration order. A pipeline supplies them by pushing literals before the call, with no hidden binding machinery.
 
 ### d. Primitives versus language words
 
 **Recommend a thin TS kernel and everything else in the language.**
 
 - TS primitives: stack and control words, arithmetic, byte buffer operations, and the heavy codecs and ciphers (Base64, hashing, AES via WebCrypto, compression). These are where performance and correctness matter.
-- Language words: composition, wrappers that set defaults, aliases, recipes, and simple transformations.
+- Language words: composition, wrappers that set defaults, aliases, pipelines, and simple transformations.
 - FFI boundary: a primitive is registered as `{name, vocab, effect, fn(args) -> results | Promise<results>}`. The runtime pops the declared inputs, applies the coercion table, calls `fn` with typed JS values, validates outputs, and pushes them. A primitive never touches the stack directly, so a stack-discipline bug cannot corrupt the VM, and it is easy to unit-test as a pure function. This is a stricter version of WAForth's `bind` / `bindAsync` ([README](https://github.com/remko/waforth)).
 - Every op in the UI is then either a primitive or a language word, with identical metadata.
 
-### e. Recipes as words
+### e. Pipelines as words
 
-A recipe is a list of steps `(opRef, params)`. Compile it to a word by emitting, per step, the literals for bound parameters followed by the op call:
+A pipeline is a list of steps `(opRef, params)`. Compile it to a word by emitting, per step, the literals for bound parameters followed by the op call:
 
 ```
 : my-recipe ( bytes -- bytes )
@@ -156,12 +156,12 @@ A recipe is a list of steps `(opRef, params)`. Compile it to a word by emitting,
 
 **Round-trip requirement.** Don't parse arbitrary source back into a pipeline. Make the canonical form a **restricted subset** that the UI can always regenerate and read back:
 
-- Canonical recipe source is a sequence of `<literal>* <qualified-word>` steps, with no control flow, produced only by the serialiser.
-- Alongside the source, store the recipe as JSON: `{version, steps:[{op:"crypto:from-base64", params:{...}, disabled?:bool}]}`. The word is derived from the JSON by compiling, and the UI edits only the JSON. Hand-written words that fall outside the subset still run and appear in the UI as a single opaque "custom word" step.
-- Always store fully qualified names plus a content-hash or version for each referenced op, so a recipe does not change meaning when a vocabulary updates.
+- Canonical pipeline source is a sequence of `<literal>* <qualified-word>` steps, with no control flow, produced only by the serialiser.
+- Alongside the source, store the pipeline as JSON: `{version, steps:[{op:"crypto:from-base64", params:{...}, disabled?:bool}]}`. The word is derived from the JSON by compiling, and the UI edits only the JSON. Hand-written words that fall outside the subset still run and appear in the UI as a single opaque "custom word" step.
+- Always store fully qualified names plus a content-hash or version for each referenced op, so a pipeline does not change meaning when a vocabulary updates.
 - Include "breakpoint" and "disable" flags in the step data, and make "disable" compile to omission.
 
-Sharing a recipe is then a short JSON document (or its URL-fragment encoding), which is the thing the security model below has to treat as untrusted.
+Sharing a pipeline is then a short JSON document (or its URL-fragment encoding), which is the thing the security model below has to treat as untrusted.
 
 ### f. Security of loading shared code
 
@@ -171,7 +171,7 @@ Threats: infinite loops, memory exhaustion, access to the page, exfiltration, an
 - **Run in a Worker** with no DOM, hold the capability table inside, and `terminate()` on timeout. For stronger isolation, serve the Worker from a sandboxed iframe or a separate origin with a restrictive CSP (`default-src 'none'`, no `connect-src`), which also blocks network exfiltration from the Worker (the CSP part is from memory; verify against current browser behaviour).
 - **Resource limits** enforced in the VM loop: max steps, max stack and return-stack depth, max recursion, max bytes per value and in total, and a wall-clock deadline. Reject over-limit with a named error.
 - **Treat metadata as data.** Render help text and names as text (or sanitised Markdown), never as HTML. Validate parameter definitions against a schema before showing a form, and bound regex-shaped validators.
-- **Trust levels.** Built-in vocabularies are trusted. A recipe from a URL can reference only existing registered ops and cannot define new primitives. Loading a user vocabulary containing new language words is allowed, because words cannot exceed the capabilities of the primitives they call. Show the user what a shared recipe imports before running it.
+- **Trust levels.** Built-in vocabularies are trusted. A pipeline from a URL can reference only existing registered ops and cannot define new primitives. Loading a user vocabulary containing new language words is allowed, because words cannot exceed the capabilities of the primitives they call. Show the user what a shared pipeline imports before running it.
 - **Determinism option**: forbid `+random`/`+time`-style effect-labelled words in a "reproducible" mode (Kitten-like effect labels, above).
 
 ## 4. Summary of recommendations
@@ -181,7 +181,7 @@ Threats: infinite loops, memory exhaustion, access to the page, exfiltration, an
 3. A bytecode VM with explicit stacks, step counting and an AbortSignal, running in a Worker, with async primitives returning Promises.
 4. Factor-style typed header with defaults and ranges, desugared to a JSON metadata record, with an optional `META{}` block for the rest.
 5. A thin TS kernel for heavy primitives, called through a typed registry that pops, coerces and validates around the function.
-6. Recipes stored as JSON of qualified op steps, compiled to a word, with a restricted canonical subset so the UI round-trips.
+6. Pipelines stored as JSON of qualified op steps, compiled to a word, with a restricted canonical subset so the UI round-trips.
 7. Capability-by-registry, Worker isolation, hard resource limits, and metadata treated as untrusted text.
 
 ## Sources
