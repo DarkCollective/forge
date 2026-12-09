@@ -43,7 +43,7 @@ export const primitives: readonly PrimitiveDef[] = [
       return found.slice();
     },
     {
-      doc: "The raw bytes of the input tab with this exact name, from the named inputs of the bake (private helper of input:tab).",
+      doc: "The raw bytes of the input tab with this exact name, from the named inputs of the run (private helper of input:tab).",
       category: "Input",
     },
   ),

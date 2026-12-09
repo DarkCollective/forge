@@ -94,7 +94,7 @@ export const primitives: readonly PrimitiveDef[] = [
           throw new ForgeError({
             code: "E_PRIMITIVE",
             message:
-              "magic:magic needs the Forge worker, which provides the Magic engine; this runtime has none",
+              "magic:magic needs the Forge worker, which provides the Detect engine; this runtime has none",
             detail: { reason: "no-magic-host" },
           });
         }
@@ -110,7 +110,7 @@ export const primitives: readonly PrimitiveDef[] = [
       },
       {
         effects: ["+async"],
-        doc: "The candidates of the Magic engine for the data, as a list of { recipe:str score:int reasons:list preview:str } lists, best first; the score is 100 times the score (private helper of magic:magic).",
+        doc: "The candidates of the Detect engine for the data, as a list of { pipeline:str score:int reasons:list preview:str } lists, best first; the score is 100 times the score (private helper of magic:magic).",
         category: "Forensics",
       },
     ),

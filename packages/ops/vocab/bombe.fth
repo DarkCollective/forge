@@ -334,7 +334,7 @@ true VARIABLE _check
   _menu len 3 div dup orders * _max-work >
   [ "rotors, crib: " orders int>str cat " rotor orders times " cat swap int>str cat
     " menu edges is over the limit of " cat _max-work int>str cat
-    " (more would not finish in a bake): use fewer rotors or a shorter crib" cat fail-range ]
+    " (more would not finish in a run): use fewer rotors or a shorter crib" cat fail-range ]
   [ drop ] if ;
 
 : _go ( data:bytes crib:str names:list -- bytes )

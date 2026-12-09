@@ -145,12 +145,12 @@ describe("magic:magic (the host dependency, WP 6.33)", () => {
     expect(top(r)).toEqual(
       str(
         [
-          "recipe: base64:decode hex:decode",
+          "pipeline: base64:decode hex:decode",
           "score: 1.30",
           "reasons: valid UTF-8 text; decoded",
           "output: a\\tb\\n\\\\ \\x01 é",
           "",
-          "recipe: x:y",
+          "pipeline: x:y",
           "score: 0.07",
           "reasons: ",
           "output: �A",

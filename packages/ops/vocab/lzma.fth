@@ -35,7 +35,7 @@ META: compress
   out ;
 
 : decompress ( data:bytes -- bytes )
-  "The bytes of an LZMA stream in the .lzma format. The header is checked (shorter than 13 bytes, or a properties byte out of range, is E_COERCE). A declared size above the value limit (16 MiB for shared recipes, 64 MiB otherwise) is E_LIMIT_VALUE before anything is decoded. An unknown size (all 0xFF, as xz and Python write it) is decoded only up to the limit, and more output is E_LIMIT_VALUE: the decompression bomb rule of the wave 6 conventions. Corrupt or cut-short data is E_COERCE naming the fault, and so is output whose length differs from the declared size." doc
+  "The bytes of an LZMA stream in the .lzma format. The header is checked (shorter than 13 bytes, or a properties byte out of range, is E_COERCE). A declared size above the value limit (16 MiB for shared pipelines, 64 MiB otherwise) is E_LIMIT_VALUE before anything is decoded. An unknown size (all 0xFF, as xz and Python write it) is decoded only up to the limit, and more output is E_LIMIT_VALUE: the decompression bomb rule of the wave 6 conventions. Corrupt or cut-short data is E_COERCE naming the fault, and so is output whose length differs from the declared size." doc
   "Compression" category
   data _check-header
   data _decode _check-size ;
