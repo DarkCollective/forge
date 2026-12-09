@@ -76,11 +76,11 @@ test("a layered input: the chain is the top candidate, and Add to pipeline puts 
   await expect(candidates(page).first().locator("ol.steps code")).toHaveText(CHAIN);
   await expect(candidates(page).first()).toContainText(PLAIN.slice(0, 40));
   await expect(candidates(page).first().getByRole("list", { name: "Reasons" })).toBeVisible();
-  await expect(status(page)).toHaveText(/Magic found \d+ candidates?/);
+  await expect(status(page)).toHaveText(/Detect found \d+ candidates?/);
 
   await candidates(page)
     .first()
-    .getByRole("button", { name: /Add to recipe/ })
+    .getByRole("button", { name: /Add to pipeline/ })
     .click();
   await expect(dialog(page).getByRole("dialog")).toBeHidden();
   await expect(cards(page)).toHaveCount(3);
@@ -99,7 +99,7 @@ test("with steps in the pipeline Add to pipeline asks first, and Undo brings the
   await runMagic(page);
   await candidates(page)
     .first()
-    .getByRole("button", { name: /Add to recipe/ })
+    .getByRole("button", { name: /Add to pipeline/ })
     .click();
   const confirm = dialog(page).getByRole("group", { name: "Replace the pipeline?" });
   await expect(confirm).toBeVisible();
@@ -112,7 +112,7 @@ test("with steps in the pipeline Add to pipeline asks first, and Undo brings the
 
   await candidates(page)
     .first()
-    .getByRole("button", { name: /Add to recipe/ })
+    .getByRole("button", { name: /Add to pipeline/ })
     .click();
   await dialog(page).getByRole("button", { name: "Replace the pipeline" }).click();
   await expect(cards(page)).toHaveCount(3);
@@ -171,7 +171,7 @@ test("a crib and a depth can be set, and Run again runs with them", async ({ pag
   await runMagic(page);
   await dialog(page).getByLabel("Depth, the most steps in a candidate").selectOption("2");
   await dialog(page).getByRole("button", { name: "Run again" }).click();
-  await expect(status(page)).toHaveText(/Magic found \d+ candidates?/);
+  await expect(status(page)).toHaveText(/Detect found \d+ candidates?/);
   await expect(candidates(page).first().locator("ol.steps code")).toHaveText([
     "base64:decode",
     "deflate:gunzip",
@@ -180,7 +180,7 @@ test("a crib and a depth can be set, and Run again runs with them", async ({ pag
   await dialog(page).getByLabel("Depth, the most steps in a candidate").selectOption("3");
   await dialog(page).getByRole("button", { name: "Run again" }).click();
   // The ranking with a crib is the engine's, tested there; here only that the crib is accepted.
-  await expect(status(page)).toHaveText(/Magic found \d+ candidates?/, { timeout: 30_000 });
+  await expect(status(page)).toHaveText(/Detect found \d+ candidates?/, { timeout: 30_000 });
 });
 
 const THEMES = [
@@ -200,7 +200,7 @@ for (const [label, id] of THEMES) {
     await audit(page, `${id} magic results`);
     await candidates(page)
       .first()
-      .getByRole("button", { name: /Add to recipe/ })
+      .getByRole("button", { name: /Add to pipeline/ })
       .click();
     await expect(dialog(page).getByRole("group", { name: "Replace the pipeline?" })).toBeVisible();
     await audit(page, `${id} magic replace prompt`);
