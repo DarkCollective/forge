@@ -650,6 +650,10 @@ Decided 2026-12-08:
 
 20. **Rarely used first-party ops may live in off-by-default FL-only packs.** Being rarely used is a valid reason for a pack ([PACKS.md](PACKS.md) §1.3): examples are extra cipher machines (Hagelin, Fialka), the check-digit family and old text encodings (uuencode, xxencode, yEnc). Core ops never depend on such a pack (the `core-depends-on-pack` check). A shared pipeline that uses an op from a disabled pack still gets the enable offer (PACKS.md §7.4).
 
+Decided 2026-12-09:
+
+21. **Ops live in their logical pack; the pack map.** Existing core ops may move into an off-by-default pack when the op belongs to the pack's logical family. No measurement is required. This replaces "existing core ops stay in core" ([PACKS.md](PACKS.md) §1.3, PK25). A move is per whole vocabulary, so op names (`vocab:name`) and shared links stay valid. A single word never moves to another vocabulary; the pack's help may point at it. Core never depends on a pack, so the hash vocabularies `md2`, `md6`, `has160`, `snefru`, `streebog`, `gost` and `sm3` stay in core (PK26). Every pack stays off by default (PK14, PK27). The map (PACKS.md §1.4): `machines` (`enigma`, `typex`, `bombe`, `sigaba`, `lorenz`, `colossus`), `national-crypto` (`gost28147`, `gost-mac`, `gost3410`, `sm2`, `sm4`), `binfmt` (`elf`), `identifiers` (`luhn`), and the new-op packs `legacy-text`, `cryptanalysis`, `stego` and `unicode-data`. The other candidates stay core ([OPS-CANDIDATES.md](OPS-CANDIDATES.md)). Open, not decided: whether the extra packs' source lives in a separate repository (PACKS.md PQ16).
+
 ## 10. Hosting and deployment
 
 Forge is a fully static site (`apps/web/dist`), hosted the same way as the Relix site, whose setup is in `relix/infra`.
