@@ -100,7 +100,7 @@ export function createRelixTextView(): TextView {
         ok: false,
         message:
           a.reason === "busy"
-            ? "The recipe is baking. Try again when it has finished."
+            ? "The pipeline is running. Try again when it has finished."
             : `The text could not be made (${a.reason}).`,
         notes: [],
       };

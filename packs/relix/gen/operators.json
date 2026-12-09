@@ -703,7 +703,7 @@
       "category": "Relix: sampling and solving",
       "browser": {
         "state": "no",
-        "note": "Needs the solver, which the browser build does not include (T13). The word exists so a shared recipe still loads; it fails at build time with `E_USER` and a message that names T13 (RX12)."
+        "note": "Needs the solver, which the browser build does not include (T13). The word exists so a shared pipeline still loads; it fails at build time with `E_USER` and a message that names T13 (RX12)."
       },
       "docKey": "advanced/optimize.md",
       "docKeys": ["advanced/optimize.md"],

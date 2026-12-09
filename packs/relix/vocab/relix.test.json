@@ -783,7 +783,7 @@
     }
   },
   {
-    "name": "input refuses a tab the bake does not have",
+    "name": "input refuses a tab the run does not have",
     "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
     "op": "relix:input",
     "params": {
@@ -1116,7 +1116,7 @@
     }
   },
   {
-    "name": "implicit run: a recipe that ends in a relation ends in a table",
+    "name": "implicit run: a pipeline that ends in a relation ends in a table",
     "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
     "op": "relix:from",
     "params": {
@@ -4806,7 +4806,7 @@
     }
   },
   {
-    "name": "inline: Type a small table into the recipe",
+    "name": "inline: Type a small table into the pipeline",
     "ref": "output of relix-web 1.0.0-rc13+web.1 (the engine of R1a), read against the word's use-when line",
     "op": "relix:inline",
     "params": {
@@ -4823,7 +4823,7 @@
       }
     },
     "example": {
-      "title": "Type a small table into the recipe",
+      "title": "Type a small table into the pipeline",
       "note": "Inline builds a relation from the table text, whatever the input is."
     }
   },

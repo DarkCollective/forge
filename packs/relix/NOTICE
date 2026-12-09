@@ -1,7 +1,7 @@
 Relix pack
 Copyright 2026 Darkcollective, LLC
 
-The Relix pack for Forge lets a recipe build and run relational queries on tables.
+The Relix pack for Forge lets a pipeline build and run relational queries on tables.
 It is licensed under the Apache License, Version 2.0.
 
 The pack runs the Relix engine in the browser. The engine is the file engine/relix-web.mjs

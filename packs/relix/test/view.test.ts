@@ -318,7 +318,7 @@ describe("the Worker's viewer and the page's text view", () => {
       { ...req, extView: async () => ({ status: "unavailable" as const, reason: "busy" }) },
       signal,
     );
-    expect(busy).toMatchObject({ ok: false, message: expect.stringContaining("baking") });
+    expect(busy).toMatchObject({ ok: false, message: expect.stringContaining("running") });
     expect(await answerView({ kind: "relix", payload: "not json" })).toMatchObject({
       status: "failed",
     });
