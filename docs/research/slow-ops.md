@@ -4,7 +4,7 @@ Status: design proposal, partly carried out (2026-11-16). The section 5 primitiv
 
 ## 1. The idea
 
-Some rare operations are slow when written in FL. The owner's idea is to mark them as slow (for example with a snail icon) and, when one is added to a recipe while auto-bake is on, to offer a choice: turn auto-bake off, or continue. If that works, a rare op no longer needs a TypeScript primitive just for speed, and PLAN §3.5 ("FL first") can be followed more strictly.
+Some rare operations are slow when written in FL. The owner's idea is to mark them as slow (for example with a snail icon) and, when one is added to a pipeline while auto-run is on, to offer a choice: turn auto-run off, or continue. If that works, a rare op no longer needs a TypeScript primitive just for speed, and PLAN §3.5 ("FL first") can be followed more strictly.
 
 ## 2. The constraint: a slow FL op usually fails, it does not run slowly
 
@@ -16,19 +16,19 @@ PLAN WP 1.6 sets the VM at 1e6 simple steps in under 200 ms, about 5 million ste
 | `maxTotalBytes` | 1 GiB | 256 MiB |
 | `maxMillis` | 30 000 | 10 000 |
 
-(`packages/lang/src/types.ts`, `packages/worker/src/types.ts`.) So a slow op does not take a minute. At that speed it reaches `E_LIMIT_STEPS` after 1 to 2 seconds, or `E_LIMIT_TOTAL` sooner, and the bake fails. The 10 second untrusted deadline is not the limit that bites for step-bound code.
+(`packages/lang/src/types.ts`, `packages/worker/src/types.ts`.) So a slow op does not take a minute. At that speed it reaches `E_LIMIT_STEPS` after 1 to 2 seconds, or `E_LIMIT_TOTAL` sooner, and the run fails. The 10 second untrusted deadline is not the limit that bites for step-bound code.
 
-The web app bakes everything with `trust: "untrusted"` (`apps/web/src/bake/controller.ts`, in `run`). A marker that only pauses auto-bake therefore does not help: a manual bake fails the same way. It helps only if the user can also raise the limits for that bake, and only for a recipe the user wrote or trusts. A recipe from a shared link must stay under the untrusted limits. Raising limits is a separate feature (a per-bake "allow more time" choice) and needs its own decision.
+The web app runs everything with `trust: "untrusted"` (`apps/web/src/bake/controller.ts`, in `run`). A marker that only pauses auto-run therefore does not help: a manual run fails the same way. It helps only if the user can also raise the limits for that run, and only for a pipeline the user wrote or trusts. A pipeline from a shared link must stay under the untrusted limits. Raising limits is a separate feature (a per-run "allow more time" choice) and needs its own decision.
 
-Cancellation, as found: `BakerClient.bake` (`packages/worker/src/client.ts`) cancels the active bake before it starts a new one, and terminates the worker if it has not stopped within the 1 second grace. In the controller, a newer bake makes the older one's result be discarded (the `seq` check). Auto-bake is debounced (`debounceMs` 300, `autoBake` true by default, `apps/web/src/state/actions.ts`), and the pending debounce is cancelled when auto-bake is switched off. So typing during a slow bake does cancel it; the cost is a restart from the start of the recipe each time.
+Cancellation, as found: `BakerClient.bake` (`packages/worker/src/client.ts`) cancels the active run before it starts a new one, and terminates the worker if it has not stopped within the 1 second grace. In the controller, a newer run makes the older one's result be discarded (the `seq` check). Auto-run is debounced (`debounceMs` 300, `autoBake` true by default, `apps/web/src/state/actions.ts`), and the pending debounce is cancelled when auto-run is switched off. So typing during a slow run does cancel it; the cost is a restart from the start of the pipeline each time.
 
 ## 3. Suggested UX refinement
 
-Trigger on how long a bake takes, not on adding the op. A snail op on 40 bytes is instant, and a warning there would be noise.
+Trigger on how long a run takes, not on adding the op. A snail op on 40 bytes is instant, and a warning there would be noise.
 
 - The Operations pane shows the snail on the op, with a measured note such as "comfortable up to ~N KB". N comes from the measurement spike (section 9); until then it is "to measure".
-- When a bake that includes a snail op takes longer than about 500 ms, auto-bake is paused for that recipe, with a bar: "Auto-bake paused: Snefru is slow on this input. [Resume] [Keep paused]". The 500 ms figure is a suggestion.
-- Magic (PLAN WP 6.29) skips snail ops. It runs candidates under the untrusted limits and a deadline, and a slow candidate would use up that deadline.
+- When a run that includes a snail op takes longer than about 500 ms, auto-run is paused for that pipeline, with a bar: "Auto-run paused: Snefru is slow on this input. [Resume] [Keep paused]". The 500 ms figure is a suggestion.
+- Detect (PLAN WP 6.29) skips snail ops. It runs candidates under the untrusted limits and a deadline, and a slow candidate would use up that deadline.
 - Metadata: a `META:` clause, for example `slow "comfortable up to 64 KiB" ;`, or a bare `slow ;` with the size taken from a test. The wording is a suggestion only. A new clause changes the language (the clause list in LANGUAGE.md §5.9), so it is an FL change as well as a UI one.
 
 ## 4. Decided: hashes and the catalogue version
@@ -78,7 +78,7 @@ Speed-only primitives, written by us (not library wrappers), for rare operations
 
 ## 7a. Measurement spike (2026-11-16)
 
-Four primitives were prototyped in pure FL (v0.2) on unmerged branches. Each prototype matched the primitive on all the op's vectors and on seeded random inputs. Steps are VM steps; the limits are 5,000,000 steps for untrusted bakes (the web app bakes everything untrusted) and 10,000,000 for trusted ones, with a default `maxTotalBytes` of 256 MiB untrusted and 1 GiB trusted. Each prototype is `packages/ops/spike/<op>.fth` with `packages/ops/src/spike-<op>.test.ts`, so it can be reused when the op is moved.
+Four primitives were prototyped in pure FL (v0.2) on unmerged branches. Each prototype matched the primitive on all the op's vectors and on seeded random inputs. Steps are VM steps; the limits are 5,000,000 steps for untrusted runs (the web app runs everything untrusted) and 10,000,000 for trusted ones, with a default `maxTotalBytes` of 256 MiB untrusted and 1 GiB trusted. Each prototype is `packages/ops/spike/<op>.fth` with `packages/ops/src/spike-<op>.test.ts`, so it can be reused when the op is moved.
 
 | Op (branch, commit) | Unit | Steps per unit | At 64 KiB: steps, FL time | Primitive at 64 KiB | Largest input under 5M / 10M steps | Binding limit | Lines, FL / TS |
 |---|---|---|---|---|---|---|---|
@@ -119,5 +119,5 @@ Conclusions the spike supports:
 
 1. Done: the measurement spike (section 7a). It gives a "comfortable up to" size for MD4, LS47 and Whirlpool, and shows that AMF is limited by allocation, not steps.
 2. A work package that moves the section 5 primitives back to FL with vectors unchanged. Hash and catalogue version changes are accepted (section 4). It could also start with MD4 and LS47 from the spike branches. Whirlpool needs the snail marker first, and AMF waits for update-in-place.
-3. A decision on the snail UX of section 3, including whether a bake may raise its limits and for which recipes.
+3. A decision on the snail UX of section 3, including whether a run may raise its limits and for which pipelines.
 4. A decision on a core mutable byte array, or at least update-in-place for lists and records. The spike makes this the most-hit gap (LS47, AMF), and AMF cannot move without it. It would unlock most of section 6(a) and much of section 7, and it is a change to the language, so it is the largest of the four.

@@ -69,7 +69,7 @@ Every row of the TOOLKIT §11.6 table that is **not** marked done is here. The c
 
 Of the 22 rows, **one** changes the behaviour of a program that ran under v0.2 (row 18, the error code of a violated header constraint). Section 14 lists what that costs.
 
-**Not in this file.** The pack manifest and capabilities (SP4, PACKS.md), viewers and the UI (SP3), the symbolic pack's rules and words (SP5, SYMBOLIC.md v2), the `table` kind itself (D2, a vocabulary and kind in `@forge/ops`), the Relix pack (RELIX.md, decided at Gate T1), and the recipe format (RECIPES-1.2.md). Where this file needs a decision of theirs, it says "PACKS.md (SP4)" or "the UI proposal (SP3)" and gives the language side only.
+**Not in this file.** The pack manifest and capabilities (SP4, PACKS.md), viewers and the UI (SP3), the symbolic pack's rules and words (SP5, SYMBOLIC.md v2), the `table` kind itself (D2, a vocabulary and kind in `@forge/ops`), the Relix pack (RELIX.md, decided at Gate T1), and the pipeline format (RECIPES-1.2.md). Where this file needs a decision of theirs, it says "PACKS.md (SP4)" or "the UI proposal (SP3)" and gives the language side only.
 
 ---
 
@@ -126,7 +126,7 @@ The test is the one of RECIPES-1.2 §2, applied to a language: (a) does any v0.2
 **This wave is FL v0.3, in the file `docs/LANGUAGE-0.3.md`** (Q1, decided at Gate T1). The facts:
 
 1. LANGUAGE.md is "v0.2". The earlier numbers were one per wave (v0.1, then the additive v0.2). The study [research/int-words.md](research/int-words.md) §5 already names `docs/LANGUAGE-0.3.md` as the file of the next proposal.
-2. Exactly one item changes the behaviour of a v0.2 program (row 18). In a 0.x series that is a minor step. It needs a number that a recipe, a vector file and a pin can name, and it needs the owner's approval, which Gate T1 gives.
+2. Exactly one item changes the behaviour of a v0.2 program (row 18). In a 0.x series that is a minor step. It needs a number that a pipeline, a vector file and a pin can name, and it needs the owner's approval, which Gate T1 gives.
 3. **It is not 1.0.** A 1.0 would be a compatibility promise. The `ext` mechanism, generic dispatch and the kernel tier have no client in production yet (Gate T3 proves the first one). The version that makes the promise should come after a pack has shipped on it.
 4. **It is not two waves.** A split into a 0.3 (additive) and a 0.4 (breaking) would run the wave boundary of T6 twice: two windows with no op work in flight, two sweeps of vector expectations, two rounds of `previousHashes` (T27). With the recommendations of this file the one breaking item is small, and one boundary is enough.
 5. Had the owner removed row 18 (Q7), the wave would be wholly additive and would keep the number v0.3: v0.2 was an additive wave and took a number too. The owner kept row 18.
@@ -137,7 +137,7 @@ TOOLKIT Q15 asks which version bump covers the frozen contracts at Gate T1: FL, 
 
 - **One number for FL: v0.3.** `FORGE_LANG_VERSION` in `packages/lang/src/index.ts` (today `"0.0.0"`, which tracks nothing) becomes `"0.3.0"`, and the `@forge/lang` package version becomes `0.3.0`. The merge that closes the wave sets both (work package L12, section 20), so that no half-finished state carries the number.
 - **The worker protocol is not part of this number.** It goes to `PROTOCOL_VERSION` 2 (T23, RECIPES-1.2 §12), and that bump also carries the `OutputValue` `ext` variant of X2 and the `packs` field of `init` (PACKS.md §4.2, PQ7: work package P2b lands with RW5, so that one bump covers all three). The `ext` tag of this file is what makes the variant necessary; the protocol number is not changed by anything else here.
-- **The recipe format needs none** (T23): `"forge": 1` stays.
+- **The pipeline format needs none** (T23): `"forge": 1` stays.
 - **The catalogue `version`** changes at the sweep (every rewritten word has a new hash, and `ParamSpec.kind` adds a field). That is automatic: it is computed.
 - **`meta.schema.json`** widens (`ext` in `paramType`, `kind`, `values`, `generic`, `friends`, `kernel`). It has no version in its `$id`; the file ships with the package, so no consumer sees a mismatch.
 
@@ -233,7 +233,7 @@ out-item  = … | "ext" , "{" , kind-name , "}" ;        (* also pname:ext{kind}
 - Allowed on a data input, on a parameter and on an output, named or bare. `( t:ext{table} expr:ext{relix-expr} -- ext{table} )` is a header.
 - **Bare `ext` is `E_HEADER`** ("'ext' needs a kind"). A kind name that does not match the grammar is `E_HEADER`. The header parser stays pure and context-free (§5.8): it never looks the kind up. A header may therefore name a kind that no pack has loaded yet; the error comes when a value reaches the slot (section 4.4).
 - **A constraint on an `ext` slot is `E_HEADER`.**
-- **A default on an `ext` parameter MAY be a string literal**: `expr:ext{relix-expr}="true"`. *(Refines X0 §3.3, which made every default on an `ext` slot an `E_HEADER`.)* The reason is RECIPES-1.2 §3.4, which has `resolve` write a default for an omitted ext parameter. The header parser checks only that the default is a string. Whether the kind's `fromText` accepts it is checked by the catalogue build and by the first bake, where the kind is registered. A non-string default is `E_HEADER`. A default is never allowed on the data input (§5.4, unchanged).
+- **A default on an `ext` parameter MAY be a string literal**: `expr:ext{relix-expr}="true"`. *(Refines X0 §3.3, which made every default on an `ext` slot an `E_HEADER`.)* The reason is RECIPES-1.2 §3.4, which has `resolve` write a default for an omitted ext parameter. The header parser checks only that the default is a string. Whether the kind's `fromText` accepts it is checked by the catalogue build and by the first run, where the kind is registered. A non-string default is `E_HEADER`. A default is never allowed on the data input (§5.4, unchanged).
 - `StackSlot` gains **`kind?: string`**, present exactly when `type` is `"ext"`. `ParamSpec` inherits it. *(Refines X0 §3.3, which used `options[0]`; X0 R3 asked for this field.)* `options` keeps its meaning (`choice` options, `toggle` and `key` encodings).
 - The canonical text (§12.3) of the type is `ext{kind}`, so a header round-trips: `( t:ext{table} -- ext{table} )` prints as it was written.
 - A `MEMO:` header whose output is `ext{kind}` is allowed unless the kind is not `storable` (section 10.3).
@@ -250,12 +250,12 @@ The §4.2 table gains a row and a column for `ext`. "Declared `ext{k}`" is a slo
 | `str` | ok | ok (for `str`) | **co**: the kind's `fromText` |
 | any other tag | ok | as §4.2 | `E_TYPE` |
 
-- `str` to `ext{k}` calls `fromText` and is recorded in `RunResult.coercions` (`from` `"str"`, `to` `"ext"`). A text the kind refuses is `E_COERCE` with the kind's message and `detail.offset`. This is the whole recipe-to-VM path of an `ext` parameter (RECIPES-1.2 §3.3).
+- `str` to `ext{k}` calls `fromText` and is recorded in `RunResult.coercions` (`from` `"str"`, `to` `"ext"`). A text the kind refuses is `E_COERCE` with the kind's message and `detail.offset`. This is the whole pipeline-to-VM path of an `ext` parameter (RECIPES-1.2 §3.3).
 - A kind with no `fromText` gives `E_TYPE` for a `str` (there is no coercion).
 - `E_TYPE` carries `detail.expected` (`"ext{k}"`), `detail.actual` (`"ext{j}"` or the tag name) and `detail.param`.
 - **An unregistered kind**: a slot `ext{nosuch}` that receives a value, or a `str`, is `E_TYPE` with `detail.kind = "nosuch"` and `detail.reason = "unregistered"`. A value of an unregistered kind cannot exist, because only a registered kind creates one.
 - Outputs are validated, never coerced (D13): an output slot `ext{k}` needs a value of kind `k`, else `E_TYPE` with `detail.where = "output"`.
-- **No implicit conversion between kinds** is made by the VM. A recipe compiler may insert explicit words (RELIX.md §2.4, RECIPES-1.2 §6.9). The `number` slot does not accept `ext`; generic words are the one exception (section 5).
+- **No implicit conversion between kinds** is made by the VM. A pipeline compiler may insert explicit words (RELIX.md §2.4, RECIPES-1.2 §6.9). The `number` slot does not accept `ext`; generic words are the one exception (section 5).
 
 ### 4.5 Equality and ordering
 
@@ -271,7 +271,7 @@ The §4.2 table gains a row and a column for `ext`. "Declared `ext{k}`" is a slo
 | `repr` (inside a list or record, and `.s`) | the kind's `repr(p, max)` when it has one, else `<ext KIND TEXT>` with `TEXT` from `toText`, cut by the §3.3 rule (80 code points in `.s`) |
 | an unregistered kind | `<ext KIND>` |
 
-The text form is the one form used for recipe JSON parameters, share URLs and vector JSON (`{"$ext": kind, "text": …}`, X0 §9). New words:
+The text form is the one form used for pipeline JSON parameters, share URLs and vector JSON (`{"$ext": kind, "text": …}`, X0 §9). New words:
 
 | word | kind | effect | description |
 |---|---|---|---|
@@ -479,7 +479,7 @@ Cases: C493 to C500.
 
 ### 9.2 Choice value mapping
 
-A `CHOICE:` option may carry a **value**: the option text is what a user and a recipe write, and the value is what the word receives.
+A `CHOICE:` option may carry a **value**: the option text is what a user and a pipeline write, and the value is what the word receives.
 
 ```forth
 CHOICE: block-size
@@ -490,7 +490,7 @@ CHOICE: block-size
 ```
 
 - **Clause.** `option <opt> [ "=" <literal> ] [<help>] ;`. The literal is an `int`, `float`, `bool` or `str` token. The `=` marks it, so a `str` is never mistaken for the help. **Every** option of a type has a value or **none** does; all values have the same tag; a duplicate value is allowed. Otherwise `E_META` with `detail.clause = "option"`.
-- **Effect.** The slot keeps `options` (the texts, in order) and gains **`values`**, the literals. The slot's **runtime tag is the tag of the values**. A recipe or the UI still pushes the **option text**; the word boundary maps it (an extra coercion row, recorded in `RunResult.coercions` as `str` to the value's tag). A text that is not an option is `E_PARAM_INVALID`. The default of the parameter is still an option text.
+- **Effect.** The slot keeps `options` (the texts, in order) and gains **`values`**, the literals. The slot's **runtime tag is the tag of the values**. A pipeline or the UI still pushes the **option text**; the word boundary maps it (an extra coercion row, recorded in `RunResult.coercions` as `str` to the value's tag). A text that is not an option is `E_PARAM_INVALID`. The default of the parameter is still an option text.
 - **Canonical text.** A slot with `values` prints as `choice<vocab:type>` (qualified), not expanded, because the inline form `choice{a=1}` already means an option whose text contains `=`. **A type without values expands exactly as in v0.2**, so no existing word's `effect.text` or hash changes.
 - **Hash.** `typehash` of a mapped type covers the option texts **and** the values.
 - **Evidence.** `util:delimiter` is the corpus pattern this replaces: a `choice` followed by `{ "space" [ " " ] … } case`. The L1 report counts how many headers are followed by such a table; **the work package implements this item last** (section 20) and drops it if that count is small.
@@ -642,7 +642,7 @@ It does not make an async primitive cooperative (it already is) and it does not 
 
 ### 11.4 The label `+media`
 
-`EffectLabel` gains **`"+media"`** (TOOLKIT §5.4), for the media pack's primitives. It behaves as the three existing labels (§10.10): a colon word's `effects` is the union over its callees; `RunOptions.deny` containing it makes a call raise `E_FORBIDDEN` with `detail.effect = "+media"`. `core` has no labelled word. `+net` is **not** added (T3: no network in v1). Which packs may be granted which labels, and the wiring of `deny` into the baker, belong to PACKS.md (SP4) and work package P6; the language only declares the label. `meta.schema.json` adds it to the `effects` enum.
+`EffectLabel` gains **`"+media"`** (TOOLKIT §5.4), for the media pack's primitives. It behaves as the three existing labels (§10.10): a colon word's `effects` is the union over its callees; `RunOptions.deny` containing it makes a call raise `E_FORBIDDEN` with `detail.effect = "+media"`. `core` has no labelled word. `+net` is **not** added (T3: no network in v1). Which packs may be granted which labels, and the wiring of `deny` into the runner, belong to PACKS.md (SP4) and work package P6; the language only declares the label. `meta.schema.json` adds it to the `effects` enum.
 
 Cases: C567 to C572.
 
@@ -684,13 +684,13 @@ Only Haskell puts the start value before the sequence. The quotation order match
 
 **The fix.** A violated **interval, set or length** constraint (§5.5: `int`, `num`, `str` and `charset` length, `bytes`, `key`, `toggle` and `list` length) raises **`E_RANGE`**, with the same `detail` (`param`, `constraint`, `value`). `E_PARAM_INVALID` stays for the other four: a `pattern` that does not match, a `choice` that is not an option, a `regex` that does not compile or is too long, and a `charset` with a repeated code point. A word can then replace its body check with a header constraint and keep the code.
 
-**Kind: breaking.** A `try` handler or a vector that compares the code `E_PARAM_INVALID` for a range violation changes. Measured on 2026-11-23: `grep -h '"error": "E_PARAM_INVALID"' packages/ops/vocab/*.test.json` finds **20 expectations in 10 files**; at most those change, and the sweep rewrites exactly the ones whose cause is an interval, set or length (section 14). `E_RANGE` is already the expected code of 313 other vector expectations. The recipe layer's own issue codes (`bad-param`) are unaffected: it pre-validates before the VM runs.
+**Kind: breaking.** A `try` handler or a vector that compares the code `E_PARAM_INVALID` for a range violation changes. Measured on 2026-11-23: `grep -h '"error": "E_PARAM_INVALID"' packages/ops/vocab/*.test.json` finds **20 expectations in 10 files**; at most those change, and the sweep rewrites exactly the ones whose cause is an interval, set or length (section 14). `E_RANGE` is already the expected code of 313 other vector expectations. The pipeline layer's own issue codes (`bad-param`) are unaffected: it pre-validates before the VM runs.
 
 **The alternative** (Q7): keep `E_PARAM_INVALID` for all, and change nothing. That leaves the wave wholly additive and the duplicate body checks in place.
 
 ### 12.4 `runtime.call` applies header defaults
 
-`ForgeRuntime.call(name, args)` pushes `args` and runs the word. **If fewer values are given than the word has inputs, each missing trailing parameter (index 1 and up) that has a default is filled with it**, as the recipe compiler would push it (§5.4's table: `choice` option text as `str`, a `toggle` or `key` default as bytes decoded in the first-listed encoding, a `bytes` default from its hex, numbers and booleans as written). The data input is never defaulted. A missing parameter with no default is `E_STACK_UNDERFLOW` as now. Extra arguments are untouched. The VM itself still never supplies a missing argument (D15); only the facade does.
+`ForgeRuntime.call(name, args)` pushes `args` and runs the word. **If fewer values are given than the word has inputs, each missing trailing parameter (index 1 and up) that has a default is filled with it**, as the pipeline compiler would push it (§5.4's table: `choice` option text as `str`, a `toggle` or `key` default as bytes decoded in the first-listed encoding, a `bytes` default from its hex, numbers and booleans as written). The data input is never defaulted. A missing parameter with no default is `E_STACK_UNDERFLOW` as now. Extra arguments are untouched. The VM itself still never supplies a missing argument (D15); only the facade does.
 
 **Kind.** Additive in effect (an `E_STACK_UNDERFLOW` becomes a call). It answers the PLAN wave 5 gap "`runtime.call` does not apply header defaults" and the empty-string-sentinel workaround.
 
@@ -760,7 +760,7 @@ Cases: C593 and C594 (conditional on L0; they test only item 1).
 
 ### 14.2 What the sweep must keep
 
-All vectors pass except the expectation rewrites above. TOOLKIT §13.4's "all 4,488 vectors pass unchanged" becomes "all vectors pass, and only the listed expectation codes changed" (section 21). The catalogue version bumps. The recipe format number does not change (T23).
+All vectors pass except the expectation rewrites above. TOOLKIT §13.4's "all 4,488 vectors pass unchanged" becomes "all vectors pass, and only the listed expectation codes changed" (section 21). The catalogue version bumps. The pipeline format number does not change (T23).
 
 ---
 
@@ -2724,7 +2724,7 @@ These continue the D-numbers of LANGUAGE.md §17. They became decisions when the
 | D69 | FL gets a tenth tag, `ext`, for host-registered kinds. A payload is opaque and immutable. | One mechanism for `table`, `relation`, `rat`, `null`, `array` (T8, T17). |
 | D70 | The kind registry is process-wide, keyed by name, idempotent, last registration wins. FL code cannot register. | T18; X0 R1, R2; D8. |
 | D71 | `ext{kind}` is a header type. `StackSlot.kind` holds the kind. A string default is allowed; a constraint is not. | X0 R3; RECIPES-1.2 §3.4. |
-| D72 | `str` coerces to `ext{kind}` through `fromText`; no other coercion into or out of `ext`. | One recipe-to-VM path. |
+| D72 | `str` coerces to `ext{kind}` through `fromText`; no other coercion into or out of `ext`. | One pipeline-to-VM path. |
 | D73 | `sizeOf` of a kind is O(1), conservative, cached, and tested per kind. | T19; X0 R8. |
 | D74 | The behaviour of a kind is not hashed. | Same limit as primitives. |
 | D75 | Core arithmetic and the structure words are generic through the kind's `methods`; the header text and the hash of each are unchanged. | Plain numbers stay bit-identical; no hash churn. |
@@ -2734,7 +2734,7 @@ These continue the D-numbers of LANGUAGE.md §17. They became decisions when the
 | D79 | JSON `null` is `ext{null}`, with the words `null` and `null?`. | Q14; the sentinel's flaws. |
 | D80 | `json>value` and `value>json` are `core` primitives; the shipped JSON rules become normative. | One JSON implementation. |
 | D81 | `CONSTANT` and `VARIABLE` take a constant expression of foldable words, run by the compiler with no VM. `CONSTANT` takes a scalar. | `load()` stays synchronous and free of user code (D23); refines D4. |
-| D82 | A `CHOICE:` option may carry a value; the word receives the value and the recipe still pushes the text. | Replaces the `choice … case` pattern. |
+| D82 | A `CHOICE:` option may carry a value; the word receives the value and the pipeline still pushes the text. | Replaces the `choice … case` pattern. |
 | D83 | `friend` lets named vocabularies reference a private word by qualified name. | §5.7; privacy is a convention. |
 | D84 | `DEFER:` declares a word; the next definition resolves it. The hash of a cycle uses a group hash. | Refines D6. |
 | D85 | A `VARIABLE` may start as any storable value. It stays one cell per run; there is no re-entrancy form. | No client. |
@@ -2758,7 +2758,7 @@ These continue the D-numbers of LANGUAGE.md §17. They became decisions when the
 
 **Q1. Version: is this wave FL v0.3, with the file `docs/LANGUAGE-0.3.md`?** Decided at Gate T1, 2026-11-24: **yes, v0.3** (section 2.3): one breaking item, one wave boundary, not a 1.0. The alternatives are 1.0 (rejected: no pack has shipped on `ext` yet) and a split into v0.3 and v0.4 (rejected: two sweeps).
 
-**Q2. Version staging: how is the bump staged (Q15, language side)?** Decided at Gate T1, 2026-11-24: **one number, `FORGE_LANG_VERSION` `"0.3.0"`, set at the wave-boundary merge (L12)**; X1 and X2 land together with the forced one-line `ext` cases (G1); L9b and L12 land in one group (G3); the worker protocol is `PROTOCOL_VERSION` 2 and the recipe format stays `"forge": 1` (section 2.4).
+**Q2. Version staging: how is the bump staged (Q15, language side)?** Decided at Gate T1, 2026-11-24: **one number, `FORGE_LANG_VERSION` `"0.3.0"`, set at the wave-boundary merge (L12)**; X1 and X2 land together with the forced one-line `ext` cases (G1); L9b and L12 land in one group (G3); the worker protocol is `PROTOCOL_VERSION` 2 and the pipeline format stays `"forge": 1` (section 2.4).
 
 **Q3. v0.3: how does FL hold JSON `null` (Q14)?** Decided at Gate T1, 2026-11-24: **`ext{null}`**, with the words `null` and `null?` (section 7). Alternatives: keep the sentinel record (no language change, keeps `type` `record` and the `jwk` guards); a tenth tag `null` (a second source-breaking union change). Had the owner kept the sentinel, section 7 would shrink to the JSON words and RELIX.md §5.4 would need the sentinel as its representation. RELIX.md §5.1, §5.2 and §5.4 now use `ext{null}`.
 
