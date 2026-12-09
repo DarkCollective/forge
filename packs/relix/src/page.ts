@@ -44,7 +44,7 @@ export function createExprHelper(): ParamHelper {
     // the operator table's has no shape and nothing to ask. A check that cannot run rejects, and the page shows nothing.
     async checkAsync(text, ctx, signal): Promise<CheckResult> {
       if (fragmentShapeOf(ctx.op, ctx.param) === undefined) return { ok: true };
-      if (ctx.extCheck === undefined) throw new Error("no channel to the bake Worker");
+      if (ctx.extCheck === undefined) throw new Error("no channel to the pipeline Worker");
       const inputs = (ctx.inputs ?? [])
         .filter((i) => i.schema !== undefined)
         .map((i) => ({ name: i.name, schema: i.schema }));

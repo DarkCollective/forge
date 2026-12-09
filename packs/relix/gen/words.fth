@@ -43,8 +43,8 @@ META: from
   tab relix:from ;
 
 META: input
-  use-when "Your data is a tab of the bake as CSV, TSV, JSON or NDJSON and needs no byte steps first." ;
-  param tab "The name of the input tab, exactly as it is named in the bake." ;
+  use-when "Your data is a tab of the run as CSV, TSV, JSON or NDJSON and needs no byte steps first." ;
+  param tab "The name of the input tab, exactly as it is named in the run." ;
   param format "The format of the tab: csv, tsv, json or ndjson." ;
   param header "Read the first row as the column names. Used for CSV and TSV only." ;
   see-also from inline ;
@@ -56,7 +56,7 @@ META: input
   drop table relix:_inline ;
 
 META: inline
-  use-when "The rows are few and written in the recipe itself, such as a fixture for a test or a small reference table." ;
+  use-when "The rows are few and written in the pipeline itself, such as a fixture for a test or a small reference table." ;
   param table "The rows of an inline table, in Relix syntax, such as a Markdown or CSV table." ;
   see-also input from ;
 ;

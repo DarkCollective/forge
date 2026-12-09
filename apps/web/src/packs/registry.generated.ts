@@ -72,7 +72,7 @@ export const PACKS: readonly PackInfo[] = [
     name: "Relix",
     summary: "Build and run relational queries on your tables.",
     description:
-      "Relational algebra on tables: build queries as recipe steps and run them in the browser.",
+      "Relational algebra on tables: build queries as pipeline steps and run them in the browser.",
     version: "0.1.0",
     channel: "stable",
     licence: "Apache-2.0",

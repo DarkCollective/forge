@@ -169,7 +169,7 @@ function strayParams(spec: OperatorSpec, n: DNode): string[] {
 function operatorStep(c: Ctx, spec: OperatorSpec, n: DNode, slots: Step): Step | null {
   const stray = strayParams(spec, n);
   if (stray.length > 0) {
-    block(c, n, `${spec.keyword} with ${stray.join(", ")} has no step in a recipe.`);
+    block(c, n, `${spec.keyword} with ${stray.join(", ")} has no step in a pipeline.`);
     return null;
   }
   const params: Record<string, unknown> = {};
@@ -188,12 +188,12 @@ function operatorStep(c: Ctx, spec: OperatorSpec, n: DNode, slots: Step): Step |
   }
   if (spec.word === "cover" && n.params["exact"] === true) {
     c.notes.add(
-      "COVER EXACT needs a solver, which the browser has none of: the step fails when the recipe bakes.",
+      "COVER EXACT needs a solver, which the browser has none of: the step fails when the pipeline runs.",
     );
   }
   if (spec.word === "optimize") {
     c.notes.add(
-      "OPTIMIZE needs a solver, which the browser has none of: the step fails when the recipe bakes.",
+      "OPTIMIZE needs a solver, which the browser has none of: the step fails when the pipeline runs.",
     );
   }
   return opStep(spec.word, params, slots);
@@ -290,7 +290,7 @@ function lane(c: Ctx, n: DNode): Step[] {
   const spec = BY_WORD.get(n.kind);
   if (spec === undefined) {
     // `function-call`, `empty-relation`, or a node that a later engine knows and this pack does not: no step, and a position.
-    return block(c, n, `${n.op === "" ? n.kind : n.op} has no step in a recipe.`);
+    return block(c, n, `${n.op === "" ? n.kind : n.op} has no step in a pipeline.`);
   }
   const want = spec.arity === "unary" ? 1 : 2;
   if (n.children.length !== want) {

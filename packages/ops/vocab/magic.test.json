@@ -298,7 +298,7 @@
       "enc": "utf8"
     },
     "expect": {
-      "value": "recipe: base64:decode\nscore: 0.59\nreasons: valid UTF-8 text, 100% printable; looks like ASCII text; takes apart the base64 data; entropy 3.9 to 3.2 bits per byte\noutput: Hello, World!",
+      "value": "pipeline: base64:decode\nscore: 0.59\nreasons: valid UTF-8 text, 100% printable; looks like ASCII text; takes apart the base64 data; entropy 3.9 to 3.2 bits per byte\noutput: Hello, World!",
       "enc": "utf8"
     },
     "example": {

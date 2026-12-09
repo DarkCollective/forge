@@ -145,7 +145,7 @@ function lose(w: Walk, code: LostItem["code"], message: string, path: string): v
   else have.paths.push(path);
 }
 
-/** The text of a parameter value; null for a register reference, which has no value without a bake. */
+/** The text of a parameter value; null for a register reference, which has no value without a run. */
 function textOf(v: unknown): string | null {
   if (typeof v === "string") return v;
   if (typeof v === "number" || typeof v === "boolean" || typeof v === "bigint") return String(v);
@@ -168,7 +168,7 @@ function paramValue(
     if (spec.default === undefined) return undefined;
     text = String(spec.default);
   } else if (text === null) {
-    lose(w, "reference", "A parameter that reads a register has no value without a bake.", path);
+    lose(w, "reference", "A parameter that reads a register has no value without a run.", path);
     return undefined;
   }
   const t = (text ?? "").trim();

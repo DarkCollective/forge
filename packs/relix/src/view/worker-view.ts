@@ -33,7 +33,7 @@ export async function answerView(request: ExtViewRequest): Promise<ExtViewAnswer
       payload === null ||
       !Array.isArray((payload.recipe as ViewRecipe | null)?.steps)
     ) {
-      throw new Error("no recipe");
+      throw new Error("no pipeline");
     }
   } catch {
     return { status: "failed", message: "The request for the text was not understood.", notes: [] };

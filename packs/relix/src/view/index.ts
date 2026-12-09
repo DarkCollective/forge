@@ -113,7 +113,7 @@ export async function viewAsRelix(
     return {
       ok: false,
       reason: "no-relix",
-      message: "The recipe has no Relix step, so there is no Relix text to show.",
+      message: "The pipeline has no Relix step, so there is no Relix text to show.",
       lost: walked.lost,
     };
   }

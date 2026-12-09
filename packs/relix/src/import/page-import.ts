@@ -37,7 +37,7 @@ async function ask(
   if (a.status === "failed") return a.message;
   if (a.status === "unavailable") {
     return a.reason === "busy"
-      ? "The recipe is baking. Try again when it has finished."
+      ? "The pipeline is running. Try again when it has finished."
       : `The script could not be read (${a.reason}).`;
   }
   try {

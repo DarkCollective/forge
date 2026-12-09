@@ -207,7 +207,7 @@ META: identify
   data _identity dup 0 nth format = swap 1 nth format = or ;
 
 META: is-format
-  use-when "You want a recipe to branch on what the data is, as the test of an if step, for example to decode only data that is gzip." ;
+  use-when "You want a pipeline to branch on what the data is, as the test of an if step, for example to decode only data that is gzip." ;
   see-also magic:identify filetype:detect ;
   param format "The format to test for: a file type of the Detect File Type table, or a generic kind such as json, base64 or utf8-text." ;
 ;
@@ -224,13 +224,13 @@ META: is-format
   found 1 nth :> score
   found 2 nth :> reasons
   found 3 nth :> preview
-  { "recipe: " recipe cat
+  { "pipeline: " recipe cat
     "score: " score _score-text cat
     "reasons: " reasons "; " join cat
     "output: " preview cat } "\n" join ;
 
 : magic ( data:bytes depth:int[1..6]=3 intensive:bool=false crib:regex="" -- str )
-  "Searches for recipes that make the data more readable or more recognisable (the Magic engine: decoders, decompressors and the like, each tried on its defaults) and reports the best candidates, best first, one block of four lines each, separated by a blank line: the recipe as FL text (the operations in order), the score (higher is better), the reasons and the first 80 characters of the output. It is the text form of the Magic button, and it is not a predicate: to branch on what the data is, test with magic:identify or magic:is-format. depth is the most operations in a candidate (1 to 6). crib is a regular expression the wanted output matches; it makes the engine try operations that show no sign of fitting the data. intensive is accepted and has no effect yet (it is for the extensive mode of a later version). The search runs inside the bake, so it counts towards the run's step, byte and time limits and stops with the run. It needs the Forge worker (a plain runtime reports an error), and it needs a hard kill, as it may run regular expressions. Gives no candidate when nothing beats the data as it is." doc
+  "Searches for pipelines that make the data more readable or more recognisable (the Detect engine: decoders, decompressors and the like, each tried on its defaults) and reports the best candidates, best first, one block of four lines each, separated by a blank line: the pipeline as FL text (the operations in order), the score (higher is better), the reasons and the first 80 characters of the output. It is the text form of the Detect button, and it is not a predicate: to branch on what the data is, test with magic:identify or magic:is-format. depth is the most operations in a candidate (1 to 6). crib is a regular expression the wanted output matches; it makes the engine try operations that show no sign of fitting the data. intensive is accepted and has no effect yet (it is for the extensive mode of a later version). The search runs inside the pipeline's run, so it counts towards the run's step, byte and time limits and stops with the run. It needs the Forge worker (a plain runtime reports an error), and it needs a hard kill, as it may run regular expressions. Gives no candidate when nothing beats the data as it is." doc
   "Forensics" category
   data depth crib intensive _search :> found
   found len 0 =
@@ -238,7 +238,7 @@ META: is-format
   [ found [ _block ] map "\n\n" join ] if ;
 
 META: magic
-  use-when "You do not know how the data is encoded or compressed and want a text report of the recipes the Magic engine suggests." ;
+  use-when "You do not know how the data is encoded or compressed and want a text report of the pipelines the Detect engine suggests." ;
   see-also magic:identify magic:is-format filetype:detect ;
   param depth "The most operations in a candidate, 1 to 6. A larger depth takes longer." ;
   param intensive "Accepted but it has no effect until the extensive mode exists." ;
