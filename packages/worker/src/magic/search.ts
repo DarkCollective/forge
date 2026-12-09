@@ -98,7 +98,7 @@ export async function magic(input: Uint8Array, options: MagicOptions): Promise<M
   const crib = options.crib === undefined || options.crib === "" ? null : options.crib;
   if (crib !== null) {
     if (crib.length > MAGIC_LIMITS.maxCribChars) throw new RangeError("the crib is too long");
-    if (!baker.hardKill) throw new Error("a crib needs a baker with hardKill (a BakerClient)");
+    if (!baker.hardKill) throw new Error("a crib needs a runner with hardKill (a BakerClient)");
   }
   const cribFlags = options.cribFlags ?? "";
   if (!/^[ims]{0,3}$/.test(cribFlags))
@@ -246,7 +246,7 @@ export async function magic(input: Uint8Array, options: MagicOptions): Promise<M
       const out = byteOutput(result);
       if (out === null) {
         if (!result.ok && result.error.code === "E_NOT_READY") {
-          throw new Error("the baker is not initialised");
+          throw new Error("the runner is not initialised");
         }
         // A run that the search itself cancelled is not the operation's fault.
         if (!aborted) {

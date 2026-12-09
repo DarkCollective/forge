@@ -89,7 +89,7 @@ function limitError(
 ): ForgeError {
   return new ForgeError({
     code,
-    message: `the Magic search used up the ${what} limit of ${limit} of the run`,
+    message: `the Detect search used up the ${what} limit of ${limit} of the run`,
     detail: { limit, word: WORD },
   });
 }

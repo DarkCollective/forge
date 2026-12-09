@@ -222,7 +222,7 @@ async function encodeInner(
 ): Promise<EncodeShareResult> {
   const catalogue = options?.catalogue;
   const checked = validateRecipe(state.recipe, catalogue, { pins: "ignore" });
-  if (!checked.ok) return fail("invalid-recipe", "the recipe is not valid", checked.issues);
+  if (!checked.ok) return fail("invalid-recipe", "the pipeline is not valid", checked.issues);
   const warnings: RecipeIssue[] = [...checked.issues];
   let recipe = checked.recipe;
   if (catalogue !== undefined) {
@@ -231,7 +231,7 @@ async function encodeInner(
   }
   const recipeBytes = utf8Encode(JSON.stringify(normaliseRecipe(recipe)));
   if (recipeBytes.length > SHARE_LIMITS.maxRecipeBytes) {
-    return fail("too-large", `the recipe is larger than ${SHARE_LIMITS.maxRecipeBytes} bytes`);
+    return fail("too-large", `the pipeline is larger than ${SHARE_LIMITS.maxRecipeBytes} bytes`);
   }
   let fragment = `v=${SHARE_FORMAT_VERSION}&r=${await payload(recipeBytes)}`;
   const names = [...new Set(inputNames(recipe).map((n) => n.name))];
@@ -405,12 +405,12 @@ async function decodeInner(
   }
 
   const text = utf8DecodeStrict(recipeBytes);
-  if (text === null) return fail("bad-json", "the recipe is not well-formed UTF-8");
+  if (text === null) return fail("bad-json", "the pipeline is not well-formed UTF-8");
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return fail("bad-json", "the recipe is not JSON");
+    return fail("bad-json", "the pipeline is not JSON");
   }
   const packs = options?.packs;
   const checked = validateRecipe(parsed, options?.catalogue, {
@@ -422,7 +422,7 @@ async function decodeInner(
   const needPacks =
     !checked.ok && errors.every((x) => x.code === "pack-not-enabled") && errors.length > 0;
   if (!checked.ok && !needPacks) {
-    return fail("invalid-recipe", "the recipe is not valid", checked.issues);
+    return fail("invalid-recipe", "the pipeline is not valid", checked.issues);
   }
 
   // The tabs are read after the recipe has validated, so a bad recipe is reported first (section 11.4).
@@ -451,7 +451,7 @@ async function decodeInner(
       ok: false,
       error: {
         code: "packs-needed",
-        message: "the recipe uses packs that are not enabled",
+        message: "the pipeline uses packs that are not enabled",
         recipe,
         packs: used.filter((u) => ids.has(u.pack)).map((u) => u.pack),
         ...(input === undefined ? {} : { input }),

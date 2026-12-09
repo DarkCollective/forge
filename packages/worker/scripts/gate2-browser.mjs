@@ -169,7 +169,7 @@ async function runCombination(browser, reference, kind, isolated) {
       c.regex?.code === "E_ABORTED" && c.regex.terminated === true,
       `cancel terminates a worker stuck in a regex (${JSON.stringify(c.regex)})`,
     );
-    check(c.after === "OK", `the next bake runs on a fresh worker (${c.after})`);
+    check(c.after === "OK", `the next run happens on a fresh worker (${c.after})`);
     check(
       problems.length === 0,
       `no page or console errors${problems.length ? `: ${problems.join("; ")}` : ""}`,
