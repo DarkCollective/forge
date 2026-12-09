@@ -2,6 +2,8 @@
 
 Status: proposal, 2026-12-08. Nothing here is scheduled.
 
+Updated 2026-12-08 with a second review of binary forensics, wire formats, cryptanalysis, steganography and recipe control.
+
 This list records operations that Forge could add, and what each would take to build. It is a menu for the owner, not a plan. It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §9 items 9, 19 and 20) and [PACKS.md](PACKS.md) (§1.3 core against pack).
 
 None of the candidates requires a base language change.
@@ -58,19 +60,25 @@ None of the candidates requires a base language change.
 
 | Suggestion | Notation | Notes |
 |---|---|---|
-| Kasiski examination and Vigenere key-length estimate | FL | Builds on `analysis:index-of-coincidence`. |
+| Kasiski examination and Vigenere key-length estimate; autocorrelation (coincidence count at each shift) ranking probable key lengths for repeating-key XOR and polyalphabetic ciphers | FL | Builds on `analysis:index-of-coincidence`. The ranked key lengths feed the solvers. |
 | Repeating-key XOR solver | FL | Goes beyond `bits:xor-brute`. |
 | Substitution hill-climbing solver | FL + data, TS prim (speed) | An n-gram table that we generate; the search needs a primitive, like `bombe`. |
 | CRC parameter search | TS prim (speed) | Extends the `crc` primitive; pairs with `crc:custom`. |
+| Known-plaintext key recovery: from a crib (a known plaintext prefix such as an executable or JSON header) and the ciphertext, derive a repeating XOR key, a single-byte affine transform (a·x + b mod 256), and the parameters of a linear congruential generator from consecutive outputs | FL | Uses `arith:ext-gcd` and `arith:mod-inverse`. |
+| LFSR recovery: Berlekamp–Massey on a keystream bit sequence, giving the minimal feedback polynomial and an initial state; an LFSR keystream generator to go with it | FL | |
+| CBC bit-flipping calculator: given block size (8 or 16), target offset, the current plaintext byte(s) and the wanted ones, compute the XOR delta and apply it to the previous ciphertext block | FL | Only the offline calculation is in scope. An interactive padding-oracle attack is excluded because it needs a live oracle (network). |
+| Reed–Solomon and BCH: encode, compute syndromes, and correct errors and erasures over GF(2^m) for byte arrays, with the common parameter sets (for example the GF(256) polynomial 0x11D used by QR) | FL, TS prim (speed) | Small GF tables are generated in FL; a primitive only if large inputs are too slow. The QR generator primitive (`packages/ops/src/prims/qr.ts`) already has a Reed–Solomon encoder over GF(256) that could share tests. |
+| Base-N alphabet inference: for Base64-, Base58- or Base85-like text with an unknown or shuffled alphabet, infer the mapping from character frequencies and known-prefix cribs (for example the encoded forms of a JSON object start, a gzip header, an executable header), then decode | FL | |
 
 ## 5. Text and Unicode
 
 | Suggestion | Notation | Notes |
 |---|---|---|
 | camelCase, snake_case, kebab-case, Title case and Sentence case | FL | In `case`. |
-| Zero-width and whitespace steganography: detect, strip, encode, decode | FL | |
+| Zero-width steganography: detect, strip, encode, decode, with variation selectors (U+FE00 to U+FE0F) as a further carrier | FL | |
+| Whitespace steganography: detect, strip, encode, decode, using trailing spaces and tabs, and line-ending sequences (CRLF against LF) read as bits | FL | |
 | Bidi-override ("Trojan Source") detection | FL | Regex with `\p{}`. |
-| Confusable and homoglyph detection | FL + data | Unicode `confusables.txt`; keep the Unicode licence notice (PLAN §9 item 19). |
+| Confusable and homoglyph detection, including flagging mixed-script text (Latin mixed with Cyrillic or Greek in one word) | FL + data | Unicode `confusables.txt`; keep the Unicode licence notice (PLAN §9 item 19). |
 | Code-point inspector that gives a table | FL, FL + data | Category and script are FL; character names need `UnicodeData.txt`. |
 
 ## 6. Data formats, forensics and networking
@@ -79,12 +87,18 @@ None of the candidates requires a base language change.
 |---|---|---|
 | pcap and pcapng to a table | FL | Feeds the existing `packets:*` parsers; high value for Relix. |
 | Bencode, BSON, INI and `.env` | FL | |
+| Base-N custom alphabet parameter on `base64`, `base58` and `base85` encode and decode | FL | Today they take named alphabets only. |
+| Varint streams and variants: decode and encode a stream of varints (today `varint:decode` takes exactly one), signed LEB128 (DWARF), big-endian 7-bit groups (MIDI VLQ), and the Git packfile offset encoding | FL | Extends `varint`. |
+| Float and fixed-point formats: half precision (f16) and bfloat16 in `float` (today 32 and 64 bits only); a Q-format fixed-point decoder and encoder (Qm.n, signed or unsigned); unpacking bit-packed 10-bit and 12-bit sample streams | FL | |
+| Thrift binary and compact protocol, schemaless decode to a field-id tree | FL | |
+| Amazon Ion (binary and text) decode, and encode if cheap | New dep | A large FL codec is likelier, since no small audited library is known (to be checked). |
+| Byte-level diff: compare two binary inputs (split by a delimiter or two input tabs) and show the XOR delta and a hexdump-style diff of the changed ranges | FL | Today `diff:compare` is text only. |
 | TOML | New dep | A small TOML parser, or a large FL parser. |
 | XML to JSON and back | Existing dep | `@xmldom/xmldom`. |
 | PE and Mach-O info | FL | Like `elf:info`. |
 | ar and cpio | FL | |
 | xz container | New dep | `lzma1` handles LZMA1 only; xz needs LZMA2. |
-| DNS wire-format parse | FL | Offline; not DNS over HTTPS. |
+| DNS wire-format parse, and a builder that encodes a query or response from a JSON description | FL | Offline only; not DNS over HTTPS. The parser must handle name compression pointers, TXT character-string chunks and EDNS0 (OPT) records. |
 | CIDR calculator and splitter | FL | |
 | Email `Received:` chain; SPF and DMARC record parsing | FL | |
 | OpenSSH key parse and fingerprints | FL + Existing dep | Encrypted keys need bcrypt-pbkdf, built from `@noble/hashes` parts. |
@@ -95,16 +109,32 @@ None of the candidates requires a base language change.
 
 | Suggestion | Notation | Notes |
 |---|---|---|
-| `recipe:for-each`: split the input, run a nested recipe on each item, join | Runtime | A recipe control primitive like `repeat` and `branch`, plus a nested-recipe editor. |
-| A table output option on `extract:*`, `analysis:frequency` and `x509:parse*` | FL | The `table` kind exists. |
+| `recipe:for-each`: split the input by a delimiter or into fixed-length chunks, run a nested recipe on each item, join; the chunk index is available to the nested recipe (for example XOR each chunk with its index) | Runtime | A recipe control primitive like `repeat` and `branch`, plus a nested-recipe editor. Conditional branching already exists as `recipe:branch`. |
+| A table output option on `extract:*`, `analysis:frequency`, `filetype:scan` and `x509:parse*` | FL | The `table` kind exists. |
+
+## 8. Binary structure and steganography
+
+| Suggestion | Notation | Notes |
+|---|---|---|
+| Struct unpacker: a small Forge-defined layout language (for example `magic:4s ver:u16le len:u32be payload:{len}b`) with fixed-size fields, endianness per field, lengths taken from earlier fields, and output as JSON or a table | FL | A parser for the layout text, written in FL. A full binary-format description language is out of scope. |
+| Sliding-window entropy: entropy per window with configurable window size and step, as a table of offsets and values, plus a companion op that slices out the regions above a threshold | FL | Extends `analysis:entropy`. |
+| Bit-plane extractor: take bit n (or a set of bits) from every k-th byte starting at an offset, with channel layouts such as RGB and RGBA and MSB-first or LSB-first packing of the result into bytes, and the reverse (embed) | FL | Image-agnostic: works on raw buffers. |
+
+## Reviewed and already covered
+
+- Scanning every offset for embedded file signatures and extracting them: `filetype:scan`, `filetype:extract`, `filetype:entry`. A table manifest of offsets and lengths would come from the table output option in section 7.
+- Schemaless Protocol Buffers decode with recursive nested-message and UTF-8 guesses: `protobuf:decode`.
+- MessagePack and CBOR decode and encode: `msgpack:*`, `cbor:*`. BSON is already a candidate (section 6).
+- Conditional branching in a recipe: `recipe:branch` (and `recipe:repeat`, `recipe:settle`, `recipe:section`).
+- Index of coincidence and repeating-XOR brute force with a crib: `analysis:index-of-coincidence`, `bits:xor-brute`.
 
 ## Suggested first wave
 
-AEAD and the 25519 family, check digits, case conversions with the zero-width and homoglyph tools, and pcap to a table.
+AEAD and the 25519 family, check digits, case conversions with the zero-width and homoglyph tools, and pcap to a table. From the second review, the struct unpacker, sliding-window entropy and the varint stream extensions are the strongest additions.
 
 ## Pack candidates (PLAN §9 item 20)
 
-The extra cipher machines (Hagelin, Fialka), the check-digit family and the old text encodings (uuencode, xxencode, yEnc) are candidates for off-by-default FL-only packs (PACKS §1.3). Core ops would not depend on them, and a shared recipe that uses them gets the enable offer (PACKS §7.4). Whether each family becomes a pack is decided when it is planned.
+The extra cipher machines (Hagelin, Fialka), the check-digit family and the old text encodings (uuencode, xxencode, yEnc) are candidates for off-by-default FL-only packs (PACKS §1.3). Core ops would not depend on them, and a shared recipe that uses them gets the enable offer (PACKS §7.4). The cryptanalysis helpers (known-plaintext recovery, LFSR recovery, CBC bit-flipping) are a possible "cryptanalysis" pack. Whether each family becomes a pack is decided when it is planned.
 
 ## Already planned or excluded elsewhere
 

@@ -163,6 +163,7 @@ Stack effects use the FL header grammar (LANGUAGE §5.4): a bare first item is t
 | `sym:expr?` | `( any -- bool )` | is this a well-formed expression value |
 | `sym:canon` | `( any -- any )` | canonicalise a hand-built tree |
 | `sym:eq` | `( any rhs:any -- any )` | equation node (`=` is core's boolean equality) |
+| `sym:both` | `( eq quot -- eq )` | apply the quotation to both sides of an equation, for rearranging step by step; an FL word (proposed 2026-12-08) |
 | `sym:+` `sym:-` `sym:*` `sym:/` `sym:pow` | `( any b:any -- any )` | generic arithmetic (§3.5) |
 | `sym:neg` `sym:abs` `sym:sqrt` | `( any -- any )` | generic; `sqrt` of a negative exact number gives a complex result |
 | `sym:sin` … `sym:ln` | `( any -- any )` | function nodes; exact values fold (`sin(0)`, `ln(1)`), others stay symbolic |
@@ -180,7 +181,7 @@ Stack effects use the FL header grammar (LANGUAGE §5.4): a bare first item is t
 | `sym-int:integrate-num` | `( any var:str lo:num hi:num -- num )` | adaptive Gauss–Kronrod (G7/K15), bounded evaluations, absolute and relative tolerance `1e-10` |
 | `sym-calc:taylor` | `( any var:str at:any order:int[0..64] -- any )` | Taylor polynomial about a point, exact coefficients when `at` and the derivatives are exact |
 | `sym-calc:sum` | `( any var:str lo:any hi:any -- any )` | closed forms for polynomial and geometric bodies with symbolic bounds, direct addition for small numeric ranges |
-| `sym-solve:isolate` | `( any var:str -- list )` | solve a single equation for a variable by inverting the operations on its path; a list of `eq` solutions; `E_RANGE` if the variable occurs on both sides in a way it cannot separate |
+| `sym-solve:isolate` | `( any var:str -- list )` | solve a single equation for a variable by inverting the operations on its path; a list of `eq` solutions; `E_RANGE` if the variable occurs on both sides in a way it cannot separate; see open question 11 on side conditions |
 | `sym-solve:solve-quad` | `( any var:str -- list )` | exact roots of a degree ≤ 2 polynomial (radicals and complex numbers allowed) |
 | `sym-solve:solve-poly` | `( any var:str -- list )` | exact rational roots by the rational-root theorem, deflation, then `solve-quad` on the remainder; non-solvable remainders are returned as a `fn` node `roots(poly,var)` |
 | `sym-solve:roots` | `( any var:str -- list )` | all complex roots of a polynomial of degree ≤ 64, numerically (Durand–Kerner), as `num`-valued `cplx` |
@@ -484,3 +485,4 @@ IDs use the prefix S to avoid collisions with LANGUAGE.md's D-numbers and PLAN �
 8. **A dedicated error code for dimension mismatch** (`E_UNITS`)? FL has none (v0.2 added no error code) and adding codes is a Stage B change; Stage A uses `E_TYPE` with `detail.dimension`.
 9. **Exact `/` spelling in core** (a new `//`) versus only `sym:/`. Decided at the gate (B4).
 10. **How much integration and solving is "enough".** The rule sets of S.4 to S.7 are a list the owner may widen or narrow before the WPs start (for instance partial fractions, trigonometric substitutions, cubic and quartic radicals).
+11. **Conditions on solutions.** `isolate` and the solving words divide by expressions and take inverse functions (for example `t = (v - u)/a` needs `a ≠ 0`; `x = ±sqrt(y)` over the reals needs `y ≥ 0`). Should results carry these side conditions, as a list beside each solution or a note in the text output? The "never a silent wrong answer" rule (§1) argues for at least reporting them. Proposed 2026-12-08, not decided.
