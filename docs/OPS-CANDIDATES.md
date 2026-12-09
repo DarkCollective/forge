@@ -1,8 +1,10 @@
 # Candidate operations (proposal)
 
-Status: proposal, 2026-12-08. Nothing here is scheduled.
+Status: proposal, 2026-12-08, pack map decided 2026-12-09. Nothing here is scheduled.
 
 Updated 2026-12-08 with a second review of binary forensics, wire formats, cryptanalysis, steganography and pipeline control.
+
+Updated 2026-12-09 with the owner's pack map ("Pack candidates" below, PLAN §9 item 21).
 
 This list records operations that Forge could add, and what each would take to build. It is a menu for the owner, not a plan. It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §9 items 9, 19 and 20) and [PACKS.md](PACKS.md) (§1.3 core against pack).
 
@@ -132,9 +134,26 @@ None of the candidates requires a base language change.
 
 AEAD and the 25519 family, check digits, case conversions with the zero-width and homoglyph tools, and pcap to a table. From the second review, the struct unpacker, sliding-window entropy and the varint stream extensions are the strongest additions.
 
-## Pack candidates (PLAN §9 item 20)
+## Pack candidates (PLAN §9 items 20 and 21)
 
-The extra cipher machines (Hagelin, Fialka), the check-digit family and the old text encodings (uuencode, xxencode, yEnc) are candidates for off-by-default FL-only packs (PACKS §1.3). Core ops would not depend on them, and a shared pipeline that uses them gets the enable offer (PACKS §7.4). The cryptanalysis helpers (known-plaintext recovery, LFSR recovery, CBC bit-flipping) are a possible "cryptanalysis" pack. Whether each family becomes a pack is decided when it is planned.
+The owner decided the pack map on 2026-12-09. Ops live in their logical pack. Existing core vocabularies may move whole (PACKS §1.3, PK25), so op names (`vocab:name`) and shared links keep working. A single word stays in its core vocabulary even when its family is a pack. Core never depends on a pack, so `md2`, `md6`, `has160`, `snefru`, `streebog`, `gost` and `sm3` stay in core (`generate-all` and `hmac` use them). Every pack is off by default (PK14), and a shared pipeline that uses a pack op gets the enable offer (PACKS §7.4). Work packages PM1 to PM8 are proposed, not scheduled (PACKS §13).
+
+| Pack | Existing core vocabularies moving in | New ops planned for it |
+|---|---|---|
+| `machines` | `enigma`, `typex`, `bombe`, `sigaba`, `lorenz`, `colossus` (with the `bombe` and `sigaba` TS primitives) | Hagelin M-209/C-38, Fialka; Myszkowski, double columnar, route, scytale, turning grille, straddling checkerboard (VIC), Chaocipher, Solitaire, homophonic, running key, book cipher, tap code, keyboard shift, phone multi-tap |
+| `national-crypto` | `gost28147`, `gost-mac`, `gost3410`, `sm2`, `sm4` | none yet |
+| `binfmt` | `elf` | PE and Mach-O info, ar and cpio, Thrift, Amazon Ion, xz, BSON |
+| `identifiers` | `luhn` | Verhoeff, Damm, ISBN-10/13, EAN/UPC, IBAN mod-97, ISO 7064, VIN; BIP-39; Bubble Babble, Proquint |
+| `legacy-text` | none | uuencode, xxencode, yEnc |
+| `cryptanalysis` | none | Kasiski/autocorrelation key length, repeating-key XOR solver, substitution hill-climbing solver, CRC parameter search, known-plaintext key recovery, Berlekamp–Massey/LFSR, CBC bit-flipping calculator, Reed–Solomon/BCH, Base-N alphabet inference |
+| `stego` | none | zero-width and variation-selector encode/decode, whitespace stego encode/decode, bit-plane extract/embed |
+| `unicode-data` | none | confusable/homoglyph and mixed-script detection, code-point inspector with character names |
+
+The single words `analysis:index-of-coincidence` and `bits:xor-brute` relate to `cryptanalysis`. They stay in their core vocabularies, and the pack's help may point at them.
+
+Everything else in this document stays a core candidate, including: AEAD, the 25519 family, Poly1305, SIV and FF1; FNV, xxHash, SipHash, XXH3 and CityHash; Shamir; case conversions; Base36; Crockford and ULID; the varint, float and Base-N alphabet extensions; pcap, DNS, CIDR, mail headers, date formats and cron; the struct unpacker, sliding-window entropy and byte diff; table outputs; Bencode, INI, .env, TOML and XML; OpenSSH keys; bidi detection and zero-width detect and strip; and `recipe:for-each`, which is a runtime change that a pack cannot make. The dependencies that the packs use (`classical`, `util`, `streebog` and the like) stay in core, and a pack may depend on core.
+
+Open, not decided: whether the extra packs' source lives in a separate GitHub repository (for example `DarkCollective/forge-packs`), consumed at build time at a pinned commit and deployed with the site (PACKS PQ16). Until decided, the packs are planned under this repository's `packs/`.
 
 ## Already planned or excluded elsewhere
 
