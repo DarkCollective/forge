@@ -149,6 +149,41 @@ export const PACKS: readonly PackInfo[] = [
     loadPage: () => import("@forge/pack-legacy-text/page"),
   },
   {
+    id: "national-crypto",
+    name: "National cryptography",
+    summary:
+      "GOST 28147-89, GOST R 34.10-2012, SM2 and SM4: the national ciphers and signatures of Russia and China.",
+    description:
+      "Ciphers, a MAC, a signature and public-key encryption from national standards: GOST 28147-89 (five modes, the S-box sets of RFC 4357, CryptoPro key meshing, key wrap and unwrap), its MAC (IMIT) with a length of 8 to 64 bits, GOST R 34.10-2012 signatures (RFC 7091) with Streebog, SM2 public-key encryption (GB/T 32918.4) and SM4 (GB/T 32907-2016). Written in FL over a few private TypeScript primitives for the block functions and the elliptic-curve arithmetic. The hash words gost, streebog and sm3 stay in the core, which the pack uses.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [
+      { name: "gost-mac", internal: false },
+      { name: "gost28147", internal: false },
+      { name: "gost3410", internal: false },
+      { name: "sm2", internal: false },
+      { name: "sm4", internal: false },
+    ],
+    kinds: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-national-crypto/catalogue.json?url"),
+        import("@forge/pack-national-crypto/help.json?url"),
+        import("@forge/pack-national-crypto/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-national-crypto/page"),
+  },
+  {
     id: "relix",
     name: "Relix",
     summary: "Build and run relational queries on your tables.",

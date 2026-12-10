@@ -16,9 +16,8 @@
 
 /*
  * Small helpers shared by the cipher primitive modules in `prims/` (des, triple-des, blowfish, rc2, rc6,
- * twofish, sm4, and the lightweight and legacy ciphers rc4, ciphersaber2, rabbit, tea, xtea, xxtea, present
- * and gost28147). This file is not in `prims/` because every file there is loaded as a vocabulary's
- * primitive module.
+ * twofish, and the lightweight and legacy ciphers rc4, ciphersaber2, rabbit, tea, xtea, xxtea and present). This
+ * file is not in `prims/` because every file there is loaded as a vocabulary's primitive module.
  */
 import { rangeFailure } from "./prim-util.js";
 

@@ -17,7 +17,8 @@
 /*
  * A vocabulary that moved from core into a pack keeps its op names, so an old share link or saved pipeline that uses it
  * with the pack off gets the enable offer, not `unknown-op` (PACKS.md sections 1.3 and 7.4). The check uses the pack
- * registry of the real build: `luhn` moved into the `identifiers` pack (PM4a).
+ * registry of the real build: `luhn` moved into the `identifiers` pack (PM4a), and `gost28147`, `gost-mac`, `gost3410`, `sm2`
+ * and `sm4` into the `national-crypto` pack (PM2).
  */
 import { describe, expect, it } from "vitest";
 import { fakeCatalogue } from "../fixtures.js";
@@ -60,5 +61,57 @@ describe("luhn moved into the identifiers pack", () => {
     const index = createPackIndex(BUILD_PACKS, new Set(["identifiers"]));
     const merged = fakeCatalogue({ core: ["a"], luhn: ["validate", "check-digit"] });
     expect(checkRecipeForOpen(link, merged, index)).toMatchObject({ ok: true, needsPacks: false });
+  });
+});
+
+const MOVED = [
+  "gost28147:encrypt",
+  "gost-mac:sign",
+  "gost3410:verify",
+  "sm2:decrypt",
+  "sm4:encrypt",
+] as const;
+const nationalLink = recipeOf(...MOVED);
+
+describe("gost28147, gost-mac, gost3410, sm2 and sm4 moved into the national-crypto pack", () => {
+  it("the real registry owns the five vocabularies", () => {
+    const pack = BUILD_PACKS.find((p) => p.id === "national-crypto");
+    expect(pack?.vocabularies.map((v) => v.name)).toEqual(
+      expect.arrayContaining(["gost28147", "gost-mac", "gost3410", "sm2", "sm4"]),
+    );
+  });
+
+  it("with the pack off an old pipeline opens with pack-not-enabled, not unknown-op", () => {
+    const index = createPackIndex(BUILD_PACKS, new Set());
+    const r = checkRecipeForOpen(nationalLink, core, index);
+    expect(r).toMatchObject({ ok: true, needsPacks: true });
+    if (r.ok) expect(r.issues.map((i) => i.code)).toEqual(MOVED.map(() => "pack-not-enabled"));
+  });
+
+  it("the offer names the national-crypto pack and nothing else", () => {
+    const plan = planOffer({
+      recipe: nationalLink,
+      packs: BUILD_PACKS.map((p) => ({ ...p, name: p.id, description: "" })),
+      index: createPackIndex(BUILD_PACKS, new Set()),
+      status: {},
+      message: {},
+    });
+    expect(plan.items.map((i) => [i.id, i.steps])).toEqual([["national-crypto", 5]]);
+  });
+
+  it("with the pack on there is nothing to wait for", () => {
+    const index = createPackIndex(BUILD_PACKS, new Set(["national-crypto"]));
+    const merged = fakeCatalogue({
+      core: ["a"],
+      gost28147: ["encrypt"],
+      "gost-mac": ["sign"],
+      gost3410: ["verify"],
+      sm2: ["decrypt"],
+      sm4: ["encrypt"],
+    });
+    expect(checkRecipeForOpen(nationalLink, merged, index)).toMatchObject({
+      ok: true,
+      needsPacks: false,
+    });
   });
 });

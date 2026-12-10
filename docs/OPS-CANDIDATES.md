@@ -141,7 +141,7 @@ The owner decided the pack map on 2026-12-09. Ops live in their logical pack. Ex
 | Pack | Existing core vocabularies moving in | New ops planned for it |
 |---|---|---|
 | `machines` | `enigma`, `typex`, `bombe`, `sigaba`, `lorenz`, `colossus` (with the `bombe` and `sigaba` TS primitives) | Hagelin M-209/C-38, Fialka; Myszkowski, double columnar, route, scytale, turning grille, straddling checkerboard (VIC), Chaocipher, Solitaire, homophonic, running key, book cipher, tap code, keyboard shift, phone multi-tap |
-| `national-crypto` | `gost28147`, `gost-mac`, `gost3410`, `sm2`, `sm4` | none yet |
+| `national-crypto` | `gost28147`, `gost-mac`, `gost3410`, `sm2`, `sm4` (moved, PM2) | none yet |
 | `binfmt` | `elf` | PE and Mach-O info, ar and cpio, Thrift, Amazon Ion, xz, BSON |
 | `identifiers` | `luhn` (moved, PM4a) | Verhoeff, Damm, ISBN-10/13, EAN/UPC, IBAN mod-97, ISO 7064, VIN; BIP-39; Bubble Babble, Proquint |
 | `legacy-text` | none | uuencode, xxencode, yEnc |

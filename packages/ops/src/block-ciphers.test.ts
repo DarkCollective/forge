@@ -15,12 +15,12 @@
  */
 
 /*
- * Tests for the block cipher vocabularies des, triple-des, blowfish, rc2, rc6, twofish and sm4
+ * Tests for the block cipher vocabularies des, triple-des, blowfish, rc2, rc6 and twofish
  * (WP 5.26; vocab/<v>.fth over the private primitives in src/prims/<v>.ts and the shared `blockmode`
  * layer). The known answers are in vocab/<v>.test.json; these run the words through the runtime:
  *
- *  - 64 KiB in every mode against SHA-256 digests of OpenSSL output (des, triple-des, blowfish, rc2, sm4),
- *    and for all seven ciphers against a reference CBC, CFB, OFB and CTR written here directly on the
+ *  - 64 KiB in every mode against SHA-256 digests of OpenSSL output (des, triple-des, blowfish, rc2),
+ *    and for all six ciphers against a reference CBC, CFB, OFB and CTR written here directly on the
  *    single-block functions (independent of the blockmode layer), with the VM steps within the limits;
  *  - round trips at every length around the block size in every mode;
  *  - the defaults, RC2's effective bits, RC6's word size and rounds, and the error codes.
@@ -36,11 +36,10 @@ import { bfEncryptBlock, bfInit, bfExpandKey } from "./prims/blowfish.js";
 import { rc2EncryptBlock } from "./prims/rc2.js";
 import { rc6EncryptBlock } from "./prims/rc6.js";
 import { twofishEncryptBlock } from "./prims/twofish.js";
-import { sm4EncryptBlock } from "./prims/sm4.js";
 
 const { bytes, str, int } = valueHelpers;
 const runtime = assembleRuntime(
-  await loadBundleNode(["des", "triple-des", "blowfish", "rc2", "rc6", "twofish", "sm4"]),
+  await loadBundleNode(["des", "triple-des", "blowfish", "rc2", "rc6", "twofish"]),
 );
 
 const hex = (u: Uint8Array) => Array.from(u, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -58,7 +57,7 @@ interface Cipher {
   /**
    * The counter convention of CTR, which SP 800-38A leaves to the application: "be32" adds one to the last four
    * bytes, big-endian modulo 2^32, with no carry into the rest (node-forge's inc32, which DES,
-   * Triple DES, Blowfish, SM4 and AES use); "le" reads the whole block as a little-endian integer (the
+   * Triple DES, Blowfish and AES use); "le" reads the whole block as a little-endian integer (the
    * Twofish and RC6 convention).
    */
   ctr: "be32" | "le";
@@ -122,7 +121,6 @@ const CIPHERS: Cipher[] = [
     modes: ALL,
     ctr: "le",
   },
-  { vocab: "sm4", bs: 16, klen: 16, extra: [], enc: sm4EncryptBlock, modes: ALL, ctr: "be32" },
 ];
 
 async function run(
@@ -219,13 +217,6 @@ const DIGESTS: Record<string, Record<string, string>> = {
     CBC: "3b34816412bac7dbff5960dc6c274be17bf8c0091f0cf6e542318ab9498c37d5",
     CFB: "39fcf329fb851502da9f59d59a442cfee9facf1e64fba13ba60541a6bbbcd03b",
     OFB: "731677741df0bee2ec58e9dc774e208462620f591c8b3f4f3be4fe2983105bc4",
-  },
-  sm4: {
-    ECB: "caa8cce64266d370d0a43a7b3a969451c2ece5177a9e688898c706887dcabea1",
-    CBC: "c583b1b42b6e9987e6a68d0ab118bd871b1dfaed5afbd7d547b998e219875c73",
-    CFB: "6cd09ec5431c3c451a00769ded7a346c480a2be641a51152ee8df9fdd339b13e",
-    OFB: "1b0da24a21261cebc777751cd2fe4d930483e7f15b794c62f789f9ec91f62129",
-    CTR: "337caebdbb2c7cadf2e84ef567c6348f1ba299b0b02859dbd4353114190bb7d4",
   },
 };
 

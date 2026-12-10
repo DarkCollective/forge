@@ -1,18 +1,18 @@
 {
-  "catalogueVersion": "e34d345ef60bce95",
+  "catalogueVersion": "c736cfd800a959e5",
   "symbolic": false,
   "counts": {
-    "ops": 539,
-    "exposed": 384,
-    "excluded": 155,
+    "ops": 526,
+    "exposed": 383,
+    "excluded": 143,
     "byReason": {
-      "effect-random": 17,
+      "effect-random": 15,
       "effect-time": 6,
       "input-type": 71,
       "name": 1,
       "output-type": 60,
-      "param-key": 106,
-      "param-type": 54
+      "param-key": 90,
+      "param-type": 49
     }
   },
   "excluded": [
@@ -390,106 +390,6 @@
         {
           "code": "param-key",
           "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
-        }
-      ]
-    },
-    {
-      "qname": "gost-mac:sign",
-      "reasons": [
-        {
-          "code": "param-key",
-          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
-        },
-        {
-          "code": "param-key",
-          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
-        }
-      ]
-    },
-    {
-      "qname": "gost-mac:verify",
-      "reasons": [
-        {
-          "code": "param-key",
-          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
-        },
-        {
-          "code": "param-key",
-          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
-        }
-      ]
-    },
-    {
-      "qname": "gost28147:decrypt",
-      "reasons": [
-        {
-          "code": "param-key",
-          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
-        },
-        {
-          "code": "param-key",
-          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
-        }
-      ]
-    },
-    {
-      "qname": "gost28147:encrypt",
-      "reasons": [
-        {
-          "code": "param-key",
-          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
-        },
-        {
-          "code": "param-key",
-          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
-        }
-      ]
-    },
-    {
-      "qname": "gost28147:unwrap-key",
-      "reasons": [
-        {
-          "code": "param-key",
-          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
-        },
-        {
-          "code": "param-key",
-          "detail": "parameter 'ukm' is a key: a key written in a Relix expression would travel in share links"
-        }
-      ]
-    },
-    {
-      "qname": "gost28147:wrap-key",
-      "reasons": [
-        {
-          "code": "param-key",
-          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
-        },
-        {
-          "code": "param-key",
-          "detail": "parameter 'ukm' is a key: a key written in a Relix expression would travel in share links"
-        }
-      ]
-    },
-    {
-      "qname": "gost3410:sign",
-      "reasons": [
-        {
-          "code": "param-type",
-          "detail": "parameter 'private-key' is bytes"
-        },
-        {
-          "code": "effect-random",
-          "detail": "+random: a call is not deterministic"
-        }
-      ]
-    },
-    {
-      "qname": "gost3410:verify",
-      "reasons": [
-        {
-          "code": "param-type",
-          "detail": "parameter 'public-key' is bytes"
         }
       ]
     },
@@ -1794,58 +1694,6 @@
         {
           "code": "param-key",
           "detail": "parameter 'salt' is a key: a key written in a Relix expression would travel in share links"
-        }
-      ]
-    },
-    {
-      "qname": "sm2:decrypt",
-      "reasons": [
-        {
-          "code": "param-type",
-          "detail": "parameter 'private-key' is bytes"
-        }
-      ]
-    },
-    {
-      "qname": "sm2:encrypt",
-      "reasons": [
-        {
-          "code": "param-type",
-          "detail": "parameter 'public-key-x' is bytes"
-        },
-        {
-          "code": "param-type",
-          "detail": "parameter 'public-key-y' is bytes"
-        },
-        {
-          "code": "effect-random",
-          "detail": "+random: a call is not deterministic"
-        }
-      ]
-    },
-    {
-      "qname": "sm4:decrypt",
-      "reasons": [
-        {
-          "code": "param-key",
-          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
-        },
-        {
-          "code": "param-key",
-          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
-        }
-      ]
-    },
-    {
-      "qname": "sm4:encrypt",
-      "reasons": [
-        {
-          "code": "param-key",
-          "detail": "parameter 'key' is a key: a key written in a Relix expression would travel in share links"
-        },
-        {
-          "code": "param-key",
-          "detail": "parameter 'iv' is a key: a key written in a Relix expression would travel in share links"
         }
       ]
     },
@@ -3422,13 +3270,6 @@
       "args": ["ANY", "STRING"],
       "required": 1,
       "returns": "ANY"
-    },
-    {
-      "name": "fl.gost3410.public_key",
-      "op": "gost3410:public-key",
-      "args": ["STRING", "STRING"],
-      "required": 1,
-      "returns": "STRING"
     },
     {
       "name": "fl.has160.digest",

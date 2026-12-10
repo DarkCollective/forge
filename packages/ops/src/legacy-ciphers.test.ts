@@ -16,7 +16,7 @@
 
 /*
  * Tests for the lightweight and legacy ciphers of WP 5.27 (vocab/rc4.fth, ciphersaber2.fth, rabbit.fth, tea.fth,
- * xtea.fth, xxtea.fth, present.fth, gost28147.fth and ror13.fth, with their private primitives in src/prims).
+ * xtea.fth, xxtea.fth, present.fth and ror13.fth, with their private primitives in src/prims).
  * The published known answers are in the vocab/*.test.json files. These cover 64 KiB inputs against the SHA-256
  * of the output of throwaway independent references (Python, written from the specifications and kept out of the
  * repository), round trips at every length around the block size in every mode, the CipherSaber IV (random,
@@ -38,7 +38,6 @@ const runtime = assembleRuntime(
     "xtea",
     "xxtea",
     "present",
-    "gost28147",
     "ror13",
   ]),
 );
@@ -48,8 +47,6 @@ const pattern = (n: number) => Uint8Array.from({ length: n }, (_, i) => (i * 31 
 const none = new Uint8Array(0);
 const KEY16 = Uint8Array.from({ length: 16 }, (_, i) => i);
 const IV8 = Uint8Array.from({ length: 8 }, (_, i) => 100 + i);
-const GKEY = Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + 3) & 255);
-const GIV = Uint8Array.from({ length: 8 }, (_, i) => (i * 11 + 5) & 255);
 
 type Arg = Uint8Array | string | number;
 async function call(word: string, args: Arg[]) {
@@ -103,18 +100,6 @@ describe("64 KiB against independent references", () => {
     expect(r.steps).toBeLessThan(2_000_000);
   });
 
-  test("gost28147 CBC and CTR with key meshing", async () => {
-    const cbc = await call("gost28147:encrypt", [data, GKEY, GIV, "CBC", "pkcs7", "E-A", "NO"]);
-    expect(digest(cbc.out!)).toBe(
-      "e48bdf96eb9728c998a21f73bf17ce894f7613767bf97a721c98fa730580434b",
-    );
-    expect(cbc.steps).toBeLessThan(2_000_000);
-    const ctr = await call("gost28147:encrypt", [data, GKEY, GIV, "CTR", "pkcs7", "E-A", "CP"]);
-    expect(digest(ctr.out!)).toBe(
-      "e88174e2b94b6f7f2941f74642c7390013e7a0adec64abd9c75507dfa32418d0",
-    );
-  });
-
   test("rabbit and ciphersaber2 round trip", async () => {
     const enc = await ok("rabbit:crypt", [data, KEY16, IV8, "Big"]);
     expect(hex(await ok("rabbit:crypt", [enc, KEY16, IV8, "Big"]))).toBe(hex(data));
@@ -129,15 +114,13 @@ describe("modes round trip at every length", () => {
   const lengths = [0, 1, 7, 8, 9, 15, 16, 17, 23, 24, 25, 40];
   const modes = ["CBC", "CFB", "OFB", "CTR", "ECB"];
   for (const mode of modes) {
-    test(`tea, xtea, present and gost28147 in ${mode}`, async () => {
+    test(`tea, xtea and present in ${mode}`, async () => {
       for (const n of lengths) {
         const d = pattern(n);
         const pairs: [string, Arg[]][] = [
           ["tea", [KEY16, IV8, mode, "pkcs7"]],
           ["xtea", [KEY16, IV8, mode, "pkcs7", 20]],
           ["present", [KEY16, IV8, mode, "pkcs7"]],
-          ["gost28147", [GKEY, GIV, mode, "pkcs7", "E-D", "NO"]],
-          ["gost28147", [GKEY, GIV, mode, "pkcs7", "E-Z", "CP"]],
         ];
         for (const [v, rest] of pairs) {
           const c = await ok(`${v}:encrypt`, [d, ...rest]);
@@ -175,49 +158,6 @@ describe("modes round trip at every length", () => {
     expect(
       (await call("present:encrypt", [none, new Uint8Array(11), IV8, "CBC", "pkcs7"])).code,
     ).toBe("E_RANGE");
-    expect(
-      (
-        await call("gost28147:encrypt", [
-          none,
-          new Uint8Array(16),
-          none,
-          "CBC",
-          "pkcs7",
-          "E-A",
-          "NO",
-        ])
-      ).code,
-    ).toBe("E_RANGE");
-  });
-});
-
-describe("gost28147 key wrap", () => {
-  test("wrap then unwrap for every S-box and both wrappings", async () => {
-    const cek = pattern(32);
-    const ukm = Uint8Array.from([9, 8, 7, 6, 5, 4, 3, 2]);
-    for (const sbox of ["E-TEST", "E-A", "E-B", "E-C", "E-D", "E-Z", "D-TEST", "D-A"]) {
-      for (const w of ["NO", "CP"]) {
-        const wrapped = await ok("gost28147:wrap-key", [cek, GKEY, ukm, sbox, w]);
-        expect(wrapped.length).toBe(36);
-        expect(hex(await ok("gost28147:unwrap-key", [wrapped, GKEY, ukm, sbox, w]))).toBe(hex(cek));
-        const bad = await call("gost28147:unwrap-key", [
-          wrapped,
-          GKEY,
-          ukm,
-          sbox,
-          w === "NO" ? "CP" : "NO",
-        ]);
-        expect(bad.code).toBe("E_COERCE");
-      }
-    }
-  });
-
-  test("CP wrapping differs from NO", async () => {
-    const cek = pattern(32);
-    const ukm = new Uint8Array(8).fill(3);
-    const a = await ok("gost28147:wrap-key", [cek, GKEY, ukm, "E-A", "NO"]);
-    const b = await ok("gost28147:wrap-key", [cek, GKEY, ukm, "E-A", "CP"]);
-    expect(hex(a)).not.toBe(hex(b));
   });
 });
 

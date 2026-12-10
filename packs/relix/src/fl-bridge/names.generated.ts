@@ -205,7 +205,6 @@ export const FL_FUNCTION_NAMES: readonly string[] = [
   "fl.generate_all.checksums",
   "fl.generate_all.hashes",
   "fl.gost.digest",
-  "fl.gost3410.public_key",
   "fl.has160.digest",
   "fl.hash_analysis.analyse",
   "fl.hassh.client",

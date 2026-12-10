@@ -189,7 +189,7 @@ test("the index lists every operation, grouped by category, and its links resolv
   await page.goto("/ops/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Operations");
   await expect(page.locator("ul.op-list > li")).toHaveCount(OPS);
-  expect(catalogue.ops.length).toBe(474);
+  expect(catalogue.ops.length).toBe(461);
   expect(packCatalogue.ops.length).toBe(65);
   const sections = await page.locator("main section h2").allTextContents();
   expect(sections.length).toBeGreaterThan(10);
