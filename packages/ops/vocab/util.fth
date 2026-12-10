@@ -90,18 +90,6 @@ CHOICE: fingerprint-output
   option full "Both, with the fields the string is made of." ;
 ;
 
-\ The substitution table of GOST 28147-89.
-CHOICE: gost-sbox
-  option E-TEST "id-Gost28147-89-TestParamSet." ;
-  option E-A "CryptoPro set A." ;
-  option E-B "CryptoPro set B." ;
-  option E-C "CryptoPro set C." ;
-  option E-D "CryptoPro set D." ;
-  option E-Z "TC26 set Z." ;
-  option D-TEST "The test set of the digest (RFC 4357 section 11.2)." ;
-  option D-A "Set A of the digest (RFC 4357 section 11.2)." ;
-;
-
 \ The unit of a Unix timestamp.
 CHOICE: time-unit
   option seconds "Seconds." ;
