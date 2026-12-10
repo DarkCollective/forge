@@ -153,7 +153,7 @@ The single words `analysis:index-of-coincidence` and `bits:xor-brute` relate to 
 
 Everything else in this document stays a core candidate, including: AEAD, the 25519 family, Poly1305, SIV and FF1; FNV, xxHash, SipHash, XXH3 and CityHash; Shamir; case conversions; Base36; Crockford and ULID; the varint, float and Base-N alphabet extensions; pcap, DNS, CIDR, mail headers, date formats and cron; the struct unpacker, sliding-window entropy and byte diff; table outputs; Bencode, INI, .env, TOML and XML; OpenSSH keys; bidi detection and zero-width detect and strip; and `recipe:for-each`, which is a runtime change that a pack cannot make. The dependencies that the packs use (`classical`, `util`, `streebog` and the like) stay in core, and a pack may depend on core.
 
-Open, not decided: whether the extra packs' source lives in a separate GitHub repository (for example `DarkCollective/forge-packs`), consumed at build time at a pinned commit and deployed with the site (PACKS PQ16). Until decided, the packs are planned under this repository's `packs/`.
+Decided 2026-12-10 (PACKS PQ16): the source of the extra packs lives in the separate GitHub repository `DarkCollective/forge-packs`. Forge consumes it at build time at a pinned commit (`forge-packs.lock.json`, `npm run packs:fetch`, [PACKS.md](PACKS.md) §3.1) and deploys it with the site. The packs in that repository are the ones listed in "Pack candidates" above, except `relix` and `demo`, which stay in this repository.
 
 ## Already planned or excluded elsewhere
 
