@@ -56,6 +56,10 @@ function pageEntry(m: PackManifest): string {
     `    name: ${lit(m.name)},`,
     `    summary: ${lit(m.summary)},`,
     `    description: ${lit(m.description)},`,
+    `    homepage: ${m.homepage === undefined ? "undefined" : lit(m.homepage)},`,
+    m.logo === undefined
+      ? `    logo: undefined,`
+      : `    logo: () => import(${lit(`${spec(id, m.logo)}?url`)}).then((m) => m.default as string),`,
     `    version: ${lit(m.version)},`,
     `    channel: ${lit(m.channel)},`,
     `    licence: ${lit(m.licence)},`,
@@ -102,6 +106,13 @@ export interface PackInfo {
   readonly name: string;
   readonly summary: string;
   readonly description: string;
+  /** The pack's website, an https URL; \`undefined\` when the manifest has none. */
+  readonly homepage: string | undefined;
+  /**
+   * The URL of the pack's logo, a same-origin asset of the build (or a small \`data:\` URL: Vite inlines files under 4 KiB);
+   * \`undefined\` for a pack without one. A dynamic import, like the fragments.
+   */
+  readonly logo: (() => Promise<string>) | undefined;
   readonly version: string;
   readonly channel: "stable" | "internal";
   readonly licence: string;

@@ -62,6 +62,10 @@ export interface PackManifest {
   readonly channel: "stable" | "internal";
   readonly licence: string;
   readonly notice?: string;
+  /** The pack's website: an https URL (PACKS section 2.3). */
+  readonly homepage?: string;
+  /** A `.png`, `.webp` or `.svg` file of the pack, shown beside its name in the pack manager (PACKS section 2.3). */
+  readonly logo?: string;
   readonly requires: { readonly packApi: number; readonly packs?: readonly string[] };
   readonly vocabularies: readonly ManifestVocabulary[];
   readonly kinds?: readonly ManifestKind[];
@@ -91,7 +95,8 @@ export type ManifestCheckCode =
   | "requires-unknown"
   | "requires-cycle"
   | "requires-api"
-  | "licence-list";
+  | "licence-list"
+  | "logo-size";
 
 /** One problem found in a manifest. `path` is a JSON Pointer into the manifest, `""` for the whole. */
 export interface ManifestProblem {

@@ -50,6 +50,7 @@ const IMPLEMENTED: readonly ManifestCheckCode[] = [
   "requires-cycle",
   "requires-api",
   "licence-list",
+  "logo-size",
 ];
 
 const codesOf = (r: ReturnType<typeof validateManifest>): string[] => [
@@ -337,6 +338,54 @@ describe("validateManifest", () => {
         (p) => p.code,
       ),
     ).not.toContain("licence-list");
+  });
+});
+
+describe("homepage and logo", () => {
+  const base = validFiles().find((f) => f.name === "valid/demo.json")?.manifest as object;
+  const ok = (extra: object, ctx = {}): boolean => validateManifest({ ...base, ...extra }, ctx).ok;
+
+  test("both are optional", () => {
+    expect(ok({})).toBe(true);
+  });
+
+  test("a homepage is an https URL without credentials, at most 200 characters", () => {
+    expect(ok({ homepage: "https://relix.darkcollective.com" })).toBe(true);
+    expect(ok({ homepage: "https://example.com:8443/a/@b?c=d" })).toBe(true);
+    for (const homepage of [
+      "http://example.com",
+      "https://u@example.com",
+      "https://u:p@example.com/",
+      "ftp://example.com",
+      "https://",
+      "https://exa mple.com",
+      `https://example.com/${"a".repeat(181)}`,
+      "",
+    ]) {
+      expect(ok({ homepage }), homepage).toBe(false);
+      expect(ajvValidate({ ...base, homepage }), homepage).toBe(false);
+    }
+    expect(ajvValidate({ ...base, homepage: "https://example.com" })).toBe(true);
+  });
+
+  test("a logo is a .png, .webp or .svg path inside the pack", () => {
+    for (const logo of ["a.png", "img/b.webp", "c.svg"]) expect(ok({ logo }), logo).toBe(true);
+    for (const logo of ["a.gif", "a.PNG", "a", "/a.png", "../a.png", ".png.exe", ""]) {
+      expect(ok({ logo }), logo).toBe(false);
+      expect(ajvValidate({ ...base, logo }), logo).toBe(false);
+    }
+  });
+
+  test("a logo must exist and is at most 16 KiB", () => {
+    const m = { logo: "a.png" };
+    expect(ok(m, { fileExists: () => true, fileSize: () => 16384 })).toBe(true);
+    const missing = validateManifest({ ...base, ...m }, { fileExists: () => false });
+    expect(codesOf(missing)).toEqual(["entry-missing"]);
+    const big = validateManifest(
+      { ...base, ...m },
+      { fileExists: () => true, fileSize: () => 16385 },
+    );
+    expect(codesOf(big)).toEqual(["logo-size"]);
   });
 });
 

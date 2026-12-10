@@ -17,6 +17,7 @@ import {
   CORE_KIND_NAMES,
   CORE_VOCAB_NAMES,
   LICENCE_ALLOW_LIST,
+  LOGO_MAX_BYTES,
   PACK_API,
   RESERVED_PACK_IDS,
 } from "./names.js";
@@ -150,6 +151,12 @@ function checkFiles(m: PackManifest, ctx: ManifestContext, add: Add): void {
     if (k.parser !== undefined) need(k.parser, `/kinds/${i}/parser`);
   });
   if (m.notice !== undefined) need(m.notice, "/notice");
+  if (m.logo !== undefined) {
+    need(m.logo, "/logo");
+    if (ctx.fileSize !== undefined && exists(m.logo) && ctx.fileSize(m.logo) > LOGO_MAX_BYTES) {
+      add("logo-size", "/logo", `the logo is larger than ${LOGO_MAX_BYTES} bytes`);
+    }
+  }
   (m.externalCode ?? []).forEach((e, i) => need(e.path, `/externalCode/${i}/path`));
 }
 
