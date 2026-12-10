@@ -80,6 +80,8 @@ export const PACKS: readonly PackInfo[] = [
     summary: "Check digits and identifier encodings: the Luhn check digit and, in time, more.",
     description:
       "Compute and verify check digits and encode identifiers. Starts with the Luhn check digit and validity test for any even radix. Written in FL only: no kinds, no viewers, no primitives, no libraries.",
+    homepage: undefined,
+    logo: undefined,
     version: "0.1.0",
     channel: "stable",
     licence: "Apache-2.0",
