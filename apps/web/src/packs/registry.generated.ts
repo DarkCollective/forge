@@ -42,6 +42,13 @@ export interface PackInfo {
   readonly name: string;
   readonly summary: string;
   readonly description: string;
+  /** The pack's website, an https URL; `undefined` when the manifest has none. */
+  readonly homepage: string | undefined;
+  /**
+   * The URL of the pack's logo, a same-origin asset of the build (or a small `data:` URL: Vite inlines files under 4 KiB);
+   * `undefined` for a pack without one. A dynamic import, like the fragments.
+   */
+  readonly logo: (() => Promise<string>) | undefined;
   readonly version: string;
   readonly channel: "stable" | "internal";
   readonly licence: string;
@@ -73,6 +80,8 @@ export const PACKS: readonly PackInfo[] = [
     summary: "uuencode, xxencode and yEnc: the old ways of sending binary data as text.",
     description:
       "Encode and decode uuencode (with begin and end lines), xxencode and yEnc 1.3 (with =ybegin and =yend lines and the CRC-32 check). Written in FL only: no kinds, no viewers, no primitives, no libraries.",
+    homepage: undefined,
+    logo: undefined,
     version: "0.1.0",
     channel: "stable",
     licence: "Apache-2.0",
@@ -103,6 +112,8 @@ export const PACKS: readonly PackInfo[] = [
     summary: "Build and run relational queries on your tables.",
     description:
       "Relational algebra on tables: build queries as pipeline steps and run them in the browser.",
+    homepage: "https://relix.darkcollective.com",
+    logo: () => import("@forge/pack-relix/logo.webp?url").then((m) => m.default as string),
     version: "0.1.0",
     channel: "stable",
     licence: "Apache-2.0",

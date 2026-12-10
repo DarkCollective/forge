@@ -121,9 +121,20 @@ describe("the manifest", () => {
       "./catalogue.json",
       "./checks.json",
       "./help.json",
+      "./logo.webp",
       "./page",
       "./worker",
     ]);
+  });
+
+  test("the manifest names the Relix website and a logo file that the package ships", () => {
+    const m = JSON.parse(readFileSync(`${root}/manifest.json`, "utf8")) as {
+      homepage: string;
+      logo: string;
+    };
+    expect(m.homepage).toBe("https://relix.darkcollective.com");
+    expect(m.logo).toBe("logo.webp");
+    expect(readFileSync(`${root}/${m.logo}`).length).toBeLessThanOrEqual(16384);
   });
 
   test("lint and Prettier skip the engine file, and Prettier checks the declaration beside it", () => {

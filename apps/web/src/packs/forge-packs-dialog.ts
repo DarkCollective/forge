@@ -78,6 +78,15 @@ export class ForgePacksDialog extends ForgeDialog {
         font-size: var(--text-md);
         margin-inline-end: auto;
       }
+      .logo {
+        inline-size: 2rem;
+        block-size: 2rem;
+        flex: none;
+        object-fit: contain;
+      }
+      a.site {
+        color: var(--link);
+      }
       .state {
         font-size: var(--text-sm);
         color: var(--text-muted);
@@ -131,10 +140,30 @@ export class ForgePacksDialog extends ForgeDialog {
   private readonly recipe = new StoreController(this, store, (s) => s.recipe);
 
   @state() private pending: Pending | null = null;
+  /** The logo URLs loaded so far, by pack id. They load the first time the dialog opens (a few hundred bytes each). */
+  @state() private logos: Readonly<Record<string, string>> = {};
+  private logosRequested = false;
 
   protected override updated(): void {
     super.updated();
     if (!this.isOpen && this.pending !== null) this.pending = null;
+    if (this.isOpen && !this.logosRequested) this.loadLogos();
+  }
+
+  private loadLogos(): void {
+    this.logosRequested = true;
+    for (const p of PACKS) {
+      const load = p.logo;
+      if (load === undefined) continue;
+      load().then(
+        (url) => {
+          this.logos = { ...this.logos, [p.id]: url };
+        },
+        () => {
+          // A logo that does not load is only decoration: the card stays as it is.
+        },
+      );
+    }
   }
 
   private stepsUsing(id: string): number {
@@ -228,8 +257,10 @@ export class ForgePacksDialog extends ForgeDialog {
     const blockedBy = pack.requires.filter((r) => this.packsState.value.status[r] !== "on");
     const used = status === "on" ? this.stepsUsing(id) : 0;
     const pending = this.pending?.id === id ? this.pending : null;
+    const logo = this.logos[id];
     return html`<li data-pack=${id} data-status=${status}>
       <div class="head">
+        ${logo === undefined ? nothing : html`<img class="logo" src=${logo} alt="" />`}
         <h3>${pack.name}</h3>
         <span class="state">${STATUS_WORDS[status]}</span>
         <button
@@ -270,6 +301,20 @@ export class ForgePacksDialog extends ForgeDialog {
                 Needs the ${pack.requires.map((r) => this.nameOf(r)).join(", ")} pack.
               </p>`
             : nothing
+        }
+        ${
+          pack.homepage === undefined
+            ? nothing
+            : html`<p class="detail">
+                <a
+                  class="site"
+                  href=${pack.homepage}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-homepage
+                  >${pack.name} website</a
+                >
+              </p>`
         }
         ${used > 0 ? html`<p class="detail">${plural(used, "step", "steps")} of this pipeline use it.</p>` : nothing}
       </div>

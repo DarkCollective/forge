@@ -101,6 +101,37 @@ test("the manager opens from the More menu and lists the stable pack, off", asyn
   await expect(page.locator("forge-packs-dialog dialog[open]")).toHaveCount(0);
 });
 
+test("the Relix card shows its logo and a link to its website; a card without them shows neither", async ({
+  page,
+}) => {
+  // The fixture fails the test on a console error, a failed request or a CSP violation, so a logo that the page
+  // could not load would fail here too.
+  await openApp(page);
+  await openPacks(page);
+  const row = page.locator("forge-packs-dialog li[data-pack=relix]");
+  const logo = row.locator(".head img.logo");
+  await expect(logo).toHaveCount(1);
+  await expect(logo).toHaveAttribute("alt", "");
+  await expect
+    .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  const src = await logo.getAttribute("src");
+  expect(src ?? "").toMatch(/^(data:image\/webp;base64,|\/assets\/)/);
+  expect(await logo.evaluate((img: HTMLImageElement) => img.getAttribute("style"))).toBeNull();
+  const box = await logo.boundingBox();
+  expect(box?.width).toBeCloseTo(32, 0);
+  const link = row.getByRole("link", { name: "Relix website" });
+  await expect(link).toHaveAttribute("href", "https://relix.darkcollective.com");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  // A pack without a logo or a homepage (the stable packs fetched from forge-packs, when this build has them).
+  const plain = page.locator("forge-packs-dialog li[data-pack]:not([data-pack=relix])");
+  for (const li of await plain.all()) {
+    await expect(li.locator("img.logo")).toHaveCount(0);
+    await expect(li.locator("a[data-homepage]")).toHaveCount(0);
+  }
+});
+
 test("with every pack off and an empty store, the app writes nothing to the store and behaves as before", async ({
   page,
 }) => {
