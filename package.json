@@ -28,6 +28,8 @@
     "typecheck": "npm run build -w @forge/lang && npm run build -w @forge/ops && npm run build -w @forge/recipe && npm run build -w @forge/packs && npm run build -w @forge/worker && node scripts/build-packs.mjs && npm run typecheck --workspaces --if-present",
     "dev": "npm run dev -w @forge/web",
     "e2e": "npm run e2e -w @forge/web",
+    "packs:fetch": "node scripts/fetch-packs.mjs",
+    "packs:fetch:check": "node scripts/fetch-packs.mjs --check",
     "packs:gen": "npm run packs:gen -w @forge/packs",
     "packs:check": "npm run packs:gen -w @forge/packs -- --check",
     "pins:compat": "npm run -s pins:compat -w @forge/ops --",
