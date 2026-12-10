@@ -68,6 +68,36 @@ export interface PackInfo {
 
 export const PACKS: readonly PackInfo[] = [
   {
+    id: "legacy-text",
+    name: "Legacy text encodings",
+    summary: "uuencode, xxencode and yEnc: the old ways of sending binary data as text.",
+    description:
+      "Encode and decode uuencode (with begin and end lines), xxencode and yEnc 1.3 (with =ybegin and =yend lines and the CRC-32 check). Written in FL only: no kinds, no viewers, no primitives, no libraries.",
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [
+      { name: "uuencode", internal: false },
+      { name: "xxencode", internal: false },
+      { name: "yenc", internal: false },
+    ],
+    kinds: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-legacy-text/catalogue.json?url"),
+        import("@forge/pack-legacy-text/help.json?url"),
+        import("@forge/pack-legacy-text/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-legacy-text/page"),
+  },
+  {
     id: "relix",
     name: "Relix",
     summary: "Build and run relational queries on your tables.",

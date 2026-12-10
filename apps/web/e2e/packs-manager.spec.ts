@@ -93,7 +93,10 @@ test("the manager opens from the More menu and lists the stable pack, off", asyn
   await expect(row).toContainText("Relix");
   await expect(row.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(dialog.locator("li[data-pack=demo]")).toHaveCount(0);
-  await expect(dialog.getByRole("switch")).toHaveCount(1);
+  // One switch per listed pack, whichever stable packs (relix, forge-packs packs) this build has.
+  const listed = await dialog.locator("li[data-pack]").count();
+  expect(listed).toBeGreaterThanOrEqual(1);
+  await expect(dialog.getByRole("switch")).toHaveCount(listed);
   await page.keyboard.press("Escape");
   await expect(page.locator("forge-packs-dialog dialog[open]")).toHaveCount(0);
 });

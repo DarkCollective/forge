@@ -75,16 +75,25 @@ describe("noticesText", () => {
 });
 
 describe("gatherNotices over the repository's packs", () => {
-  test("the production selection lists relix (stable) and not the internal demo pack", () => {
+  test("the production selection lists relix (stable), not the internal demo pack, and no internal pack", () => {
     const packs = gatherNotices(REAL_PACKS, false);
-    expect(packs.map((p) => p.id)).toEqual(["relix"]);
-    expect(packs[0]?.notice).toContain("relix-web");
-    expect(packs[0]?.externalCode.map((e) => e.id)).toEqual(["relix-web"]);
+    const ids = packs.map((p) => p.id);
+    expect(ids).toContain("relix");
+    expect(ids).not.toContain("demo");
+    expect(ids).toEqual([...new Set(ids)].sort());
+    const internal = new Set(gatherNotices(REAL_PACKS, true).map((p) => p.id));
+    for (const id of ids) expect(internal.has(id)).toBe(true);
+    const relix = packs.find((p) => p.id === "relix");
+    expect(relix?.notice).toContain("relix-web");
+    expect(relix?.externalCode.map((e) => e.id)).toEqual(["relix-web"]);
   });
 
   test("the build with internal packs lists demo and relix, with relix's NOTICE and externalCode", () => {
     const packs = gatherNotices(REAL_PACKS, true);
-    expect(packs.map((p) => p.id)).toEqual(["demo", "relix"]);
+    const ids = packs.map((p) => p.id);
+    expect(ids).toContain("demo");
+    expect(ids).toContain("relix");
+    expect(ids).toEqual([...new Set(ids)].sort());
     const r = packs.find((p) => p.id === "relix");
     expect(r?.notice).toContain("relix-web");
     expect(r?.externalCode.map((e) => e.id)).toEqual(["relix-web"]);

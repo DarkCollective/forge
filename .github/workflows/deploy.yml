@@ -51,6 +51,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Packs from forge-packs at the pinned commit (forge-packs.lock.json); before npm ci, which lists them as workspaces.
+      - run: node scripts/fetch-packs.mjs
+        env:
+          FORGE_PACKS_TOKEN: ${{ secrets.FORGE_PACKS_TOKEN }}
       - run: npm ci
       - run: npm run build
       - uses: aws-actions/configure-aws-credentials@v4
