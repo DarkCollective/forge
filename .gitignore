@@ -16,3 +16,6 @@ apps/web/reports
 
 # the second build, with internal packs (PACKS.md section 3.6): its output and its registries
 apps/web/internal
+
+# fetched forge-packs cache (scripts/fetch-packs.mjs); the copied packs are ignored by packs/.gitignore
+.forge-packs/
