@@ -27,6 +27,8 @@ const kebabRe = new RegExp(defs.kebab.pattern, "u");
 const semverRe = new RegExp(defs.semver.pattern, "u");
 const pathRe = new RegExp(defs.path.pattern, "u");
 const qnameRe = new RegExp(defs.qname.pattern, "u");
+const homepageRe = new RegExp(schema.properties.homepage.pattern, "u");
+const logoRe = new RegExp(schema.properties.logo.pattern, "u");
 const licenceRe = new RegExp(schema.properties.licence.pattern, "u");
 const sha256Re = new RegExp(schema.properties.externalCode.items.properties.sha256.pattern, "u");
 const extVersionRe = new RegExp(
@@ -189,6 +191,12 @@ const properties: Record<string, Check> = {
   channel: enumOf(["stable", "internal"]),
   licence: patterned(licenceRe, 40, "an SPDX identifier"),
   notice: relPath,
+  homepage: patterned(
+    homepageRe,
+    schema.properties.homepage.maxLength,
+    "an https URL of at most 200 characters, without credentials",
+  ),
+  logo: patterned(logoRe, Infinity, "a path to a .png, .webp or .svg file inside the pack"),
   requires: object({ packApi: posInt, packs: array(packId, { unique: true, max: 16 }) }, [
     "packApi",
   ]),

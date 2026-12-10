@@ -9,6 +9,8 @@
   "channel": "stable",
   "licence": "BSD-3-Clause",
   "notice": "NOTICE",
+  "homepage": "https://example.com/packs/demo?ref=forge#top",
+  "logo": "assets/logo.svg",
   "requires": {
     "packApi": 1,
     "packs": ["other"]

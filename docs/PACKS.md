@@ -139,6 +139,15 @@ The schema is `$id` `urn:forge:schema:pack-manifest:1`, draft 2020-12, in the st
     "channel": { "enum": ["stable", "internal"] },
     "licence": { "type": "string", "pattern": "^[A-Za-z0-9.+-]{1,40}$" },
     "notice": { "$ref": "#/$defs/path" },
+    "homepage": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?([/?#][^\\s\\\\]*)?$"
+    },
+    "logo": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]{1,120}\\.(png|webp|svg)$"
+    },
     "requires": {
       "type": "object",
       "properties": {
@@ -349,6 +358,8 @@ Two properties of this schema are deliberate. **No manifest that validates can a
 | `version` | yes | Semantic version of the pack. Informational: it is shown in the pack manager, stored when the user enables the pack, and used to detect a change since then (section 7.3). It is not a compatibility range (section 9). |
 | `channel` | yes | `stable` packs ship in the production build. `internal` packs (the demo pack, and a pack in development) ship only in builds that set `FORGE_PACKS_INTERNAL=1` (section 3.6, decision PK14). |
 | `licence`, `notice` | yes, no | An SPDX identifier from the allow list, and the path of the pack's NOTICE file. `notice` is required when the pack has `externalCode` (the schema says so). |
+| `homepage` | no | The pack's website, shown in the pack manager as a link "<name> website". An `https` URL of at most 200 characters with no credentials (`user@` or `user:password@` is refused: the schema's host part has no `@`). The link opens in a new tab with `rel="noopener noreferrer"`. It is text from the manifest, never markup. |
+| `logo` | no | The path of an image file of the pack, shown beside the pack name in the pack manager (decorative, `alt=""`, about 32 px). The extension is `.png`, `.webp` or `.svg` (lower case) and the file is at most 16 KiB (`logo-size`). It must exist (`entry-missing`). The build emits it as a same-origin asset (a `?url` import; Vite inlines a file under 4 KiB as a `data:` URL, which `img-src` allows), so the page loads nothing from another origin. The pack's `package.json` must list the file in `files` and export it by its manifest path (`"./logo.webp": "./logo.webp"`), as it does for the fragments. |
 | `requires.packApi` | yes | The pack API level (`PACK_API`, section 9) the pack was written for. A mismatch fails the build. |
 | `requires.packs` | no | Ids of packs that must be enabled for this one to work. Ids only, no version ranges (decision PK4). The graph must be acyclic. Core is always present and is not listed. |
 | `vocabularies` | yes | The vocabularies the pack provides. Each is one file, `vocab/<name>.fth`, or a primitives-only module `src/prims/<name>.ts`, or both (the rule of RECIPES §2.1). `internal: true` means the vocabulary is a helper space: it is never in the catalogue and a pipeline that names it is `unknown-op`, as for the core `INTERNAL_VOCABS`. |
@@ -389,6 +400,7 @@ The generator (`packs:gen`) and the build run these. Each has a stable code, whi
 | `conversion-op` | A conversion's op is not an op of the pack, does not take the `from` kind or return the `to` kind, or has a parameter without a default. |
 | `external-sha` | The file at `externalCode.path` does not hash to `sha256`. |
 | `external-version` | A primitive named by `externalCode.primitives` has a `version` that does not contain `externalCode.version` (section 5.5), or a named primitive does not exist. |
+| `logo-size` | The file named by `logo` is larger than 16 KiB (16384 bytes). A `logo` file that does not exist is `entry-missing`. |
 | `licence-list` | `licence` or an `externalCode.licence` is not on the allow list (`Apache-2.0`, `MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `0BSD`; a proposal), or the NOTICE file is empty. |
 | `budget-exceeded` | After the bundle: a chunk set is over its budget (section 3.5). |
 | `channel-production` | A production build contains an `internal` pack. |
@@ -410,6 +422,8 @@ This is the manifest that work package R13 delivers (TOOLKIT §13.6). The number
   "channel": "stable",
   "licence": "Apache-2.0",
   "notice": "NOTICE",
+  "homepage": "https://relix.darkcollective.com",
+  "logo": "logo.webp",
   "requires": { "packApi": 1 },
   "vocabularies": [{ "name": "relix" }],
   "kinds": [
@@ -530,6 +544,7 @@ SP3 lists the fields that the pack manager, `PackIndex` and the operations pane 
 | UI needs | In this document |
 |---|---|
 | id, display name, one-line summary (at most 120), description, version | `id`, `name`, `summary`, `description`, `version` |
+| a logo and a link to the pack's website | `logo` and `homepage`, both optional. `PackInfo.logo` is a lazy `import()` of the same-origin image URL and `PackInfo.homepage` the string; the card shows the image beside the name and the link under the description (section 7.2). |
 | size budget (gzip bytes) | `budget.total` |
 | vocabularies | `vocabularies` (internal ones are not shown) |
 | kinds with a noun | `kinds[].name` and `kinds[].label` |

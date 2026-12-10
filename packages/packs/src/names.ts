@@ -65,6 +65,9 @@ export const MANIFEST_EFFECTS: readonly ManifestEffect[] = Object.freeze([
   "+media",
 ]);
 
+/** The largest logo file a pack may carry, in bytes (`logo-size`; PACKS 2.4). */
+export const LOGO_MAX_BYTES = 16384;
+
 /** The licences a pack and its `externalCode` may carry (`licence-list`; a proposal of PACKS 2.4). */
 export const LICENCE_ALLOW_LIST: readonly string[] = Object.freeze([
   "Apache-2.0",

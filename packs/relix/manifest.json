@@ -9,6 +9,8 @@
   "channel": "stable",
   "licence": "Apache-2.0",
   "notice": "NOTICE",
+  "homepage": "https://relix.darkcollective.com",
+  "logo": "logo.webp",
   "requires": { "packApi": 1 },
   "vocabularies": [{ "name": "relix" }],
   "kinds": [

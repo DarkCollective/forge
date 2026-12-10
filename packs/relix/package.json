@@ -15,14 +15,16 @@
     },
     "./catalogue.json": "./dist/catalogue.json",
     "./help.json": "./dist/help.json",
-    "./checks.json": "./dist/checks.json"
+    "./checks.json": "./dist/checks.json",
+    "./logo.webp": "./logo.webp"
   },
   "files": [
     "dist",
     "src",
     "vocab",
     "engine",
-    "NOTICE"
+    "NOTICE",
+    "logo.webp"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

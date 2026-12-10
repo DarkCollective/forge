@@ -54,6 +54,7 @@ interface Override {
   packageName?: string;
   missing?: readonly string[];
   emptyNotice?: boolean;
+  bigLogo?: boolean;
 }
 
 /** Per-file changes to the surroundings. Everything else uses the plain fixture context. */
@@ -64,6 +65,8 @@ const OVERRIDES: Record<string, Override> = {
   "invalid/entry-missing--parser.json": { missing: ["src/kinds/demo-tally/parse.ts"] },
   "invalid/entry-missing--external.json": { missing: ["engine/relix-web.mjs"] },
   "invalid/licence-list--empty-notice.json": { emptyNotice: true },
+  "invalid/entry-missing--logo.json": { missing: ["logo.png"] },
+  "invalid/logo-size--too-large.json": { bigLogo: true },
 };
 
 export function fixtureContext(file: CorpusFile): ManifestContext {
@@ -76,6 +79,11 @@ export function fixtureContext(file: CorpusFile): ManifestContext {
     coreVocabs: FIXTURE_CORE_VOCABS,
     packs: FIXTURE_PACKS,
     fileExists: (p) => !missing.has(p),
-    fileSize: (p) => (o.emptyNotice === true && p === "NOTICE" ? 0 : 100),
+    fileSize: (p) =>
+      o.emptyNotice === true && p === "NOTICE"
+        ? 0
+        : o.bigLogo === true && p === "logo.png"
+          ? 16385
+          : 100,
   };
 }
