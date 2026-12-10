@@ -38,6 +38,15 @@ export interface WorkerPackEntry {
 }
 
 export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
+  "legacy-text": {
+    id: "legacy-text",
+    requires: [],
+    vocabularies: ["uuencode", "xxencode", "yenc"],
+    kinds: [],
+    effects: [],
+    conversions: [],
+    load: () => import("@forge/pack-legacy-text/worker"),
+  },
   relix: {
     id: "relix",
     requires: [],

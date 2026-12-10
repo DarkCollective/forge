@@ -1,6 +1,6 @@
 # Packs: manifest, discovery, init protocol and capabilities (specification)
 
-Status: draft v1 (2026-11-23), **approved at Gate T1 on 2026-11-24**, and **built**: every work package of section 13 is done (P1a to P9, 2026-11-24 to 2026-12-06), and Gate T3 is met (P8b). `packs/demo` and `packs/relix` are the two packs in the tree; the Relix pack's channel was `internal` until 2026-12-07, when the owner moved it to `stable` (RELIX.md RQ11, rx8): the production build now carries it, off by default; `demo` stays `internal`. On 2026-12-09 the owner decided which existing and planned ops go into which packs (§1.3, §1.4, PK25 to PK27, PQ16); none of that is built. Where the build differed from the first draft, the text now says so, and section 13 keeps the Done note of each package. The owner accepted every recommended answer: decisions PK1 to PK24 and questions PQ1 to PQ15 (section 12). It is still a proposal in this sense: it is not normative until its work packages land (section 13) and TOOLKIT.md and PLAN.md take it in. It is work package SP4 of the toolkit programme ([TOOLKIT.md](TOOLKIT.md) §13.3). It builds on [TOOLKIT.md](TOOLKIT.md) (§1 goals, §3 decisions T1 to T34, §4 architecture, §5 the pack system, §6 extension values and viewers, §8 the Relix pack, §10 media and code packs, §12, §13.5 rows P1 to P8 and X1 to X5, §13.6 row R13, §14 risk 12), [PLAN.md](PLAN.md) (§1 principles, §3.3 vocabularies, §3.5 primitives, §3.6 pipelines are words, §5 security, §10 hosting), [RECIPES.md](RECIPES.md) (§2 the catalogue, §8 the run API), [RECIPES-1.2.md](RECIPES-1.2.md) (§6.9 conversions, §8 pack ops, §9 `previousHashes`, §12 protocol 2, §14 lists, §19.1 hard kill), [RELIX.md](RELIX.md) (§1.5 loading, §8 limits and cancellation, §11 security, §15 work packages), [UI.md](UI.md) (§4 the CSP rules) and [research/x0-ext-values.md](research/x0-ext-values.md) (§3.2 the registry, §10 R1, R2, R6 and R12, §11 P8). The ext tag and its text forms belong to the language proposal (SP1). Screens and dialogs belong to the UI proposal (SP3). This document owns the manifest and the pack mechanics.
+Status: draft v1 (2026-11-23), **approved at Gate T1 on 2026-11-24**, and **built**: every work package of section 13 is done (P1a to P9, 2026-11-24 to 2026-12-06), and Gate T3 is met (P8b). `packs/demo` and `packs/relix` are the two packs in the tree; the Relix pack's channel was `internal` until 2026-12-07, when the owner moved it to `stable` (RELIX.md RQ11, rx8): the production build now carries it, off by default; `demo` stays `internal`. On 2026-12-09 the owner decided which existing and planned ops go into which packs (§1.3, §1.4, PK25 to PK27, PQ16); none of that is built. On 2026-12-10 the owner decided PQ16: the source of the eight extra packs lives in the separate GitHub repository `DarkCollective/forge-packs`, consumed at build time at a pinned commit (section 3.1). Where the build differed from the first draft, the text now says so, and section 13 keeps the Done note of each package. The owner accepted every recommended answer: decisions PK1 to PK24 and questions PQ1 to PQ15 (section 12). It is still a proposal in this sense: it is not normative until its work packages land (section 13) and TOOLKIT.md and PLAN.md take it in. It is work package SP4 of the toolkit programme ([TOOLKIT.md](TOOLKIT.md) §13.3). It builds on [TOOLKIT.md](TOOLKIT.md) (§1 goals, §3 decisions T1 to T34, §4 architecture, §5 the pack system, §6 extension values and viewers, §8 the Relix pack, §10 media and code packs, §12, §13.5 rows P1 to P8 and X1 to X5, §13.6 row R13, §14 risk 12), [PLAN.md](PLAN.md) (§1 principles, §3.3 vocabularies, §3.5 primitives, §3.6 pipelines are words, §5 security, §10 hosting), [RECIPES.md](RECIPES.md) (§2 the catalogue, §8 the run API), [RECIPES-1.2.md](RECIPES-1.2.md) (§6.9 conversions, §8 pack ops, §9 `previousHashes`, §12 protocol 2, §14 lists, §19.1 hard kill), [RELIX.md](RELIX.md) (§1.5 loading, §8 limits and cancellation, §11 security, §15 work packages), [UI.md](UI.md) (§4 the CSP rules) and [research/x0-ext-values.md](research/x0-ext-values.md) (§3.2 the registry, §10 R1, R2, R6 and R12, §11 P8). The ext tag and its text forms belong to the language proposal (SP1). Screens and dialogs belong to the UI proposal (SP3). This document owns the manifest and the pack mechanics.
 
 > **Packages are frozen.** `packages/*` hold frozen Phase 1 to 2 contracts (CLAUDE.md). This proposal asks for changes to `@forge/ops` (the bundle loader, the catalogue build), `@forge/worker` (the `init` message, `deny`) and `@forge/lang` (one new effect label). It adds one new package, `@forge/packs`. The owner approved the contract changes at Gate T1 (2026-11-24), so the work packages of section 13 may start in the order given there. The changes that are not source-breaking are listed in section 13, work package by work package.
 
@@ -50,7 +50,7 @@ T7 says first-party packs are separate workspace packages built and deployed wit
 
 **Allowed in a pack.**
 
-- Code written in this repository, reviewed like core code.
+- Code written in this repository, reviewed like core code. Also code written in the organisation's `DarkCollective/forge-packs` repository (PQ16, decided 2026-12-10), reviewed the same way and consumed at a pinned commit (section 3.1).
 - npm dependencies, on the rules core uses today: exact versions, a licence on the allow list (section 2.4, `licence-list`), no install scripts, and a line in the pack's NOTICE. The `@noble/*` wrappers of `@forge/ops` are the model.
 - One compiled artefact from a repository of the same organisation, declared as `externalCode` with its version and SHA-256 (the `relix-web` artefact is the only one planned). The build checks the hash. The pack's primitives carry its version (section 5.5).
 - A viewer that builds DOM with `createElement` and `textContent` (UI.md §4 rule 6).
@@ -61,7 +61,7 @@ T7 says first-party packs are separate workspace packages built and deployed wit
 - `eval`, `new Function`, `importScripts`, string timers, `innerHTML` and its relatives. The lint rules of section 8.5 enforce this.
 - Network code of any kind (`fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`), except the one loader the host provides for catalogue fragments. Relix queries read in-browser data only (T3).
 - Writing to `localStorage`, `IndexedDB` or cookies. A pack keeps no state of its own in v1 (question PQ12).
-- Code by authors outside the repository, and any pack the user supplies at run time.
+- Code by authors outside this repository and `forge-packs`, and any pack the user supplies at run time.
 
 **What is not a pack.** Third-party sharing of FL-only vocabularies (TOOLKIT §5.3) stays as it is. A shared vocabulary is an untrusted `user` unit. It cannot bind primitives, register kinds, declare capabilities or ship chunks, and it needs no manifest. This document does not change it. A pack is never untrusted code. This is the line the whole document keeps: **pipelines and shared FL are untrusted; packs are first-party code that the user chooses to load.**
 
@@ -103,6 +103,8 @@ The thresholds are proposals. T5 puts media and code-tidy ops in packs. The owne
 | `cryptanalysis` | planned: key-length and key-recovery solvers, CRC parameter search, LFSR, CBC bit-flipping, Reed–Solomon/BCH, Base-N alphabet inference | none | none | none | stable | WP PM6 |
 | `stego` | planned: zero-width and variation-selector, whitespace and bit-plane encode, decode and extract | none | none | none | stable | WP PM7 |
 | `unicode-data` | planned: confusable and mixed-script detection, code-point inspector | none | none | none | stable | WP PM8 |
+
+The source of the last eight packs lives in the organisation's `DarkCollective/forge-packs` repository (PQ16, decided 2026-12-10). The other packs live in this repository's `packs/`.
 
 The last eight rows are the pack map decided on 2026-12-09 (PK25). Their vocabulary names are settled in each work package, except the moved vocabularies, which keep their names. The full op lists are in [OPS-CANDIDATES.md](OPS-CANDIDATES.md) ("Pack candidates"). The vocabulary names of `symbolic`, `media` and `code` are the owners' to settle. This table shows the shape, not the names. `channel` is explained in section 2.3. The demo pack exists to prove the mechanism (Gate T3). It is not shipped to users. (Note 2026-12-07: the `relix` pack is now `stable` and is shipped, off by default; only `demo` is internal.)
 
@@ -569,6 +571,8 @@ apps/web/src/bake/worker-packs.generated.ts    worker registry (generated, commi
 ```
 
 The root `package.json` workspaces gain `packs/*`. A pack is built like `@forge/ops`: `tsc` compiles `src` to `dist`, and the package exports the built files. Calls to `import.meta.glob` stay in the output for Vite to transform, with the same trap that RECIPES §2.4 records: the export must not point at `src`, or a primitive module would be evaluated twice and its registries would diverge.
+
+The eight packs whose source lives in `DarkCollective/forge-packs` (`machines`, `national-crypto`, `binfmt`, `identifiers`, `legacy-text`, `cryptanalysis`, `stego`, `unicode-data`; PQ16, 2026-12-10) are not committed here. The file `forge-packs.lock.json` pins the repository URL, the commit SHA and the list of pack ids. The script `scripts/fetch-packs.mjs` (`npm run packs:fetch`) copies each listed `packs/<id>` from forge-packs into this repository's `packs/<id>` before `npm ci`. The copies are git-ignored. For development, `--local <path>` copies from a local forge-packs working copy instead. The packs are then discovered, built, linted, tested, sized and deployed exactly like in-repo packs, so nothing else in this section changes.
 
 ### 3.2 What `packs:gen` does
 
@@ -1252,7 +1256,7 @@ Ids use the prefix PK. **All of them were approved at Gate T1 on 2026-11-24.** T
 
 **All of them were decided at Gate T1 on 2026-11-24: the owner accepted every recommended answer.** The last column is the decision. None blocks writing the work packages.
 
-PQ16 was added on 2026-12-09 and is still open.
+PQ16 was added on 2026-12-09 and decided on 2026-12-10.
 
 | ID | Question | Decision (the recommended answer, accepted) |
 |---|---|---|
@@ -1271,7 +1275,7 @@ PQ16 was added on 2026-12-09 and is still open.
 | PQ13 | Does a pack declare that it reads the catalogue of other packs (the Relix `fl` bridge)? | Decided: **No.** It reads the effective catalogue, which is not a dependency. The exposure report of the bridge lists what was exposed (RELIX.md §6.3). |
 | PQ14 | The eager `.fth` text of every core vocabulary is in the worker chunk. Make it lazy per vocabulary? | Decided: **Defer.** It is not in the core budget (the worker is a lazy asset). Measure after P3. A lazy glob needs a scan that does not need the sources. |
 | PQ15 | RELIX.md §4.8 names `vocab/relix-ops.fth`. Allow several files per vocabulary instead of renaming? | Decided: **Rename**: the generator writes `vocab/relix.fth` whole (PK23). Several files per vocabulary would change `createBundleLoader`. |
-| PQ16 | Does the source of the extra packs live in a separate GitHub repository (for example `DarkCollective/forge-packs`), consumed at build time at a pinned commit and deployed with the site? | **Open** (raised 2026-12-09, not decided). Until it is decided, the packs are planned under this repository's `packs/`. If a separate repository is adopted, section 1.2 ("Code written in this repository") needs amending. Section 1.2 is not changed now. |
+| PQ16 | Does the source of the extra packs live in a separate GitHub repository (for example `DarkCollective/forge-packs`), consumed at build time at a pinned commit and deployed with the site? | **Decided** (2026-12-10, owner): **Yes.** The source of the eight extra packs (`machines`, `national-crypto`, `binfmt`, `identifiers`, `legacy-text`, `cryptanalysis`, `stego`, `unicode-data`) lives in `DarkCollective/forge-packs`. Forge consumes it at build time at a pinned commit (`forge-packs.lock.json`, `npm run packs:fetch`, section 3.1). Section 1.2 is amended to match. `relix` and `demo` stay in this repository's `packs/`. |
 
 ---
 
