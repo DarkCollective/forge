@@ -23,6 +23,7 @@ import { StoreController } from "../state/store-controller.js";
 import type { DialogId, PackStatus } from "../state/types.js";
 import { ForgeDialog } from "../shell/forge-dialog.js";
 import { NO_CAPABILITIES, STATUS_WORDS, capabilitySentences } from "./capabilities.js";
+import { orderPacks } from "./order.js";
 import { PACKS } from "./registry.generated.js";
 import type { PackInfo } from "./registry.generated.js";
 import { getPacksManager } from "./service.js";
@@ -337,7 +338,7 @@ export class ForgePacksDialog extends ForgeDialog {
         PACKS.length === 0 && ghosts.length === 0
           ? html`<p class="empty">This version of Forge has no packs.</p>`
           : html`<ul role="list" aria-label="Packs">
-              ${PACKS.map((p) => this.renderRow(p, status[p.id] ?? "off", message[p.id]))}
+              ${orderPacks(PACKS).map((p) => this.renderRow(p, status[p.id] ?? "off", message[p.id]))}
               ${ghosts.map((id) => this.renderUnavailable(id))}
             </ul>`
       }`;

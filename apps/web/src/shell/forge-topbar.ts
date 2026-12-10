@@ -16,6 +16,7 @@
 import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { actions, store } from "../state/app.js";
+import { PACKS } from "../packs/registry.generated.js";
 import type { MenuSelectDetail } from "../state/events.js";
 import { StoreController } from "../state/store-controller.js";
 import type { ThemePreference } from "../state/types.js";
@@ -112,6 +113,9 @@ export class ForgeTopbar extends LitElement {
         button {
           padding: 0;
         }
+        button.packs {
+          padding: 0 var(--space-2);
+        }
       }
       @media (max-width: 560px) {
         .brand span {
@@ -129,6 +133,7 @@ export class ForgeTopbar extends LitElement {
   private readonly consoleOpen = new StoreController(this, store, (s) => s.ui.consoleOpen);
   private readonly opsCollapsed = new StoreController(this, store, (s) => s.layout.opsCollapsed);
   private readonly compact = new StoreController(this, store, (s) => s.ui.compact);
+  private readonly packsOn = new StoreController(this, store, (s) => s.packs.enabled.length);
   private readonly dirty = new StoreController(this, store, (s) => s.doc.dirty);
 
   private onThemeSelect = (e: CustomEvent<MenuSelectDetail>): void => {
@@ -144,6 +149,20 @@ export class ForgeTopbar extends LitElement {
     else if (e.detail.id === "fl") actions.openDialog("fl");
     else if (e.detail.id === "console") actions.setConsoleOpen(!store.get().ui.consoleOpen);
   };
+
+  private renderPacksButton() {
+    if (PACKS.length === 0) return null;
+    const n = this.packsOn.value;
+    const count = n === 0 ? "none on" : `${n} on`;
+    return html`<button
+      type="button"
+      class="packs optional"
+      aria-label=${`Packs, ${count}`}
+      @click=${() => actions.openDialog("packs")}
+    >
+      ${icons.packs}<span class="label">Packs: </span><span class="count">${count}</span>
+    </button>`;
+  }
 
   protected override render() {
     const theme = this.theme.value;
@@ -220,6 +239,7 @@ export class ForgeTopbar extends LitElement {
         >
           ${icons.terminal}<span class="label">Console</span>
         </button>
+        ${this.renderPacksButton()}
         <forge-menu
           label="Theme: ${theme}"
           @forge-menu-select=${this.onThemeSelect}

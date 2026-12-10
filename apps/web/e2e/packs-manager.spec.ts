@@ -143,3 +143,22 @@ test("a damaged store is dropped without a message and the app still starts", as
   await expect(row).toHaveAttribute("data-status", "off");
   await expect(page.locator("forge-packs-dialog li[data-pack=ghost]")).toHaveCount(0);
 });
+
+test("the top bar's Packs button shows the count, opens the manager and follows a change", async ({
+  page,
+}) => {
+  await openApp(page);
+  const button = page.getByRole("button", { name: "Packs, none on" });
+  await expect(button).toContainText("Packs: none on");
+  await button.click();
+  const dialog = page.locator("forge-packs-dialog");
+  await expect(dialog.locator("dialog[open]")).toBeVisible();
+  await expect(dialog.locator("li[data-pack]").first()).toHaveAttribute("data-pack", "relix");
+  await dialog.locator("button[data-switch=relix]").click();
+  const confirm = dialog.locator("button[data-confirm]");
+  if (await confirm.isVisible()) await confirm.click();
+  await expect(dialog.locator("li[data-pack=relix]")).toHaveAttribute("data-status", "on");
+  await page.keyboard.press("Escape");
+  await expect(dialog.locator("dialog[open]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Packs, 1 on" })).toContainText("1 on");
+});

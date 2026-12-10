@@ -652,7 +652,7 @@ A **pack** is an optional set of operations, with its own value kinds and viewer
 
 ### 6.2 The pack manager (P4)
 
-The top bar's More menu gains **Packs...**, above "Keyboard shortcuts". It opens `forge-packs-dialog`, a `ForgeDialog` like the others (`DialogId` gains `"packs"`).
+The top bar's More menu gains **Packs...**, above "Keyboard shortcuts". It opens `forge-packs-dialog`, a `ForgeDialog` like the others (`DialogId` gains `"packs"`). The top bar also has a **Packs** button that shows how many packs are on ("Packs: 2 on", accessible name "Packs, 2 on"; the count stays visible when the labels are hidden) and opens the same dialog. The dialog lists Relix first, then the other packs in registry order (`orderPacks`, `src/packs/order.ts`).
 
 ```
  Packs                                                                     [Close]

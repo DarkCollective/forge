@@ -43,7 +43,7 @@ Forge's layout is its own. It is a **workbench with a pipeline in the middle**, 
 
 | Region | Element | Notes |
 |---|---|---|
-| Top bar | `forge-topbar` | Brand (`<h1>`), editable pipeline name, unsaved dot, **Share / Save / Open / View FL / Console** buttons, a theme menu (System, Light, Dark, High contrast) and a **More** menu (View pipeline as FL, Show/Hide console, Keyboard shortcuts, then links to About, Privacy, Terms, Security, Accessibility at `/about/`, `/privacy/`, ...). The left button toggles the operations drawer. Below 1100 px the button labels are hidden (the accessible names stay); below 560 px View FL and Console move into the More menu only. |
+| Top bar | `forge-topbar` | Brand (`<h1>`), editable pipeline name, unsaved dot, **Share / Save / Open / View FL / Console** buttons, a **Packs** button (it shows how many packs are on, "Packs: 2 on" or "Packs: none on", keeps the count at every width, and opens the Packs dialog), a theme menu (System, Light, Dark, High contrast) and a **More** menu (View pipeline as FL, Show/Hide console, Keyboard shortcuts, then links to About, Privacy, Terms, Security, Accessibility at `/about/`, `/privacy/`, ...). The left button toggles the operations drawer. Below 1100 px the button labels are hidden (the accessible names stay); below 560 px View FL, Console and Packs move into the More menu only. |
 | Operations drawer | `forge-operations` | Left. Search, favourites, categories, help. Collapsible. |
 | Pipeline | `forge-recipe` | Centre. Vertical step cards joined by a connector line; nested blocks for containers. Collapsible. |
 | Data column | `forge-input` over `forge-output` | Right, takes the remaining width. The two panes share a horizontal splitter. |

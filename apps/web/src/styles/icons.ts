@@ -58,6 +58,7 @@ export const icons = {
   stop: icon(svg`<rect x="6" y="6" width="12" height="12" fill="currentColor"/>`),
   panelLeft: icon(svg`<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16"/>`),
   search: icon(svg`<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>`),
+  packs: icon(svg`<path d="M12 3l9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>`),
   keyboard: icon(
     svg`<rect x="2" y="6" width="20" height="12" rx="1"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>`,
   ),
