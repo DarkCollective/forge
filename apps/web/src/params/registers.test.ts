@@ -146,12 +146,12 @@ describe("issue mapping of the register and return codes", () => {
   it("unknown-register in the op test of an if lands on that parameter", () => {
     const r = rec({
       kind: "if",
-      test: { kind: "op", op: "luhn:validate", params: { radix: { ref: "q" } } },
+      test: { kind: "op", op: "regex:test", params: { pattern: "a", flags: { ref: "q" } } },
       then: [],
     } as Step);
     const issue = issuesOf(r).find((i) => i.code === "unknown-register");
-    expect(issue?.path).toBe("/steps/0/test/params/radix/ref");
-    expect(paramIssues(issuesOf(r), "/steps/0/test", "radix").map((i) => i.code)).toContain(
+    expect(issue?.path).toBe("/steps/0/test/params/flags/ref");
+    expect(paramIssues(issuesOf(r), "/steps/0/test", "flags").map((i) => i.code)).toContain(
       "unknown-register",
     );
   });

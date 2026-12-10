@@ -68,6 +68,32 @@ export interface PackInfo {
 
 export const PACKS: readonly PackInfo[] = [
   {
+    id: "identifiers",
+    name: "Identifiers",
+    summary: "Check digits and identifier encodings: the Luhn check digit and, in time, more.",
+    description:
+      "Compute and verify check digits and encode identifiers. Starts with the Luhn check digit and validity test for any even radix. Written in FL only: no kinds, no viewers, no primitives, no libraries.",
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [{ name: "luhn", internal: false }],
+    kinds: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-identifiers/catalogue.json?url"),
+        import("@forge/pack-identifiers/help.json?url"),
+        import("@forge/pack-identifiers/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-identifiers/page"),
+  },
+  {
     id: "legacy-text",
     name: "Legacy text encodings",
     summary: "uuencode, xxencode and yEnc: the old ways of sending binary data as text.",

@@ -1,9 +1,9 @@
 {
-  "catalogueVersion": "2f818c23c307fec1",
+  "catalogueVersion": "e34d345ef60bce95",
   "symbolic": false,
   "counts": {
-    "ops": 541,
-    "exposed": 386,
+    "ops": 539,
+    "exposed": 384,
     "excluded": 155,
     "byReason": {
       "effect-random": 17,
@@ -3794,20 +3794,6 @@
       ],
       "required": 1,
       "returns": "STRING"
-    },
-    {
-      "name": "fl.luhn.check_digit",
-      "op": "luhn:check-digit",
-      "args": ["STRING", "NUMBER"],
-      "required": 1,
-      "returns": "STRING"
-    },
-    {
-      "name": "fl.luhn.validate",
-      "op": "luhn:validate",
-      "args": ["STRING", "NUMBER"],
-      "required": 1,
-      "returns": "BOOLEAN"
     },
     {
       "name": "fl.lz4.compress",

@@ -249,8 +249,6 @@ export const FL_FUNCTION_NAMES: readonly string[] = [
   "fl.lmhash.digest",
   "fl.lorenz.decrypt",
   "fl.lorenz.encrypt",
-  "fl.luhn.check_digit",
-  "fl.luhn.validate",
   "fl.lz4.compress",
   "fl.lz4.decompress",
   "fl.lzma.compress",
