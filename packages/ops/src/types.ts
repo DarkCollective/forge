@@ -331,7 +331,11 @@ export interface ChecksDoc {
 }
 
 /** `buildChecks(runtime, catalogue)`: derive the checks document. Throws `Error` if the catalogue is not from this runtime. */
-export type BuildChecksFn = (runtime: ForgeRuntime, catalogue: Catalogue) => ChecksDoc;
+export type BuildChecksFn = (
+  runtime: ForgeRuntime,
+  catalogue: Catalogue,
+  options?: Pick<BuildCatalogueOptions, "internalVocabs">,
+) => ChecksDoc;
 
 /** The parsed content of one `vocab/<v>.test.json`. */
 export interface VectorFile {
@@ -344,6 +348,7 @@ export type BuildHelpFn = (
   runtime: ForgeRuntime,
   catalogue: Catalogue,
   vectorFiles: readonly VectorFile[],
+  options?: Pick<BuildCatalogueOptions, "internalVocabs">,
 ) => HelpDoc;
 
 /** `isCatalogueOp(meta)`: rules 1 to 6 of RECIPES.md section 2.2 (not the internal-vocabulary rule's warning behaviour). */

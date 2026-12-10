@@ -30,6 +30,8 @@ export interface WorkerPackEntry {
   readonly id: string;
   readonly requires: readonly string[];
   readonly vocabularies: readonly string[];
+  /** The vocabularies marked `internal`: helper spaces that are never in the catalogue. */
+  readonly internalVocabularies: readonly string[];
   readonly kinds: readonly string[];
   readonly effects: readonly string[];
   readonly conversions: readonly WorkerPackConversion[];
@@ -47,6 +49,7 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
       "damm",
       "ean",
       "iban",
+      "idutil",
       "isbn",
       "iso7064",
       "luhn",
@@ -54,6 +57,7 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
       "verhoeff",
       "vin",
     ],
+    internalVocabularies: ["idutil"],
     kinds: [],
     effects: [],
     conversions: [],
@@ -63,6 +67,7 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     id: "legacy-text",
     requires: [],
     vocabularies: ["uuencode", "xxencode", "yenc"],
+    internalVocabularies: [],
     kinds: [],
     effects: [],
     conversions: [],
@@ -72,6 +77,7 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     id: "relix",
     requires: [],
     vocabularies: ["relix"],
+    internalVocabularies: [],
     kinds: ["relation", "relix-expr"],
     effects: [],
     conversions: [

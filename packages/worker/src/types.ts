@@ -482,6 +482,8 @@ export interface BakerPackBundle extends VocabBundle {
   readonly packs: readonly string[];
   /** The implicit conversions of the loaded packs (RECIPES-1.2.md section 6.9); absent for none. */
   readonly conversions?: readonly CatalogueConversion[];
+  /** The internal vocabularies of the loaded packs, left out of the catalogue like `INTERNAL_VOCABS`; absent for none. */
+  readonly internalVocabs?: readonly string[];
   /** The union of `capabilities.effects` of the loaded packs (PACKS.md section 6.5); absent for none. */
   readonly grants?: readonly string[];
   /** The loaded packs' vocabulary names, each with its owning pack id (`detail.pack` of `E_FORBIDDEN`); absent for none. */

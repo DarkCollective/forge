@@ -300,7 +300,9 @@ export async function buildFragments(
   for (const p of selected) {
     const id = p.manifest.id;
     try {
-      const runtime = await runtimeOf(core, closureOf(selected, id));
+      const closure = closureOf(selected, id);
+      const internalVocabs = internalVocabsOf(closure);
+      const runtime = await runtimeOf(core, closure);
       problems.push(...checkExternalVersion(p, runtime));
       const catalogue = buildCatalogue(runtime, {
         pinsCompat: pinsOf(p.root),
@@ -315,11 +317,17 @@ export async function buildFragments(
       problems.push(...checkEffects(id, p.manifest.capabilities.effects, catalogue.ops));
       // `buildHelp` and `buildChecks` accept only the catalogue of the whole runtime. Give them that catalogue narrowed to
       // the pack's ops (same version, so the check passes), then stamp the documents with the fragment's own version.
-      const whole = buildCatalogue(runtime, { warn });
+      const whole = buildCatalogue(runtime, { internalVocabs, warn });
       const own = new Set(catalogue.ops.map((o) => o.qname));
       const narrowed: Catalogue = { ...whole, ops: whole.ops.filter((o) => own.has(o.qname)) };
-      const help = { ...buildHelp(runtime, narrowed, vectorsOf(p)), catalogue: catalogue.version };
-      const checks = { ...buildChecks(runtime, narrowed), catalogue: catalogue.version };
+      const help = {
+        ...buildHelp(runtime, narrowed, vectorsOf(p), { internalVocabs }),
+        catalogue: catalogue.version,
+      };
+      const checks = {
+        ...buildChecks(runtime, narrowed, { internalVocabs }),
+        catalogue: catalogue.version,
+      };
       fragments.push({
         id,
         catalogue: JSON.stringify(catalogue, null, 2) + "\n",

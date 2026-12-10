@@ -24,13 +24,21 @@ import { cpCompare, sha256 } from "@forge/lang";
 import type { ForgeRuntime } from "@forge/lang";
 import { buildCatalogue } from "./catalogue.js";
 import { CHECKS_FORMAT } from "./types.js";
-import type { BuildChecksFn, Catalogue, ChecksDoc, ChecksOp } from "./types.js";
+import type {
+  BuildCatalogueOptions,
+  BuildChecksFn,
+  Catalogue,
+  ChecksDoc,
+  ChecksOp,
+} from "./types.js";
 
 export const buildChecks: BuildChecksFn = (
   runtime: ForgeRuntime,
   catalogue: Catalogue,
+  options: Pick<BuildCatalogueOptions, "internalVocabs"> = {},
 ): ChecksDoc => {
-  if (buildCatalogue(runtime, { warn: () => undefined }).version !== catalogue.version) {
+  const same = buildCatalogue(runtime, { ...options, warn: () => undefined }).version;
+  if (same !== catalogue.version) {
     throw new Error("the catalogue was not built from this runtime");
   }
   const found: [string, ChecksOp][] = [];

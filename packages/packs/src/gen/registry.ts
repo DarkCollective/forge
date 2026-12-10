@@ -147,6 +147,7 @@ function workerEntry(m: PackManifest): string {
     id: ${lit(id)},
     requires: ${lit(m.requires.packs ?? [])},
     vocabularies: ${lit(m.vocabularies.map((v) => v.name))},
+    internalVocabularies: ${lit(m.vocabularies.filter((v) => v.internal === true).map((v) => v.name))},
     kinds: ${lit((m.kinds ?? []).map((k) => k.name))},
     effects: ${lit(m.capabilities.effects)},
     conversions: ${lit(m.conversions ?? [])},
@@ -171,6 +172,8 @@ export interface WorkerPackEntry {
   readonly id: string;
   readonly requires: readonly string[];
   readonly vocabularies: readonly string[];
+  /** The vocabularies marked \`internal\`: helper spaces that are never in the catalogue. */
+  readonly internalVocabularies: readonly string[];
   readonly kinds: readonly string[];
   readonly effects: readonly string[];
   readonly conversions: readonly WorkerPackConversion[];

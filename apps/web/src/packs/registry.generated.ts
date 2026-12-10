@@ -93,6 +93,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "damm", internal: false },
       { name: "ean", internal: false },
       { name: "iban", internal: false },
+      { name: "idutil", internal: true },
       { name: "isbn", internal: false },
       { name: "iso7064", internal: false },
       { name: "luhn", internal: false },

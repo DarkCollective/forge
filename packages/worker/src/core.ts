@@ -101,6 +101,7 @@ import type {
 type Loaded = VocabBundle & {
   readonly packs: readonly string[];
   readonly conversions?: BakerPackBundle["conversions"];
+  readonly internalVocabs?: BakerPackBundle["internalVocabs"];
   readonly grants?: BakerPackBundle["grants"];
   readonly vocabPacks?: BakerPackBundle["vocabPacks"];
   readonly activate?: BakerPackBundle["activate"];
@@ -139,6 +140,8 @@ interface Ready {
   readonly vocabPacks: Readonly<Record<string, string>>;
   readonly runtime: ForgeRuntime;
   readonly catalogue: Catalogue;
+  /** The internal vocabularies of the loaded packs (left out of the catalogue). */
+  readonly internalVocabs: readonly string[];
   readonly info: InitInfo;
   /** What the packs registered with `WorkerPackHost.onBake` (PACKS.md section 4.5). */
   readonly hooks: readonly BakeHook[];
@@ -424,7 +427,9 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         of: ready,
         value: {
           catalogue: ready.catalogue,
-          checks: buildChecks(ready.runtime, ready.catalogue).ops,
+          checks: buildChecks(ready.runtime, ready.catalogue, {
+            internalVocabs: ready.internalVocabs,
+          }).ops,
         },
       };
     }
@@ -474,7 +479,11 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
       const conversions = (bundle.conversions ?? []).filter((c) =>
         bundle.vocabs.includes(c.op.slice(0, c.op.indexOf(":"))),
       );
-      const catalogue = buildCatalogue(runtime, { bundleVocabs: bundle.vocabs, conversions });
+      const catalogue = buildCatalogue(runtime, {
+        bundleVocabs: bundle.vocabs,
+        conversions,
+        ...(bundle.internalVocabs === undefined ? {} : { internalVocabs: bundle.internalVocabs }),
+      });
       const hooks: BakeHook[] = [];
       const extCheckers = new Map<string, ExtChecker>();
       const extCounters = new Map<string, ExtCounter>();
@@ -504,6 +513,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         vocabPacks: bundle.vocabPacks ?? {},
         runtime,
         catalogue,
+        internalVocabs: bundle.internalVocabs ?? [],
         info,
         hooks,
         extCheckers,

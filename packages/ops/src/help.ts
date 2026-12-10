@@ -25,6 +25,7 @@ import type { ForgeRuntime } from "@forge/lang";
 import { buildCatalogue } from "./catalogue.js";
 import { HELP_FORMAT } from "./types.js";
 import type {
+  BuildCatalogueOptions,
   BuildHelpFn,
   Catalogue,
   HelpDoc,
@@ -176,8 +177,10 @@ export const buildHelp: BuildHelpFn = (
   runtime: ForgeRuntime,
   catalogue: Catalogue,
   vectorFiles: readonly VectorFile[],
+  options: Pick<BuildCatalogueOptions, "internalVocabs"> = {},
 ): HelpDoc => {
-  if (buildCatalogue(runtime, { warn: () => undefined }).version !== catalogue.version) {
+  const same = buildCatalogue(runtime, { ...options, warn: () => undefined }).version;
+  if (same !== catalogue.version) {
     throw new Error("the catalogue was not built from this runtime");
   }
   const opNames = new Set(catalogue.ops.map((o) => o.qname));

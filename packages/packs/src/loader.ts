@@ -46,6 +46,8 @@ import { PACK_API } from "./names.js";
 export interface WorkerPackEntry {
   readonly requires: readonly string[];
   readonly vocabularies: readonly string[];
+  /** The vocabularies marked `internal` in the manifest (a subset of `vocabularies`); absent for none. */
+  readonly internalVocabularies?: readonly string[];
   readonly kinds: readonly string[];
   readonly effects: readonly string[];
   /** The implicit conversions the manifest declares (RECIPES-1.2.md section 6.9); absent for none. */
@@ -58,6 +60,8 @@ export interface PackBundle extends VocabBundle {
   readonly packs: readonly string[];
   /** The implicit conversions of the loaded packs, which the worker puts into its catalogue (RECIPES-1.2.md section 6.9). */
   readonly conversions: readonly CatalogueConversion[];
+  /** The internal vocabularies of the loaded packs, which `buildCatalogue` skips as it skips `INTERNAL_VOCABS`. */
+  readonly internalVocabs: readonly string[];
   /** The union of `capabilities.effects` of the loaded packs, sorted (PACKS.md section 6.5). */
   readonly grants: readonly string[];
   /** Each vocabulary of a loaded pack with the pack that owns it (PACKS.md section 6.6). */
@@ -298,6 +302,7 @@ export function createPackLoader(options: PackLoaderOptions): PackLoader {
         ...bundle,
         packs: chosen,
         conversions: chosen.flatMap((id) => options.packs[id]?.conversions ?? []),
+        internalVocabs: chosen.flatMap((id) => entryOf(id).internalVocabularies ?? []),
         grants: [...new Set(chosen.flatMap((id) => entryOf(id).effects))].sort(),
         vocabPacks: Object.fromEntries(
           chosen.flatMap((id) => entryOf(id).vocabularies.map((v) => [v, id] as const)),

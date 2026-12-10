@@ -46,6 +46,7 @@ export const CONSOLE_LIMITS: Readonly<Partial<Limits>> = Object.freeze({
 /** A bundle and the packs it loaded; `activate` only a pack loader provides. */
 type Loaded = VocabBundle & {
   readonly packs: readonly string[];
+  readonly internalVocabs?: BakerPackBundle["internalVocabs"];
   readonly activate?: BakerPackBundle["activate"];
 };
 
@@ -61,6 +62,10 @@ export interface ConsoleCore {
   /** Handle one request; answers go to `post`. Requests are processed one at a time, in order. */
   handle(message: ClientMessage, post: (message: WorkerMessage) => void): Promise<void>;
 }
+
+/** The `internalVocabs` option for a bundle: the internal vocabularies of its packs, if any. */
+const internalOf = (b: Loaded): { internalVocabs?: readonly string[] } =>
+  b.internalVocabs === undefined ? {} : { internalVocabs: b.internalVocabs };
 
 const errorText = (e: unknown): string =>
   isForgeError(e) ? formatErrorMessage(e) : e instanceof Error ? e.message : String(e);
@@ -139,7 +144,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     // The packs' `activate` installs into a runtime, so every new runtime (a reset too) gets it. The console has no
     // bake, so `onBake` registers nothing.
     if (b.activate !== undefined && b.packs.length > 0) {
-      const catalogue = buildCatalogue(rt, { bundleVocabs: b.vocabs });
+      const catalogue = buildCatalogue(rt, { bundleVocabs: b.vocabs, ...internalOf(b) });
       await b.activate({
         runtime: rt,
         catalogue,
@@ -164,14 +169,14 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     userFailed = false;
     try {
       rt = await assemble(true);
-      catalogue = buildCatalogue(rt, { bundleVocabs: b.vocabs, warn });
+      catalogue = buildCatalogue(rt, { bundleVocabs: b.vocabs, warn, ...internalOf(b) });
     } catch (e) {
       // Fall back to a runtime without the user unit so the console and the catalogue stay usable.
       userFailed = true;
       post({ type: "init-error", id, message: errorText(e) });
       warnings.length = 0;
       rt = await assemble(false);
-      catalogue = buildCatalogue(rt, { bundleVocabs: b.vocabs, warn });
+      catalogue = buildCatalogue(rt, { bundleVocabs: b.vocabs, warn, ...internalOf(b) });
     }
     runtime = rt;
     stack = [];

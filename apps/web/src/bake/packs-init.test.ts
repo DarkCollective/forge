@@ -51,6 +51,14 @@ const FXB = `IN: fxb
 : twice ( x:bytes -- bytes ) "Echo twice (test fixture)." doc "Test" category x fxa:echo fxa:echo ;
 `;
 
+/** A pack with an internal helper vocabulary `fxh` (no category on its words) used by the public `fxi:shout`. */
+const FXH = `IN: fxh
+: bang ( x:bytes -- bytes ) x fxa:echo ;
+`;
+const FXI = `IN: fxi
+: shout ( x:bytes -- bytes ) "Echo through a helper (test fixture)." doc "Test" category x fxh:bang ;
+`;
+
 function entry(over: Partial<WorkerPackEntry> & Pick<WorkerPackEntry, "load">): WorkerPackEntry {
   return { requires: [], vocabularies: [], kinds: [], effects: [], ...over };
 }
@@ -64,6 +72,22 @@ function registry(log: string[] = []): Record<string, WorkerPackEntry> {
     toText: (p: string) => p,
   };
   return {
+    fxi: entry({
+      requires: ["fxa"],
+      vocabularies: ["fxh", "fxi"],
+      internalVocabularies: ["fxh"],
+      load: () =>
+        Promise.resolve({
+          default: {
+            packApi: 1,
+            provider: createPackProvider({
+              fth: { "../vocab/fxh.fth": FXH, "../vocab/fxi.fth": FXI },
+              prims: {},
+            }),
+            registerKinds: () => undefined,
+          },
+        }),
+    }),
     fxa: entry({
       vocabularies: ["fxa"],
       kinds: ["fx-app-kind"],
@@ -133,6 +157,27 @@ describe("the run worker's core over the pack loader", () => {
     expect(getExtKind("fx-app-kind")).toBeDefined();
     const result: BakeResult = await baker.bake(RECIPE, bytes("hi"), { trust: "trusted" });
     expect(result).toMatchObject({ ok: true, output: { kind: "str", text: "6869" } });
+  });
+
+  it("an internal vocabulary of a pack initialises, serves the pack's words and is not an op", async () => {
+    const baker = createBakerCore({ packLoader: loaderOver(registry()) });
+    await baker.init({ packs: ["fxa", "fxi"] });
+    const ok = await baker.bake(
+      { forge: 1, steps: [{ kind: "op", op: "fxi:shout" }] },
+      bytes("hi"),
+      {
+        trust: "trusted",
+      },
+    );
+    expect(ok).toMatchObject({ ok: true });
+    const hidden = await baker.bake(
+      { forge: 1, steps: [{ kind: "op", op: "fxh:bang" }] },
+      bytes("hi"),
+      {
+        trust: "trusted",
+      },
+    );
+    expect(hidden.ok).toBe(false);
   });
 
   it("with no packs behaviour is core alone: the pack's op is not in the pipeline layer", async () => {
@@ -237,6 +282,16 @@ describe("the console worker's core over the pack loader", () => {
     // A reset assembles a new runtime, and the packs activate into it.
     await client.reset();
     expect(log.filter((l) => l === "activate fxb")).toHaveLength(2);
+    client.dispose();
+  });
+
+  it("an internal vocabulary of a pack is not in the console catalogue", async () => {
+    const client = createConsoleClient({ createTransport: () => consoleTransport(registry()) });
+    const init = await client.init([], ["fxa", "fxi"]);
+    const names = init.catalogue.ops.map((o) => o.qname);
+    expect(names).toContain("fxi:shout");
+    expect(names.some((n) => n.startsWith("fxh:"))).toBe(false);
+    expect(await client.run('"hi" fxi:shout')).toMatchObject({ kind: "result", ok: true });
     client.dispose();
   });
 
