@@ -339,13 +339,14 @@ describe("the run's limits", () => {
       forge: 1,
       steps: [{ kind: "op", op: "magic:magic", params: { crib: "NEVER-IN-ANY-OUTPUT" } }],
     };
-    const pending = c.bake(crib, LAYERED);
-    setTimeout(() => void c.cancel(), 300);
+    // A longer, patternless input: the search over LAYERED is short (about 100 ms after set-up) and, with few ops to try, may
+    // finish before any cancel can land, whereas this one keeps it running for over half a second.
+    const long = Uint8Array.from({ length: 4000 }, (_, i) => (i * 7919 + (i >> 3) * 31) & 255);
+    const pending = c.bake(crib, long);
+    setTimeout(() => void c.cancel(), 150);
     const t = performance.now();
     const r = await pending;
-    // Either the cancel landed inside a running op (E_ABORTED), or between two candidates, when the search reports what it
-    // had. Which one depends on the ops in the search, so both are fine; what counts is that it stops at once.
-    if (!r.ok) expect(r.error.code).toBe("E_ABORTED");
+    expect(!r.ok && r.error.code).toBe("E_ABORTED");
     expect(performance.now() - t).toBeLessThan(3000);
     expect(text(await c.bake(RECIPE, enc("Hello, World!")))).toBe("no candidate");
   }, 60_000);
