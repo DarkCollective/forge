@@ -149,6 +149,43 @@ export const PACKS: readonly PackInfo[] = [
     loadPage: () => import("@forge/pack-legacy-text/page"),
   },
   {
+    id: "machines",
+    name: "Cipher machines",
+    summary:
+      "Enigma, Typex, SIGABA and the Lorenz cipher machine, and the Bombe and Colossus counting machines that attacked them.",
+    description:
+      "Simulations of the rotor and teleprinter cipher machines of the Second World War: Enigma I, M3 and M4, a Typex-style five-rotor machine with its wirings as parameters, SIGABA, and the Lorenz SZ40/42a/42b with the KH, ZMUG and BREAM patterns. Also the Turing-Welchman Bombe (a crib search for stops) and a Colossus-style counter for the Lorenz break-in. Written in FL over two private TypeScript primitives, for SIGABA and the Bombe.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [
+      { name: "bombe", internal: false },
+      { name: "colossus", internal: false },
+      { name: "enigma", internal: false },
+      { name: "lorenz", internal: false },
+      { name: "machutil", internal: true },
+      { name: "sigaba", internal: false },
+      { name: "typex", internal: false },
+    ],
+    kinds: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-machines/catalogue.json?url"),
+        import("@forge/pack-machines/help.json?url"),
+        import("@forge/pack-machines/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-machines/page"),
+  },
+  {
     id: "national-crypto",
     name: "National cryptography",
     summary:

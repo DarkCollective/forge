@@ -17,7 +17,7 @@
 /*
  * distance primitives. Only `_levenshtein` is a primitive: the edit distance is a dynamic programme of
  * length(a) * length(b) cells, each depending on its left, upper and diagonal neighbours. FL has no fast
- * mutable array and no per-element state in `map` (the same gap as `sigaba:_run`), so a row has to be rebuilt
+ * mutable array and no per-element state in `map` (the same gap as the SIGABA rotor loop), so a row has to be rebuilt
  * as a list for every character of one sample, and every cell costs dozens of interpreter steps. At the default
  * limit of 10 million steps that is a few hundred characters per sample; the primitive does 64 KiB against a
  * few thousand characters in milliseconds. Everything else in the `distance` vocabulary is FL.

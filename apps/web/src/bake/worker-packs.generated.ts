@@ -73,6 +73,16 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     conversions: [],
     load: () => import("@forge/pack-legacy-text/worker"),
   },
+  machines: {
+    id: "machines",
+    requires: [],
+    vocabularies: ["bombe", "colossus", "enigma", "lorenz", "machutil", "sigaba", "typex"],
+    internalVocabularies: ["machutil"],
+    kinds: [],
+    effects: [],
+    conversions: [],
+    load: () => import("@forge/pack-machines/worker"),
+  },
   "national-crypto": {
     id: "national-crypto",
     requires: [],

@@ -1,5 +1,5 @@
 {
   "repo": "https://github.com/DarkCollective/forge-packs",
   "commit": "93e42be44d06a4436778c0f147cf80df0adcf942",
-  "packs": ["legacy-text", "identifiers", "national-crypto"]
+  "packs": ["legacy-text", "identifiers", "national-crypto", "machines"]
 }

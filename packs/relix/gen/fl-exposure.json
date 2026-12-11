@@ -1,9 +1,9 @@
 {
-  "catalogueVersion": "c736cfd800a959e5",
+  "catalogueVersion": "a8add2828972e2e6",
   "symbolic": false,
   "counts": {
-    "ops": 526,
-    "exposed": 383,
+    "ops": 519,
+    "exposed": 376,
     "excluded": 143,
     "byReason": {
       "effect-random": 15,
@@ -2287,23 +2287,6 @@
       "returns": "ANY"
     },
     {
-      "name": "fl.bombe.search",
-      "op": "bombe:search",
-      "args": [
-        "ANY",
-        "STRING",
-        "NUMBER",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "NUMBER"
-      ],
-      "required": 2,
-      "returns": "ANY"
-    },
-    {
       "name": "fl.braille.decode",
       "op": "braille:decode",
       "args": ["STRING"],
@@ -2682,32 +2665,6 @@
       "returns": "ANY"
     },
     {
-      "name": "fl.colossus.count",
-      "op": "colossus:count",
-      "args": [
-        "STRING",
-        "NUMBER",
-        "NUMBER",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER"
-      ],
-      "required": 1,
-      "returns": "STRING"
-    },
-    {
       "name": "fl.colour.parse",
       "op": "colour:parse",
       "args": ["STRING"],
@@ -2990,13 +2947,6 @@
       "name": "fl.endian.swap",
       "op": "endian:swap",
       "args": ["ANY", "NUMBER", "BOOLEAN"],
-      "required": 1,
-      "returns": "ANY"
-    },
-    {
-      "name": "fl.enigma.encrypt",
-      "op": "enigma:encrypt",
-      "args": ["ANY", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING"],
       "required": 1,
       "returns": "ANY"
     },
@@ -3557,84 +3507,6 @@
       "args": ["STRING"],
       "required": 1,
       "returns": "ANY"
-    },
-    {
-      "name": "fl.lorenz.decrypt",
-      "op": "lorenz:decrypt",
-      "args": [
-        "STRING",
-        "STRING",
-        "BOOLEAN",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER"
-      ],
-      "required": 1,
-      "returns": "STRING"
-    },
-    {
-      "name": "fl.lorenz.encrypt",
-      "op": "lorenz:encrypt",
-      "args": [
-        "STRING",
-        "STRING",
-        "BOOLEAN",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER",
-        "NUMBER"
-      ],
-      "required": 1,
-      "returns": "STRING"
     },
     {
       "name": "fl.lz4.compress",
@@ -4274,25 +4146,6 @@
       "returns": "ANY"
     },
     {
-      "name": "fl.sigaba.crypt",
-      "op": "sigaba:crypt",
-      "args": [
-        "ANY",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING"
-      ],
-      "required": 1,
-      "returns": "ANY"
-    },
-    {
       "name": "fl.sm3.digest",
       "op": "sm3:digest",
       "args": ["ANY"],
@@ -4486,28 +4339,6 @@
       "op": "transposition:columnar-encrypt",
       "args": ["ANY", "STRING", "STRING"],
       "required": 2,
-      "returns": "ANY"
-    },
-    {
-      "name": "fl.typex.encrypt",
-      "op": "typex:encrypt",
-      "args": [
-        "ANY",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING",
-        "STRING"
-      ],
-      "required": 1,
       "returns": "ANY"
     },
     {
