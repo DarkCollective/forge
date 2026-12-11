@@ -51,12 +51,12 @@ None of the candidates requires a base language change.
 
 | Suggestion | Notation | Notes |
 |---|---|---|
-| Myszkowski, double columnar, route, scytale, turning grille | FL | |
-| Straddling checkerboard (VIC), Chaocipher, Solitaire | FL | |
-| Homophonic substitution, running key, book cipher | FL | |
-| Tap code, keyboard shift (QWERTY to Dvorak), phone keypad multi-tap | FL + data | Tiny layout tables. |
-| Hagelin M-209 and C-38 | FL + data | Historical lugs and pins; record the source. |
-| Fialka | FL + data | Some of the wiring is reconstructed; record the source. |
+| Myszkowski, double columnar, route, scytale, turning grille | FL | Done 2026-12-11, in the `machines` pack. |
+| Straddling checkerboard (VIC), Chaocipher, Solitaire | FL | Done 2026-12-11, in the `machines` pack. |
+| Homophonic substitution, running key, book cipher | FL | Done 2026-12-11, in the `machines` pack. |
+| Tap code, keyboard shift (QWERTY to Dvorak), phone keypad multi-tap | FL + data | Tiny layout tables. Done 2026-12-11, in the `machines` pack. |
+| Hagelin M-209 and C-38 | FL + data | Historical lugs and pins; record the source. Done 2026-12-11, in the `machines` pack (C-36 left out as unattested). |
+| Fialka | FL + data | Some of the wiring is reconstructed; record the source. Done 2026-12-11, in the `machines` pack (Crypto Museum's reconstruction; see PACKS.md PM1 for the unchecked readings). |
 
 ## 4. Cryptanalysis
 
@@ -140,7 +140,7 @@ The owner decided the pack map on 2026-12-09. Ops live in their logical pack. Ex
 
 | Pack | Existing core vocabularies moving in | New ops planned for it |
 |---|---|---|
-| `machines` | `enigma`, `typex`, `bombe`, `sigaba`, `lorenz`, `colossus` (with the `bombe` and `sigaba` TS primitives; moved, PM1a) | Hagelin M-209/C-38, Fialka; Myszkowski, double columnar, route, scytale, turning grille, straddling checkerboard (VIC), Chaocipher, Solitaire, homophonic, running key, book cipher, tap code, keyboard shift, phone multi-tap |
+| `machines` | `enigma`, `typex`, `bombe`, `sigaba`, `lorenz`, `colossus` (with the `bombe` and `sigaba` TS primitives; moved, PM1a) | All done in the pack 2026-12-11 (PM1): Hagelin M-209/C-38, Fialka; Myszkowski, double columnar, route, scytale, turning grille, straddling checkerboard (VIC), Chaocipher, Solitaire, homophonic, running key, book cipher, tap code, keyboard shift, phone keypad multi-tap |
 | `national-crypto` | `gost28147`, `gost-mac`, `gost3410`, `sm2`, `sm4` (moved, PM2) | none yet |
 | `binfmt` | `elf` | PE and Mach-O info, ar and cpio, Thrift, Amazon Ion, xz, BSON |
 | `identifiers` | `luhn` (moved, PM4a) | Verhoeff, Damm, ISBN-10/13, EAN/UPC, IBAN mod-97, ISO 7064, VIN; BIP-39; Bubble Babble, Proquint |
