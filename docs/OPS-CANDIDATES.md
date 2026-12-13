@@ -77,8 +77,8 @@ None of the candidates requires a base language change.
 | Suggestion | Notation | Notes |
 |---|---|---|
 | camelCase, snake_case, kebab-case, Title case and Sentence case | FL | In `case`. |
-| Zero-width steganography: detect, strip, encode, decode, with variation selectors (U+FE00 to U+FE0F) as a further carrier | FL | |
-| Whitespace steganography: detect, strip, encode, decode, using trailing spaces and tabs, and line-ending sequences (CRLF against LF) read as bits | FL | |
+| Zero-width steganography: detect, strip, encode, decode, with variation selectors (U+FE00 to U+FE0F) as a further carrier | FL | Done 2026-12-13, in the `stego` pack (`zerowidth`; owner decision: compatible with 330k's tool). |
+| Whitespace steganography: detect, strip, encode, decode, using trailing spaces and tabs, and line-ending sequences (CRLF against LF) read as bits | FL | Done 2026-12-13, in the `stego` pack (`snow`; owner decision: SNOW plain mode only, no compression or encryption). |
 | Bidi-override ("Trojan Source") detection | FL | Regex with `\p{}`. |
 | Confusable and homoglyph detection, including flagging mixed-script text (Latin mixed with Cyrillic or Greek in one word) | FL + data | Unicode `confusables.txt`; keep the Unicode licence notice (PLAN §9 item 19). |
 | Code-point inspector that gives a table | FL, FL + data | Category and script are FL; character names need `UnicodeData.txt`. |
@@ -120,7 +120,7 @@ None of the candidates requires a base language change.
 |---|---|---|
 | Struct unpacker: a small Forge-defined layout language (for example `magic:4s ver:u16le len:u32be payload:{len}b`) with fixed-size fields, endianness per field, lengths taken from earlier fields, and output as JSON or a table | FL | A parser for the layout text, written in FL. A full binary-format description language is out of scope. |
 | Sliding-window entropy: entropy per window with configurable window size and step, as a table of offsets and values, plus a companion op that slices out the regions above a threshold | FL | Extends `analysis:entropy`. |
-| Bit-plane extractor: take bit n (or a set of bits) from every k-th byte starting at an offset, with channel layouts such as RGB and RGBA and MSB-first or LSB-first packing of the result into bytes, and the reverse (embed) | FL | Image-agnostic: works on raw buffers. |
+| Bit-plane extractor: take bit n (or a set of bits) from every k-th byte starting at an offset, with channel layouts such as RGB and RGBA and MSB-first or LSB-first packing of the result into bytes, and the reverse (embed) | FL | Image-agnostic: works on raw buffers. Done 2026-12-13, in the `stego` pack (`bitplane`; owner decision: raw buffers). |
 
 ## Reviewed and already covered
 
@@ -146,7 +146,7 @@ The owner decided the pack map on 2026-12-09. Ops live in their logical pack. Ex
 | `identifiers` | `luhn` (moved, PM4a) | Verhoeff, Damm, ISBN-10/13, EAN/UPC, IBAN mod-97, ISO 7064, VIN; BIP-39; Bubble Babble, Proquint |
 | `legacy-text` | none | uuencode, xxencode, yEnc |
 | `cryptanalysis` | none | Kasiski/autocorrelation key length, repeating-key XOR solver, substitution hill-climbing solver, CRC parameter search, known-plaintext key recovery, Berlekamp–Massey/LFSR, CBC bit-flipping calculator, Reed–Solomon/BCH, Base-N alphabet inference |
-| `stego` | none | zero-width and variation-selector encode/decode, whitespace stego encode/decode, bit-plane extract/embed |
+| `stego` | none | All done in the pack 2026-12-13 (PM7): zero-width and variation-selector encode/decode, whitespace stego encode/decode, bit-plane extract/embed |
 | `unicode-data` | none | confusable/homoglyph and mixed-script detection, code-point inspector with character names |
 
 The single words `analysis:index-of-coincidence` and `bits:xor-brute` relate to `cryptanalysis`. They stay in their core vocabularies, and the pack's help may point at them.

@@ -270,4 +270,37 @@ export const PACKS: readonly PackInfo[] = [
       })),
     loadPage: () => import("@forge/pack-relix/page"),
   },
+  {
+    id: "stego",
+    name: "Steganography",
+    summary:
+      "Steganography: zero-width and variation-selector text, SNOW trailing whitespace, and bit planes of raw buffers.",
+    description:
+      "Hide a secret in a cover and find it again. Zero-width Unicode characters and variation selectors in text, compatible with the Unicode Steganography tool of 330k (zerowidth). SNOW plain mode: data in trailing whitespace at the end of lines, with no compression or encryption (snow). Bit-plane extract and embed on raw buffers, with zsteg-style options (bitplane). Written in FL only: no kinds, no viewers, no primitives, no libraries.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [
+      { name: "bitplane", internal: false },
+      { name: "snow", internal: false },
+      { name: "zerowidth", internal: false },
+    ],
+    kinds: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-stego/catalogue.json?url"),
+        import("@forge/pack-stego/help.json?url"),
+        import("@forge/pack-stego/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-stego/page"),
+  },
 ];
