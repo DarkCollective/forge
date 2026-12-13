@@ -130,4 +130,14 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     ],
     load: () => import("@forge/pack-relix/worker"),
   },
+  stego: {
+    id: "stego",
+    requires: [],
+    vocabularies: ["bitplane", "snow", "zerowidth"],
+    internalVocabularies: [],
+    kinds: [],
+    effects: [],
+    conversions: [],
+    load: () => import("@forge/pack-stego/worker"),
+  },
 };
