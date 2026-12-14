@@ -43,7 +43,7 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
   binfmt: {
     id: "binfmt",
     requires: [],
-    vocabularies: ["elf"],
+    vocabularies: ["ar", "bson", "cpio", "elf", "ion", "macho", "pe", "thrift"],
     internalVocabularies: [],
     kinds: [],
     effects: [],
