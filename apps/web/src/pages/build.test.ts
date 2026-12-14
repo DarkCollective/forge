@@ -26,6 +26,8 @@ import {
   addToSitemap,
   buildReferencePages,
   fillTemplate,
+  pagePackIds,
+  withPacks,
 } from "./build.js";
 import type { ReferencePage, RelixReferenceFile } from "./build.js";
 import { planTryIt } from "../ops/try-it.js";
@@ -389,7 +391,7 @@ describe("the Relix pack's pages", () => {
   let all: ReferencePage[] = [];
   beforeAll(async () => {
     all = await buildReferencePages(catalogue, help, TEMPLATE, [
-      { catalogue: packCatalogue, help: packHelp, reference },
+      { id: "relix", name: "Relix", catalogue: packCatalogue, help: packHelp, reference },
     ]);
   }, 120_000);
   const pageOf = (op: Pick<CatalogueOp, "vocab" | "name">): string =>
@@ -482,8 +484,121 @@ describe("the Relix pack's pages", () => {
   test("a pack whose help was built for another catalogue is refused", async () => {
     await expect(
       buildReferencePages(catalogue, help, TEMPLATE, [
-        { catalogue: packCatalogue, help: { ...packHelp, catalogue: "0000000000000000" } },
+        {
+          id: "relix",
+          name: "Relix",
+          catalogue: packCatalogue,
+          help: { ...packHelp, catalogue: "0000000000000000" },
+        },
       ]),
     ).rejects.toThrow(/rebuild the pack/);
+  });
+});
+
+// The optional packs' pages, with fake packs (no dist needed). The core is empty here, so the pages are the pack's own.
+describe("optional packs", () => {
+  const packOp = (name: string): CatalogueOp =>
+    ({
+      qname: `fakemachine:${name}`,
+      name,
+      vocab: "fakemachine",
+      category: "Fake machines",
+      doc: `The ${name} operation of a fake machine.`,
+      aliases: [],
+      seeAlso: [],
+      input: "bytes",
+      output: "bytes",
+      effect: "( bytes -- bytes )",
+      params: [],
+      effects: [],
+      version: "1",
+      // a pin is 64 lower-case hex digits
+      hash: Buffer.from(name).toString("hex").padEnd(64, "0"),
+      needsHardKill: false,
+    }) as unknown as CatalogueOp;
+  const example = {
+    title: "Round trip",
+    note: null,
+    ref: null,
+    params: {},
+    input: { value: "abc", enc: "utf8" },
+    expect: { value: "abc", enc: "utf8" },
+  };
+  const ops = [packOp("enigma"), packOp("bombe")];
+  const packCatalogue = {
+    format: 1,
+    version: "pk-test-1",
+    vocabs: ["fakemachine"],
+    ops,
+  } as unknown as Catalogue;
+  const packHelp = {
+    format: help.format,
+    catalogue: "pk-test-1",
+    version: "0",
+    ops: ops.map((o) => ({
+      qname: o.qname,
+      useWhen: null,
+      links: [],
+      inverse: null,
+      examples: [example],
+    })),
+  } as unknown as HelpDoc;
+  const emptyCore = { ...catalogue, ops: [] } as Catalogue;
+  const emptyHelp = { ...help, ops: [] } as HelpDoc;
+  const fakePack = { id: "fake", name: "Fake machines", catalogue: packCatalogue, help: packHelp };
+  let withFake: ReferencePage[] = [];
+  beforeAll(async () => {
+    withFake = await buildReferencePages(emptyCore, emptyHelp, TEMPLATE, [fakePack]);
+  }, 60_000);
+
+  test("a pack op page says it is part of an optional pack, named by its manifest name, and that it is off", () => {
+    const page = withFake.find((p) => p.path === opPath(ops[0] as CatalogueOp))?.html ?? "";
+    expect(page).toContain("This operation is part of the optional Fake machines pack");
+    expect(page).toContain("(<code>fake</code>)");
+    expect(page).toContain("The pack is off until you turn it on in Forge.");
+    expect(count(page, /class="pack-notice"/g)).toBe(1);
+  });
+
+  test("the pack's open links are the normal recipe links, and each decodes to the pack op", async () => {
+    const page = withFake.find((p) => p.path === opPath(ops[0] as CatalogueOp))?.html ?? "";
+    const link = hrefs(page).find((u) => u.startsWith("/#v=1")) as string;
+    expect(link).toBeDefined();
+    const { catalogue: merged } = withPacks(emptyCore, emptyHelp, [fakePack]);
+    const decoded = await decodeShare(link.slice(2), { catalogue: merged });
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    expect((decoded.recipe.steps[0] as unknown as { op: string }).op).toBe("fakemachine:enigma");
+  });
+
+  test("the index marks each pack op with its pack, as text, and adds no link", () => {
+    const index = withFake[0]?.html ?? "";
+    expect(count(index, /<span class="value-meta">pack: Fake machines<\/span>/g)).toBe(2);
+    expect(count(index, /<a href="\/ops\/fakemachine\//g)).toBe(2);
+    expect(index).toContain(
+      '<p class="value-meta">An operation marked "pack" is part of an optional pack.',
+    );
+  });
+
+  test("a core op has no pack notice and no marker", async () => {
+    const core = await buildReferencePages(
+      { ...emptyCore, ops: [packOp("plain")] } as Catalogue,
+      { ...emptyHelp, ops: [] } as HelpDoc,
+      TEMPLATE,
+    );
+    expect(core.some((p) => p.html.includes("pack-notice"))).toBe(false);
+    expect(core[0]?.html ?? "").not.toContain("pack: ");
+  });
+
+  test("an internal pack gets no pages: only the stable packs of the build are named", () => {
+    expect(
+      pagePackIds([
+        { id: "demo", channel: "internal" },
+        { id: "machines", channel: "stable" },
+        { id: "binfmt", channel: "stable" },
+      ]),
+    ).toEqual(["binfmt", "machines"]);
+    const paths = withFake.map((p) => p.path);
+    expect(paths.some((p) => p.includes("demo"))).toBe(false);
+    expect(paths.length).toBe(ops.length + 1);
   });
 });

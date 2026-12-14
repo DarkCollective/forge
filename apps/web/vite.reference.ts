@@ -23,7 +23,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import type { Catalogue, HelpDoc } from "@forge/ops";
-import { addToSitemap, buildReferencePages } from "./src/pages/build.js";
+import { readPackFacts } from "@forge/packs/vite";
+import { addToSitemap, buildReferencePages, pagePackIds } from "./src/pages/build.js";
 import type { PackPages, ReferencePage, RelixReferenceFile } from "./src/pages/build.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -39,28 +40,40 @@ function readOps<T>(specifier: string): T {
   try {
     file = requireFromHere.resolve(specifier);
   } catch {
+    // "@forge/ops/catalogue.json" names the package "@forge/ops"; "@forge/pack-relix/help.json" names "@forge/pack-relix".
+    const pkg = specifier.split("/").slice(0, 2).join("/");
     throw new Error(
-      `reference pages: cannot find ${specifier}; run "npm run build -w @forge/ops" (or "npm run build -w @forge/pack-relix" for the pack) first`,
+      `reference pages: cannot find ${specifier}; run "npm run build -w ${pkg}" first`,
     );
   }
   return JSON.parse(readFileSync(file, "utf8")) as T;
 }
 
 /**
- * The bundled packs whose operations get pages: the Relix pack's fragments as its build wrote them, and its reference file
- * (gen/relix-reference.json). Read as files, so nothing of a pack enters the app bundle.
+ * The packs whose operations get pages: the stable packs of the build, from the same manifests the registry is generated
+ * from (`packs/<id>/manifest.json`, read by the Vite pack plugin's `readPackFacts`). Each is read as its build wrote it
+ * (dist/catalogue.json and dist/help.json, through the pack's package exports), so nothing of a pack enters the app bundle.
+ * Only Relix has a reference file (gen/relix-reference.json).
  */
 function readPacks(): PackPages[] {
-  const reference = JSON.parse(
-    readFileSync(join(here, "..", "..", "packs", "relix", "gen", "relix-reference.json"), "utf8"),
-  ) as RelixReferenceFile;
-  return [
-    {
-      catalogue: readOps<Catalogue>("@forge/pack-relix/catalogue.json"),
-      help: readOps<HelpDoc>("@forge/pack-relix/help.json"),
-      reference,
-    },
-  ];
+  const packsDir = join(here, "..", "..", "packs");
+  const ids = pagePackIds(readPackFacts(packsDir));
+  return ids.map((id) => {
+    const manifest = JSON.parse(readFileSync(join(packsDir, id, "manifest.json"), "utf8")) as {
+      name: string;
+    };
+    const pages: PackPages = {
+      id,
+      name: manifest.name,
+      catalogue: readOps<Catalogue>(`@forge/pack-${id}/catalogue.json`),
+      help: readOps<HelpDoc>(`@forge/pack-${id}/help.json`),
+    };
+    if (id !== "relix") return pages;
+    const reference = JSON.parse(
+      readFileSync(join(packsDir, "relix", "gen", "relix-reference.json"), "utf8"),
+    ) as RelixReferenceFile;
+    return { ...pages, reference };
+  });
 }
 
 /** Builds the pages for a template. */
