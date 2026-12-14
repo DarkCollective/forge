@@ -81,7 +81,7 @@ None of the candidates requires a base language change.
 | Whitespace steganography: detect, strip, encode, decode, using trailing spaces and tabs, and line-ending sequences (CRLF against LF) read as bits | FL | Done 2026-12-13, in the `stego` pack (`snow`; owner decision: SNOW plain mode only, no compression or encryption). |
 | Bidi-override ("Trojan Source") detection | FL | Still a candidate: not in the `unicode-data` pack. Regex with `\p{}`. |
 | Confusable and homoglyph detection, including flagging mixed-script text (Latin mixed with Cyrillic or Greek in one word) | FL + data | Done 2026-12-14, in the `unicode-data` pack (`confusable`: UTS #39 skeleton, `detect` and `mixed-script`; Unicode 16.0.0 data and notice). Unicode `confusables.txt`; keep the Unicode licence notice (PLAN §9 item 19). |
-| Code-point inspector that gives a table | FL, FL + data | Done 2026-12-14, in the `unicode-data` pack (`codepoint`: `inspect`, `name`, `lookup`). Category and script are FL; character names need `UnicodeData.txt`. |
+| Code-point inspector that gives a table | FL, FL + data | Done 2026-12-14, in the `unicode-data` pack (`codepoint`: `inspect`, `name`, `lookup`, `names`, `from-names`). Category and script are FL; character names need `UnicodeData.txt`. |
 
 ## 6. Data formats, forensics and networking
 
