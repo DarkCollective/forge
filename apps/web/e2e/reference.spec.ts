@@ -28,11 +28,25 @@ const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const catalogue = JSON.parse(
   readFileSync(new URL("../../../packages/ops/dist/catalogue.json", import.meta.url), "utf8"),
 ) as { ops: { qname: string; vocab: string; name: string }[] };
-// The Relix pack is in the production selection, so its words have pages too (xl1).
-const packCatalogue = JSON.parse(
-  readFileSync(new URL("../../../packs/relix/dist/catalogue.json", import.meta.url), "utf8"),
-) as { ops: { qname: string; vocab: string; name: string }[] };
-const OPS = catalogue.ops.length + packCatalogue.ops.length;
+type OpEntry = { qname: string; vocab: string; name: string };
+// The packs of the production build (channel stable, from each manifest) have pages too: every op of each one's dist catalogue.
+const packsDir = fileURLToPath(new URL("../../../packs/", import.meta.url));
+const stablePackCatalogues = (): { id: string; ops: OpEntry[] }[] =>
+  readdirSync(packsDir)
+    .sort()
+    .flatMap((dir) => {
+      const manifest = join(packsDir, dir, "manifest.json");
+      if (!existsSync(manifest)) return [];
+      const m = JSON.parse(readFileSync(manifest, "utf8")) as { id: string; channel: string };
+      if (m.channel !== "stable") return [];
+      const file = join(packsDir, dir, "dist", "catalogue.json");
+      return [
+        { id: m.id, ops: (JSON.parse(readFileSync(file, "utf8")) as { ops: OpEntry[] }).ops },
+      ];
+    });
+const packCatalogue = { ops: stablePackCatalogues().find((p) => p.id === "relix")?.ops ?? [] };
+const PACK_OPS = stablePackCatalogues().flatMap((p) => p.ops);
+const OPS = catalogue.ops.length + PACK_OPS.length;
 /** The slug rule of src/pages/slug.ts: a-z, 0-9 and - stay, every other character is _<hex>_. */
 const slug = (text: string): string =>
   [...text]
@@ -342,7 +356,7 @@ test("the sitemap lists the pages and keeps the existing entries", async ({ requ
   ]) {
     expect(xml).toContain(`<loc>https://forge.darkcollective.com${p}</loc>`);
   }
-  for (const op of [...catalogue.ops, ...packCatalogue.ops]) {
+  for (const op of [...catalogue.ops, ...PACK_OPS]) {
     expect(xml).toContain(
       `<loc>https://forge.darkcollective.com/ops/${slug(op.vocab)}/${slug(op.name)}/</loc>`,
     );

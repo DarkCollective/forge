@@ -21,7 +21,7 @@ import { encodeShare } from "@forge/recipe";
 import type { Catalogue, CatalogueOp, HelpDoc } from "@forge/ops";
 import { planTryIt } from "../ops/try-it.js";
 import { SITE_ORIGIN, renderIndexPage, renderOpPage } from "./render.js";
-import type { PageParts, RenderData } from "./render.js";
+import type { PackRef, PageParts, RenderData } from "./render.js";
 import { escapeText, h } from "./html.js";
 import type { SafeHtml } from "./html.js";
 import { RELIX_HOST, relixReferenceUrl } from "./relix-links.js";
@@ -107,10 +107,40 @@ export interface RelixReferenceFile {
 
 /** A pack whose operations get pages beside the core ones: its fragments as the pack build wrote them. */
 export interface PackPages {
+  /** The pack's id (its directory and `@forge/pack-<id>`). */
+  readonly id: string;
+  /** The pack's name from its manifest, as the app names it ("Cipher machines"). */
+  readonly name: string;
   readonly catalogue: Catalogue;
   readonly help: HelpDoc;
   /** The Relix reference of the pack's words, when it has one (the `relix` pack). */
   readonly reference?: RelixReferenceFile;
+}
+
+/** What the pack list of a build says about a pack: its id and its channel (PACKS.md section 3). */
+export interface PackFact {
+  readonly id: string;
+  readonly channel: string;
+}
+
+/**
+ * The ids of the packs whose operations get pages, in id order: the stable packs. An internal pack (the `demo` pack) is
+ * not in a production build, so it gets no pages there.
+ */
+export function pagePackIds(facts: readonly PackFact[]): string[] {
+  return facts
+    .filter((f) => f.channel === "stable")
+    .map((f) => f.id)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** Which pack each operation of the packs belongs to, by qname. */
+export function packOfOps(packs: readonly PackPages[]): Map<string, PackRef> {
+  const out = new Map<string, PackRef>();
+  for (const p of packs) {
+    for (const op of p.catalogue.ops) out.set(op.qname, { id: p.id, name: p.name });
+  }
+  return out;
 }
 
 /**
@@ -186,6 +216,7 @@ export async function buildReferencePages(
     catalogue,
     help: new Map(help.ops.map((o) => [o.qname, o])),
     shares: await buildShares(catalogue, help),
+    packOf: packOfOps(packs),
   };
   const reference = packs.find((p) => p.reference !== undefined)?.reference;
   const pages: ReferencePage[] = [];

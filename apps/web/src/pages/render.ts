@@ -30,6 +30,12 @@ export const SITE_ORIGIN = "https://forge.darkcollective.com";
 /** The text of the "no category" group of the index. */
 export const NO_CATEGORY = "Other";
 
+/** An optional pack: its id and its manifest name. */
+export interface PackRef {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** What the renderer knows besides the catalogue. */
 export interface RenderData {
   readonly catalogue: Catalogue;
@@ -37,6 +43,8 @@ export interface RenderData {
   readonly help: ReadonlyMap<string, HelpOp>;
   /** Per qname, per example: the share fragment that loads it into the app, or null when it cannot be linked. */
   readonly shares: ReadonlyMap<string, readonly (string | null)[]>;
+  /** Per qname, the optional pack the operation belongs to. An operation of the core has no entry. */
+  readonly packOf: ReadonlyMap<string, PackRef>;
 }
 
 /** The part of a page that varies: it is put into the template by build.ts. */
@@ -171,6 +179,11 @@ function renderExample(
       </section>`;
 }
 
+/** The notice that says an operation belongs to an optional pack, which is off until it is turned on. */
+function packNotice(pack: PackRef): SafeHtml {
+  return h`<p class="pack-notice">This operation is part of the optional ${pack.name} pack (<code>${pack.id}</code>). The pack is off until you turn it on in Forge. Its examples, where there are any, open in the app, which offers to turn the pack on first. <a href="/">Open Forge</a></p>`;
+}
+
 function opLink(byQname: ReadonlyMap<string, CatalogueOp>, qname: string): SafeHtml {
   const target = byQname.get(qname);
   return target === undefined
@@ -233,6 +246,8 @@ export function renderOpPage(op: CatalogueOp, data: RenderData): PageParts {
       </nav>
       <h1><code>${op.qname}</code></h1>
       <p class="meta">${cat}. Input ${op.input}, output ${op.output}.</p>`);
+  const pack = data.packOf.get(op.qname);
+  if (pack !== undefined) sections.push(packNotice(pack));
   if (help?.useWhen) {
     sections.push(h`<h2 id="use-when">Use this when</h2>
       <p class="use-when">${help.useWhen}</p>`);
@@ -287,11 +302,17 @@ export function renderIndexPage(data: RenderData): PageParts {
   }
   const names = [...groups.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const total = data.catalogue.ops.length;
+  const packed = data.catalogue.ops.some((op) => data.packOf.has(op.qname));
   const body = h`<h1>Operations</h1>
       <p class="lead">
         Every operation in Forge, with what it is for, how to set it up and worked examples you can
         open in the app. ${total} operations in ${names.length} categories.
       </p>
+      ${
+        packed
+          ? h`<p class="value-meta">An operation marked "pack" is part of an optional pack. The pack is off until you turn it on in Forge.</p>`
+          : empty
+      }
       <nav aria-label="Categories" class="categories">
         <ul class="plain">
           ${names.map((n) => h`<li><a href="#${categoryId(n)}">${n}</a> <span class="value-meta">(${groups.get(n)?.length ?? 0})</span></li>`)}
@@ -307,7 +328,10 @@ export function renderIndexPage(data: RenderData): PageParts {
         <ul class="op-list">
           ${ops.map((op) => {
             const text = describe(op, data.help.get(op.qname));
-            return h`<li><a href="${opPath(op)}"><code>${op.qname}</code></a><span class="op-list__text">${text}</span></li>`;
+            const pack = data.packOf.get(op.qname);
+            const marker =
+              pack === undefined ? empty : h`<span class="value-meta">pack: ${pack.name}</span> `;
+            return h`<li><a href="${opPath(op)}"><code>${op.qname}</code></a><span class="op-list__text">${marker}${text}</span></li>`;
           })}
         </ul>
       </section>`;
