@@ -112,6 +112,46 @@ export const PACKS: readonly PackInfo[] = [
     loadPage: () => import("@forge/pack-binfmt/page"),
   },
   {
+    id: "cryptanalysis",
+    name: "Cryptanalysis",
+    summary:
+      "Key lengths, crib and frequency key recovery, LFSR, Reed-Solomon, BCH, CRC, Base-N and substitution analysis.",
+    description:
+      "Break simple ciphers and generators from ciphertext or a known plaintext. Estimate the key length of a repeating-key or polyalphabetic cipher (keylength). Recover a repeating XOR key from a crib or English frequencies, an affine byte map and an LCG (crib). Recover an LFSR from its bits (lfsr). Encode and decode Reed-Solomon and BCH codes (reedsolomon, bch). Search CRC parameters (crcsearch). Infer a Base-N alphabet (basen) and solve substitutions by quadgram hill climbing (subsolve). Written in FL; crcsearch and subsolve use private TypeScript primitives.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [
+      { name: "basen", internal: false },
+      { name: "bch", internal: false },
+      { name: "crcsearch", internal: false },
+      { name: "crib", internal: false },
+      { name: "keylength", internal: false },
+      { name: "lfsr", internal: false },
+      { name: "reedsolomon", internal: false },
+      { name: "subsolve", internal: false },
+      { name: "cautil", internal: true },
+      { name: "gf", internal: true },
+    ],
+    kinds: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-cryptanalysis/catalogue.json?url"),
+        import("@forge/pack-cryptanalysis/help.json?url"),
+        import("@forge/pack-cryptanalysis/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-cryptanalysis/page"),
+  },
+  {
     id: "identifiers",
     name: "Identifiers",
     summary:
@@ -339,5 +379,40 @@ export const PACKS: readonly PackInfo[] = [
         checks: checks.default,
       })),
     loadPage: () => import("@forge/pack-stego/page"),
+  },
+  {
+    id: "unicode-data",
+    name: "Unicode data",
+    summary:
+      "A code-point inspector, and confusable and mixed-script detection, with the data of Unicode 16.0.0.",
+    description:
+      "Inspect text one code point at a time (codepoint:inspect: the character, its name, category, script, UTF-8 and UTF-16, as a table), find the name of a character (codepoint:name) and the character of a name (codepoint:lookup). Find look-alike characters and mixed-script words as UTS #39 defines them (confusable:skeleton, confusable:confusable?, confusable:detect, confusable:mixed-script). The data are the Unicode Character Database and the confusables of Unicode 16.0.0, held in the pack, so the answer does not depend on the browser. Written in FL only.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [
+      { name: "codepoint", internal: false },
+      { name: "confusable", internal: false },
+      { name: "ucd", internal: true },
+      { name: "ucdconf", internal: true },
+      { name: "ucdlib", internal: true },
+    ],
+    kinds: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-unicode-data/catalogue.json?url"),
+        import("@forge/pack-unicode-data/help.json?url"),
+        import("@forge/pack-unicode-data/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-unicode-data/page"),
   },
 ];
