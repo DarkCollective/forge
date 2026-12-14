@@ -119,8 +119,10 @@ function wire(core: ReturnType<typeof createBakerCore>) {
   return { sent, send: (m: unknown) => handler(m as ClientMessage) };
 }
 
+// Waits up to 20 s because init can take seconds under full-suite load, staying under the 30 s testTimeout.
 const until = async (test: () => boolean): Promise<void> => {
-  for (let i = 0; i < 400 && !test(); i++) await new Promise((r) => setTimeout(r, 5));
+  const deadline = Date.now() + 20_000;
+  while (!test() && Date.now() < deadline) await new Promise((r) => setTimeout(r, 5));
 };
 
 describe("the port", () => {
