@@ -15,6 +15,16 @@
  */
 import { defineConfig } from "vitest/config";
 
+// The repo needs Node 22 or later (engines in package.json, .nvmrc). On older V8 vitest workers crash with
+// RepresentationChangerError / write EPIPE, so fail here with the reason instead.
+const nodeMajor = Number(process.versions.node.split(".")[0]);
+if (nodeMajor < 22) {
+  throw new Error(
+    `This repo needs Node 22 or later (see engines in package.json and .nvmrc); running ${process.version}. ` +
+      `Older V8 crashes vitest workers (RepresentationChangerError / write EPIPE). Switch Node and run again.`,
+  );
+}
+
 export default defineConfig({
   test: {
     projects: ["packages/*", "apps/web", "packs/*/vitest.config.ts"],

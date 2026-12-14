@@ -17,7 +17,11 @@ import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 // The server and the specs agree on one port (the specs use baseURL). It is 4783 unless FORGE_E2E_PORT names another,
-// which parallel worktrees need: with a shared port, reuseExistingServer would make each run test the other's build.
+// which parallel worktrees need: with a shared port, two runs would test each other's build.
+// The config always starts its own servers. A busy port is an error ("already used"), never a silent reuse of whatever
+// is listening there. Reuse is opt-in with FORGE_E2E_REUSE=1, and only when you know the running server serves this
+// checkout's build.
+const REUSE_SERVER = process.env.FORGE_E2E_REUSE === "1";
 const PORT = Number(process.env.FORGE_E2E_PORT ?? 4783);
 
 // The second build (PACKS.md section 3.6): the app with the internal packs (`npm run build:internal`, in
@@ -78,7 +82,7 @@ export default defineConfig({
     {
       command: `node scripts/serve-prod.mjs ${PORT}`,
       url: `http://127.0.0.1:${PORT}/`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: REUSE_SERVER,
       timeout: 20_000,
     },
     ...(WITH_PACKS
@@ -86,7 +90,7 @@ export default defineConfig({
           {
             command: `node scripts/serve-prod.mjs ${PACKS_PORT} --dist ${PACKS_DIST}`,
             url: `http://127.0.0.1:${PACKS_PORT}/`,
-            reuseExistingServer: !process.env.CI,
+            reuseExistingServer: REUSE_SERVER,
             timeout: 20_000,
           },
         ]
