@@ -24,7 +24,12 @@ import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import type { Catalogue, HelpDoc } from "@forge/ops";
 import { readPackFacts } from "@forge/packs/vite";
-import { addToSitemap, buildReferencePages, pagePackIds } from "./src/pages/build.js";
+import {
+  addToSitemap,
+  buildReferencePages,
+  buildSearchIndex,
+  pagePackIds,
+} from "./src/pages/build.js";
 import type { PackPages, ReferencePage, RelixReferenceFile } from "./src/pages/build.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -76,8 +81,13 @@ function readPacks(): PackPages[] {
   });
 }
 
-/** Builds the pages for a template. */
-export function generate(template: string): Promise<ReferencePage[]> {
+interface Inputs {
+  readonly catalogue: Catalogue;
+  readonly help: HelpDoc;
+  readonly packs: PackPages[];
+}
+
+function readInputs(): Inputs {
   const catalogue = readOps<Catalogue>("@forge/ops/catalogue.json");
   const help = readOps<HelpDoc>("@forge/ops/help.json");
   if (help.catalogue !== catalogue.version) {
@@ -85,7 +95,20 @@ export function generate(template: string): Promise<ReferencePage[]> {
       `reference pages: help.json was built for catalogue ${help.catalogue}, catalogue.json is ${catalogue.version}; rebuild @forge/ops`,
     );
   }
-  return buildReferencePages(catalogue, help, template, readPacks());
+  return { catalogue, help, packs: readPacks() };
+}
+
+/** The file the search index is written to, under the output directory, and the path it is served at. */
+export const SEARCH_INDEX_FILE = join("ops", "search-index.json");
+export const SEARCH_INDEX_PATH = "/ops/search-index.json";
+
+/** Builds the pages for a template, and the search index of the site. */
+export async function generate(
+  template: string,
+): Promise<{ pages: ReferencePage[]; index: string }> {
+  const { catalogue, help, packs } = readInputs();
+  const pages = await buildReferencePages(catalogue, help, template, packs);
+  return { pages, index: JSON.stringify(buildSearchIndex(catalogue, help, packs)) };
 }
 
 /**
@@ -97,7 +120,7 @@ export async function writeReferencePages(outDir: string): Promise<void> {
   const started = performance.now();
   const templateFile = join(outDir, TEMPLATE_BUILT);
   const template = readFileSync(templateFile, "utf8");
-  const pages = await generate(template);
+  const { pages, index } = await generate(template);
   rmSync(join(outDir, "ops"), { recursive: true, force: true });
   let bytes = 0;
   for (const page of pages) {
@@ -106,6 +129,8 @@ export async function writeReferencePages(outDir: string): Promise<void> {
     writeFileSync(file, page.html);
     bytes += Buffer.byteLength(page.html);
   }
+  writeFileSync(join(outDir, SEARCH_INDEX_FILE), index);
+  bytes += Buffer.byteLength(index);
   const sitemapFile = join(outDir, "sitemap.xml");
   writeFileSync(sitemapFile, addToSitemap(readFileSync(sitemapFile, "utf8"), pages));
   rmSync(templateFile, { force: true });
@@ -113,9 +138,9 @@ export async function writeReferencePages(outDir: string): Promise<void> {
   console.log(`reference pages: ${pages.length} pages, ${(bytes / 1024).toFixed(0)} KiB, ${ms} ms`);
 }
 
-/** Dev: /ops/... is answered from memory with the Vite dev head (source CSS and the theme module). */
+/** Dev: /ops/... is answered from memory with the Vite dev head (source CSS and the theme module), and the search index too. */
 export function referencePagesDev(): Plugin {
-  let pages: Promise<Map<string, ReferencePage>> | null = null;
+  let pages: Promise<{ map: Map<string, ReferencePage>; index: string }> | null = null;
   return {
     name: "forge-reference-pages-dev",
     apply: "serve",
@@ -123,12 +148,19 @@ export function referencePagesDev(): Plugin {
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url ?? "/", "http://localhost");
         if (!url.pathname.startsWith("/ops/")) return next();
-        pages ??= generate(readFileSync(join(here, TEMPLATE_SOURCE), "utf8")).then(
-          (list) => new Map(list.map((p) => [p.path, p])),
-        );
+        pages ??= generate(readFileSync(join(here, TEMPLATE_SOURCE), "utf8")).then((g) => ({
+          map: new Map(g.pages.map((p) => [p.path, p])),
+          index: g.index,
+        }));
         const normalised = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
         pages
-          .then(async (map) => {
+          .then(async ({ map, index }) => {
+            if (url.pathname === SEARCH_INDEX_PATH) {
+              res.statusCode = 200;
+              res.setHeader("Content-Type", "application/json; charset=utf-8");
+              res.end(index);
+              return;
+            }
             const page = map.get(normalised);
             if (page === undefined) return next();
             const html = await server.transformIndexHtml(url.pathname, page.html);

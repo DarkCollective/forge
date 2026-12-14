@@ -97,8 +97,24 @@ const FOOTER: SafeHtml = h`<footer class="site-footer">
       </div>
     </footer>`;
 
+/**
+ * The search box of every reference page. It is hidden until the page script (pages/shared/site-search.ts) shows it: the
+ * pages' CSP has `form-action 'none'`, so without JavaScript a form could not work, and the full list on the index is
+ * the way to look. The script adds the scope control and the results to the empty elements, found by their `data-`
+ * attributes. The wording of the field is the app's.
+ */
+const SEARCH: SafeHtml = h`<div class="site-search" role="search" data-site-search hidden>
+      <label for="site-search-input">Search operations</label>
+      <input id="site-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name, alias or description" aria-controls="site-search-results" />
+      <div class="site-search__scope" data-site-search-scope></div>
+      <p class="site-search__status" role="status" data-site-search-status></p>
+      <ul class="site-search__results plain" id="site-search-results" data-site-search-results hidden></ul>
+    </div>`;
+
 function shell(current: string | null, main: SafeHtml): SafeHtml {
   return h`${header(current)}
+
+    ${SEARCH}
 
     <main id="main" class="page ref">
       ${main}

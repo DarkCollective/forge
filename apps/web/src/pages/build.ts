@@ -20,11 +20,13 @@ import { mergeCatalogues } from "@forge/packs";
 import { encodeShare } from "@forge/recipe";
 import type { Catalogue, CatalogueOp, HelpDoc } from "@forge/ops";
 import { planTryIt } from "../ops/try-it.js";
-import { SITE_ORIGIN, renderIndexPage, renderOpPage } from "./render.js";
+import { SITE_ORIGIN, describe, renderIndexPage, renderOpPage } from "./render.js";
 import type { PackRef, PageParts, RenderData } from "./render.js";
 import { escapeText, h } from "./html.js";
 import type { SafeHtml } from "./html.js";
 import { RELIX_HOST, relixReferenceUrl } from "./relix-links.js";
+import { CORE } from "../ops/scope.js";
+import type { SearchIndex } from "./site-search.js";
 import { INDEX_PATH, assertUniquePaths, fileOfPath, opPath } from "./slug.js";
 
 /** The markers a template (pages/ops/template/index.html) holds exactly once each. */
@@ -234,6 +236,38 @@ export async function buildReferencePages(
     add(opPath(op), renderOpPage(op, data), section);
   }
   return pages;
+}
+
+/**
+ * The search index of the reference site: every operation of the core and of the packs given (the stable packs; an internal
+ * pack is never given, and a pack's catalogue holds no operation of its internal vocabularies), with the line the index page
+ * shows for it, the page it links to and its source ("core" or the pack's id), and the list of the packs with their names.
+ * Operations are in qualified-name order and packs in id order, so the same input gives the same bytes.
+ */
+export function buildSearchIndex(
+  core: Catalogue,
+  coreHelp: HelpDoc,
+  packs: readonly PackPages[] = [],
+): SearchIndex {
+  const { catalogue, help } = withPacks(core, coreHelp, packs);
+  assertUniquePaths(catalogue);
+  const helpOf = new Map(help.ops.map((o) => [o.qname, o]));
+  const packOf = packOfOps(packs);
+  const ops = catalogue.ops
+    .map((op) => ({
+      qname: op.qname,
+      name: op.name,
+      aliases: [...op.aliases],
+      category: op.category === null || op.category.trim() === "" ? null : op.category,
+      doc: describe(op, helpOf.get(op.qname)),
+      path: opPath(op),
+      source: packOf.get(op.qname)?.id ?? CORE,
+    }))
+    .sort((a, b) => (a.qname < b.qname ? -1 : a.qname > b.qname ? 1 : 0));
+  const list = packs
+    .map((p) => ({ id: p.id, name: p.name }))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { v: 1, packs: list, ops };
 }
 
 /** The sitemap with the reference pages added before the closing tag; the existing entries are kept. */

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// The only script of the static pages (UI.md section 8): apply the theme the reader chose in the
+// One of the two scripts of the static reference pages, with site-search.ts (UI.md section 8): apply the theme the reader chose in the
 // app, with the same logic the app uses. The pages work without it; they then follow the system.
 import { applyTheme, loadThemePreference, resolveCurrent } from "../../src/state/theme.js";
 

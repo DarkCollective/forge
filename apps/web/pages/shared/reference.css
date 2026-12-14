@@ -185,3 +185,114 @@
 .ref h2 {
   scroll-margin-top: var(--space-3);
 }
+
+/* The search box (UI.md section 8.2): in the header area of every reference page, shown by the page script */
+
+.site-search {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.site-search[hidden],
+.site-search [hidden] {
+  display: none;
+}
+
+.site-search label[for] {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.site-search input[type="search"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.site-search__scope {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.site-search__note {
+  margin-inline-start: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.site-search__menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.site-search__menu fieldset {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-s);
+}
+
+.site-search__menu label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--hit-min);
+  margin: 0;
+  font-weight: var(--weight-normal);
+}
+
+.site-search__menu input[type="radio"],
+.site-search__menu input[type="checkbox"] {
+  min-height: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+}
+
+.site-search__status {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.site-search__status:empty {
+  display: none;
+}
+
+ul.site-search__results {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.site-search__results li {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: var(--border-width) solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.site-search__results li:last-child {
+  border-bottom: 0;
+}
+
+.site-search__results a {
+  align-self: flex-start;
+  padding-block: var(--space-1);
+}
+
+.site-search__text {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
