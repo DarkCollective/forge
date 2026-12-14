@@ -132,7 +132,7 @@ test("an op with an inverse links to its page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("base64:encode");
 });
 
-test("no script runs except the theme module, and nothing needs JavaScript", async ({
+test("no script runs except the theme and search modules, and nothing needs JavaScript", async ({
   browser,
 }) => {
   const context = await browser.newContext({
@@ -163,8 +163,11 @@ test("no script runs except the theme module, and nothing needs JavaScript", asy
   await p.goto(PAGE);
   await expect(p.getByRole("heading", { level: 1 })).toBeVisible();
   expect(scripts.length).toBeGreaterThan(0);
+  // The template's two modules (theme.ts and site-search.ts) are built into one entry chunk, `opsTemplate`, which shares `scope`.
   for (const s of scripts)
-    expect(s, "only the theme module").toMatch(/^\/assets\/theme-[\w-]+\.js$/);
+    expect(s, "only the theme and search modules").toMatch(
+      /^\/assets\/(theme|opsTemplate|scope)-[\w-]+\.js$/,
+    );
   expect(await p.locator("script:not([src])").count()).toBe(0);
   expect(await p.locator("script[src]").count()).toBeLessThanOrEqual(2);
   expect(await p.locator("[style]").count()).toBe(0);

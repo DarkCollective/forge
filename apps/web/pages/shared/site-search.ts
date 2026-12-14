@@ -98,7 +98,7 @@ function start(root: HTMLElement): void {
       status.textContent = `No operations match "${query.trim()}"${tail}.`;
       return;
     }
-    status.textContent = `${n === 1 ? "1 result" : `${n} results`}${found.cut ? " shown; add a word to narrow them" : ""}${tail}.`;
+    status.textContent = `${n === 1 ? "1 operation found" : `${n} operations found`}${found.cut ? " (the first 100 are shown; add a word to narrow them)" : ""}${tail}.`;
     const pack = (op: SiteOp): string | null =>
       op.source === CORE ? null : offPackNote(packNameOf(index as SearchIndex, op.source));
     for (const op of found.results) {
