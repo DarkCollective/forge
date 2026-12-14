@@ -62,15 +62,15 @@ None of the candidates requires a base language change.
 
 | Suggestion | Notation | Notes |
 |---|---|---|
-| Kasiski examination and Vigenere key-length estimate; autocorrelation (coincidence count at each shift) ranking probable key lengths for repeating-key XOR and polyalphabetic ciphers | FL | Builds on `analysis:index-of-coincidence`. The ranked key lengths feed the solvers. |
-| Repeating-key XOR solver | FL | Goes beyond `bits:xor-brute`. |
-| Substitution hill-climbing solver | FL + data, TS prim (speed) | An n-gram table that we generate; the search needs a primitive, like `bombe`. |
-| CRC parameter search | TS prim (speed) | Extends the `crc` primitive; pairs with `crc:custom`. |
-| Known-plaintext key recovery: from a crib (a known plaintext prefix such as an executable or JSON header) and the ciphertext, derive a repeating XOR key, a single-byte affine transform (a·x + b mod 256), and the parameters of a linear congruential generator from consecutive outputs | FL | Uses `arith:ext-gcd` and `arith:mod-inverse`. |
-| LFSR recovery: Berlekamp–Massey on a keystream bit sequence, giving the minimal feedback polynomial and an initial state; an LFSR keystream generator to go with it | FL | |
-| CBC bit-flipping calculator: given block size (8 or 16), target offset, the current plaintext byte(s) and the wanted ones, compute the XOR delta and apply it to the previous ciphertext block | FL | Only the offline calculation is in scope. An interactive padding-oracle attack is excluded because it needs a live oracle (network). |
-| Reed–Solomon and BCH: encode, compute syndromes, and correct errors and erasures over GF(2^m) for byte arrays, with the common parameter sets (for example the GF(256) polynomial 0x11D used by QR) | FL, TS prim (speed) | Small GF tables are generated in FL; a primitive only if large inputs are too slow. The QR generator primitive (`packages/ops/src/prims/qr.ts`) already has a Reed–Solomon encoder over GF(256) that could share tests. |
-| Base-N alphabet inference: for Base64-, Base58- or Base85-like text with an unknown or shuffled alphabet, infer the mapping from character frequencies and known-prefix cribs (for example the encoded forms of a JSON object start, a gzip header, an executable header), then decode | FL | |
+| Kasiski examination and Vigenere key-length estimate; autocorrelation (coincidence count at each shift) ranking probable key lengths for repeating-key XOR and polyalphabetic ciphers | FL | Done 2026-12-14, in the `cryptanalysis` pack (`keylength`: `kasiski`, `autocorrelation`, `estimate`). Builds on `analysis:index-of-coincidence`. The ranked key lengths feed the solvers. |
+| Repeating-key XOR solver | FL | Done 2026-12-14, in the `cryptanalysis` pack (`crib:repeating-xor-solve`, `crib:xor-key`). Goes beyond `bits:xor-brute`. |
+| Substitution hill-climbing solver | FL + data, TS prim (speed) | Done 2026-12-14, in the `cryptanalysis` pack (`subsolve`; the quadgram table is generated from six public-domain books). An n-gram table that we generate; the search needs a primitive, like `bombe`. |
+| CRC parameter search | TS prim (speed) | Done 2026-12-14, in the `cryptanalysis` pack (`crcsearch`). Extends the `crc` primitive; pairs with `crc:custom`. |
+| Known-plaintext key recovery: from a crib (a known plaintext prefix such as an executable or JSON header) and the ciphertext, derive a repeating XOR key, a single-byte affine transform (a·x + b mod 256), and the parameters of a linear congruential generator from consecutive outputs | FL | Done 2026-12-14, in the `cryptanalysis` pack (`crib`: `xor-key`, `affine-byte`, `lcg`). Uses `arith:ext-gcd` and `arith:mod-inverse`. |
+| LFSR recovery: Berlekamp–Massey on a keystream bit sequence, giving the minimal feedback polynomial and an initial state; an LFSR keystream generator to go with it | FL | Done 2026-12-14, in the `cryptanalysis` pack (`lfsr`: `berlekamp-massey`, `keystream`, `recover`). |
+| CBC bit-flipping calculator: given block size (8 or 16), target offset, the current plaintext byte(s) and the wanted ones, compute the XOR delta and apply it to the previous ciphertext block | FL | On hold by the owner (2026-12-14); not built. Only the offline calculation is in scope. An interactive padding-oracle attack is excluded because it needs a live oracle (network). |
+| Reed–Solomon and BCH: encode, compute syndromes, and correct errors and erasures over GF(2^m) for byte arrays, with the common parameter sets (for example the GF(256) polynomial 0x11D used by QR) | FL, TS prim (speed) | Done 2026-12-14, in the `cryptanalysis` pack (`reedsolomon` and `bch`; the CCSDS preset is in the conventional basis only). Small GF tables are generated in FL; a primitive only if large inputs are too slow. The QR generator primitive (`packages/ops/src/prims/qr.ts`) already has a Reed–Solomon encoder over GF(256) that could share tests. |
+| Base-N alphabet inference: for Base64-, Base58- or Base85-like text with an unknown or shuffled alphabet, infer the mapping from character frequencies and known-prefix cribs (for example the encoded forms of a JSON object start, a gzip header, an executable header), then decode | FL | Done 2026-12-14, in the `cryptanalysis` pack (`basen`; by cribs only, no frequency scoring). |
 
 ## 5. Text and Unicode
 
@@ -79,9 +79,9 @@ None of the candidates requires a base language change.
 | camelCase, snake_case, kebab-case, Title case and Sentence case | FL | In `case`. |
 | Zero-width steganography: detect, strip, encode, decode, with variation selectors (U+FE00 to U+FE0F) as a further carrier | FL | Done 2026-12-13, in the `stego` pack (`zerowidth`; owner decision: compatible with 330k's tool). |
 | Whitespace steganography: detect, strip, encode, decode, using trailing spaces and tabs, and line-ending sequences (CRLF against LF) read as bits | FL | Done 2026-12-13, in the `stego` pack (`snow`; owner decision: SNOW plain mode only, no compression or encryption). |
-| Bidi-override ("Trojan Source") detection | FL | Regex with `\p{}`. |
-| Confusable and homoglyph detection, including flagging mixed-script text (Latin mixed with Cyrillic or Greek in one word) | FL + data | Unicode `confusables.txt`; keep the Unicode licence notice (PLAN §9 item 19). |
-| Code-point inspector that gives a table | FL, FL + data | Category and script are FL; character names need `UnicodeData.txt`. |
+| Bidi-override ("Trojan Source") detection | FL | Still a candidate: not in the `unicode-data` pack. Regex with `\p{}`. |
+| Confusable and homoglyph detection, including flagging mixed-script text (Latin mixed with Cyrillic or Greek in one word) | FL + data | Done 2026-12-14, in the `unicode-data` pack (`confusable`: UTS #39 skeleton, `detect` and `mixed-script`; Unicode 16.0.0 data and notice). Unicode `confusables.txt`; keep the Unicode licence notice (PLAN §9 item 19). |
+| Code-point inspector that gives a table | FL, FL + data | Done 2026-12-14, in the `unicode-data` pack (`codepoint`: `inspect`, `name`, `lookup`). Category and script are FL; character names need `UnicodeData.txt`. |
 
 ## 6. Data formats, forensics and networking
 
@@ -136,7 +136,7 @@ AEAD and the 25519 family, check digits, case conversions with the zero-width an
 
 ## Pack candidates (PLAN §9 items 20 and 21)
 
-The owner decided the pack map on 2026-12-09. Ops live in their logical pack. Existing core vocabularies may move whole (PACKS §1.3, PK25), so op names (`vocab:name`) and shared links keep working. A single word stays in its core vocabulary even when its family is a pack. Core never depends on a pack, so `md2`, `md6`, `has160`, `snefru`, `streebog`, `gost` and `sm3` stay in core (`generate-all` and `hmac` use them). Every pack is off by default (PK14), and a shared pipeline that uses a pack op gets the enable offer (PACKS §7.4). Work packages PM1 to PM8 are proposed, not scheduled (PACKS §13).
+The owner decided the pack map on 2026-12-09. Ops live in their logical pack. Existing core vocabularies may move whole (PACKS §1.3, PK25), so op names (`vocab:name`) and shared links keep working. A single word stays in its core vocabulary even when its family is a pack. Core never depends on a pack, so `md2`, `md6`, `has160`, `snefru`, `streebog`, `gost` and `sm3` stay in core (`generate-all` and `hmac` use them). Every pack is off by default (PK14), and a shared pipeline that uses a pack op gets the enable offer (PACKS §7.4). Work packages PM1 to PM8 are all done (PACKS §13).
 
 | Pack | Existing core vocabularies moving in | New ops planned for it |
 |---|---|---|
@@ -145,9 +145,9 @@ The owner decided the pack map on 2026-12-09. Ops live in their logical pack. Ex
 | `binfmt` | `elf` (moved, PM3a) | Built in the pack 2026-12-14 (PM3): PE and Mach-O info, ar and cpio, BSON, Thrift, Amazon Ion. Still a candidate: xz (deferred) |
 | `identifiers` | `luhn` (moved, PM4a) | Verhoeff, Damm, ISBN-10/13, EAN/UPC, IBAN mod-97, ISO 7064, VIN; BIP-39; Bubble Babble, Proquint |
 | `legacy-text` | none | uuencode, xxencode, yEnc |
-| `cryptanalysis` | none | Kasiski/autocorrelation key length, repeating-key XOR solver, substitution hill-climbing solver, CRC parameter search, known-plaintext key recovery, Berlekamp–Massey/LFSR, CBC bit-flipping calculator, Reed–Solomon/BCH, Base-N alphabet inference |
+| `cryptanalysis` | none | All done in the pack 2026-12-14 (PM6): Kasiski/autocorrelation key length, repeating-key XOR solver, substitution hill-climbing solver, CRC parameter search, known-plaintext key recovery, Berlekamp–Massey/LFSR, Reed–Solomon/BCH, Base-N alphabet inference. Not built: the CBC bit-flipping calculator (on hold by the owner, 2026-12-14) |
 | `stego` | none | All done in the pack 2026-12-13 (PM7): zero-width and variation-selector encode/decode, whitespace stego encode/decode, bit-plane extract/embed |
-| `unicode-data` | none | confusable/homoglyph and mixed-script detection, code-point inspector with character names |
+| `unicode-data` | none | Built in the pack 2026-12-14 (PM8): confusable/homoglyph and mixed-script detection, code-point inspector with character names. Still a candidate: Bidi-override detection, and the UTS #39 restriction levels |
 
 The single words `analysis:index-of-coincidence` and `bits:xor-brute` relate to `cryptanalysis`. They stay in their core vocabularies, and the pack's help may point at them.
 
