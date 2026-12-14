@@ -40,6 +40,16 @@ export interface WorkerPackEntry {
 }
 
 export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
+  binfmt: {
+    id: "binfmt",
+    requires: [],
+    vocabularies: ["ar", "bson", "cpio", "elf", "ion", "macho", "pe", "thrift"],
+    internalVocabularies: [],
+    kinds: [],
+    effects: [],
+    conversions: [],
+    load: () => import("@forge/pack-binfmt/worker"),
+  },
   identifiers: {
     id: "identifiers",
     requires: [],

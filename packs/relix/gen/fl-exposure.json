@@ -1,9 +1,9 @@
 {
-  "catalogueVersion": "a8add2828972e2e6",
+  "catalogueVersion": "41f116f57d0a2e87",
   "symbolic": false,
   "counts": {
-    "ops": 519,
-    "exposed": 376,
+    "ops": 518,
+    "exposed": 375,
     "excluded": 143,
     "byReason": {
       "effect-random": 15,
@@ -2933,13 +2933,6 @@
       "name": "fl.ecdsa.verify",
       "op": "ecdsa:verify",
       "args": ["STRING", "STRING", "STRING", "STRING", "STRING"],
-      "required": 1,
-      "returns": "STRING"
-    },
-    {
-      "name": "fl.elf.info",
-      "op": "elf:info",
-      "args": ["ANY"],
       "required": 1,
       "returns": "STRING"
     },

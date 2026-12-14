@@ -75,6 +75,43 @@ export interface PackInfo {
 
 export const PACKS: readonly PackInfo[] = [
   {
+    id: "binfmt",
+    name: "Binary formats",
+    summary: "ELF, PE and Mach-O info; ar and cpio archives; BSON, Thrift and Ion decoded to JSON.",
+    description:
+      "Readers and writers for binary executable, archive and serialisation formats, written in FL only. ELF, PE and Mach-O give info reports in the layouts of readelf, objdump -x and llvm-objdump --macho --private-headers. ar (GNU and BSD) and cpio (newc, crc, odc and binary) list, extract and create archives. BSON (Extended JSON v2), Thrift (Binary and Compact protocols, in the TJSONProtocol layout, without an IDL) and Amazon Ion binary decode to JSON. Each format is its own vocabulary and its ops keep the names of their vocabulary, such as elf:info.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [
+      { name: "ar", internal: false },
+      { name: "bson", internal: false },
+      { name: "cpio", internal: false },
+      { name: "elf", internal: false },
+      { name: "ion", internal: false },
+      { name: "macho", internal: false },
+      { name: "pe", internal: false },
+      { name: "thrift", internal: false },
+    ],
+    kinds: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-binfmt/catalogue.json?url"),
+        import("@forge/pack-binfmt/help.json?url"),
+        import("@forge/pack-binfmt/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-binfmt/page"),
+  },
+  {
     id: "identifiers",
     name: "Identifiers",
     summary:
