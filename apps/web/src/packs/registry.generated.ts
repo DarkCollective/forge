@@ -75,6 +75,35 @@ export interface PackInfo {
 
 export const PACKS: readonly PackInfo[] = [
   {
+    id: "binfmt",
+    name: "Binary formats",
+    summary:
+      "Binary file and data formats: ELF, PE and Mach-O info, ar and cpio archives, BSON, Thrift and Ion decoding.",
+    description:
+      "Readers for binary executable, archive and serialisation formats, written in FL: header and table reports for executables (ELF, PE and Mach-O), listing and extraction of archives (ar and cpio), and decoding of binary data formats (BSON, Thrift and Amazon Ion). Each format is its own vocabulary and its ops keep the names of their vocabulary, such as elf:info.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [{ name: "elf", internal: false }],
+    kinds: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-binfmt/catalogue.json?url"),
+        import("@forge/pack-binfmt/help.json?url"),
+        import("@forge/pack-binfmt/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-binfmt/page"),
+  },
+  {
     id: "identifiers",
     name: "Identifiers",
     summary:

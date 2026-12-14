@@ -19,7 +19,7 @@
  * with the pack off gets the enable offer, not `unknown-op` (PACKS.md sections 1.3 and 7.4). The check uses the pack
  * registry of the real build: `luhn` moved into the `identifiers` pack (PM4a), and `gost28147`, `gost-mac`, `gost3410`, `sm2`
  * and `sm4` into the `national-crypto` pack (PM2), and `enigma`, `typex`, `bombe`, `sigaba`, `lorenz` and `colossus` into the
- * `machines` pack (PM1a).
+ * `machines` pack (PM1a), and `elf` into the `binfmt` pack (PM3a).
  */
 import { describe, expect, it } from "vitest";
 import { fakeCatalogue } from "../fixtures.js";
@@ -166,6 +166,42 @@ describe("enigma, typex, bombe, sigaba, lorenz and colossus moved into the machi
       colossus: ["count"],
     });
     expect(checkRecipeForOpen(machinesLink, merged, index)).toMatchObject({
+      ok: true,
+      needsPacks: false,
+    });
+  });
+});
+
+const binfmtLink = recipeOf("elf:info");
+
+describe("elf moved into the binfmt pack", () => {
+  it("the real registry owns the elf vocabulary", () => {
+    const pack = BUILD_PACKS.find((p) => p.id === "binfmt");
+    expect(pack?.vocabularies.map((v) => v.name)).toContain("elf");
+  });
+
+  it("with the pack off an old pipeline opens with pack-not-enabled, not unknown-op", () => {
+    const index = createPackIndex(BUILD_PACKS, new Set());
+    const r = checkRecipeForOpen(binfmtLink, core, index);
+    expect(r).toMatchObject({ ok: true, needsPacks: true });
+    if (r.ok) expect(r.issues.map((i) => i.code)).toEqual(["pack-not-enabled"]);
+  });
+
+  it("the offer names the binfmt pack and nothing else", () => {
+    const plan = planOffer({
+      recipe: binfmtLink,
+      packs: BUILD_PACKS.map((p) => ({ ...p, name: p.id, description: "" })),
+      index: createPackIndex(BUILD_PACKS, new Set()),
+      status: {},
+      message: {},
+    });
+    expect(plan.items.map((i) => [i.id, i.steps])).toEqual([["binfmt", 1]]);
+  });
+
+  it("with the pack on there is nothing to wait for", () => {
+    const index = createPackIndex(BUILD_PACKS, new Set(["binfmt"]));
+    const merged = fakeCatalogue({ core: ["a"], elf: ["info"] });
+    expect(checkRecipeForOpen(binfmtLink, merged, index)).toMatchObject({
       ok: true,
       needsPacks: false,
     });

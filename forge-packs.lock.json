@@ -1,5 +1,5 @@
 {
   "repo": "https://github.com/DarkCollective/forge-packs",
-  "commit": "476282b408c3507d12476a8d4fd62a6192d9202b",
-  "packs": ["legacy-text", "identifiers", "national-crypto", "machines", "stego"]
+  "commit": "a170845173551208e5608420e79bbff81d539ee5",
+  "packs": ["legacy-text", "identifiers", "national-crypto", "machines", "stego", "binfmt"]
 }

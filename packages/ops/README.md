@@ -1,6 +1,6 @@
 # @forge/ops
 
-The operation vocabularies of Forge: 454 ops in 191 vocabularies, written in FL (the Forth-like Forge language), plus the build-time catalogue and the loaders that make them available in Node and in the browser.
+The operation vocabularies of Forge: 453 ops in 190 vocabularies, written in FL (the Forth-like Forge language), plus the build-time catalogue and the loaders that make them available in Node and in the browser.
 
 The package holds:
 
@@ -154,7 +154,6 @@ Typed errors come from the core words `fail-coerce ( reason:str -- )`, which rai
 | `diff`             | the differences between two samples as plain text: a unified-style diff by line, marked text by word or character (1 op)                                                                           |
 | `distance`         | Hamming distance in bytes, characters or bits, and the weighted Levenshtein distance of two samples (2 ops)                                                                                        |
 | `ecdsa`            | ECDSA over P-256, P-384, P-521 and secp256k1: Generate ECDSA Key Pair, ECDSA Sign, ECDSA Verify, ECDSA Signature Conversion, and the public key of an EC private key (5 ops)                       |
-| `elf`              | ELF Info: a `readelf -W -h -l -S -s` style report for ELF32/64, both byte orders (1 op)                                                                                                            |
 | `endian`           | swap the byte order of 2, 4 or 8 byte words                                                                                                                                                        |
 | `evp`              | OpenSSL EVP_BytesToKey key derivation in FL over MD5, SHA-1 and SHA-2 (1 op)                                                                                                                       |
 | `exif`             | Extract EXIF from JPEG, PNG, WebP or TIFF without decoding the image (1 op)                                                                                                                        |
@@ -311,7 +310,7 @@ The words promoted to core in FL v0.2 (LANGUAGE.md Appendix A.4) are called unqu
 | `starts-with-bytes? ( data:bytes prefix:bytes -- bool )`                              | true when data begins with prefix (false, not an error, when shorter); the bytes form of `starts-with?` (exif, id3)                                                           |
 | `printable-bytes? ( data:bytes -- bool )`                                             | non-empty and every byte 32 to 126 (exif, id3)                                                                                                                                |
 | `name-in-table ( table:str key:str -- str )`                                          | the name of a key in a table of key:name entries, "" when absent (elf, exif, id3; write a number key as text, for example `16 int>str-radix`)                                 |
-| `pad-left ( s:str w:int -- str )`, `pad-right ( s:str w:int -- str )`                 | spaces added at the left or the right up to width w, never truncated (elf, file-mode, x509, and colossus in the machines pack)                                                |
+| `pad-left ( s:str w:int -- str )`, `pad-right ( s:str w:int -- str )`                 | spaces added at the left or the right up to width w, never truncated (file-mode, x509, and colossus in the machines pack and elf in the binfmt pack)                          |
 | `bit-length ( n:int -- int )`                                                         | the bits of a non-negative integer, 0 for 0 (ip, x509)                                                                                                                        |
 | `int>b64url ( v:int -- str )`                                                         | the big-endian bytes of an integer as unpadded Base64url, the JWK integer form (jwk, rsa)                                                                                     |
 | `need-bytes ( data:bytes p:int n:int what:str -- )`                                   | E_COERCE what + " is cut short" unless data has n bytes at p                                                                                                                  |
@@ -811,14 +810,14 @@ Two vocabularies: `x509` (Parse X.509 certificate, Parse X.509 certificate bundl
 
 ### Forensics and metadata (WP 5.57)
 
-Seven ops in five vocabularies: `filetype` (Detect File Type, Scan for Embedded Files, Extract Files, and `filetype:entry`), `elf` (ELF Info), `exif` (Extract EXIF), `id3` (Extract ID3) and `audio-meta` (Extract Audio Metadata). Category `Forensics` for the first four ops and `Extractors` for the last three.
+Six ops in four vocabularies (`elf`, ELF Info, moved to the `binfmt` pack): `filetype` (Detect File Type, Scan for Embedded Files, Extract Files, and `filetype:entry`), `exif` (Extract EXIF), `id3` (Extract ID3) and `audio-meta` (Extract Audio Metadata). Category `Forensics` for the first four ops and `Extractors` for the last three.
 
 - **Signature scanner for WP 5.58 (YARA).** `filetype:scan-list ( data:bytes categories:list ignore-weak:bool -- list )` returns records `offset`, `name`, `extensions`, `mime`, `description`, `category`, `weak` for every offset where a signature matches, ordered by offset then table order; `categories` is a list of names (`Images`, `Video`, `Audio`, `Documents`, `Applications`, `Archives`, `Miscellaneous`); an unknown name is E_RANGE, more matches than `maxValueBytes / 320` is E_LIMIT_VALUE. `filetype:detect-list ( data categories -- list )` is the same for offset 0 and `filetype:carve ( data categories ignore-failed:bool -- list )` gives records `name offset size type data`. They are public, not catalogue ops (a `list` parameter).
 - **The table** (`src/filetype-sigs.ts`) is data: category, name, extensions, MIME, description, magic text (`@offset`, `XX`, `??`, `X?`, `XX&MM`, `'text'`), optional end finder, verifier and `weak` flag. Add rows there; `src/filetype.test.ts` checks compilation and unique names.
 - **Bounds.** Carving examines at most 2^28 bytes in all (E_LIMIT_VALUE) and returns at most `maxValueBytes` of file data; a file cut short is never returned short. The ELF report caps rows at 2,000 a table, EXIF 1,000 tags an IFD, ID3 1,000 frames. A passed `get` of a 64 KiB value counts 64 KiB against `maxTotalBytes`, so the ELF words pass the data itself as their context, not a record that holds it.
 - **Vectors** come from independent tools: `readelf` 2.42 (ELF), Pillow's `Image.Exif` and a TIFF writer (EXIF), ffmpeg/ffprobe 6.1 and an ID3 writer (ID3, audio), Pillow/zipfile/gzip/bz2/lzma/sqlite3/tar/openssl/cc (files), `file` 5.45 for types. Not checked independently: the Zstandard and 7z samples are written by hand (no tool in the sandbox), the Winamp genre names 80 to 147 follow libavformat's strings (133 is written Afro-Punk), and the layouts were compared with an independent implementation in WP 5.59c: Detect File Type, Scan for Embedded Files, Extract Files and Extract EXIF follow it; ELF Info, Extract ID3 and Extract Audio Metadata keep their own layouts.
 - **Measured.** Scan and Extract of 64 KiB: a handful of VM steps plus about 250 a match; ELF Info about 1,000 steps a symbol row (2,000 rows: about 2 million); EXIF about 400 steps a tag; ID3 about 1,800 steps a frame and 80 a UTF-16 unit; the JPEG segment walk is bounded at 256 segments (an unbounded walk over 64 KiB of fill bytes cost 5.4 million steps).
-- **Shared helpers.** The wave close-out (WP 5.57u) promoted the copies to `util` (`name-in-table`, `starts-with-bytes?`, `printable-bytes?`, `be-int`, `pad-left`, `pad-right`); `elf`, `exif` and `id3` call them.
+- **Shared helpers.** The wave close-out (WP 5.57u) promoted the copies to `util` (`name-in-table`, `starts-with-bytes?`, `printable-bytes?`, `be-int`, `pad-left`, `pad-right`); `exif` and `id3` call them, and so does `elf` in the `binfmt` pack.
 
 ### Fingerprints and wire formats (WP 5.54)
 

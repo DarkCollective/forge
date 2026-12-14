@@ -166,7 +166,6 @@ export const FL_FUNCTION_NAMES: readonly string[] = [
   "fl.ecdsa.public_key",
   "fl.ecdsa.sign",
   "fl.ecdsa.verify",
-  "fl.elf.info",
   "fl.endian.swap",
   "fl.exif.extract",
   "fl.extract.domains",

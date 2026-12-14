@@ -142,7 +142,7 @@ The owner decided the pack map on 2026-12-09. Ops live in their logical pack. Ex
 |---|---|---|
 | `machines` | `enigma`, `typex`, `bombe`, `sigaba`, `lorenz`, `colossus` (with the `bombe` and `sigaba` TS primitives; moved, PM1a) | All done in the pack 2026-12-11 (PM1): Hagelin M-209/C-38, Fialka; Myszkowski, double columnar, route, scytale, turning grille, straddling checkerboard (VIC), Chaocipher, Solitaire, homophonic, running key, book cipher, tap code, keyboard shift, phone keypad multi-tap |
 | `national-crypto` | `gost28147`, `gost-mac`, `gost3410`, `sm2`, `sm4` (moved, PM2) | none yet |
-| `binfmt` | `elf` | PE and Mach-O info, ar and cpio, Thrift, Amazon Ion, xz, BSON |
+| `binfmt` | `elf` (moved, PM3a) | PE and Mach-O info, ar and cpio, Thrift, Amazon Ion, xz, BSON |
 | `identifiers` | `luhn` (moved, PM4a) | Verhoeff, Damm, ISBN-10/13, EAN/UPC, IBAN mod-97, ISO 7064, VIN; BIP-39; Bubble Babble, Proquint |
 | `legacy-text` | none | uuencode, xxencode, yEnc |
 | `cryptanalysis` | none | Kasiski/autocorrelation key length, repeating-key XOR solver, substitution hill-climbing solver, CRC parameter search, known-plaintext key recovery, Berlekamp–Massey/LFSR, CBC bit-flipping calculator, Reed–Solomon/BCH, Base-N alphabet inference |
