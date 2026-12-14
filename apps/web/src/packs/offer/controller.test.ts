@@ -216,3 +216,33 @@ describe("a build with no packs", () => {
     expect(h.setPackEnabled).not.toHaveBeenCalled();
   });
 });
+
+describe("an op of a pack that is off, picked from a search", () => {
+  it("only asks: no pack is turned on and nothing is added until Turn on", async () => {
+    const h = await started();
+    const add = vi.fn();
+    h.offer.offerForOp("av:one", add);
+    expect(h.store.get().ui.dialog).toBe("pack-offer");
+    expect(h.offer.planFor(h.ui.get().pending?.recipe as never).actionable).toEqual(["a"]);
+    expect(h.setPackEnabled).not.toHaveBeenCalled();
+    expect(add).not.toHaveBeenCalled();
+    expect(await h.stored()).toEqual({});
+    await h.offer.accept();
+    expect(h.setPackEnabled).toHaveBeenCalledWith("a", true);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(h.store.get().packs.enabled).toEqual(["a"]);
+  });
+
+  it("Not now and Cancel add nothing and enable nothing", async () => {
+    const h = await started();
+    const add = vi.fn();
+    h.offer.offerForOp("av:one", add);
+    h.offer.openWithout();
+    expect(add).not.toHaveBeenCalled();
+    h.offer.offerForOp("av:one", add);
+    h.offer.cancel();
+    expect(add).not.toHaveBeenCalled();
+    expect(h.setPackEnabled).not.toHaveBeenCalled();
+    expect(await h.stored()).toEqual({});
+  });
+});

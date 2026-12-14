@@ -165,6 +165,8 @@ export class ForgePackOfferDialog extends ForgeDialog {
     }
     const controller = getOfferController();
     const canAct = plan.actionable.length > 0;
+    // An offer for one operation picked from a search adds that operation; it has no pipeline to open.
+    const adding = pending.skip !== undefined;
     return html`<ul role="list" aria-label="Packs this pipeline needs">
         ${plan.items.map((i) => this.renderItem(i, failed))}
       </ul>
@@ -180,9 +182,11 @@ export class ForgePackOfferDialog extends ForgeDialog {
             if (!busy && canAct) void controller.accept();
           }}
         >
-          ${primaryLabel(plan.items, true)}
+          ${adding ? primaryLabel(plan.items, true).replace(" and open", " and add") : primaryLabel(plan.items, true)}
         </button>
-        <button type="button" @click=${() => controller.openWithout()}>${NOT_NOW_LABEL}</button>
+        <button type="button" @click=${() => controller.openWithout()}>
+          ${adding ? "Do not add it" : NOT_NOW_LABEL}
+        </button>
         <button type="button" @click=${() => controller.cancel()}>${CANCEL_LABEL}</button>
       </div>`;
   }

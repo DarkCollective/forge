@@ -786,7 +786,7 @@ The loader adds the transitive dependencies of `S` and the vocabulary `recipe` (
 
 - **`sourceVocabs(source)`** is a new pure function in `@forge/ops`. It returns the vocabularies that a unit's text names (`USING:` forms and qualified words), by the same extraction that `scanVocab` uses for rule 2 of RECIPES §2.4. A user word may call any op, so the user unit's closure belongs in `S`.
 - **`conversionVocabs`.** A pipeline that has `relix:` steps and a `csv:parse` step gets `relix:from` inserted by the compiler. If the pipeline's only Relix words were in another vocabulary of the same pack, the conversion's vocabulary might not be in `opVocabs`. Adding the conversion vocabularies of the packs that the pipeline touches closes that gap (RECIPES-1.2 §6.9).
-- **The catalogue-wide exception.** The vocabulary `magic` searches the catalogue with a nested runner that has "the same vocabularies" (RECIPES §8.6). A pipeline that names a `magic:` op therefore loads all of core. The list of such vocabularies is a core constant, `CATALOGUE_WIDE_VOCABS`, which holds `magic` (decision PK8). Detect does not search packs in v1 (question PQ5).
+- **The catalogue-wide exception.** The vocabulary `magic` searches the catalogue with a nested runner that has "the same vocabularies" (RECIPES §8.6). A pipeline that names a `magic:` op therefore loads all of core. The list of such vocabularies is a core constant, `CATALOGUE_WIDE_VOCABS`, which holds `magic` (decision PK8). Detect does not search packs in v1 (question PQ5). This concerns Detect only; the search of the Operations pane can cover packs that are off (section 7.4).
 - **Grow only.** The controller keeps the set `loaded` that the runner has. Before a run it computes `S` for the pipeline. If `S ⊆ loaded` it runs. Otherwise it re-inits with `loaded ∪ S` and then runs. A re-init rebuilds the runtime, so the set only grows within a session. A change of the enabled packs or of the user source resets it (section 4.7).
 - **The console** is a REPL where the user may type any word. When it first opens it loads core plus every enabled pack (`vocabs: "all"`). It does not load at start-up unless the user words are non-empty, as UI.md §5.2 says today. Then it needs `sourceVocabs` only to decide that it must start.
 
@@ -1071,6 +1071,8 @@ The offer is a dialog (SP3 owns it) with fixed wording that uses only values fro
 3. validates the pipeline again with the new `PackIndex`, and loads it when it is valid.
 
 On Not now the pipeline opens read-only in the editor with the `pack-not-enabled` issues shown, so the user can still read it. There is **no** automatic enabling: no URL parameter, no `packs-needed` handler and no pipeline content enables a pack. The rule is stated as a test (section 10.4).
+
+**An op found in a pack that is off.** The Operations pane can search packs that are off when the user picks that scope (UI.md §2.3, TOOLKIT.md T45; decided by the owner on 2026-12-14). It reads the pack's catalogue fragment (section 5.1) and loads no pack code; the fragment is kept apart from the page's catalogue, so nothing in it can run. Choosing, adding or dragging such a result opens the same offer, for the open pipeline with that op added; Turn on and add enables the pack and then adds the op, and Do not add it adds nothing. The pane enables nothing by itself.
 
 ### 7.5 What a share link carries
 

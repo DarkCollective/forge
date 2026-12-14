@@ -36,6 +36,8 @@ export interface PendingOffer {
   readonly recipe: Recipe;
   /** Loads the recipe (and what the link carried) into the editor. Called by Turn on and open, and by Open without. */
   readonly open: () => void;
+  /** What Open without the pack does instead of `open`, when loading the recipe would make no sense (an op to add). */
+  readonly skip?: () => void;
 }
 
 export interface OfferUiState {
@@ -68,6 +70,11 @@ export interface OfferController {
   present(offer: PendingOffer): void;
   /** A recipe that is already open and uses packs that are not on: ask for them. Enables nothing. */
   offerForCurrent(): void;
+  /**
+   * An op of a pack that is off, picked from a search: ask for its pack, with the open recipe plus that op as the
+   * pipeline the offer is about. `add` runs only after Turn on has turned the pack on; Not now adds nothing. Enables nothing.
+   */
+  offerForOp(qname: string, add: () => void): void;
   /** Turn on and open: the one place that enables packs. */
   accept(): Promise<void>;
   /** Open without the pack: load the recipe, change nothing else. */
@@ -108,20 +115,30 @@ export function createOfferController(deps: OfferDeps): OfferController {
     actions.openDialog(DIALOG);
   }
 
+  function present(offer: PendingOffer): void {
+    if (planFor(offer.recipe).items.length === 0) {
+      // Nothing of the build is needed any more (the state moved on while the link was decoded). Nothing to ask.
+      offer.open();
+      return;
+    }
+    show(offer);
+  }
+
   return {
     planFor,
-    present(offer) {
-      if (planFor(offer.recipe).items.length === 0) {
-        // Nothing of the build is needed any more (the state moved on while the link was decoded). Nothing to ask.
-        offer.open();
-        return;
-      }
-      show(offer);
-    },
+    present,
     offerForCurrent() {
       const recipe = store.get().recipe;
       if (planFor(recipe).items.length === 0) return;
       show({ recipe, open: () => undefined });
+    },
+    offerForOp(qname, add) {
+      const base = store.get().recipe;
+      const recipe = {
+        ...base,
+        steps: [...base.steps, { kind: "op", op: qname }],
+      } as unknown as Recipe;
+      present({ recipe, open: add, skip: () => undefined });
     },
     async accept() {
       const offer = ui.get().pending;
@@ -151,6 +168,11 @@ export function createOfferController(deps: OfferDeps): OfferController {
       if (offer === null) return;
       clear();
       closeIfOpen();
+      if (offer.skip !== undefined) {
+        offer.skip();
+        actions.announce("Did not add the operation. Its pack is still off.");
+        return;
+      }
       offer.open();
       actions.announce(
         "Opened the pipeline without the pack. Its steps show an error until you turn the pack on.",

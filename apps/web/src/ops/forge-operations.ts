@@ -56,6 +56,10 @@ import { activeDrag, beginPointerDrag, onDragChange, onDragHover } from "../stat
 import { StoreController } from "../state/store-controller.js";
 import type { AppState } from "../state/types.js";
 import { conversionsOf } from "../recipe/slots.js";
+import { fetchFragment } from "../packs/fragments.js";
+import { getOfferController } from "../packs/offer/service.js";
+import { PACKS } from "../packs/registry.generated.js";
+import { safeStorage } from "../state/layout.js";
 import { icons } from "../styles/icons.js";
 import { baseStyles, paneStyles } from "../styles/shared.js";
 import { checksLoader } from "./checks-loader.js";
@@ -82,6 +86,10 @@ import type { DataFacts, DataTypeInput, FitLevel, KindConversion } from "./fit.j
 import { helpFor } from "./help.js";
 import { helpLoader } from "./help-loader.js";
 import { buildListModel } from "./group.js";
+import { CORE, offPackNote, parseQuery, scopeLabel, toggleSource } from "./scope.js";
+import type { ParsedQuery, Scope } from "./scope.js";
+import { buildPool, createOffPackSource, loadScope, saveScope } from "./scope-search.js";
+import type { OffPackSource, Pool } from "./scope-search.js";
 import { rankSuggestions } from "./suggest.js";
 import type { ListModel, ListSection } from "./group.js";
 import {
@@ -100,6 +108,15 @@ const SEARCH_ID = "op-search";
 const LIST_ID = "op-list";
 const HELP_ID = "op-help";
 const PAGE_STEP = 10;
+const SCOPE_MENU_ID = "op-scope-menu";
+const SCOPE_BUTTON_ID = "op-scope-button";
+
+let offSource: OffPackSource | null = null;
+/** The off-pack operations of this page: fetched on demand, kept apart from the catalogue in the store. */
+function offPacks(): OffPackSource {
+  offSource ??= createOffPackSource(PACKS, fetchFragment);
+  return offSource;
+}
 /** The quiet time after the last change of the data before the content tier looks at it (WP 6.28). */
 const CONTENT_DEBOUNCE_MS = 150;
 
@@ -160,6 +177,47 @@ export class ForgeOperations extends LitElement {
         flex: 1;
         min-width: 0;
         width: 100%;
+      }
+      .scope-row {
+        flex: none;
+        padding: var(--space-1) var(--space-3);
+        border-bottom: var(--border-width) solid var(--border);
+        font-size: var(--text-sm);
+      }
+      .scope-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+      }
+      .scope-note {
+        margin-inline-start: var(--space-2);
+        font-size: var(--text-xs);
+        color: var(--text-muted);
+      }
+      .scope-menu {
+        margin-top: var(--space-1);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+      }
+      .scope-menu fieldset {
+        margin: 0;
+        padding: var(--space-1) var(--space-2);
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius-s);
+      }
+      .scope-menu label {
+        display: flex;
+        align-items: center;
+        gap: var(--space-1);
+        min-height: var(--hit-min);
+      }
+      .scope-menu input[type="radio"],
+      .scope-menu input[type="checkbox"] {
+        min-height: 0;
+        width: 1.1rem;
+        height: 1.1rem;
+        padding: 0;
       }
       .scroll {
         flex: 1;
@@ -364,6 +422,14 @@ export class ForgeOperations extends LitElement {
   private readonly recipe = new StoreController(this, store, (s) => s.recipe);
 
   @state() private query = "";
+  /** Where the search looks (T45). Remembered per browser. */
+  @state() private scope: Scope = loadScope(offPacks().ids, safeStorage());
+  @state() private scopeOpen = false;
+  /** Bumped when a pack's operations have arrived, so the results are worked out again. */
+  @state() private offLoaded = 0;
+  private readonly packsState = new StoreController(this, store, (s) => s.packs.enabled);
+  private readonly offLoading = new Set<string>();
+  private readonly offFailed = new Set<string>();
   private readonly dataFacts = new StoreController(
     this,
     store,
@@ -432,13 +498,67 @@ export class ForgeOperations extends LitElement {
       ? (op: CatalogueOp) => fitLevel(needOf(op), type, utf8, conversions) !== "no"
       : undefined;
     return buildListModel(
-      cat.catalogue.ops,
+      this.pool().ops,
       this.favourites.value,
-      this.query,
+      this.searchText(),
       this.overrides,
       keep,
       rankSuggestions(cat.catalogue.ops, this.dataFacts.value, this.contentView(), conversions),
     );
+  }
+
+  private parsed(): ParsedQuery {
+    return parseQuery(this.query, offPacks().ids);
+  }
+
+  /** The query without its `pack:` words: what is scored. */
+  private searchText(): string {
+    return this.parsed().text.trim();
+  }
+
+  /** What the search looks at. Browsing is not scoped: the pool is the catalogue. */
+  private pool(): Pool {
+    const cat = this.catalogue.value;
+    if (cat.status !== "ready") return { ops: [], off: new Map(), missing: [] };
+    if (this.searchText() === "") return { ops: cat.catalogue.ops, off: new Map(), missing: [] };
+    const key = [cat.catalogue, this.query, this.scope, this.packsState.value, this.offLoaded];
+    const memo = this.poolMemo;
+    if (memo !== null && memo.key.every((k, i) => k === key[i])) return memo.pool;
+    const pool = buildPool(
+      cat.catalogue.ops,
+      this.parsed(),
+      this.scope,
+      this.packsState.value,
+      offPacks(),
+    );
+    this.poolMemo = { key, pool };
+    return pool;
+  }
+  private poolMemo: { key: unknown[]; pool: Pool } | null = null;
+
+  /** Fetches the fragments of the packs that are off and in scope, once each; the results appear as they arrive. */
+  private fetchOffPacks(): void {
+    const source = offPacks();
+    for (const id of this.pool().missing) {
+      if (this.offLoading.has(id) || this.offFailed.has(id)) continue;
+      this.offLoading.add(id);
+      source
+        .load(id)
+        .then(() => {
+          this.offLoading.delete(id);
+          this.offLoaded++;
+        })
+        .catch(() => {
+          this.offLoading.delete(id);
+          this.offFailed.add(id);
+          this.offLoaded++;
+          actions.announce(`Could not load the operations of the ${source.nameOf(id)} pack.`);
+        });
+    }
+  }
+
+  protected override willUpdate(): void {
+    this.fetchOffPacks();
   }
 
   /** The "Data here" line; while an operation is dragged over a lane or slot it also says what the data is there. */
@@ -459,12 +579,12 @@ export class ForgeOperations extends LitElement {
     const cat = this.catalogue.value;
     if (cat.status !== "ready") return [];
     const all = tableEntries(this.tabs.value, cat.catalogue.ops, this.recipe.value);
-    return filterTables(all, this.query);
+    return filterTables(all, this.searchText());
   }
 
   /** Whether the Tables group is open: always in a search (it then holds only matches), else as the user left it. */
   private tablesOpen(): boolean {
-    return this.query.trim() !== "" || (this.overrides.get("tables") ?? true);
+    return this.searchText() !== "" || (this.overrides.get("tables") ?? true);
   }
 
   /** The table rows in the keyboard sequence: none while the group is folded. */
@@ -611,6 +731,7 @@ export class ForgeOperations extends LitElement {
           Fits the data
         </button>
       </div>
+      ${this.renderScope()}
       <div class="scroll" @focusout=${this.onScrollFocusOut}>
         ${this.renderBody(cat.status, model, cursor, space)}
       </div>
@@ -621,10 +742,100 @@ export class ForgeOperations extends LitElement {
     `;
   }
 
+  private scopeName(scope: Scope = this.scope): string {
+    return scopeLabel(scope, (id) => offPacks().nameOf(id));
+  }
+
+  /** The control beside the search: a button with the scope's name that opens the choice (UI.md section 2.3). */
+  private renderScope(): TemplateResult | typeof nothing {
+    const source = offPacks();
+    if (source.ids.length === 0) return nothing;
+    const parsed = this.parsed();
+    const kind = this.scope.kind;
+    const chosen = this.scope.kind === "some" ? this.scope.sources : [];
+    const radio = (value: Scope["kind"], text: string): TemplateResult =>
+      html`<label
+        ><input
+          type="radio"
+          name="op-scope"
+          .checked=${kind === value}
+          @change=${() => this.setScope(value === "some" ? { kind: "some", sources: [CORE] } : { kind: value })}
+        />${text}</label
+      >`;
+    return html`<div class="scope-row">
+      <button
+        type="button"
+        id=${SCOPE_BUTTON_ID}
+        class="scope-toggle"
+        aria-expanded=${this.scopeOpen ? "true" : "false"}
+        aria-controls=${SCOPE_MENU_ID}
+        @click=${() => (this.scopeOpen = !this.scopeOpen)}
+      >
+        Search in: ${this.scopeName()} ${this.scopeOpen ? icons.chevronDown : icons.chevronRight}
+      </button>
+      ${
+        parsed.sources.length > 0
+          ? html`<span class="scope-note"
+              >pack: in the search overrides
+              this${
+                parsed.unknown.length > 0 ? `; no pack called ${parsed.unknown.join(", ")}` : ""
+              }</span
+            >`
+          : nothing
+      }
+      ${
+        this.scopeOpen
+          ? html`<div id=${SCOPE_MENU_ID} class="scope-menu" @keydown=${this.onScopeKey}>
+              <div role="radiogroup" aria-label="Search scope">
+                ${radio("enabled", "Turned on")} ${radio("all", "All packs")}
+                ${radio("some", "Specific packs")}
+              </div>
+              ${
+                kind === "some"
+                  ? html`<fieldset>
+                      <legend>Search in these</legend>
+                      ${[CORE, ...source.ids].map(
+                        (id) =>
+                          html`<label
+                            ><input
+                              type="checkbox"
+                              .checked=${chosen.includes(id)}
+                              @change=${() => this.setScope(toggleSource(this.scope, id, source.ids))}
+                            />${id === CORE ? "Core" : source.nameOf(id)}</label
+                          >`,
+                      )}
+                    </fieldset>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private readonly onScopeKey = (e: KeyboardEvent): void => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.scopeOpen = false;
+    this.renderRoot.querySelector<HTMLElement>(`#${SCOPE_BUTTON_ID}`)?.focus();
+  };
+
+  private setScope(scope: Scope): void {
+    this.scope = scope;
+    this.offFailed.clear();
+    this.cursor = this.entryIndex();
+    this.helpIndex = null;
+    saveScope(scope, safeStorage());
+    actions.announce(`Searching in: ${this.scopeName(scope)}`);
+  }
+
   private statusText(model: ListModel | null): string {
     if (model === null || model.mode !== "search") return "";
+    if (this.pool().missing.some((id) => this.offLoading.has(id)))
+      return "Loading pack operations...";
     if (model.total === 0 && model.hidden > 0) return this.hiddenText(model);
-    if (model.total === 0) return `No operations match "${this.query.trim()}".`;
+    if (model.total === 0) return `No operations match "${this.searchText()}".`;
     return model.total === 1 ? "1 operation found." : `${model.total} operations found.`;
   }
 
@@ -661,7 +872,7 @@ export class ForgeOperations extends LitElement {
         </p>`;
       }
       return html`<p class="empty">
-        No operations match "${this.query.trim()}". Check the spelling, or clear the search.
+        No operations match "${this.searchText()}". Check the spelling, or clear the search.
       </p>`;
     }
     if (model.mode === "browse" && model.total === 0) {
@@ -739,7 +950,7 @@ export class ForgeOperations extends LitElement {
     space: RowSpace,
   ): TemplateResult | typeof nothing {
     if (found.length === 0) return nothing;
-    const searching = this.query.trim() !== "";
+    const searching = this.searchText() !== "";
     const open = this.tablesOpen();
     const collapsible = !searching;
     const rows = open ? found.map((t, i) => this.renderTable(t, space.at + i, cursor)) : [];
@@ -836,8 +1047,12 @@ export class ForgeOperations extends LitElement {
     const level = contentLevel(fit, note);
     const converts = contentHint(note, convertHint(need, type, utf8, conversions));
     const dataFit = level === "fits" ? "yes" : level;
+    const offId = this.pool().off.get(op.qname);
+    const offNote = offId === undefined ? "" : offPackNote(offPacks().nameOf(offId));
     let hint: TemplateResult | typeof nothing = nothing;
-    if (why !== "") hint = html`<span class="row-hint">${why}</span>`;
+    if (offNote !== "")
+      hint = html`<span class="row-hint">${offNote}${why === "" ? "" : `; ${why}`}</span>`;
+    else if (why !== "") hint = html`<span class="row-hint">${why}</span>`;
     else if (converts !== "") hint = html`<span class="row-hint">${converts}</span>`;
     else if (!takesText(op)) hint = html`<span class="row-hint">takes ${op.input}</span>`;
     return html`<div
@@ -854,7 +1069,7 @@ export class ForgeOperations extends LitElement {
         tabindex=${index === cursor ? "0" : "-1"}
         aria-keyshortcuts="Enter F ?"
         aria-describedby=${showingHelp ? HELP_ID : nothing}
-        title=${op.qname}
+        title=${offNote === "" ? op.qname : `${op.qname}: ${offNote}, which is turned off. Adding it asks first.`}
         @focus=${() => this.onRowFocus(index)}
         @keydown=${(e: KeyboardEvent) => this.onRowKey(e, index, { op })}
         @dblclick=${() => this.add(op)}
@@ -862,7 +1077,10 @@ export class ForgeOperations extends LitElement {
           // A click with no pointer position is a screen reader or voice activation of the option.
           if (e.detail === 0) this.add(op);
         }}
-        @pointerdown=${(e: PointerEvent) => beginPointerDrag(e, { type: "op", op: op.qname }, op.name)}
+        @pointerdown=${(e: PointerEvent) =>
+          offId === undefined
+            ? beginPointerDrag(e, { type: "op", op: op.qname }, op.name)
+            : this.offerOnDrag(e, op)}
       >
         ${fitMark(level)}
         <span class="name">${op.name}</span>
@@ -991,8 +1209,37 @@ export class ForgeOperations extends LitElement {
   };
 
   private add(op: CatalogueOp): void {
+    if (this.pool().off.has(op.qname)) {
+      this.offerFor(op);
+      return;
+    }
     actions.addOp(op.qname);
     actions.announce(`Added ${op.qname} to the pipeline`);
+  }
+
+  /** An operation of a pack that is off: the enable offer is the only way in. The operation is added after Turn on. */
+  private offerFor(op: CatalogueOp): void {
+    getOfferController().offerForOp(op.qname, () => {
+      actions.addOp(op.qname);
+      actions.announce(`Added ${op.qname} to the pipeline`);
+    });
+  }
+
+  /** Dragging such a row does not drop it anywhere: once the pointer has moved, the offer opens instead. */
+  private offerOnDrag(e: PointerEvent, op: CatalogueOp): void {
+    if (e.button !== 0) return;
+    const { clientX, clientY } = e;
+    const stop = (): void => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", stop);
+    };
+    const move = (m: PointerEvent): void => {
+      if (Math.hypot(m.clientX - clientX, m.clientY - clientY) < 5) return;
+      stop();
+      this.offerFor(op);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", stop);
   }
 
   /**
