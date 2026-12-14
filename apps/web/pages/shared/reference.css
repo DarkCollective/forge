@@ -189,6 +189,12 @@
 /* The search box (UI.md section 8.2): in the header area of every reference page, shown by the page script */
 
 .site-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
   max-width: 60rem;
   margin: 0 auto;
   padding: var(--space-3) var(--space-4) 0;
@@ -200,8 +206,7 @@
 }
 
 .site-search label[for] {
-  display: block;
-  margin-bottom: var(--space-1);
+  grid-column: 1 / -1;
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
 }
@@ -211,22 +216,48 @@
   min-width: 0;
 }
 
+/* The scope button sits at the right end of the field's row; its menu is a popover under it, over the results. */
 .site-search__scope {
-  margin-top: var(--space-1);
+  position: relative;
   font-size: var(--text-sm);
 }
 
+.site-search__toggle {
+  white-space: nowrap;
+}
+
+.site-search__note,
+.site-search__status,
+ul.site-search__results {
+  grid-column: 1 / -1;
+}
+
 .site-search__note {
-  margin-inline-start: var(--space-2);
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
 
+.site-search__note:empty {
+  display: none;
+}
+
 .site-search__menu {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  margin-top: var(--space-1);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
 }
 
 .site-search__menu fieldset {
@@ -236,13 +267,19 @@
   border-radius: var(--radius-s);
 }
 
+.site-search__menu legend {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
 .site-search__menu label {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--hit-min);
   margin: 0;
   font-weight: var(--weight-normal);
+  white-space: nowrap;
 }
 
 .site-search__menu input[type="radio"],
@@ -254,7 +291,7 @@
 }
 
 .site-search__status {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
@@ -265,7 +302,7 @@
 
 ul.site-search__results {
   list-style: none;
-  margin: var(--space-1) 0 0;
+  margin: 0;
   padding: 0;
   max-height: 60vh;
   overflow-y: auto;
@@ -275,8 +312,7 @@ ul.site-search__results {
 }
 
 .site-search__results li {
-  display: flex;
-  flex-direction: column;
+  display: block;
   margin: 0;
   padding: var(--space-1) var(--space-3);
   border-bottom: var(--border-width) solid var(--border);
@@ -287,12 +323,29 @@ ul.site-search__results {
   border-bottom: 0;
 }
 
+.site-search__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
 .site-search__results a {
-  align-self: flex-start;
   padding-block: var(--space-1);
 }
 
+.site-search__pack {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
 .site-search__text {
+  display: block;
   color: var(--text-muted);
   font-size: var(--text-sm);
 }

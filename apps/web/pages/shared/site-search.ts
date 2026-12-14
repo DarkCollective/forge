@@ -106,11 +106,17 @@ function start(root: HTMLElement): void {
       const link = el("a");
       link.href = op.path;
       link.append(el("code", { text: op.qname }));
-      const text = el("span", { className: "site-search__text" });
+      const head = el("span", { className: "site-search__head" });
+      head.append(link);
       const where = pack(op);
-      if (where !== null) text.append(el("span", { className: "value-meta", text: where }), " ");
-      text.append(op.doc);
-      item.append(link, text);
+      if (where !== null) {
+        head.append(
+          el("span", { className: "value-meta site-search__pack", text: where }),
+          // read as a separate phrase by a screen reader
+          el("span", { className: "sr-only", text: "." }),
+        );
+      }
+      item.append(head, el("span", { className: "site-search__text", text: op.doc }));
       list.append(item);
     }
     list.hidden = false;
@@ -185,6 +191,10 @@ function start(root: HTMLElement): void {
       render();
     }
     button.addEventListener("click", () => setOpen(menu.hidden));
+    // A click outside the control closes the menu.
+    document.addEventListener("pointerdown", (e) => {
+      if (!menu.hidden && e.target instanceof Node && !scopeHost.contains(e.target)) setOpen(false);
+    });
     menu.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
@@ -192,7 +202,8 @@ function start(root: HTMLElement): void {
       setOpen(false);
       button.focus();
     });
-    scopeHost.replaceChildren(button, note, menu);
+    scopeHost.replaceChildren(button, menu);
+    scopeHost.after(note);
     sync();
   }
 

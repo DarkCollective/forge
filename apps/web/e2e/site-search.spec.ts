@@ -215,6 +215,30 @@ test.describe("search on the reference site", () => {
     await expect(page.locator("#site-search-scope-menu")).toBeHidden();
   });
 
+  test("the scope menu is a popover: it does not move the results, and a click outside closes it", async ({
+    page,
+  }) => {
+    await page.goto("/ops/");
+    await search(page, "enigma");
+    const first = results(page).first();
+    await expect(first).toBeVisible();
+    const before = await first.boundingBox();
+    await scopeButton(page).click();
+    await expect(page.locator("#site-search-scope-menu")).toBeVisible();
+    expect(await first.boundingBox()).toEqual(before);
+    await page.getByRole("heading", { level: 1 }).click();
+    await expect(page.locator("#site-search-scope-menu")).toBeHidden();
+    await expect(scopeButton(page)).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("a pack note is its own label, apart from the description", async ({ page }) => {
+    await page.goto("/ops/");
+    await search(page, "enigma");
+    const row = results(page).filter({ has: page.locator('a[href="/ops/enigma/encrypt/"]') });
+    await expect(row.locator(".site-search__pack")).toHaveText("in the Cipher machines pack");
+    await expect(row.locator(".site-search__text")).not.toContainText("in the Cipher");
+  });
+
   test("a result link opens its operation page", async ({ page }) => {
     await page.goto("/ops/");
     await search(page, "enigma");
