@@ -69,3 +69,11 @@ test("a pack: word restricts the search, and the choice of scope is remembered",
   await opSearch(page).fill("enigma");
   await expect(row(page)).toBeVisible();
 });
+
+test("a query of only a pack: word lists the ops of that pack", async ({ page }) => {
+  await openApp(page);
+  await opSearch(page).fill("pack:machines");
+  await expect(row(page)).toBeVisible();
+  await expect(row(page)).toContainText("in the Cipher machines pack");
+  await expect(page.locator('forge-operations [role="option"][title^="hex:"]')).toHaveCount(0);
+});

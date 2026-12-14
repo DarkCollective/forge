@@ -103,6 +103,15 @@ describe("buildPool", () => {
     const core = buildPool(CORE_OPS, { sources: ["core"] }, { kind: "all" }, [], source);
     expect(core.ops.map((o) => o.qname)).toEqual(["hex:encode", "b64:decode"]);
   });
+  test("pack: words alone give every op of those sources, fetching what is missing", async () => {
+    const { source } = setup();
+    const before = buildPool(CORE_OPS, { sources: ["machines"] }, { kind: "enabled" }, [], source);
+    expect(before.missing).toEqual(["machines"]);
+    await source.load("machines");
+    const pool = buildPool(CORE_OPS, { sources: ["machines"] }, { kind: "enabled" }, [], source);
+    expect(pool.ops.map((o) => o.qname)).toEqual(["enigma:encrypt"]);
+    expect(pool.off.get("enigma:encrypt")).toBe("machines");
+  });
   test("a chosen set without core leaves core out", () => {
     const { source } = setup();
     const pool = buildPool(CORE_OPS, none, { kind: "some", sources: ["machines"] }, [], source);

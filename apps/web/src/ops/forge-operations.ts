@@ -504,11 +504,17 @@ export class ForgeOperations extends LitElement {
       this.overrides,
       keep,
       rankSuggestions(cat.catalogue.ops, this.dataFacts.value, this.contentView(), conversions),
+      this.packOnly(),
     );
   }
 
   private parsed(): ParsedQuery {
     return parseQuery(this.query, offPacks().ids);
+  }
+
+  /** A query of `pack:` words only lists every operation of those sources. */
+  private packOnly(): boolean {
+    return this.searchText() === "" && this.parsed().sources.length > 0;
   }
 
   /** The query without its `pack:` words: what is scored. */
@@ -520,7 +526,8 @@ export class ForgeOperations extends LitElement {
   private pool(): Pool {
     const cat = this.catalogue.value;
     if (cat.status !== "ready") return { ops: [], off: new Map(), missing: [] };
-    if (this.searchText() === "") return { ops: cat.catalogue.ops, off: new Map(), missing: [] };
+    if (this.searchText() === "" && !this.packOnly())
+      return { ops: cat.catalogue.ops, off: new Map(), missing: [] };
     const key = [cat.catalogue, this.query, this.scope, this.packsState.value, this.offLoaded];
     const memo = this.poolMemo;
     if (memo !== null && memo.key.every((k, i) => k === key[i])) return memo.pool;
@@ -584,7 +591,7 @@ export class ForgeOperations extends LitElement {
 
   /** Whether the Tables group is open: always in a search (it then holds only matches), else as the user left it. */
   private tablesOpen(): boolean {
-    return this.searchText() !== "" || (this.overrides.get("tables") ?? true);
+    return this.searchText() !== "" || this.packOnly() || (this.overrides.get("tables") ?? true);
   }
 
   /** The table rows in the keyboard sequence: none while the group is folded. */
@@ -835,7 +842,7 @@ export class ForgeOperations extends LitElement {
     if (this.pool().missing.some((id) => this.offLoading.has(id)))
       return "Loading pack operations...";
     if (model.total === 0 && model.hidden > 0) return this.hiddenText(model);
-    if (model.total === 0) return `No operations match "${this.searchText()}".`;
+    if (model.total === 0) return `No operations match "${this.query.trim()}".`;
     return model.total === 1 ? "1 operation found." : `${model.total} operations found.`;
   }
 
@@ -872,7 +879,7 @@ export class ForgeOperations extends LitElement {
         </p>`;
       }
       return html`<p class="empty">
-        No operations match "${this.searchText()}". Check the spelling, or clear the search.
+        No operations match "${this.query.trim()}". Check the spelling, or clear the search.
       </p>`;
     }
     if (model.mode === "browse" && model.total === 0) {
@@ -950,7 +957,7 @@ export class ForgeOperations extends LitElement {
     space: RowSpace,
   ): TemplateResult | typeof nothing {
     if (found.length === 0) return nothing;
-    const searching = this.searchText() !== "";
+    const searching = this.searchText() !== "" || this.packOnly();
     const open = this.tablesOpen();
     const collapsible = !searching;
     const rows = open ? found.map((t, i) => this.renderTable(t, space.at + i, cursor)) : [];

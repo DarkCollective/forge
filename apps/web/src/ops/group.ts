@@ -137,6 +137,7 @@ export function relixOps(ops: readonly CatalogueOp[]): CatalogueOp[] {
  * rows, not matches, so it is not counted in `total`.
  * The operators of the Relix pack are one group, "Relix", after the user words and before the categories, instead of
  * a category each; it starts folded. A search lists them with every other match, so the group is a browse section.
+ * `listAll` makes an empty query a search that lists every operation of `ops` (a query of only `pack:` words).
  * `keep`, when given, drops operations it rejects from every section (and from the match count);
  * browse sections left empty by it are not listed, and `hidden` counts what it removed.
  */
@@ -147,6 +148,7 @@ export function buildListModel(
   overrides: ReadonlyMap<string, boolean> = new Map(),
   keep?: (op: CatalogueOp) => boolean,
   suggested: readonly CatalogueOp[] = [],
+  listAll = false,
 ): ListModel {
   const raw: {
     id: string;
@@ -164,9 +166,10 @@ export function buildListModel(
     return kept;
   };
 
-  if (query.trim() !== "") {
+  if (query.trim() !== "" || listAll) {
     mode = "search";
-    const results = filter(searchOps(ops, query));
+    // `listAll` with no text (a query of `pack:` words only): every op given, in the order given.
+    const results = filter(query.trim() === "" ? [...ops] : searchOps(ops, query));
     const matching = new Set(results.map((o) => o.qname));
     const picked = suggested.filter((o) => matching.has(o.qname)).slice(0, SUGGESTED_CAP);
     if (picked.length > 0) {

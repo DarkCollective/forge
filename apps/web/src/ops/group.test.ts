@@ -217,3 +217,17 @@ describe("buildListModel", () => {
     expect(buildListModel(OPS, [], "   ").mode).toBe("browse");
   });
 });
+
+describe("buildListModel with listAll", () => {
+  it("lists every op of an empty query as results, in order, and is a search", () => {
+    const ops = [
+      { qname: "b:x", name: "x", vocab: "b", aliases: [], doc: null, category: null },
+      { qname: "a:y", name: "y", vocab: "a", aliases: [], doc: null, category: null },
+    ] as unknown as CatalogueOp[];
+    const m = buildListModel(ops, [], "", new Map(), undefined, [], true);
+    expect(m.mode).toBe("search");
+    expect(m.visible.map((o) => o.qname)).toEqual(["b:x", "a:y"]);
+    expect(m.total).toBe(2);
+    expect(buildListModel(ops, [], "").mode).toBe("browse");
+  });
+});
