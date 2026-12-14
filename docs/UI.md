@@ -452,9 +452,9 @@ Core plus UI shell under **250 kB gzip** (PLAN §6): that is the entry chunk plu
 
 Built as Vite multi-page inputs (the shell's `vite.config.ts` reads `vite.pages.ts`, which the pages WP edits). Pretty URLs are directories with an `index.html`. The sources live in `pages/<name>/index.html`; in `vite dev` they are served at `/pages/<name>/` (e.g. `/pages/about/`), and at build time the `flattenPages` plugin in `vite.config.ts` moves `dist/pages/<name>/index.html` to `dist/<name>/index.html` (and `404` to `dist/404.html`), so they are served at `/<name>/` (`/about/`) (CloudFront rewrites `/about/` to `/about/index.html` with a viewer-request function; the e2e server mimics it).
 
-Pages: `/about/`, `/examples/` (section 8.3), `/privacy/`, `/terms/`, `/security/`, `/accessibility/`, and `404.html` (the CloudFront error response for 403/404). Files in `public/` (copied verbatim): `robots.txt`, `sitemap.xml` (the app and the six pages under `https://forge.darkcollective.com/`), `.well-known/security.txt` (RFC 9116: `Contact`, `Expires` within a year, `Preferred-Languages`, `Canonical: https://forge.darkcollective.com/.well-known/security.txt`; the contact is provided by the owner, leave a clearly marked `TODO` for the orchestrator to fill if unknown), `favicon.svg`.
+Pages: `/about/`, `/examples/` (section 8.3), `/packs/` with the pages of each pack and its guides (section 8.4), `/privacy/`, `/terms/`, `/security/`, `/accessibility/`, and `404.html` (the CloudFront error response for 403/404). Files in `public/` (copied verbatim): `robots.txt`, `sitemap.xml` (the app and the six pages under `https://forge.darkcollective.com/`; the operation pages of section 8.2 and the pack and guide pages of section 8.4 are added to the built file), `.well-known/security.txt` (RFC 9116: `Contact`, `Expires` within a year, `Preferred-Languages`, `Canonical: https://forge.darkcollective.com/.well-known/security.txt`; the contact is provided by the owner, leave a clearly marked `TODO` for the orchestrator to fill if unknown), `favicon.svg`.
 
-Rules for pages: static HTML with `<link rel="stylesheet">` to the shared tokens and global CSS (`src/styles/tokens.css`, `global.css`, plus `pages.css`), **no JavaScript required** (a tiny module script is allowed only to apply the stored theme: import the same `data-theme` logic from `src/state/theme.ts`, no inline script), a skip link, one `<h1>`, landmarks (`header`, `main`, `footer`), the same top navigation (Forge home, Operations, About, Privacy, Terms, Security, Accessibility) and theme following the system or the stored preference, readable at 320 px and in the contrast theme. Content: plain, accurate statements that match the architecture (Forge runs entirely in your browser; nothing you type or load is sent anywhere; no cookies, no analytics, no third-party requests; what is stored locally (layout, theme, favourites, saved pipelines, user words) and how to clear it; links contain pipeline, optional input and key values in the clear; the security model of PLAN §5 and headers of §10 in user terms and how to report a vulnerability; the accessibility conformance goal (WCAG 2.2 AA), known limitations and a contact; terms: Apache-2.0 software, provided as is, no warranty, do not rely on it for protecting real secrets, acceptable use). Legal wording is a draft for the owner to review. All pages carry a `<meta name="description">` and a canonical link to `https://forge.darkcollective.com/<page>/`.
+Rules for pages: static HTML with `<link rel="stylesheet">` to the shared tokens and global CSS (`src/styles/tokens.css`, `global.css`, plus `pages.css`), **no JavaScript required** (a tiny module script is allowed only to apply the stored theme: import the same `data-theme` logic from `src/state/theme.ts`, no inline script), a skip link, one `<h1>`, landmarks (`header`, `main`, `footer`), the same top navigation (Forge home, Operations, Examples, Guides, About, Privacy, Terms, Security, Accessibility) and theme following the system or the stored preference, readable at 320 px and in the contrast theme. Content: plain, accurate statements that match the architecture (Forge runs entirely in your browser; nothing you type or load is sent anywhere; no cookies, no analytics, no third-party requests; what is stored locally (layout, theme, favourites, saved pipelines, user words) and how to clear it; links contain pipeline, optional input and key values in the clear; the security model of PLAN §5 and headers of §10 in user terms and how to report a vulnerability; the accessibility conformance goal (WCAG 2.2 AA), known limitations and a contact; terms: Apache-2.0 software, provided as is, no warranty, do not rely on it for protecting real secrets, acceptable use). Legal wording is a draft for the owner to review. All pages carry a `<meta name="description">` and a canonical link to `https://forge.darkcollective.com/<page>/`.
 
 ### 8.2 Operation reference pages (`/ops/`)
 
@@ -481,6 +481,8 @@ The data is one file, `/ops/search-index.json`, written by `vite.reference.ts` f
 ### 8.3 Examples (`/examples/` and `/examples/<slug>/`)
 
 Static pages with worked examples of Forge, alone and with its packs. `/examples/` is an index with one card per example (the title as a link, a one-line summary, a tag **Forge** or **Forge + Relix**, and the operations it uses). `/examples/<slug>/` is the page of one example: the input (the main input and each named tab, as a few rows, an excerpt of text or a hex dump), the steps, the operations used, the result (a table, or text or a hex dump for byte output), the Relix text when the pipeline has Relix steps, an **Open in Forge** link and a note that the link carries the sample data in the clear. The pages are in the header and footer of every static page and of the reference pages, and in `public/sitemap.xml`.
+
+The examples of a **pack** are not in this directory: they live in the pack, `packs/<id>/examples/<slug>/`, in this same format, with their generated files in `apps/web/pages/packs/<id>/examples/<slug>/` and their pages at `/packs/<id>/examples/<slug>/` (section 8.4, which also generalises the `tags`, the test and the end-to-end spec below to them).
 
 **Design: one directory per example, one template, generated pages.** An example is a directory `pages/examples/<slug>/`; nothing else in the repository names it. Its files:
 
@@ -519,3 +521,232 @@ Static pages with worked examples of Forge, alone and with its packs. `/examples
 7. Run `npm run lint && npm run typecheck && npm test && npm run build && npm run size && npm run e2e && npm run e2e:packs` (after `npm run build:internal -w @forge/web` for the last one). Nothing else needs a change: the index, the build entry, the sitemap and the specs follow from the directory.
 8. Commit the whole directory, `result.json`, `relix.txt` and `index.html` included, and `pages/examples/index.html` and `public/sitemap.xml`, which the refresh rewrote.
 
+### 8.4 Pack pages and Guides (`/packs/`)
+
+Status: specification (WP G0, 2026-12-14). Nothing here is built yet; the work packages are G1 to G5 in PLAN.md section 7.
+
+A **pack page** says what a pack is and what it holds. A **Guide** teaches a method for a task, such as "How do I break a repeating-key cipher?": not one operation (the reference pages of section 8.2 do that) and not one pipeline (the examples of section 8.3 do that), but the order in which to look at a piece of data and what to do with what you see. Guides are built on the machinery of section 8.3, generalised: one directory per guide, committed results from a real run, a test that keeps them true, a generated page, an **Open in Forge** link. The owner decided on 2026-12-14 (and see the decisions at the end of this section): the feature is called **Guides** (the page heading and the nav label say "Guides"), and guides and the examples of a pack **live in the pack**, in `forge-packs/packs/<id>/guides/<slug>/` and `packs/<id>/examples/<slug>/`, versioned and shipped with it (PACKS.md section 3.7). Core examples stay in `pages/examples/`.
+
+#### What a guide is
+
+A guide follows **one running sample** through ordered **stages**. Each stage has four parts, in this order on the page:
+
+1. **Question**: what we want to learn now ("How long is the key?").
+2. **Look**: a small pipeline (`recipe.json`) over the stage's input, with an **Open in Forge** link. The link goes through the enable offer of PACKS.md section 7.4, so it works in a fresh browser and offers every pack the pipeline needs (and nothing when the pipeline needs none).
+3. **Read**: the result, as run and checked by the test (the same `result.json` rules and views as section 8.3), and prose on how to read it.
+4. **Decide**: where to go next, to a later stage of the guide or to another guide of the pack (by slug), depending on what the result shows.
+
+**Stages do not chain at run time.** A stage's input is a file, and its pipeline reads that file and nothing else, so every stage is self-contained and runnable from its own link. Why: a share link carries one pipeline and its inputs (RECIPES.md section 7), so a stage that read the output of an earlier stage could not be opened on its own; the test would have to run the guide in order and a change to stage 2 would silently change stage 3; and a reader who arrives from a search result at stage 5 would see nothing. The cost is that an author who wants stage 3 to work on the cut-down output of stage 2 pastes that output into stage 3's input file by hand (the prose says so: "the input here is the first column from the last stage"). The test cannot check where an input came from, only what it gives.
+
+#### Files of a guide
+
+A guide is a directory `packs/<id>/guides/<slug>/` of the pack (the slug is `a-z`, `0-9` and `-`, as for examples). Its stages are subdirectories `stage-1/`, `stage-2/` and so on, numbered from 1 with no gap.
+
+| File | What it is | Who writes it |
+| --- | --- | --- |
+| `guide.json` | see below | the author |
+| `prose.html` | trusted markup in the sections below, each started by a line `<!--prose:NAME-->` | the author |
+| `stage-N/recipe.json` | the pipeline of the stage | the author |
+| `stage-N/<input files>` | the stage's input data, named by `guide.json` (a main input and optional named tabs, as in section 8.3) | the author |
+| `result.json` per stage | what the stage's pipeline runs to: a table (`columns`, `rows`) or bytes (`hex`, `text`), exactly the file of section 8.3 | the refresh (a real run) |
+| `index.html` | the page of the guide | the refresh |
+
+The first four rows are in the pack (and so in forge-packs). The last two are **generated in Forge**, not in the pack (see "Where generated files live" below): `apps/web/pages/packs/<id>/guides/<slug>/stage-N/result.json` and `apps/web/pages/packs/<id>/guides/<slug>/index.html`. The refresh never writes into `packs/<id>/`.
+
+**`guide.json`** has these keys; an unknown key fails, as in `example.json`:
+
+- `title`: a question or a task ("How do I break a repeating-key cipher?"), the `<h1>` and the card title.
+- `summary`: one line, shown on the pack page and as the lead of the page. `description`: optional meta description (the summary when absent).
+- `order`: position among the pack's guides, smallest first, ties by slug.
+- `packs`: the ids of the packs that the stages' pipelines need, in id order. **Derived and checked**, as `tags` are for examples: the test works the list out from the operations of every stage (each operation's vocabulary maps to a pack through the manifests, as `packsUsed` does in the app) and fails when the file differs. A guide of a pack must use at least one operation of its own pack, and may use only operations of core, of its own pack and of that pack's `requires.packs` closure: another pack would be a dependency the guide's pack does not declare (cross-pack guides are deferred, decision 2 below). Since a guide must use an operation of its own pack, the list always holds the pack's own id.
+- `stages`: a list of one to ten objects (the style rule asks for at most about 8, below). Each has:
+  - `question`: one plain-text line, the stage's heading and what site search indexes. It is plain text, escaped like any data.
+  - `input`: `{ file, format, limit?, caption? }` and `tabs`: `[{ name, file, format, limit?, caption? }]`, exactly the shapes of `input` and `tabs` in `example.json`; `file` is a name inside the stage directory. A stage has an input or tabs, as an example does.
+  - `pipeline`: the path of the pipeline file, `stage-N/recipe.json` (the file must be inside the stage's own directory).
+  - `result`: `{ view, caption }` with `view` one of `table`, `text`, `hex`, as in section 8.3.
+  - `next`: optional list of `{ when, to }`. `when` is one plain-text line ("Several factors share a high count"). `to` is `stage-M` for a **later** stage of this guide (M greater than N: a guide never loops) or `guide:<slug>` for another guide of the same pack. A stage with no `next` continues to the next stage (the page shows "Continue to stage N+1"), and the last stage with no `next` ends the guide. An explicit empty list `[]` ends the guide at any stage.
+
+**`prose.html`** sections, with markers written like section 8.3's, a line `<!--prose:NAME-->` by itself. `NAME` is `a-z`, `0-9`, `-` and `:`: `intro` (the sample, what the guide teaches, in a short paragraph or two) and for each stage N: `stage-N:question` (why we ask, in a paragraph; the heading is `question` from `guide.json`), `stage-N:read` (how to read the result) and `stage-N:decide` (what each outcome means, in words; the links themselves are made from `next`). All of these are required; a missing or unknown section, a section twice, or text before the first marker fails. `parseProse` of `src/pages/examples-fs.ts` takes the section names from a list and is generalised for this (its pattern `[a-z]+` becomes `[a-z0-9:-]+`, and the allowed names are `intro` and the three names above for each of the guide's stages).
+
+#### Rules the test applies to the prose
+
+The same escaping and refusals as section 8.3 for everything: titles, summaries, questions, captions, `when` lines, input and result data and operation names go through `escapeText` (`h`); only `prose.html` is trusted markup, and the test refuses `script`, `style`, event handler attributes, `javascript:`, and form elements in it. A guide's prose also has **no links of any kind** (`a` and `link` are refused): the page lists the operations for the reader (each linked to its reference page, as in section 8.3) and makes the decide links from `next`, so prose has no reason to link, and an external link written by hand is a thing the site would have to vouch for. Further:
+
+- **Numbers.** A number in the prose (and in a `when` line, a caption or a `question`) of more than one digit, or with a decimal point, must appear in what the stage shows: in the cells or the text of its `result.json`, in the stage's pipeline parameters, or as the size of the input (its bytes, characters or lines, as the page states them). A single digit is not checked (it is usually a stage number or a count of things on the page), and neither are numbers written as words; the reviewer reads those. The test lists each offender with its stage. This is the rule that keeps "the index of coincidence is near 0.066" from standing on a page whose result says something else after an op changes.
+- **No invented facts.** No claim about a real cipher, machine, standard or event that the author cannot point to (a link in the pack's README, a test vector with its `ref`, or a source in the op's own `link` META). The test cannot check this; review does. When in doubt, say what the data shows and not where the method came from.
+- **Deterministic.** A stage's pipeline runs the same each time: the test refuses any operation whose effects include `+random` or `+time`.
+
+#### Where the pipeline of a stage starts
+
+At the stage's own input file, and nowhere else. The test and the refresh load the stage's input and tabs into the pipeline exactly as the link does (`input:tab` and `relix:input` steps read named tabs). There is no "previous stage" value, no shared state between stages, and no link between a stage's result and the next stage's input. A guide page shows the input of each stage in its own block.
+
+#### The page of a guide
+
+`/packs/<id>/guides/<slug>/` is one static page. It has: one `<h1>` (the title), the summary, the pack it belongs to and the other packs it uses ("Uses the Cryptanalysis pack, which Forge asks to turn on when you open a link"), the intro, an outline of the stages (a list of the questions, each a link to `#stage-N`), and then one `<section id="stage-N">` per stage with an `<h2>` ("Stage N: <question>"), the question prose, the input (a few rows, an excerpt or a hex dump, as in section 8.3, with its caption), the steps (an ordered list, one item per step, lanes included) and the operations used (each linked to `/ops/<vocab>/<name>/`), the **Open in Forge** link and a note that the link carries the sample data in the clear, the result (a table, text or a hex dump, with its caption), the read prose, and the decide prose followed by the links of `next` (a link to `#stage-M`, or to `/packs/<id>/guides/<slug>/`, labelled with the `when` line and the target's question or title). Landmarks, skip link, theme and the CSP are those of section 8's rules for pages: no script of its own, no inline style.
+
+#### Open in Forge
+
+The link is `/#<share fragment>`, made by `encodeShare` of `@forge/recipe` with the stage's input, its tabs and its pipeline, against the catalogue that the app has with **the packs of the pipeline** on: the core catalogue merged with the fragments of the packs the pipeline's operations belong to and of their `requires` closure, carrying the core version (PACKS.md decision PK9). Today `catalogueWithPack` (`src/pages/examples.ts`) takes one fragment, and the test builds it for Relix only; G1 generalises it to a list of fragments. A stage whose pipeline uses only core operations is encoded against the core catalogue alone and never makes the app offer a pack; a stage that uses a pack's operation opens through the offer (PACKS.md section 7.4: `packs-needed`, then Turn on and open), which names the packs by the build's registry, never from the link. A link has a hard limit in the code: the fragment is at most `SHARE_LIMITS.maxFragmentChars` = 65,536 characters (without the `#`), the inflated input at most 1,048,576 bytes (`maxInputBytes`) and at most 16 tabs (`maxTabs`) (`packages/recipe/src/types.ts`). The style rule below is tighter, so a link stays short enough to paste.
+
+#### Discovery and the build
+
+**No hand-kept list.** The build reads the packs of the build: the directories `packs/*` that hold a `manifest.json`, exactly the set that `vite.reference.ts` reads for the reference pages (`readPackFacts` of `@forge/packs/vite` and `pagePackIds`: the **stable** packs; an internal pack such as `demo` gets no pages). These include the packs that `scripts/fetch-packs.mjs` copied from forge-packs (it copies a whole `packs/<id>` directory, `guides/` and `examples/` included, and skips only `node_modules`, `dist`, `dist-scripts` and `.git`) and the packs that live in the repository (`relix`). For each stable pack the build lists `packs/<id>/guides/*/guide.json` and `packs/<id>/examples/*/example.json` in slug order. A new module `src/pages/content-fs.ts` (Node only, no imports from the app, like `examples-fs.ts`) does the listing and reading for the config, the tests and the specs, so none of them has a list. `examples-fs.ts` keeps reading one example directory; `readExample` and `listExamples` take a root and a slug already, and are reused for pack examples with a second root (`packs/<id>/examples`) and the generated directory beside it.
+
+**What is built, and how.**
+
+| Page | URL | Made by |
+| --- | --- | --- |
+| Pack index | `/packs/` | filled at build, like the reference pages of section 8.2 (`vite.packs.ts`, a new sibling of `vite.reference.ts`, from `src/pages/packs-page.ts`) |
+| Pack page | `/packs/<id>/` | the same |
+| Guide | `/packs/<id>/guides/<slug>/` | generated by the refresh, committed, a Vite entry `packs/<id>/guides/<slug>` (as the examples) |
+| Pack example | `/packs/<id>/examples/<slug>/` | generated by the refresh, committed, a Vite entry `packs/<id>/examples/<slug>` |
+| Core example | `/examples/<slug>/` | unchanged (section 8.3) |
+
+Why the guide and example pages are generated and committed, and the pack pages are not: the pack index and pack pages need no engine run (they read the manifest, the catalogue, the help document and the list of directories), so they are filled at build from a template, as the reference pages are, and not committed. A guide page needs the result of a real run, which the page build must not depend on (section 8.3 gives the reasons), so it is generated by the refresh from the files of the guide and committed, and `vite.pages.ts` makes a Vite entry for each such directory so that its styles are hashed and the theme module is the same one the other pages load. `vite.pages.ts` finds these entries from the generated directories under `apps/web/pages/packs/` whose pack is in the build; a generated directory of a pack that is not in the build is skipped by the build with a warning, and the test fails on it as an orphan. `pages/packs/_template/` holds the templates (the leading underscore cannot collide with a pack id, which starts with `a-z` or `0-9`): `index.html` (a Vite entry, built and removed like `pages/ops/template/index.html`, for the pack index and pack pages) and `guide.html` (the head, header and footer of a generated guide page, with the same three markers as `pages/examples/template.html`). The flatten plugin moves `dist/pages/packs/...` to `dist/packs/...`. In `vite dev` a middleware serves `/packs/<id>/` and the index from memory, as it does `/ops/`.
+
+**The sitemap.** The pages of packs are not written into `public/sitemap.xml`, which would then list pages of packs that a given checkout may not have fetched. The packs plugin appends to `dist/sitemap.xml`, as `addToSitemap` does for the operation pages: `/packs/`, `/packs/<id>/` for each stable pack, and every guide and pack example. The entries of `public/sitemap.xml` are kept. The core examples stay in `public/sitemap.xml`, written by the refresh as today.
+
+**Canonical links and the head.** Each page has `<meta name="description">` and `<link rel="canonical" href="https://forge.darkcollective.com/packs/...">` with its own path. The nav of every static page, the reference pages' template and the examples' template gains **Guides** (`/packs/`) between Examples and About; in the footer too (G2).
+
+#### Where generated files live
+
+Two places were weighed for the committed results (`result.json` per stage, the page, and a pack example's `result.json`, `relix.txt` and page).
+
+*In the pack directory* (`forge-packs/packs/<id>/guides/<slug>/...`): everything about a guide would be in one place, and a reader of the pack repository would see what a stage gives. But the refresh needs the whole engine, the catalogue of core and the built pack, so it can only run in Forge, against a **copy** of the pack in `packs/<id>` that is git-ignored there (`packs/.gitignore`). The refresh would write into a directory that Forge does not track, the author would copy the files by hand into forge-packs, commit there, then bump the pin in Forge; between the two the test in Forge fails on stale files in a way that the Forge commit cannot fix. The pages must be Vite entries inside `apps/web` anyway, so the page would be in Forge and the result in another repository.
+
+*In Forge* (`apps/web/pages/packs/<id>/...`, next to the examples): the refresh writes into tracked directories; the page, its results and the pin that they were made from change in **one** Forge commit, which is where the existing pin bumps (`Pin forge-packs at ...`) already happen, so a pack change that changes a result (an operation's output moves, a quadgram table is regenerated) is caught by the test on that bump and fixed there; the pack repository holds only what the author wrote, which is what a pack repository should hold.
+
+**Recommendation: generate and commit them in Forge**, under `apps/web/pages/packs/<id>/{guides,examples}/<slug>/`, for these reasons: (1) the refresh runs where the engine is, and writes only tracked files; (2) a result is the result of a pin, and the pin lives in Forge, so the staleness test and its fix are in one repository and one commit; (3) forge-packs needs no build of its own and gets none (its `CLAUDE.md` says so); (4) the page, which has to be in Forge, and its results are never split across repositories; (5) a dropped or renamed guide leaves orphans in Forge that the test names, rather than stale files in a pack that was pinned earlier. The price: a guide author has no results until the guide is in a Forge checkout (`npm run packs:fetch -- --local ../forge-packs`, then the refresh), and the repository carries generated files for packs that forge-packs owns. The price is small because that checkout is how a pack is developed already (forge-packs `CLAUDE.md`: a pack is "developed and tested in a Forge checkout").
+
+#### The test (`guides.test.ts`, and `examples.test.ts` generalised)
+
+`src/pages/examples.test.ts` today finds the examples of one directory, sets up the Relix worker by hand (`makeBaker`: the pack's manifest, the vocabularies `relix`, the kinds `relation` and `relix-expr`, `@forge/pack-relix/worker`), reads `relix-reference.json` and merges the Relix fragment (`catalogueWithPack`). G1 splits it: a shared harness, `src/pages/content-harness.ts` (Node only), with `catalogueFor(packs)`, `runnerFor(packs)` and `runPipeline(...)`, and two test files, `examples.test.ts` (core and pack examples) and `guides.test.ts`. The harness takes the pack entries from the generated worker registry (`WORKER_PACKS` of `src/bake/worker-packs.generated.ts`: `requires`, `vocabularies`, `kinds`, `effects`, `conversions`, `load`) and the catalogue fragments from the generator that the test already calls (`generate` of `@forge/packs`), so it knows every stable pack and not Relix only. **The unit is a stage** (and, for examples, one example).
+
+For every stage of every guide of every stable pack, the test:
+
+1. runs the stage's pipeline in Node on the stage's input and tabs, with the workers of the packs the pipeline needs and their closure (`createBakerCore` with a loader over exactly those entries, `init({ packs })` closed under `requires`), and checks that `result.json` is what the run gives;
+2. checks that every operation named in the pipeline, lanes included, exists in the merged catalogue, and that its pack is in the guide's `packs`;
+3. checks that `packs` in `guide.json` is the derived list, and that the guide uses an operation of its own pack and of no pack outside the closure;
+4. checks the `next` links: every `stage-M` is later than the stage and exists, every `guide:<slug>` is a guide of the same pack, and **every stage after the first is reachable from stage 1** through `next` and the implicit continuation (no orphan stage);
+5. checks that **no guide is unreachable from the pack page**: the page of the pack, made from the same listing, links to every guide of the pack (and to every example), and every `guide:<slug>` named anywhere resolves;
+6. checks the prose rules above, the link (it opens this pipeline, input and tabs, compared by what it opens as in section 8.3, and is at most 8,000 characters long), the size of each input (at most 4 KiB, no `.log` extension), that the page is what the template and the files give, that it has one `h1`, its canonical link, the note about the link and no script of its own, and that every operation links to its reference page.
+
+Across the tree it checks that each source directory has its generated directory and each generated directory its source (no orphan), that the stage numbers have no gap, that slugs are unique per pack, that the build has an entry and the build's sitemap source a line for each page, and that `examples.test.ts` still gives the committed core examples byte for byte. A stage run has a deadline of 30 seconds; a stage that needs longer is a stage too heavy for a link, and the author cuts the sample.
+
+**The refresh** follows the pattern of section 8.3: `FORGE_EXAMPLES_WRITE=1 npx vitest run --project web examples guides` writes what the tests expect (each stage's `result.json`, the guide's `index.html`, a pack example's `result.json`, `relix.txt` where the pipeline has Relix steps and `index.html`, and the generated index of the examples and the sitemap lines it already writes), keeps a link that still opens the same thing, and then the tests are run again without the variable. It never writes a file of the pack. Both need `npm run build` first (the pack workers and the catalogues), and Node 22 or later.
+
+#### The end-to-end specs
+
+`e2e/examples-packs.spec.ts` (project `packs`) is generalised to examples of packs: it takes the examples from `content-fs.ts` (core and pack), the pack the offer must name comes from the example's derived packs, and the offer step (Turn on and open) is taken **only** when the pipeline needs a pack and names exactly those packs. `e2e/guides-packs.spec.ts` is new and has no list of guides. It starts at `/packs/`, follows each pack's card to the pack page and each guide's card to the guide page (so an unreachable guide fails here too), and for **each stage**: checks the outline link and the heading, follows **Open in Forge** (the offer when the stage needs a pack, never an offer when it does not), checks that the cards of the pipeline are there (one per step, lanes included), the run and the result (the cells of the grid for a table, the text of the output otherwise, the hex view for bytes), and follows each `next` link to its target. It runs axe on the index of guides, each pack page and every guide in the three themes and checks 320 px. `e2e/pages.spec.ts`, `e2e/a11y.spec.ts` and `e2e/reference.spec.ts` (the sitemap count) take the pack pages, guides and pack examples from `content-fs.ts` and `packs-page.ts`; they are owned by G2. A new `e2e/packs-index.spec.ts` (G2) covers the pack index, the pack page and the search.
+
+#### The pages `/packs/` and `/packs/<id>/`
+
+`/packs/` is the index of the **stable** packs, headed **Guides**: a short lead ("Packs are optional parts of Forge. Each has a page, with guides that teach a method and examples you can open."), then one card per pack in id order (the name as a link, the summary, the number of operations, the titles of its guides as a list). `/packs/<id>/` has one `<h1>` (the pack's name), and these sections:
+
+- **About** the pack: the manifest's `summary` and `description`, the version, and an external link to `homepage` when the manifest has one (https only, `rel="noopener noreferrer"`, named as an external site with its host, as in section 8.2).
+- **What it needs**: the packs it requires (`requires.packs`), each linked to its page, or "Nothing else."
+- **What it can do**: the capability sentences, from the app's **fixed table** `src/packs/capabilities.ts` (`capabilitySentences`, `NO_CAPABILITIES`). This is usable at build time: the module is pure (it imports only a type from `state/types.js`), so `vite.packs.ts` imports it as the app does; the manifest's `capabilities` is normalised (`csp` defaults to `{}`) before the call. No sentence comes from the manifest; the page says "No extra capabilities." as the dialog does.
+- **Operations**, grouped by public vocabulary (an internal vocabulary is not listed): each operation as a link to `/ops/<vocab>/<name>/` with its use-when line (the line the index of section 8.2 shows), taken from the pack's `dist/catalogue.json` and `dist/help.json`, which the build reads as it does for the reference pages.
+- **Guides**: a card for each, in `order`: title as a link, summary, number of stages, the other packs it uses.
+- **Examples**: each pack example, as on the examples index.
+
+`/examples/` lists the pack examples too, in the same cards, tagged **Forge + <pack name>**; its card links to `/packs/<id>/examples/<slug>/`. The `tags` of an example generalise: `["Forge"]` or `["Forge", <name of each pack the pipeline needs, in id order>]` (so the Relix examples keep `["Forge", "Relix"]`), derived and checked as before.
+
+#### In-app surfaces
+
+**(a) The pack dialog** (`src/packs/forge-packs-dialog.ts`, UI-TOOLKIT.md section 6.2). Each row gets one more line in the detail: a link **About this pack and its guides** to `/packs/<id>/`, `target="_blank"` and `rel="noopener"`, as the **Reference page** link of the help dialog has. The link text is fixed by the app and the address is built from the pack's id (`/packs/${id}/`), which is already validated as a pack id by the registry; **nothing is read from the manifest** for it (compare section 2.8 of PACKS.md: no author text reaches the enable prompt or the dialog). It is shown for every row, including packs that have no guides yet (the page exists for every stable pack).
+
+**(b) "Used in" in the operation help dialog** (`src/ops/forge-op-help.ts`, UI-TOOLKIT.md section 9.1). Under "Reference page", a section **Used in guides** lists up to five guides and stages that use the operation, each a link ("Repeating-key ciphers, stage 4: How long is the key?") to `/packs/<id>/guides/<slug>/#stage-N`, opening in a new tab. The data is **one file**, `/packs/used-in.json`, written by the packs plugin at build (served from memory in `vite dev`): `{ v: 1, ops: { "<qname>": [ { pack, guide, title, stage, question } ] } }`, made from the pipelines of the guides of the stable packs with `opNames`, so it needs no engine run and holds only ops that really occur. It is **not imported**: the dialog fetches it with `fetch` (`connect-src 'self'`) the first time any op's help opens, once per page, with the same pattern as the search index (a module `src/ops/used-in.ts` with `parseUsedIn`, which refuses any entry whose path is not `/packs/<id>/guides/<slug>/` with a slug-shaped id, slug and `#stage-N`, and a test that pins it). Until it arrives, or when it fails, the section is not shown, and nothing else changes. The file is small (a few hundred bytes per guide stage) and is never in the entry chunk or the catalogue, so the start-up budget of section 7 is untouched; the only start-up code is the few lines that call the loader when the dialog first opens, and G3 reports the delta (expected under 1 kB gzip) in `npm run size`. A guide of a pack that is off is listed too, and the link opens its page.
+
+**(c) The site search** (`src/pages/site-search.ts`, section 8.2). The index file gains guides: `{ v: 2, packs, ops, guides: [ { path, pack, title, summary, stages: [ { n, question } ] } ] }`, written from the same listing by `buildSearchIndex`. `parseIndex` accepts `v` 1 (no guides) and 2, and checks each guide path as `/packs/<id>/guides/<slug>/`. The search runs the same query over the title, summary and each stage's question (every word of the query must occur, case folded; the scope control and `pack:` words filter by `pack`, as for operations) and shows a second list, **Guides**, under the operations, each result the title as a link with "in the <pack name> pack" and, where a question matched, the question as a link to `#stage-N`. The status line counts both. The box is still hidden until the script shows it, and the script uses `textContent` only.
+
+#### Authoring rules for guides
+
+A short style guide, in the voice of the existing docs (plain words, short sentences, no hype):
+
+- A guide has **at most about 8 stages** (the test fails above 10). A stage asks one question. If a guide wants more, it is two guides, and the first points to the second in a `next`.
+- The **title is a question or a task** ("How do I break a repeating-key cipher?", "What kind of ciphertext do I have?"). A stage's `question` is a question.
+- **Samples are made up**, or taken from the public-domain corpus already allowed (the Project Gutenberg books of PM8: PM6/PM8 decision, 2026-12-14). A passage from a book names the book and its Gutenberg number in the input's `caption`. No personal data, no real keys, nothing from a real incident. A made-up ciphertext is made with the pack's or core's own operations, and the prose says how it was made.
+- **Each input is small enough for a share link.** The link of a stage is at most 8,000 characters (the test), which for text is an input of about 4 KiB (the test refuses a larger file). The code's own limit is 65,536 characters of fragment and 1,048,576 bytes of input (`SHARE_LIMITS`), far above this.
+- **Data files are not named `.log`** (`.gitignore` drops `*.log`; name them `.txt`, `.hex` or `.bin`).
+- **Numbers quoted in prose are ones the checked result shows** (the rule above). Say "the largest count is at 7" only for a result that shows a 7.
+- **No links to operations in prose**; the page lists them. Name an operation by its plain description ("the Kasiski look") and let the list show the qualified name.
+- **No invented facts** about real ciphers or machines: describe what the data shows. Write only what a vector, the pack README or an operation's own `link` supports.
+- **Terminology**: say "pipeline" and "run"; file names such as `recipe.json` stay as they are.
+- Prose is trusted markup but plain: `p`, `ul`, `ol`, `li`, `code`, `strong`, `em`, `pre` and, for steps, `<ol class="steps">`. No script, style, handler, link, image or form.
+
+#### The pilot: the cryptanalysis pack (WP G4)
+
+Six guides in `forge-packs/packs/cryptanalysis/guides/`, the first pack to get guides. Operation names below were read from the vocabularies (`packs/cryptanalysis/vocab/*.fth` and `packages/ops/vocab/*.fth`); the parameters shown are the ones the pipeline sets. All the operation names were confirmed in those files. What is not yet known (how a record result is shown, the input layout of `crcsearch:search`) is listed under "Open points for G1 and G4" at the end.
+
+1. **What kind of ciphertext do I have?** (`what-kind-of-ciphertext`). Triage; ends by pointing to the others.
+   1. Is it text or bytes, and what does Forge think it is? (`magic:identify`)
+   2. How random does it look? (`analysis:entropy`, then `analysis:index-of-coincidence`)
+   3. Which letters does it use, and how often? (`analysis:frequency`, `analysis:chi-squared` with the `english` reference)
+   4. What would Forge's own search try? (`magic:magic`.) The decide of this stage sends the reader on: flat letter counts and a low index of coincidence point to `guide:repeating-key-ciphers`; letter counts like English with a high index point to `guide:substitution`; bytes with high entropy to `guide:xor-and-known-plaintext`; a stream of numbers or bits to `guide:generators`; a text that decodes at once, or ends in a check value, to `guide:not-a-cipher`.
+2. **How do I break a repeating-key cipher?** (`repeating-key-ciphers`; Vigenere and repeating XOR.)
+   1. Is the key repeating at all? (`analysis:index-of-coincidence` over the letters; a low value means several alphabets.)
+   2. Which pieces of the ciphertext repeat? (`keylength:kasiski`, `letters-only` set.)
+   3. At which shifts does it agree with itself? (`keylength:autocorrelation`.)
+   4. Which key lengths are likeliest? (`keylength:estimate`.)
+   5. What does one column look like? (`bytes-slice:take-nth` with `n` the length and a `start`, so the stage shows the bytes of one alphabet.)
+   6. Which letter is the commonest in the column, so which shift? (`bytes-slice:take-nth` then `analysis:frequency`.)
+   7. Does the key give text? (`classical:vigenere-decrypt` with the key found; a decide to `guide:xor-and-known-plaintext` if the data was bytes and not letters.)
+3. **How do I break a substitution cipher?** (`substitution`)
+   1. Does it look like one? (`analysis:index-of-coincidence`, `analysis:frequency`: English-like index, shuffled letters.)
+   2. How do its letter counts compare with English? (`analysis:chi-squared` with `english`, `analysis:frequency`.)
+   3. Is it only a shift or an affine map? (`classical:rot-brute`, `classical:affine-decrypt`.)
+   4. Let the hill climb solve it. (`subsolve:solve`.)
+   5. Is the answer good? (`subsolve:score` of the proposed text; the decide says what to do about a low score: more restarts, a longer sample.)
+   6. Fix the last letters by hand. (`classical:substitute` with the key from stage 4, edited.)
+4. **How do I break XOR when I know part of the plaintext?** (`xor-and-known-plaintext`)
+   1. Does a single byte explain it? (`bits:xor-brute` with `key-length` 1.)
+   2. Does a two-byte key? (`bits:xor-brute` with `key-length` 2 and a `crib`.)
+   3. A longer key and a crib: where does the crib stand? (`crib:xor-key` with `crib` and `offset`.)
+   4. No crib: what do English byte frequencies say? (`crib:repeating-xor-solve`.)
+   5. Does the key give the plaintext? (`bits:xor` with the key.)
+   6. Is it not XOR but a byte map? (`crib:affine-byte` from known pairs.)
+5. **Can I predict the numbers? (LCG and LFSR)** (`generators`)
+   1. What is the stream: whole numbers or bits? (`analysis:entropy`; the decide goes to stage 2 for numbers or to stage 3 for bits.)
+   2. Which linear congruential generator made these numbers? (`crib:lcg`, with and without `modulus`.)
+   3. How long is the shortest shift register that makes these bits? (`lfsr:berlekamp-massey`.)
+   4. Which register and state? (`lfsr:recover`.)
+   5. Does it reproduce the bits? (`lfsr:keystream` with the recovered polynomial and state.)
+6. **Is it really a cipher? (checksums, error-correcting codes, shuffled Base-N)** (`not-a-cipher`)
+   1. Does it simply decode? (`magic:identify`, `magic:magic`.)
+   2. Is it Base64 with a shuffled alphabet? (`basen:infer` with a `crib`.)
+   3. Decode with the alphabet found. (`basen:apply`.)
+   4. Is the tail a CRC from a known list? (`crc:checksum` with `algorithm`.)
+   5. Which CRC is it? (`crcsearch:search`.)
+   6. Is the data a code word with errors? (`reedsolomon:syndromes`, then `reedsolomon:decode`.)
+   7. Or a BCH code word? (`bch:decode`.)
+
+The first guide points to the other five with `guide:` links, and each of them points back or on where a result sends the reader elsewhere. No operation name is marked as unconfirmed.
+
+#### Adding a guide
+
+A checklist, with no code change. Work in a Forge checkout beside forge-packs.
+
+1. Make `packs/<id>/guides/<slug>/` in the pack (in forge-packs; the slug is `a-z`, `0-9` and `-`), with a directory `stage-N/` for each stage.
+2. Write each stage's `recipe.json`. Use only operations of core, the pack and the packs it requires.
+3. Add the stage's input: one small file (made-up data, or a passage of the Gutenberg corpus; the link carries it in the clear), named `.txt`, `.hex` or `.bin`, never `.log`. Make each stage's file the input that stage's question needs, not the output of a run.
+4. Write `guide.json`: `title`, `summary`, `order`, `packs` (the derived list), and for each stage `question`, `input` (and `tabs`) with `format`, `pipeline`, `result.view` and caption, and `next`.
+5. Write `prose.html`: `intro` and for each stage the three sections. Plain markup; numbers only from results; no links.
+6. In the Forge checkout: `npm run packs:fetch -- --local ../forge-packs` (this copies the pack, guides included), then `npm run build`.
+7. `FORGE_EXAMPLES_WRITE=1 npx vitest run --project web guides`, then `npx vitest run --project web guides` again. Read the generated `index.html` (`npm run dev -w @forge/web`, at `/packs/<id>/guides/<slug>/`) and the numbers in your prose against each stage's `result.json`.
+8. `npm run lint && npm run typecheck && npm test && npm run build && npm run size && npm run e2e && npm run e2e:packs` (after `npm run build:internal -w @forge/web` for the last one).
+9. Commit the guide in forge-packs. After the owner approves the push there, bump `forge-packs.lock.json` in Forge to that commit and commit the Forge side: the lock file and everything the refresh wrote under `apps/web/pages/packs/<id>/` (results, pages). The two commits are separate repositories; the test of the Forge commit passes only with the pin and the generated files together.
+
+#### Work packages
+
+G1 to G5 are in PLAN.md section 7 ("Pack pages and Guides"), with their file ownership.
+
+#### Open points for G1 and G4 (not for the owner)
+
+- A stage that ends on a record (`keylength:kasiski` returns a record with `repeats` and `factors`) is not a table, text or bytes. `ResultFile` of `examples-fs.ts` has the first and the last only. G1 decides whether a stage ends with a step that makes a list or text, or whether `result.json` gains a third kind; the pilot is written for the first.
+- The input of `crcsearch:search` is messages with their CRCs in one `data` value; G4 confirms the layout from `packs/cryptanalysis/vocab/crcsearch.fth` before writing the stage.
+
+#### Decisions of the owner (2026-12-14)
+
+1. **Static pages first.** The first cut is static pages plus Open in Forge share links. An in-app guide panel is later, not planned, and is out of scope for G1 to G5.
+2. **Guides inside one pack.** G1 to G5 cover guides inside a single pack only. A guide may use core operations and the packs its own pack requires (the check above). A core `/guides/` for guides that span several packs is deferred; nothing here rules it out, and it needs no design now.

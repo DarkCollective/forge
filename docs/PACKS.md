@@ -553,6 +553,7 @@ SP3 lists the fields that the pack manager, `PackIndex` and the operations pane 
 | UI entry (the chunk with viewers and widgets) | `entries.page`, compiled into `PackInfo.loadPage` |
 | plain-words list of what the pack can do | **Not a manifest field.** It is derived from `capabilities` by one fixed table in the app (an effect label or CSP source maps to one sentence). A free-text field would be a second statement of the capability that could disagree with it, and text written by a pack author would reach the enable prompt. An empty list shows "no extra capabilities". |
 | chunk and catalogue file names | Generated, not written: `PackInfo` holds the fragment URLs and the `loadPage` import (section 3.3). |
+| a page about the pack and its guides | **Not a manifest field.** The pack dialog's link **About this pack and its guides** goes to `/packs/<id>/`: a fixed label and an address that the app builds from the pack's `id`, so no author text reaches the dialog or the enable prompt (UI.md section 8.4). The page itself is generated at build from the manifest, the catalogue and the pack's `guides/` and `examples/` directories (section 3.7). |
 | a bundled JSON summary, no request | The generated `registry.generated.ts` is that summary. It is a TypeScript module rather than JSON so that `loadPage` is a real `import()` that Rollup can chunk. It holds no pack code and costs no request (PK5). |
 
 UI-TOOLKIT §6.7 also says the page fetches the manifest summary; here it is compiled in, so only fragments are fetched.
@@ -577,6 +578,8 @@ packs/
     src/page.ts              page entry
     engine/relix-web.mjs     externalCode, hashed by the manifest
     test/                    pack tests, including test/security for engine packs
+    guides/<slug>/           optional: one guide, data only (section 3.7, UI.md section 8.4)
+    examples/<slug>/         optional: one example, data only (section 3.7, UI.md section 8.3)
     dist/                    build output, ignored by git: compiled JS,
                              catalogue.json, help.json, checks.json (section 5.1)
 packages/packs/              @forge/packs: manifest types, schema, validator, generator,
@@ -655,8 +658,26 @@ A Vite plugin, `forgePacks()` in `apps/web/vite.config.ts` (WP P1b), reads the o
 | Production selection | the deploy job, after `npm run build` | `channel-production`: `dist` mentions an internal pack |
 | Pack vectors | `npm test`, `gate4:browser` | a vector of a pack op fails (section 10.3) |
 | Gate T3 e2e | `npm run e2e` | the demo pack test of section 10.4 fails |
+| Guides and examples | `npm test` (`apps/web`) | a result, page or share link is stale, or a rule of UI.md section 8.4 fails (section 3.7) |
 
 CI builds twice: once as production (stable packs only, which since 2026-12-07 means `relix`; no internal pack) for `size` and the deploy job's check, and once with `FORGE_PACKS_INTERNAL=1` into a second output directory for the pack end-to-end test (WP P8b). The deploy workflow keeps running `npm run build`, which excludes internal packs by default.
+
+### 3.7 Guides and examples in a pack
+
+A pack may carry **guides** and **examples**: teaching material about the pack's operations, as data. They are two optional directories of the pack, beside `vocab/` and `src/`, and they are discovered by directory, not listed in the manifest (a list in the manifest could disagree with the directories, and the manifest schema stays as section 2.2 has it).
+
+```text
+packs/<id>/
+  guides/<slug>/        guide.json, prose.html, stage-1/ ... stage-N/ (each: recipe.json and its input files)
+  examples/<slug>/      example.json, recipe.json, prose.html, the data files
+```
+
+- **Format.** A guide is the directory of UI.md section 8.4 (a method for a task, followed through ordered stages, each stage a small pipeline over its own input with an **Open in Forge** link). An example is the directory of UI.md section 8.3, the same format as a core example. A slug is `a-z`, `0-9` and `-` and is unique within the pack and within the kind. Files that are data may not be named `*.log` (the repository's `.gitignore` drops them).
+- **What they may use.** The pipelines of a pack's guides and examples may use only operations of core, of the pack itself and of its `requires.packs` closure, and a guide must use at least one operation of its own pack. Guides that need other packs are not allowed yet (UI.md section 8.4, decision 2: deferred).
+- **What they are not.** They are not code and not part of the pack's build: `packs:gen` neither reads nor checks them, they are in no chunk, they count against no budget (section 3.5) and they add no capability. `scripts/fetch-packs.mjs` copies them with the rest of `packs/<id>` (it skips only `node_modules`, `dist`, `dist-scripts` and `.git`), so a pack of forge-packs ships them with its commit and the pin of `forge-packs.lock.json` picks them up.
+- **Where they are checked and generated.** In Forge, by the web tests of UI.md section 8.4, because a check runs the pipelines on the pack's worker. The results (`result.json` of each stage and each example) and the generated pages are written **in Forge**, under `apps/web/pages/packs/<id>/`, by the refresh `FORGE_EXAMPLES_WRITE=1`, and committed there with the pin that they were made from; the refresh never writes into `packs/<id>/`. UI.md section 8.4 gives the reasons.
+- **Where they appear.** `/packs/<id>/` lists them, a guide is at `/packs/<id>/guides/<slug>/` and an example at `/packs/<id>/examples/<slug>/`. They exist only for `stable` packs: an `internal` pack has no pages (section 3.2 step 3).
+- **Trust.** The text of a guide or example (`prose.html`) is trusted markup written by the authors of the repository, reviewed like code (section 1.2: a first-party pack). It reaches only the generated static pages, never the pack dialog, the enable offer or any text of the app (sections 2.8 and 7.4), and the pages rendered from it carry no script of their own.
 
 ---
 
