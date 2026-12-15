@@ -19,11 +19,11 @@ import { customElement, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import { keyed } from "lit/directives/keyed.js";
 import type { BakeError, OutputValue } from "@forge/worker";
-import type { RecipeIssue } from "@forge/recipe";
+import type { RecipeIssue, Step } from "@forge/recipe";
 import { actions, store } from "../state/app.js";
 import { FORGE_EVENTS, emit } from "../state/events.js";
 import type { FocusPaneDetail, MenuSelectDetail } from "../state/events.js";
-import { getStep } from "../state/recipe-ops.js";
+import { getStep, uniqueRegisterName } from "../state/recipe-ops.js";
 import { StoreController } from "../state/store-controller.js";
 import { bakeErrorText, describeValue } from "../bake/format.js";
 import { describeIssue } from "../params/issues.js";
@@ -57,6 +57,7 @@ import {
   viewerState,
 } from "./viewers.js";
 import type { ExtOutput, Viewer, ViewerPlace } from "./viewers.js";
+import { ROOT_PATH, fitsPathLimit, indexPath, keyPath, registerBase } from "./value-path.js";
 import "./forge-hex-view.js";
 import "../shell/forge-menu.js";
 import type { MenuItem } from "../shell/forge-menu.js";
@@ -160,8 +161,32 @@ export class ForgeOutput extends LitElement {
         border-inline-start: var(--border-width) solid var(--border);
         padding-inline-start: var(--space-2);
       }
+      .tree li {
+        position: relative;
+      }
       .tree details > summary {
         cursor: pointer;
+        padding-inline-end: var(--space-6);
+      }
+      /* Each row is as tall as the entry's menu button, so that the buttons of two rows never overlap. */
+      .tree details > summary,
+      .tree li:not(:has(> details)) {
+        box-sizing: border-box;
+        min-height: calc(var(--hit-min) + 2px);
+        padding-block: var(--space-2);
+      }
+      .tree .entry-actions {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        z-index: 1;
+      }
+      .tree li:not(:has(> details)) {
+        padding-inline-end: var(--space-6);
+        overflow-wrap: anywhere;
+      }
+      .tree li:not(:hover):not(:focus-within) > .entry-actions {
+        opacity: 0.6;
       }
       .tree .key {
         color: var(--link);
@@ -404,6 +429,45 @@ export class ForgeOutput extends LitElement {
     );
   }
 
+  /** Extract: `value:get` with the entry's path at the end of the pipeline (as the operations drawer adds an op). */
+  private extractEntry(path: string): void {
+    if (!this.canUsePath(path)) return;
+    actions.insertStep("/steps", store.get().recipe.steps.length, {
+      kind: "op",
+      op: "value:get",
+      params: { path },
+    } as Step);
+    this.say(`Added value:get with path ${path} at the end of the pipeline`);
+  }
+
+  /** Save as register: a `register` step at the end that holds the entry, named from its last key. */
+  private saveEntryAsRegister(path: string, lastKey: string | null): void {
+    if (!this.canUsePath(path)) return;
+    const recipe = store.get().recipe;
+    const name = uniqueRegisterName(recipe, registerBase(lastKey));
+    actions.insertStep("/steps", recipe.steps.length, {
+      kind: "register",
+      name,
+      steps: [{ kind: "op", op: "value:get", params: { path } }],
+    } as Step);
+    this.say(`Added register ${name} holding ${path} at the end of the pipeline`);
+  }
+
+  private async copyPath(path: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(path);
+      this.say(`Copied path ${path}`);
+    } catch {
+      this.say("Copy failed: the browser did not allow clipboard access");
+    }
+  }
+
+  private canUsePath(path: string): boolean {
+    if (fitsPathLimit(path)) return true;
+    this.say("This path is longer than value:get takes (4,096 characters)");
+    return false;
+  }
+
   private showStep(path: string): void {
     actions.selectStep(path);
     emit<FocusPaneDetail>(this, FORGE_EVENTS.focusPane, { pane: "recipe" });
@@ -455,7 +519,7 @@ export class ForgeOutput extends LitElement {
     }
     if (value.kind === "list" || value.kind === "record") {
       return html`<ul class="tree" aria-label="Output structure">
-        ${this.renderTree(value, null, 0)}
+        ${this.renderTree(value, null, 0, ROOT_PATH, place === "output")}
       </ul>`;
     }
     const text = outputText(value) ?? "";
@@ -472,30 +536,74 @@ export class ForgeOutput extends LitElement {
 ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
   }
 
-  private renderTree(value: OutputValue, key: string | null, depth: number): TemplateResult {
+  /** The actions of one entry: a menu button, so the three stay one tab stop per entry. */
+  private renderEntryActions(path: string, lastKey: string | null): TemplateResult {
+    const items: MenuItem[] = [
+      { id: "extract", label: "Extract" },
+      { id: "register", label: "Save as register" },
+      { id: "copy", label: "Copy path" },
+    ];
+    return html`<forge-menu
+      class="entry-actions"
+      label="Actions for ${path}"
+      .items=${items}
+      @forge-menu-select=${(e: CustomEvent<MenuSelectDetail>) => {
+        if (e.detail.id === "extract") this.extractEntry(path);
+        else if (e.detail.id === "register") this.saveEntryAsRegister(path, lastKey);
+        else void this.copyPath(path);
+      }}
+    >
+      <span slot="trigger" aria-hidden="true">...</span>
+    </forge-menu>`;
+  }
+
+  /**
+   * One entry of the tree. `path` is the entry's canonical path (`value-path.ts`); `withActions` is false for
+   * a tree that is not the output (the value at a failure), whose paths the next run does not have.
+   */
+  private renderTree(
+    value: OutputValue,
+    key: string | null,
+    depth: number,
+    path: string,
+    withActions: boolean,
+    asIndex = false,
+  ): TemplateResult {
     const label = key === null ? nothing : html`<span class="key">${key}</span>: `;
+    const act =
+      key === null || !withActions ? nothing : this.renderEntryActions(path, asIndex ? null : key);
     switch (value.kind) {
       case "list":
       case "record": {
-        const entries =
-          value.kind === "list"
-            ? value.items.map((v, i) => ({ key: String(i), value: v }))
-            : value.entries;
+        const isList = value.kind === "list";
+        const entries = isList
+          ? value.items.map((v, i) => ({ key: String(i), value: v }))
+          : value.entries;
         const shown = `${value.kind} of ${value.total}${
           value.total > entries.length ? ` (showing ${entries.length})` : ""
         }`;
         return html`<li>
+          ${act}
           <details ?open=${depth < 2}>
             <summary>${label}<span class="tag">${shown}</span></summary>
             <ul>
-              ${entries.map((e) => this.renderTree(e.value, e.key, depth + 1))}
+              ${entries.map((e, i) =>
+                this.renderTree(
+                  e.value,
+                  e.key,
+                  depth + 1,
+                  isList ? indexPath(path, i) : keyPath(path, e.key),
+                  withActions,
+                  isList,
+                ),
+              )}
             </ul>
           </details>
         </li>`;
       }
       case "bytes":
         return html`<li>
-          ${label}${
+          ${act}${label}${
             value.text !== null
               ? JSON.stringify(
                   value.text.length > 200 ? `${value.text.slice(0, 200)}...` : value.text,
@@ -507,13 +615,15 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
           }
         </li>`;
       case "ext":
-        return html`<li>${label}<span class="tag">ext{${value.extKind}}</span> ${value.text}</li>`;
+        return html`<li>
+          ${act}${label}<span class="tag">ext{${value.extKind}}</span> ${value.text}
+        </li>`;
       case "other":
-        return html`<li>${label}<span class="tag">${value.tag}</span> ${value.repr}</li>`;
+        return html`<li>${act}${label}<span class="tag">${value.tag}</span> ${value.repr}</li>`;
       case "str":
-        return html`<li>${label}${JSON.stringify(value.text)}</li>`;
+        return html`<li>${act}${label}${JSON.stringify(value.text)}</li>`;
       default:
-        return html`<li>${label}${outputText(value)}</li>`;
+        return html`<li>${act}${label}${outputText(value)}</li>`;
     }
   }
 
