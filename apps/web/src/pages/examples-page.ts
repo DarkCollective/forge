@@ -19,6 +19,7 @@
 //
 // Everything that is data (titles, tab contents, results, op names) goes through `escapeText`. The only unescaped
 // markup is the prose of an example (prose.html), which the repository's authors write, and the template.
+import { showCell } from "../io/table-model.js";
 import { escapeText } from "./html.js";
 import { SITE_ORIGIN, flCalls, opNames } from "./examples-fs.js";
 import type { ExampleFiles, InputMeta, ProseSection, ResultFile } from "./examples-fs.js";
@@ -101,6 +102,16 @@ function cell(value: unknown): string {
   return escapeText(typeof value === "object" ? JSON.stringify(value) : String(value));
 }
 
+/**
+ * A cell of a result table as the app's table viewer draws it (`showCell` of `io/table-model.ts`): `null` for a null, two quote
+ * marks for the empty text, and control, invisible and bidirectional characters as escapes.
+ */
+export function resultCell(value: unknown): string {
+  return typeof value === "string" || value === null
+    ? escapeText(showCell(value).text)
+    : cell(value);
+}
+
 interface Table {
   readonly columns: readonly string[];
   readonly rows: readonly (readonly unknown[])[];
@@ -158,9 +169,12 @@ function tableMarkup(
   columns: readonly string[],
   rows: readonly (readonly unknown[])[],
   caption: string,
+  cellText: (value: unknown) => string = cell,
 ): string {
   const head = columns.map((c) => `<th scope="col">${cell(c)}</th>`).join("");
-  const body = rows.map((r) => `<tr>${r.map((v) => `<td>${cell(v)}</td>`).join("")}</tr>`).join("");
+  const body = rows
+    .map((r) => `<tr>${r.map((v) => `<td>${cellText(v)}</td>`).join("")}</tr>`)
+    .join("");
   return `<div class="sample"><table><caption>${escapeText(caption)}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
@@ -240,6 +254,7 @@ export function resultMarkup(
       result.columns.map((c) => c.name),
       result.rows,
       caption,
+      resultCell,
     );
   }
   if (result.kind === "value") {

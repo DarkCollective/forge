@@ -18,6 +18,7 @@ import { packExamples } from "../src/pages/content-fs";
 import { countSteps, listExamples, readExample } from "../src/pages/examples-fs";
 import type { ExampleFiles } from "../src/pages/examples-fs";
 import { examplePath } from "../src/pages/examples-page";
+import { showCell } from "../src/io/table-model";
 import { audit } from "./audit";
 import { cards, expect, openApp, outputText, test } from "./fixtures";
 
@@ -80,7 +81,7 @@ async function expectResult(page: Page, ex: ExampleFiles): Promise<void> {
     for (const [r, row] of result.rows.entries()) {
       for (const [c, value] of row.entries()) {
         await expect(grid(page).locator(`[data-r="${r + 1}"][data-c="${c + 1}"]`)).toHaveText(
-          String(value),
+          typeof value === "string" || value === null ? showCell(value).text : String(value),
         );
       }
     }

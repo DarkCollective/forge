@@ -852,7 +852,7 @@ output: The spare key is under the third flowerpot on the left of the door. Plea
           <pre class="code">
 {
   &quot;message&quot;: &quot;Meet at the old mill at six.&quot;
-  &quot;codeword&quot;: &lt;38 bytes&gt;
+  &quot;codeword&quot;: &lt;38 bytes: 4d 65 65 74 20 61 74 20 74 68 65 20 6f 6c 64 20 6d 69 6c 6c 20 61 74 20 73 69 78 2e ba bb 71 be 9d 48 03 fb 53 df&gt;
   &quot;positions&quot;: [
     3
     12
@@ -862,9 +862,10 @@ output: The spare key is under the third flowerpot on the left of the door. Plea
         </figure>
         <p>
           The result is a record. The <code>message</code> is the corrected data without the check
-          symbols: Meet at the old mill at six. The <code>positions</code> are the places that were
-          changed, counted from 0, here 3 and 12, and <code>count</code> is 2. With ten check
-          symbols the code corrects up to five wrong symbols.
+          symbols: Meet at the old mill at six. The <code>codeword</code> is the whole corrected
+          word, the message and the check symbols, in hex. The <code>positions</code> are the places
+          that were changed, counted from 0, here 3 and 12, and <code>count</code> is 2. With ten
+          check symbols the code corrects up to five wrong symbols.
         </p>
         <h3>Decide</h3>
         <p>
@@ -919,8 +920,8 @@ output: The spare key is under the third flowerpot on the left of the door. Plea
           <figcaption>The result: the corrected message and the error positions</figcaption>
           <pre class="code">
 {
-  &quot;message&quot;: &lt;1 bytes&gt;
-  &quot;codeword&quot;: &lt;2 bytes&gt;
+  &quot;message&quot;: &lt;1 bytes: a6&gt;
+  &quot;codeword&quot;: &lt;2 bytes: a6 e0&gt;
   &quot;positions&quot;: [
     6
     10
@@ -931,7 +932,8 @@ output: The spare key is under the third flowerpot on the left of the door. Plea
         <p>
           The word is two bytes, as the code is 15 bits long and is padded with zeros. The result
           gives the positions of the bits that were flipped, counted from 0, here 6 and 10, and
-          <code>count</code> is 2. The corrected word and the message are shown by their size only.
+          <code>count</code> is 2. The corrected word and the message are shown in hex, byte by
+          byte.
         </p>
         <h3>Decide</h3>
         <p>

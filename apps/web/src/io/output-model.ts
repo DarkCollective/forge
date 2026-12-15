@@ -18,6 +18,7 @@
 import type { Recipe } from "@forge/recipe";
 import type { OutputValue } from "@forge/worker";
 import { getStep } from "../state/recipe-ops.js";
+import { bytesToHex } from "./codec.js";
 
 export type OutputView = "text" | "hex";
 
@@ -59,11 +60,27 @@ export function outputText(value: OutputValue): string | null {
   }
 }
 
+/** The most bytes of a value that is not text which `describeBytes` writes out. */
+export const DESCRIBE_BYTES_LIMIT = 64;
+
+/**
+ * Bytes inside a record or a list that are not UTF-8 text, as the text of Copy and Download: `<6 bytes: 6b 1f 90 c3 a8 00>`,
+ * lowercase hex with a space between bytes, as the tree of the output pane writes them (it stops at 16 bytes, this at
+ * `DESCRIBE_BYTES_LIMIT`), and `<100 bytes: 6b 1f ... 36 more>` when cut. No bytes is `<0 bytes>`.
+ */
+export function describeBytes(bytes: Uint8Array): string {
+  const n = bytes.length;
+  if (n === 0) return "<0 bytes>";
+  const head = bytesToHex(bytes.subarray(0, DESCRIBE_BYTES_LIMIT), " ");
+  const more = n > DESCRIBE_BYTES_LIMIT ? ` ... ${n - DESCRIBE_BYTES_LIMIT} more` : "";
+  return `<${n} bytes: ${head}${more}>`;
+}
+
 /** A readable multi-line rendering of a structured value (copy and download of lists and records). */
 export function describeValue(value: OutputValue, indent = ""): string {
   switch (value.kind) {
     case "bytes":
-      return value.text !== null ? JSON.stringify(value.text) : `<${value.bytes.length} bytes>`;
+      return value.text !== null ? JSON.stringify(value.text) : describeBytes(value.bytes);
     case "str":
       return JSON.stringify(value.text);
     case "int":

@@ -99,28 +99,17 @@
         <h3>Look</h3>
         <ol class="steps">
           <li><code>codepoint:inspect</code></li>
-          <li><code>table:to-csv</code> with <code>row-delimiter</code> = <code> </code></li>
-          <li>
-            <code>unicode:escape</code> with <code>format</code> = <code>U+</code>,
-            <code>scope</code> = <code>non-ascii</code>
-          </li>
         </ol>
         <p>The operations of this stage, each linked to its reference page in Forge:</p>
         <ul class="ops-used">
           <li>
             <a href="/ops/codepoint/inspect/"><code>codepoint:inspect</code></a>
           </li>
-          <li>
-            <a href="/ops/table/to-csv/"><code>table:to-csv</code></a>
-          </li>
-          <li>
-            <a href="/ops/unicode/escape/"><code>unicode:escape</code></a>
-          </li>
         </ul>
         <p class="action">
           <a
             class="button"
-            href="/#v=1&amp;r=1bZBNTgMxDIXvki2tFOc_uQcrYOE4Do1oJ6PJAIuqdyddIIHUjSW_92R_9lXUvr2zSHAQY-d1iPRyFR9tKSKJvorDvSRBvfDa27KntoyVaZ_GCcdpWkYxYYhUyJWMrqqgvI7akDZsACKSLeBBU661aIMoZ68zxZJDsBHF7fBg4Y75zGnvRxpfU1txw8tku4qtfx8Ln9ul7bzN4OsyB_yyABaZLUKVvgBHG2ygIAEdE5XsSBUgYysCa-uKj55ISyeVjbbkrNRjls-l3e9PPAhX_kczn3fBfWaen6Y-qE8_iaUvRxzU2h80GbKT3hNY4wJXyhozWLABo-RitAygqgJvczEMWuZJDGxjlJktYRa3t9sP&amp;i=0Q2FmZcyBIG1lbnXCoHByaWNlOuKAiyA5wq01IOKArm9r4oCsIPCfmIA&amp;ie=utf8"
+            href="/#v=1&amp;r=1FckxDsMgDEDRu3jOUDBJgKtUHYxtGlQJUMkW5e6ly5e-3gW5fd8K0SwwTu0D4vOCT6kCEVqH5Z8I3ER7K_WMpY6ufE44aByTnFUmH1h4k0Rbtt7uGNAxOnXGBOJVzG6QU86CjugxHxMHSd6vgeB-3T8&amp;i=0Q2FmZcyBIG1lbnXCoHByaWNlOuKAiyA5wq01IOKArm9r4oCsIPCfmIA&amp;ie=utf8"
             >Open in Forge</a
           >
         </p>
@@ -135,49 +124,294 @@
           <pre class="code">Café menu price:​ 9­5 ‮ok‬ 😀</pre>
         </figure>
         <h3>Read</h3>
-        <figure class="sample">
-          <figcaption>
-            The result: one row for each code point, as CSV with the odd characters written as code
-            points
-          </figcaption>
-          <pre class="code">
-cp,char,name,gc,script,utf8,utf16
-U+0043,C,LATIN CAPITAL LETTER C,Lu,Latin,43,0043
-U+0061,a,LATIN SMALL LETTER A,Ll,Latin,61,0061
-U+0066,f,LATIN SMALL LETTER F,Ll,Latin,66,0066
-U+0065,e,LATIN SMALL LETTER E,Ll,Latin,65,0065
-U+0301,U+25CCU+0301,COMBINING ACUTE ACCENT,Mn,Inherited,CC 81,0301
-U+0020, ,SPACE,Zs,Common,20,0020
-U+006D,m,LATIN SMALL LETTER M,Ll,Latin,6D,006D
-U+0065,e,LATIN SMALL LETTER E,Ll,Latin,65,0065
-U+006E,n,LATIN SMALL LETTER N,Ll,Latin,6E,006E
-U+0075,u,LATIN SMALL LETTER U,Ll,Latin,75,0075
-U+00A0,U+00A0,NO-BREAK SPACE,Zs,Common,C2 A0,00A0
-U+0070,p,LATIN SMALL LETTER P,Ll,Latin,70,0070
-U+0072,r,LATIN SMALL LETTER R,Ll,Latin,72,0072
-U+0069,i,LATIN SMALL LETTER I,Ll,Latin,69,0069
-U+0063,c,LATIN SMALL LETTER C,Ll,Latin,63,0063
-U+0065,e,LATIN SMALL LETTER E,Ll,Latin,65,0065
-U+003A,:,COLON,Po,Common,3A,003A
-U+200B,U+200B,ZERO WIDTH SPACE,Cf,Common,E2 80 8B,200B
-U+0020, ,SPACE,Zs,Common,20,0020
-U+0039,9,DIGIT NINE,Nd,Common,39,0039
-U+00AD,U+00AD,SOFT HYPHEN,Cf,Common,C2 AD,00AD
-U+0035,5,DIGIT FIVE,Nd,Common,35,0035
-U+0020, ,SPACE,Zs,Common,20,0020
-U+202E,U+202E,RIGHT-TO-LEFT OVERRIDE,Cf,Common,E2 80 AE,202E
-U+006F,o,LATIN SMALL LETTER O,Ll,Latin,6F,006F
-U+006B,k,LATIN SMALL LETTER K,Ll,Latin,6B,006B
-U+202C,U+202C,POP DIRECTIONAL FORMATTING,Cf,Common,E2 80 AC,202C
-U+0020, ,SPACE,Zs,Common,20,0020
-U+1F600,U+1F600,GRINNING FACE,So,Common,F0 9F 98 80,D83D DE00</pre>
-        </figure>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: one row for each code point
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">cp</th>
+                <th scope="col">char</th>
+                <th scope="col">name</th>
+                <th scope="col">gc</th>
+                <th scope="col">script</th>
+                <th scope="col">utf8</th>
+                <th scope="col">utf16</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>U+0043</td>
+                <td>C</td>
+                <td>LATIN CAPITAL LETTER C</td>
+                <td>Lu</td>
+                <td>Latin</td>
+                <td>43</td>
+                <td>0043</td>
+              </tr>
+              <tr>
+                <td>U+0061</td>
+                <td>a</td>
+                <td>LATIN SMALL LETTER A</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>61</td>
+                <td>0061</td>
+              </tr>
+              <tr>
+                <td>U+0066</td>
+                <td>f</td>
+                <td>LATIN SMALL LETTER F</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>66</td>
+                <td>0066</td>
+              </tr>
+              <tr>
+                <td>U+0065</td>
+                <td>e</td>
+                <td>LATIN SMALL LETTER E</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>65</td>
+                <td>0065</td>
+              </tr>
+              <tr>
+                <td>U+0301</td>
+                <td>◌́</td>
+                <td>COMBINING ACUTE ACCENT</td>
+                <td>Mn</td>
+                <td>Inherited</td>
+                <td>CC 81</td>
+                <td>0301</td>
+              </tr>
+              <tr>
+                <td>U+0020</td>
+                <td></td>
+                <td>SPACE</td>
+                <td>Zs</td>
+                <td>Common</td>
+                <td>20</td>
+                <td>0020</td>
+              </tr>
+              <tr>
+                <td>U+006D</td>
+                <td>m</td>
+                <td>LATIN SMALL LETTER M</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>6D</td>
+                <td>006D</td>
+              </tr>
+              <tr>
+                <td>U+0065</td>
+                <td>e</td>
+                <td>LATIN SMALL LETTER E</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>65</td>
+                <td>0065</td>
+              </tr>
+              <tr>
+                <td>U+006E</td>
+                <td>n</td>
+                <td>LATIN SMALL LETTER N</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>6E</td>
+                <td>006E</td>
+              </tr>
+              <tr>
+                <td>U+0075</td>
+                <td>u</td>
+                <td>LATIN SMALL LETTER U</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>75</td>
+                <td>0075</td>
+              </tr>
+              <tr>
+                <td>U+00A0</td>
+                <td> </td>
+                <td>NO-BREAK SPACE</td>
+                <td>Zs</td>
+                <td>Common</td>
+                <td>C2 A0</td>
+                <td>00A0</td>
+              </tr>
+              <tr>
+                <td>U+0070</td>
+                <td>p</td>
+                <td>LATIN SMALL LETTER P</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>70</td>
+                <td>0070</td>
+              </tr>
+              <tr>
+                <td>U+0072</td>
+                <td>r</td>
+                <td>LATIN SMALL LETTER R</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>72</td>
+                <td>0072</td>
+              </tr>
+              <tr>
+                <td>U+0069</td>
+                <td>i</td>
+                <td>LATIN SMALL LETTER I</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>69</td>
+                <td>0069</td>
+              </tr>
+              <tr>
+                <td>U+0063</td>
+                <td>c</td>
+                <td>LATIN SMALL LETTER C</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>63</td>
+                <td>0063</td>
+              </tr>
+              <tr>
+                <td>U+0065</td>
+                <td>e</td>
+                <td>LATIN SMALL LETTER E</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>65</td>
+                <td>0065</td>
+              </tr>
+              <tr>
+                <td>U+003A</td>
+                <td>:</td>
+                <td>COLON</td>
+                <td>Po</td>
+                <td>Common</td>
+                <td>3A</td>
+                <td>003A</td>
+              </tr>
+              <tr>
+                <td>U+200B</td>
+                <td>\u200B</td>
+                <td>ZERO WIDTH SPACE</td>
+                <td>Cf</td>
+                <td>Common</td>
+                <td>E2 80 8B</td>
+                <td>200B</td>
+              </tr>
+              <tr>
+                <td>U+0020</td>
+                <td></td>
+                <td>SPACE</td>
+                <td>Zs</td>
+                <td>Common</td>
+                <td>20</td>
+                <td>0020</td>
+              </tr>
+              <tr>
+                <td>U+0039</td>
+                <td>9</td>
+                <td>DIGIT NINE</td>
+                <td>Nd</td>
+                <td>Common</td>
+                <td>39</td>
+                <td>0039</td>
+              </tr>
+              <tr>
+                <td>U+00AD</td>
+                <td>­</td>
+                <td>SOFT HYPHEN</td>
+                <td>Cf</td>
+                <td>Common</td>
+                <td>C2 AD</td>
+                <td>00AD</td>
+              </tr>
+              <tr>
+                <td>U+0035</td>
+                <td>5</td>
+                <td>DIGIT FIVE</td>
+                <td>Nd</td>
+                <td>Common</td>
+                <td>35</td>
+                <td>0035</td>
+              </tr>
+              <tr>
+                <td>U+0020</td>
+                <td></td>
+                <td>SPACE</td>
+                <td>Zs</td>
+                <td>Common</td>
+                <td>20</td>
+                <td>0020</td>
+              </tr>
+              <tr>
+                <td>U+202E</td>
+                <td>\u202E</td>
+                <td>RIGHT-TO-LEFT OVERRIDE</td>
+                <td>Cf</td>
+                <td>Common</td>
+                <td>E2 80 AE</td>
+                <td>202E</td>
+              </tr>
+              <tr>
+                <td>U+006F</td>
+                <td>o</td>
+                <td>LATIN SMALL LETTER O</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>6F</td>
+                <td>006F</td>
+              </tr>
+              <tr>
+                <td>U+006B</td>
+                <td>k</td>
+                <td>LATIN SMALL LETTER K</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>6B</td>
+                <td>006B</td>
+              </tr>
+              <tr>
+                <td>U+202C</td>
+                <td>\u202C</td>
+                <td>POP DIRECTIONAL FORMATTING</td>
+                <td>Cf</td>
+                <td>Common</td>
+                <td>E2 80 AC</td>
+                <td>202C</td>
+              </tr>
+              <tr>
+                <td>U+0020</td>
+                <td></td>
+                <td>SPACE</td>
+                <td>Zs</td>
+                <td>Common</td>
+                <td>20</td>
+                <td>0020</td>
+              </tr>
+              <tr>
+                <td>U+1F600</td>
+                <td>😀</td>
+                <td>GRINNING FACE</td>
+                <td>So</td>
+                <td>Common</td>
+                <td>F0 9F 98 80</td>
+                <td>D83D DE00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          The result is a table as CSV, with one row for each code point, and the odd characters are
-          written as code points. Most rows are Latin letters, but a few have names that are not
-          letters: COMBINING ACUTE ACCENT after the e, NO-BREAK SPACE, ZERO WIDTH SPACE, SOFT
-          HYPHEN, RIGHT-TO-LEFT OVERRIDE and POP DIRECTIONAL FORMATTING. The last four share the
-          category Cf. The no-break space has the category Zs, like the plain SPACE rows, and it
+          The result is a table with one row for each code point. Characters that cannot be shown
+          safely, such as the zero width space and the direction marks, are drawn as escapes, the
+          way the table of Forge draws them. Most rows are Latin letters, but a few have names that
+          are not letters: COMBINING ACUTE ACCENT after the e, NO-BREAK SPACE, ZERO WIDTH SPACE,
+          SOFT HYPHEN, RIGHT-TO-LEFT OVERRIDE and POP DIRECTIONAL FORMATTING. The last four share
+          the category Cf. The no-break space has the category Zs, like the plain SPACE rows, and it
           looks the same on the screen. The emoji is one row, with its name GRINNING FACE, although
           some systems store it as two units.
         </p>

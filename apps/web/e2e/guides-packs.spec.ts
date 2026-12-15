@@ -18,6 +18,7 @@ import { guidePath, packGuides, readPacks } from "../src/pages/content-fs";
 import { countSteps, opNames } from "../src/pages/examples-fs";
 import type { ResultFile } from "../src/pages/examples-fs";
 import type { GuideFiles, StageFiles } from "../src/pages/guides-fs";
+import { showCell } from "../src/io/table-model";
 import { audit } from "./audit";
 import { cards, expect, openApp, outputText, test } from "./fixtures";
 
@@ -62,7 +63,7 @@ async function expectResult(page: Page, result: ResultFile, view: string): Promi
     for (const [r, row] of result.rows.entries()) {
       for (const [c, value] of row.entries()) {
         await expect(grid(page).locator(`[data-r="${r + 1}"][data-c="${c + 1}"]`)).toHaveText(
-          String(value),
+          typeof value === "string" || value === null ? showCell(value).text : String(value),
         );
       }
     }

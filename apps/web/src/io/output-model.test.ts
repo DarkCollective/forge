@@ -18,6 +18,7 @@ import type { Recipe } from "@forge/recipe";
 import type { OutputValue } from "@forge/worker";
 import {
   chooseView,
+  describeBytes,
   describeValue,
   detailText,
   downloadBytes,
@@ -71,7 +72,7 @@ describe("describeValue", () => {
         '  "a": 1',
         '  "b": [',
         '    "x"',
-        "    <2 bytes>",
+        "    <2 bytes: ff 00>",
         "    ... 3 more",
         "  ]",
         "  ... 1 more",
@@ -80,6 +81,39 @@ describe("describeValue", () => {
     );
     expect(describeValue({ kind: "list", items: [], total: 0 })).toBe("[]");
     expect(describeValue({ kind: "record", entries: [], total: 0 })).toBe("{}");
+  });
+});
+
+describe("describeBytes", () => {
+  it("writes the bytes in lowercase hex, as the tree of the output pane does", () => {
+    expect(describeBytes(Uint8Array.of(0x6b, 0x1f, 0x90, 0xc3, 0xa8, 0))).toBe(
+      "<6 bytes: 6b 1f 90 c3 a8 00>",
+    );
+    expect(describeBytes(new Uint8Array(0))).toBe("<0 bytes>");
+  });
+  it("cuts at 64 bytes with a count of the rest", () => {
+    const sixtyFour = Uint8Array.from({ length: 64 }, (_, i) => i);
+    expect(describeBytes(sixtyFour)).toBe(
+      `<64 bytes: ${Array.from(sixtyFour, (b) => b.toString(16).padStart(2, "0")).join(" ")}>`,
+    );
+    const more = Uint8Array.from({ length: 100 }, () => 0xab);
+    const text = describeBytes(more);
+    expect(text.startsWith("<100 bytes: ab ab")).toBe(true);
+    expect(text.endsWith(" ab ... 36 more>")).toBe(true);
+    expect(text.match(/ab/g)).toHaveLength(64);
+  });
+  it("is what Copy gives for bytes inside a record, and a text bytes value stays a JSON string", () => {
+    const v: OutputValue = {
+      kind: "record",
+      total: 2,
+      entries: [
+        { key: "key", value: bin },
+        { key: "word", value: utf("hi") },
+      ],
+    };
+    expect(outputText(v)).toBe(
+      ["{", '  "key": <2 bytes: ff 00>', '  "word": "hi"', "}"].join("\n"),
+    );
   });
 });
 

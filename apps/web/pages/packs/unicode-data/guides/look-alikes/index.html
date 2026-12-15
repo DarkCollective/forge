@@ -363,21 +363,17 @@
         <h3>Look</h3>
         <ol class="steps">
           <li><code>confusable:mixed-script</code></li>
-          <li><code>table:to-csv</code> with <code>row-delimiter</code> = <code> </code></li>
         </ol>
         <p>The operations of this stage, each linked to its reference page in Forge:</p>
         <ul class="ops-used">
           <li>
             <a href="/ops/confusable/mixed-script/"><code>confusable:mixed-script</code></a>
           </li>
-          <li>
-            <a href="/ops/table/to-csv/"><code>table:to-csv</code></a>
-          </li>
         </ul>
         <p class="action">
           <a
             class="button"
-            href="/#v=1&amp;r=1bY85bsUwDETvwtoGJH1T21WSFBQp5Qv5XmA5C2D47lFSpEozxcyA83hCWffXDFEP0I68NYhPJ7zVRSDCusHwIxF4Xcp7o_TIca5fWcbGe92OHt-p3XtBa5OSCRJSmcQoFQIa9lNAZRVjomS1hDCh9WRYeWOSsHXeKyTvugvX8M_s8bt4rCO3j-5ttNPcCU_Y189R8qPO9ch7Lz4v_cAfC4lKSLooJzoH9OjZK002M0uybETzhIV0vqEVFxzzrWMaDCj9CQPXy_UN&amp;i=0bG9naW4uaGFyYtC-cmLQsG5rLnRlc3Q&amp;ie=utf8"
+            href="/#v=1&amp;r=1FYrLCsMgEAD_Zc8p6KLG9VdKD66PRtpGiQkUQv699jKHmTkh1-2ZwMkJ-p5aB3c_4VXWCA5qg-kPB6Gu-eie38l9yjfFWw9bafvIi-_LGKREZqRInFVEIYg0BqtICyOCZs9GRiKljfUYhEXkGMxsrdDezsPC9bh-&amp;i=0bG9naW4uaGFyYtC-cmLQsG5rLnRlc3Q&amp;ie=utf8"
             >Open in Forge</a
           >
         </p>
@@ -392,20 +388,51 @@
           <pre class="code">login.harbоrbаnk.test</pre>
         </figure>
         <h3>Read</h3>
-        <figure class="sample">
-          <figcaption>The result: one row for each word, as CSV</figcaption>
-          <pre class="code">
-pos,word,scripts,resolved,mixed
-0,login,Latin,Latn,false
-6,harbоrbаnk,&quot;Latin, Cyrillic&quot;,&quot;&quot;,true
-17,test,Latin,Latn,false</pre>
-        </figure>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: one row for each word
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">pos</th>
+                <th scope="col">word</th>
+                <th scope="col">scripts</th>
+                <th scope="col">resolved</th>
+                <th scope="col">mixed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>0</td>
+                <td>login</td>
+                <td>Latin</td>
+                <td>Latn</td>
+                <td>false</td>
+              </tr>
+              <tr>
+                <td>6</td>
+                <td>harbоrbаnk</td>
+                <td>Latin, Cyrillic</td>
+                <td>&quot;&quot;</td>
+                <td>true</td>
+              </tr>
+              <tr>
+                <td>17</td>
+                <td>test</td>
+                <td>Latin</td>
+                <td>Latn</td>
+                <td>false</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          The result is a table as CSV, with a header row, and three words follow:
-          <code>login</code>, <code>harborbank</code> and <code>test</code>, with their positions in
-          code points from 0 (0, 6 and 17). The middle word has the scripts Latin and Cyrillic, its
-          resolved set is empty (two commas in a row) and <strong>mixed</strong> is true. The other
-          two words resolve to Latn and are not mixed.
+          The result is a table with one row for each word: <code>login</code>,
+          <code>harborbank</code> and <code>test</code>, with their positions in code points from 0
+          (0, 6 and 17). The middle word has the scripts Latin and Cyrillic, its resolved set is
+          empty (shown as two quote marks, which is how Forge draws the empty text) and
+          <strong>mixed</strong> is true. The other two words resolve to Latn and are not mixed.
         </p>
         <h3>Decide</h3>
         <p>

@@ -229,9 +229,33 @@ export function linkProblems(s: StageFiles, fragment: string): string[] {
 // Numbers
 // ---------------------------------------------------------------------------------------------
 
+const NUMBER = /(?<![A-Za-z0-9_.])\d+(?:\.\d+)?(?![A-Za-z0-9_])/g;
+
 /** The numbers in a text: digits with an optional decimal part, not inside a word or a longer number. */
+export function rawNumbersIn(text: string): string[] {
+  return [...text.matchAll(NUMBER)].map((m) => m[0]);
+}
+
+/**
+ * What names a thing and is not a figure the result must show (UI.md section 8.4): a name with a number joined to its
+ * letters (`UTF-16`, `SHA-256`, `AES-128-CBC`, `SM4`, `x86-64`), a number after `#` (`UTS #39`), a code point (`U+200B`),
+ * an exponent (`x^8`), a standard's number (`ISO 7064`, `ISO/IEC 7064:2003`, `RFC 4648`) and a version with two or more
+ * dots (`16.0.0`).
+ */
+const LABELS: readonly RegExp[] = [
+  /(?<![A-Za-z0-9_])[A-Za-z]+[-\u2010\u2011]?\d+(?:[-\u2010\u2011/]\d+)*/g,
+  /(?<![A-Za-z0-9_])(?:ISO|IEC|RFC|FIPS|NIST|BIP|ANSI|DIN|GOST|ECMA|IEEE|UTS|UAX|UTR|PKCS|ITU-T)(?:\/(?:IEC|IEEE))?[ \u00a0]+(?:No\.?[ \u00a0]*)?\d+(?:[-:]\d+)*/g,
+  /(?<![A-Za-z0-9_])U\+[0-9A-Fa-f]+/g,
+  /#\d+/g,
+  /\d*\^\d+/g,
+  /\d+(?:\.\d+){2,}/g,
+];
+
+/** The figures of a text: its numbers, except those that are part of a name or label (see `LABELS`). */
 export function numbersIn(text: string): string[] {
-  return [...text.matchAll(/(?<![A-Za-z0-9_.])\d+(?:\.\d+)?(?![A-Za-z0-9_])/g)].map((m) => m[0]);
+  let t = text;
+  for (const re of LABELS) t = t.replace(re, " ");
+  return rawNumbersIn(t);
 }
 
 /** The plain text of some prose: the tags go and so do the entities of the formatter's escapes. */
@@ -240,7 +264,7 @@ export const plainText = (html: string): string =>
 
 function valueNumbers(v: unknown, out: Set<number>): void {
   if (typeof v === "number") out.add(v);
-  else if (typeof v === "string") for (const n of numbersIn(v)) out.add(Number(n));
+  else if (typeof v === "string") for (const n of rawNumbersIn(v)) out.add(Number(n));
   else if (Array.isArray(v)) for (const x of v) valueNumbers(x, out);
   else if (v !== null && typeof v === "object") {
     for (const x of Object.values(v)) valueNumbers(x, out);

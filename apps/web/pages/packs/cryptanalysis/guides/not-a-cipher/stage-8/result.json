@@ -1,4 +1,4 @@
 {
   "kind": "value",
-  "text": "{\n  \"message\": <1 bytes>\n  \"codeword\": <2 bytes>\n  \"positions\": [\n    6\n    10\n  ]\n  \"count\": 2\n}"
+  "text": "{\n  \"message\": <1 bytes: a6>\n  \"codeword\": <2 bytes: a6 e0>\n  \"positions\": [\n    6\n    10\n  ]\n  \"count\": 2\n}"
 }

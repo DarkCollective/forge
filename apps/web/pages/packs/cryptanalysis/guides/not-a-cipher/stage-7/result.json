@@ -1,4 +1,4 @@
 {
   "kind": "value",
-  "text": "{\n  \"message\": \"Meet at the old mill at six.\"\n  \"codeword\": <38 bytes>\n  \"positions\": [\n    3\n    12\n  ]\n  \"count\": 2\n}"
+  "text": "{\n  \"message\": \"Meet at the old mill at six.\"\n  \"codeword\": <38 bytes: 4d 65 65 74 20 61 74 20 74 68 65 20 6f 6c 64 20 6d 69 6c 6c 20 61 74 20 73 69 78 2e ba bb 71 be 9d 48 03 fb 53 df>\n  \"positions\": [\n    3\n    12\n  ]\n  \"count\": 2\n}"
 }

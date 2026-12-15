@@ -64,7 +64,7 @@ import { buildPackPages, packFacts, packSitemapPaths, renderPackPage } from "./p
 import type { PackContent } from "./packs-page.js";
 import { parseProse } from "./examples-fs.js";
 import type { ResultFile } from "./examples-fs.js";
-import { examplePath, usedOps } from "./examples-page.js";
+import { examplePath, resultCell, resultMarkup, usedOps } from "./examples-page.js";
 import {
   derivePacks,
   guideProblems,
@@ -73,10 +73,12 @@ import {
   linkProblems,
   nextProblems,
   numberProblems,
+  numbersIn,
   operationProblems,
   proseProblems,
   reachabilityProblems,
   stageSources,
+  unshownNumbers,
 } from "./guides.js";
 import type { GuideEnv } from "./guides.js";
 import { parseGuideMeta } from "./guides-fs.js";
@@ -85,6 +87,7 @@ import { guidePage, stepsMarkup } from "./guides-page.js";
 import type { GuideContext } from "./guides-page.js";
 import { pageInputs } from "../../vite.pages.js";
 import { slugSegment } from "./slug.js";
+import { escapeText } from "./html.js";
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 const WRITE = process.env["FORGE_EXAMPLES_WRITE"] === "1";
@@ -737,6 +740,55 @@ describe("hostile and stale fixtures", () => {
     expect(numberProblems(withNext(g, 1, [{ when: "At 4242", to: "stage-2" }])).join("\n")).toMatch(
       /stage 1 next: the number 4242/,
     );
+  });
+
+  test("a table cell on the page is drawn as the grid of the app draws it", () => {
+    expect(resultCell("")).toBe(escapeText('""'));
+    expect(resultCell(null)).toBe("null");
+    expect(resultCell("a\u200Bb")).toBe("a\\u200Bb");
+    expect(resultCell("x\u202Ey\ufeff")).toBe("x\\u202Ey\\uFEFF");
+    expect(resultCell("plain text")).toBe("plain text");
+    expect(resultCell(7)).toBe("7");
+    const html = resultMarkup(
+      { kind: "table", columns: [{ name: "c" }], rows: [[""], ["a\u200Bb"], [null]] },
+      "table",
+      "cap",
+    );
+    expect(html).toContain(`<td>${escapeText('""')}</td>`);
+    expect(html).toContain("<td>a\\u200Bb</td>");
+    expect(html).not.toContain("\u200B");
+  });
+
+  test("a number that is part of a name or label is not a figure", () => {
+    const labels = [
+      "UTF-16 and UTF-8",
+      "SHA-256, AES-128-CBC and SM4, B64, x86 and x86-64",
+      "see UTS #39 and UAX #15",
+      "the code point U+200B, U+0041 and U+1F600",
+      "ISO 7064, ISO/IEC 7064:2003 and RFC 4648",
+      "the polynomial x^8 + x^4 + x^3 + x + 1 and 2^16",
+      "Unicode 16.0.0",
+    ];
+    for (const t of labels) expect(unshownNumbers(t, new Set()), t).toEqual([]);
+    expect(unshownNumbers(`Both ${labels.join(", ")} are fine.`, new Set())).toEqual([]);
+    // A label does not hide a real figure beside it.
+    expect(numbersIn("UTF-16 gives 4242 and ISO 7064 gives 0.046")).toEqual(["4242", "0.046"]);
+  });
+
+  test("a real quoted figure is still a figure, and must be shown", () => {
+    expect(numbersIn("the largest count is 7, then 12 and 0.046")).toEqual(["7", "12", "0.046"]);
+    expect(unshownNumbers("the largest count is 71 and 0.046", new Set([71]))).toEqual(["0.046"]);
+    expect(unshownNumbers("the largest count is 71", new Set([71]))).toEqual([]);
+    const g = fixture();
+    const first = numberProblems(
+      withProse(
+        g,
+        "stage-1:read",
+        "<p>UTF-16 and U+200B and ISO 7064 and UTS #39, but 9876 is not.</p>",
+      ),
+    );
+    expect(first).toHaveLength(1);
+    expect(first.join("\n")).toMatch(/the number 9876 is not/);
   });
 
   test("the checks together find a damaged guide, and none for the intact one", () => {

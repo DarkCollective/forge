@@ -370,16 +370,16 @@
           <pre class="code">
 {
   &quot;key-length&quot;: 5
-  &quot;key&quot;: &lt;5 bytes&gt;
+  &quot;key&quot;: &lt;5 bytes: 6b 1f 90 c3 a8&gt;
   &quot;plaintext&quot;: &quot;At the edge of the village there is a small library that opens only three afternoons a week. The librarian is a patient woman who knows every reader by name and remembers which books each of them has borrowed. In the winter she lights a stove in the back room and sets out a table for anyone who wants to study. The children come on Thursdays to hear stories, and the older men come on Saturdays to read the newspapers and argue about the price of grain. Nobody has ever paid a fine, because she says that a book returned late has at least been read twice. When the roof leaked last spring the whole village brought buckets and planks, and by the end of the week the shelves were dry again.&quot;
 }</pre>
         </figure>
         <p>
           The result is a record with the key length that was found, the key as bytes and the
-          plaintext. Here the key length is 5 and the plaintext reads as English. The pack's own
-          estimate of the key length found it, because the parameter was left at 0. It needs enough
-          text: some twenty bytes of plain text for each byte of the key. This text has many times
-          that.
+          plaintext. Here the key length is 5, the key is the five bytes 6b 1f 90 c3 a8, which are
+          not letters, and the plaintext reads as English. The pack's own estimate of the key length
+          found it, because the parameter was left at 0. It needs enough text: some twenty bytes of
+          plain text for each byte of the key. This text has many times that.
         </p>
         <h3>Decide</h3>
         <p>
