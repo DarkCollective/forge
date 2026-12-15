@@ -54,6 +54,8 @@ import { RELIX_HOST, relixReferenceUrl } from "../pages/relix-links.js";
 import { hasReferencePage, opPath } from "../pages/slug.js";
 import { loadHelpPages, mayHaveHelpPages } from "../packs/help-pages.js";
 import type { HelpPages } from "../packs/page-types.js";
+import { usedInFor, usedInLoader } from "./used-in.js";
+import type { UsedInEntry } from "./used-in.js";
 
 @customElement("forge-op-help")
 export class ForgeOpHelp extends ForgeDialog {
@@ -227,6 +229,9 @@ export class ForgeOpHelp extends ForgeDialog {
     | { readonly status: "failed"; readonly message: string }
     | null = null;
 
+  /** The guides that use the operation shown (UI.md section 8.4 (b)): empty until the file loads, and when it fails. */
+  @state() private usedIn: readonly UsedInEntry[] = [];
+
   /** The operation the last update was prepared for (null while closed), to notice a change. */
   private shown: string | null = null;
 
@@ -249,11 +254,38 @@ export class ForgeOpHelp extends ForgeDialog {
     this.confirming = null;
     this.problem = null;
     this.pages = null;
+    this.usedIn = [];
     if (qname === null) this.previous = null;
     else {
       void this.loadHelp();
       void this.loadPages(qname);
+      void this.loadUsedIn(qname);
     }
+  }
+
+  private async loadUsedIn(qname: string): Promise<void> {
+    const index = await usedInLoader.load();
+    if (this.shown !== qname) return;
+    this.usedIn = usedInFor(index, qname);
+  }
+
+  /** "Used in guides": a link to each stage, as text. The path was made by `parseUsedIn` from checked pieces. */
+  private renderUsedIn(): TemplateResult | typeof nothing {
+    if (this.usedIn.length === 0) return nothing;
+    return html`<section class="used-in" aria-labelledby="op-used-in">
+      <h3 id="op-used-in">Used in guides</h3>
+      <ul class="links">
+        ${this.usedIn.map(
+          (e) =>
+            html`<li>
+              <a href=${e.path} target="_blank" rel="noopener" data-used-in
+                >${e.title}, stage ${e.stage}: ${e.question}
+                <span class="ext">(opens in a new tab)</span></a
+              >
+            </li>`,
+        )}
+      </ul>
+    </section>`;
   }
 
   private async loadPages(qname: string): Promise<void> {
@@ -394,7 +426,7 @@ export class ForgeOpHelp extends ForgeDialog {
             </p>`
           : nothing
       }
-      ${this.renderRelixLinks(op.qname)}
+      ${this.renderUsedIn()} ${this.renderRelixLinks(op.qname)}
     `;
   }
 

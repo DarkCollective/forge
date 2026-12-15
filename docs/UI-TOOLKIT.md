@@ -682,6 +682,7 @@ The top bar's More menu gains **Packs...**, above "Keyboard shortcuts". It opens
 - **No "always allow".** The dialog has no "turn on packs for shared links" setting. Every shared pipeline that needs a pack asks (§6.5).
 - **Keyboard and screen reader.** Each switch is reachable in tab order, toggles with Space, and its row text is its description (`aria-describedby`). A running state is announced once. Focus stays on the switch after a change.
 - Axe in three themes, and the compact layout (the dialog already has a compact form).
+- **Pack page link.** Each row has a fixed link, **About this pack and its guides**, to `/packs/<id>/` in a new tab (UI.md §8.4 (a)); it is outside the row description of the switch.
 
 ### 6.3 Loading and the runner
 
@@ -940,6 +941,7 @@ When `detail.source === "relix"`, the panel adds a block after the message:
 
 - **`setup`, `finish`, `inputs` and slots in an example** (RECIPES-1.2 §10.3). A help example may carry steps before and after the op, named inputs and slot lanes. The dialog shows them in plain text: "Start with: Parse CSV", "Then: Table to CSV", "Tab `customers.csv` contains: ..." (the input, as the dialog shows other inputs, with the same cut and escapes) and, for a slot op, "Right side: Input tab `customers.csv`, Select `country = 'NZ'`". **Try it** loads the whole pipeline (the setup, the op and the finish, with any lanes) and creates the tabs that `inputs` names, with exactly those names, in tabs of their own, never over the person's work (the existing "Replace the pipeline?" step and the never-overwrite-the-input rule stand). `planTryIt` and its guard test grow to cover the new fields, and the guard still runs over every example of the built `help.json`. **As built (2026-12-07, ex2):** the dialog shows "Start with", the lanes and "Then" as text, and Try it loads setup, op (with its lanes) and finish as one pipeline, built the way the vector runner builds it; the guard also runs over the Relix pack's examples. **Not built:** `inputs` (an example that names input tabs is refused by Try it; no example has them).
 - **The full reference page of a Relix operation** (RELIX.md §10.2) is plain text from `relix-reference.json`, **fetched when help for a `relix:` word is first opened** (a hashed asset of the app, not a chunk of the pack, R10): each `#` section as a heading element, its body as text in a `<pre>` (rule 6; Markdown is not rendered). A code block is a `<pre>`; a link is plain text. **As built (R10):** the dialog shows the reference's version, commit and licence under the sections, a word with no page (the 13 hand-written sources and terminals) shows its own doc only, and `use-when` and the generated examples are not shown for pack words, because the app has never loaded a pack's help fragment.
+- **Used in guides** (UI.md §8.4 (b)). Under "Reference page", a list of up to five guide stages that use the op, each a link in a new tab, from `/packs/used-in.json`, fetched once, lazily, on the first opening of any help (`src/ops/used-in.ts`). Absent until the file loads and when it fails.
 
 ### 9.2 "Not in the browser"
 
@@ -948,6 +950,8 @@ An operation that cannot run in the browser build (`relix:optimize`; `relix:cove
 ### 9.3 Reference pages (UI.md §8)
 
 The generated reference pages under `/ops/` come from the catalogue at build time. The pages for pack operations are generated too (Q14 in §11, decided), each marked "Part of the Relix pack, which is off by default" with an **Open in Forge** link. The link goes through the offer dialog of §6.5, so it works from a cold browser. The build does not load the engine. The page text comes from the pack's metadata.
+
+**Pack pages and Guides** (`/packs/`) are specified in UI.md §8.4; the in-app links to them are in §6.2 and §9.1.
 
 ### 9.4 The shortcuts dialog
 

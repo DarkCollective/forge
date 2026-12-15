@@ -101,6 +101,45 @@ test("the manager opens from the More menu and lists the stable pack, off", asyn
   await expect(page.locator("forge-packs-dialog dialog[open]")).toHaveCount(0);
 });
 
+test("every row has the link to its pack page, in a new tab, in the tab order", async ({
+  page,
+}) => {
+  await openApp(page);
+  await openPacks(page);
+  const dialog = page.locator("forge-packs-dialog");
+  const rows = dialog.locator("li[data-pack]");
+  const n = await rows.count();
+  expect(n).toBeGreaterThanOrEqual(1);
+  for (let i = 0; i < n; i++) {
+    const row = rows.nth(i);
+    const id = (await row.getAttribute("data-pack")) as string;
+    const link = row.getByRole("link", { name: "About this pack and its guides" });
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", `/packs/${id}/`);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener");
+    // The row's description (the switch's aria-describedby) does not hold the link.
+    const described = await row.getByRole("switch").getAttribute("aria-describedby");
+    expect(
+      await row
+        .locator(`#${described}`)
+        .getByRole("link", { name: /About this pack/ })
+        .count(),
+    ).toBe(0);
+  }
+  // Reachable with Tab from the first switch.
+  await dialog.locator("button[role=switch]").first().focus();
+  let reached = false;
+  for (let i = 0; i < 6 && !reached; i++) {
+    await page.keyboard.press("Tab");
+    reached = await dialog
+      .locator("a[data-about]")
+      .first()
+      .evaluate((a) => a.matches(":focus"));
+  }
+  expect(reached).toBe(true);
+});
+
 test("the Relix card shows its logo and a link to its website; a card without them shows neither", async ({
   page,
 }) => {

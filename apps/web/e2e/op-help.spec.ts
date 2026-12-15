@@ -323,3 +323,84 @@ test("a bundled op links to its reference page, which exists", async ({ page, re
   expect(href).toBe("/ops/base64/decode/");
   expect((await request.get(href)).status()).toBe(200);
 });
+
+// UI.md section 8.4 (b): "Used in guides", from /packs/used-in.json. The pages build (G2) writes that file; here it is
+// served from a fixture in the file's format, and its absence is tested too.
+const USED_IN = {
+  v: 1,
+  ops: {
+    "base64:decode": [
+      {
+        pack: "cryptanalysis",
+        guide: "repeating-key",
+        title: "Repeating-key ciphers",
+        stage: 4,
+        question: "How long is the key?",
+      },
+      // Hostile entries are dropped by the parser and never become links.
+      { pack: "javascript:alert(1)", guide: "x", title: "Evil", stage: 1, question: "q" },
+      { pack: "a", guide: "../b", title: "Evil", stage: 1, question: "q" },
+      { pack: "a", guide: "b", title: "Evil", stage: 0, question: "q" },
+    ],
+  },
+};
+
+// The file is built by the pack pages (G2); every test here has a route for it, so none of them depends on the build.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/packs/used-in.json", (route) => route.fulfill({ json: { v: 1, ops: {} } }));
+});
+
+test("help shows Used in guides for an op named in used-in.json, as links in a new tab", async ({
+  page,
+}) => {
+  await page.route("**/packs/used-in.json", (route) => route.fulfill({ json: USED_IN }));
+  await openApp(page);
+  await openHelp(page, "base64:decode");
+  const section = dialog(page).getByRole("region", { name: "Used in guides" });
+  await expect(section).toBeVisible();
+  const links = section.getByRole("link");
+  await expect(links).toHaveCount(1);
+  await expect(links).toContainText("Repeating-key ciphers, stage 4: How long is the key?");
+  await expect(links).toHaveAttribute("href", "/packs/cryptanalysis/guides/repeating-key/#stage-4");
+  await expect(links).toHaveAttribute("target", "_blank");
+  await expect(links).toHaveAttribute("rel", "noopener");
+  // It is under the Reference page link.
+  const order = await dialog(page).evaluate((root) => {
+    const all = [...root.querySelectorAll("a, section.used-in")];
+    return all.map((n) => (n.textContent ?? "").trim().slice(0, 14));
+  });
+  expect(order.indexOf("Reference page")).toBeGreaterThanOrEqual(0);
+  expect(order.indexOf("Reference page")).toBeLessThan(
+    order.findIndex((t) => t.startsWith("Used in")),
+  );
+});
+
+test("help shows no Used in guides section for an op the file does not name", async ({ page }) => {
+  await page.route("**/packs/used-in.json", (route) => route.fulfill({ json: USED_IN }));
+  await openApp(page);
+  await openHelp(page, "hex:encode");
+  await expect(dialog(page).getByRole("heading", { name: "Parameters" })).toBeVisible();
+  await expect(dialog(page).getByRole("heading", { name: "Used in guides" })).toHaveCount(0);
+});
+
+test("help shows no Used in guides section when the file is missing or refused", async ({
+  page,
+  problems,
+}) => {
+  await page.route("**/packs/used-in.json", (route) => route.fulfill({ status: 404, body: "" }));
+  await openApp(page);
+  await openHelp(page, "base64:decode");
+  await expect(dialog(page).getByRole("heading", { name: "Use this when" })).toBeVisible();
+  await expect(dialog(page).getByRole("heading", { name: "Used in guides" })).toHaveCount(0);
+  // The browser reports the 404 in the console; that is the case under test, not a defect.
+  expect(problems.every((p) => /404/.test(p))).toBe(true);
+  problems.length = 0;
+  await page.keyboard.press("Escape");
+  // A file of another version is refused whole.
+  await page.unroute("**/packs/used-in.json");
+  await page.route("**/packs/used-in.json", (route) =>
+    route.fulfill({ json: { ...USED_IN, v: 2 } }),
+  );
+  await openHelp(page, "base64:decode");
+  await expect(dialog(page).getByRole("heading", { name: "Used in guides" })).toHaveCount(0);
+});

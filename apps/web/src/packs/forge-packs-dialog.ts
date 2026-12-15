@@ -318,6 +318,12 @@ export class ForgePacksDialog extends ForgeDialog {
         }
         ${used > 0 ? html`<p class="detail">${plural(used, "step", "steps")} of this pipeline use it.</p>` : nothing}
       </div>
+      <p class="detail">
+        <a class="site" href=${`/packs/${id}/`} target="_blank" rel="noopener" data-about
+          >About this pack and its guides</a
+        >
+        <span class="muted">(opens in a new tab)</span>
+      </p>
       <div role="status">${loading ? "Turning on..." : nothing}</div>
       ${
         status === "failed"
