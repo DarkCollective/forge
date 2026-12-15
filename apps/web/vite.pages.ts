@@ -35,6 +35,7 @@ for (const warning of packPages.warnings) console.warn(`vite.pages: ${warning}`)
 
 export const pageInputs: Record<string, string> = {
   about: "./pages/about/index.html",
+  support: "./pages/support/index.html",
   examples: "./pages/examples/index.html",
   ...examplePages,
   ...packPages.entries,

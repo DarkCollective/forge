@@ -60,6 +60,7 @@ const NAV: readonly { readonly href: string; readonly label: string }[] = [
   { href: "/examples/", label: "Examples" },
   { href: "/packs/", label: "Guides" },
   { href: "/about/", label: "About" },
+  { href: "/support/", label: "Support" },
   { href: "/privacy/", label: "Privacy" },
   { href: "/terms/", label: "Terms" },
   { href: "/security/", label: "Security" },
@@ -85,6 +86,10 @@ function header(current: string | null, below = false): SafeHtml {
     </header>`;
 }
 
+/** The licence file on GitHub, and the part of the support page about supporting Forge: both are in the footer of every page. */
+export const LICENCE_URL = "https://github.com/DarkCollective/forge/blob/main/LICENSE.txt";
+export const SPONSOR_PATH = "/support/#supporting-forge";
+
 const FOOTER: SafeHtml = h`<footer class="site-footer">
       <div class="site-footer__inner">
         <nav aria-label="Footer">
@@ -92,6 +97,8 @@ const FOOTER: SafeHtml = h`<footer class="site-footer">
             <li><a href="/">Open Forge</a></li>
             ${NAV.map((n) => h`<li><a href="${n.href}">${n.label}</a></li>`)}
             <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li><a href="${LICENCE_URL}">Apache License 2.0</a></li>
+            <li><a href="${SPONSOR_PATH}">Sponsor</a></li>
           </ul>
         </nav>
         <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
