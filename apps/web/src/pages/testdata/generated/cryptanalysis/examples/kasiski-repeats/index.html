@@ -1,0 +1,246 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Which pieces of this text repeat? | Forge examples</title>
+    <meta
+      name="description"
+      content="List the repeats of a text and the factors of their distances, with one step of the Cryptanalysis pack that gives a record."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/cryptanalysis/examples/kasiski-repeats/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>Which pieces of this text repeat?</h1>
+      <p class="lead">
+        List the repeats of a text and the factors of their distances, with one step of the
+        Cryptanalysis pack that gives a record.
+      </p>
+      <p class="tags"><span class="tag">Forge + Cryptanalysis</span></p>
+      <p>
+        A made-up message in capital letters has pieces that occur more than once. The pipeline
+        lists them.
+      </p>
+      <p>
+        The pipeline uses the Cryptanalysis pack, which Forge asks to turn on when you open it.
+        Everything runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1JYxNDoMgFITv8taYKKAiV2m64OehBAsGaFJjvHtpupnMfDOZC1zKK4IcCJSKRwH5uCD4aEFCOoD8RELAc8e41k0GVXwJvhWHyurV9hfsWCvm0qW4nyBrfiOBl_p0TpmacvumLfvY_S9AspvApkpz4JSgbHRu0XpGtJoLYRynM7dGjP1EF9SWzxNzvG-IMWrEYNVkGjSaWQH38_4C&amp;i=1HYtBAoAgDMPu_gpkymRuSkHE_z9E9JimKZHOynPy2Zoudm91P2AX5RJJ3NODrU7DAM2EAk_gQAMzj493mlpk-QZUBRVArEn3FPmvhhRMLw&amp;ie=utf8"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input below is written into the address,
+        compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input</h2>
+      <p>The pipeline reads the main input, <strong>Input 1</strong>: the message.</p>
+      <figure class="sample">
+        <figcaption>Input 1: all 1 line</figcaption>
+        <pre class="code">
+THEQUICKBROWNFOXJUMPSOVERTHELAZYDOGANDTHENRESTSBESIDETHERIVERBANKWHILETHESUNSETSSLOWLYBEHINDTHEHILLS</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <ol class="steps">
+        <li>
+          <strong>Look for repeats</strong>. A step of the Cryptanalysis pack lists the repeated
+          pieces, the distances between them and the factors of those distances.
+        </li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>Each operation links to its reference page in Forge.</p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/keylength/kasiski/"><code>keylength:kasiski</code></a>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        The output is a record, which Forge shows as a tree. The page shows the same text as Copy.
+      </p>
+      <figure class="sample">
+        <figcaption>The result: a record, as the app shows it</figcaption>
+        <pre class="code">
+{
+  &quot;repeats&quot;: [
+    {
+      &quot;gram&quot;: &quot;THE&quot;
+      &quot;position&quot;: 0
+      &quot;next&quot;: 25
+      &quot;distance&quot;: 25
+    }
+    {
+      &quot;gram&quot;: &quot;VER&quot;
+      &quot;position&quot;: 22
+      &quot;next&quot;: 58
+      &quot;distance&quot;: 36
+    }
+    {
+      &quot;gram&quot;: &quot;THE&quot;
+      &quot;position&quot;: 25
+      &quot;next&quot;: 38
+      &quot;distance&quot;: 13
+    }
+    {
+      &quot;gram&quot;: &quot;NDT&quot;
+      &quot;position&quot;: 36
+      &quot;next&quot;: 90
+      &quot;distance&quot;: 54
+    }
+    {
+      &quot;gram&quot;: &quot;DTH&quot;
+      &quot;position&quot;: 37
+      &quot;next&quot;: 91
+      &quot;distance&quot;: 54
+    }
+    {
+      &quot;gram&quot;: &quot;THE&quot;
+      &quot;position&quot;: 38
+      &quot;next&quot;: 53
+      &quot;distance&quot;: 15
+    }
+    {
+      &quot;gram&quot;: &quot;ETH&quot;
+      &quot;position&quot;: 52
+      &quot;next&quot;: 69
+      &quot;distance&quot;: 17
+    }
+    {
+      &quot;gram&quot;: &quot;THE&quot;
+      &quot;position&quot;: 53
+      &quot;next&quot;: 70
+      &quot;distance&quot;: 17
+    }
+    {
+      &quot;gram&quot;: &quot;HIL&quot;
+      &quot;position&quot;: 66
+      &quot;next&quot;: 95
+      &quot;distance&quot;: 29
+    }
+    {
+      &quot;gram&quot;: &quot;THE&quot;
+      &quot;position&quot;: 70
+      &quot;next&quot;: 92
+      &quot;distance&quot;: 22
+    }
+    {
+      &quot;gram&quot;: &quot;EHI&quot;
+      &quot;position&quot;: 87
+      &quot;next&quot;: 94
+      &quot;distance&quot;: 7
+    }
+  ]
+  &quot;factors&quot;: [
+    {
+      &quot;factor&quot;: 2
+      &quot;count&quot;: 4
+    }
+    {
+      &quot;factor&quot;: 3
+      &quot;count&quot;: 4
+    }
+    {
+      &quot;factor&quot;: 6
+      &quot;count&quot;: 3
+    }
+    {
+      &quot;factor&quot;: 9
+      &quot;count&quot;: 3
+    }
+    {
+      &quot;factor&quot;: 5
+      &quot;count&quot;: 2
+    }
+    {
+      &quot;factor&quot;: 4
+      &quot;count&quot;: 1
+    }
+    {
+      &quot;factor&quot;: 7
+      &quot;count&quot;: 1
+    }
+    {
+      &quot;factor&quot;: 11
+      &quot;count&quot;: 1
+    }
+    {
+      &quot;factor&quot;: 12
+      &quot;count&quot;: 1
+    }
+  ]
+}</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

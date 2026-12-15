@@ -1,0 +1,4 @@
+{
+  "kind": "value",
+  "text": "[\n  {\n    \"length\": 5\n    \"score\": 67895\n    \"ioc\": 62105\n    \"autocorrelation\": 73684\n  }\n  {\n    \"length\": 3\n    \"score\": 65364\n    \"ioc\": 58564\n    \"autocorrelation\": 72165\n  }\n]"
+}

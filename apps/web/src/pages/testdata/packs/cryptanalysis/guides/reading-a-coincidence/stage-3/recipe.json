@@ -1,0 +1,10 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "keylength:estimate",
+      "params": { "max-length": 6, "top": 2, "letters-only": true }
+    }
+  ]
+}

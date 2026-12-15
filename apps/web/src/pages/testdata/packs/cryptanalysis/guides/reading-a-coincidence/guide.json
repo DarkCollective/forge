@@ -6,16 +6,51 @@
   "stages": [
     {
       "question": "How often do two letters of this text agree?",
-      "input": { "file": "sample.txt", "format": "text" },
+      "input": {
+        "file": "sample.txt",
+        "format": "text"
+      },
       "pipeline": "stage-1/recipe.json",
-      "result": { "view": "text", "caption": "The result: the index of coincidence" },
-      "next": [{ "when": "Read the English score next", "to": "stage-2" }]
+      "result": {
+        "view": "text",
+        "caption": "The result: the index of coincidence"
+      },
+      "next": [
+        {
+          "when": "Read the English score next",
+          "to": "stage-2"
+        }
+      ]
     },
     {
       "question": "Does the text score as English?",
-      "input": { "file": "sample.txt", "format": "text" },
+      "input": {
+        "file": "sample.txt",
+        "format": "text"
+      },
       "pipeline": "stage-2/recipe.json",
-      "result": { "view": "text", "caption": "The result: the English score" },
+      "result": {
+        "view": "text",
+        "caption": "The result: the English score"
+      },
+      "next": [
+        {
+          "when": "Look at the likely key lengths next",
+          "to": "stage-3"
+        }
+      ]
+    },
+    {
+      "question": "Which key lengths does the text suggest?",
+      "input": {
+        "file": "sample.txt",
+        "format": "text"
+      },
+      "pipeline": "stage-3/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the likeliest key lengths, as the app shows a list"
+      },
       "next": []
     }
   ]

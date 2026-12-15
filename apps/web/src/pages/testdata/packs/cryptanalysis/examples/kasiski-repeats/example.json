@@ -1,0 +1,8 @@
+{
+  "title": "Which pieces of this text repeat?",
+  "summary": "List the repeats of a text and the factors of their distances, with one step of the Cryptanalysis pack that gives a record.",
+  "order": 20,
+  "tags": ["Forge", "Cryptanalysis"],
+  "input": { "file": "sample.txt", "format": "text" },
+  "result": { "view": "text", "caption": "The result: a record, as the app shows it" }
+}

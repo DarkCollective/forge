@@ -69,14 +69,19 @@ export interface ExampleMeta {
   readonly result: { readonly view: ResultView; readonly caption: string };
 }
 
-/** result.json: what the recipe bakes to, written by the refresh. */
+/** result.json: what the recipe runs to, written by the refresh. */
 export type ResultFile =
   | {
       readonly kind: "table";
       readonly columns: readonly { readonly name: string }[];
       readonly rows: readonly (readonly unknown[])[];
     }
-  | { readonly kind: "bytes"; readonly hex: string; readonly text: string | null };
+  | { readonly kind: "bytes"; readonly hex: string; readonly text: string | null }
+  /**
+   * A value that is not a table, text or bytes: a record, a list, or one nested in another. `text` is what the app gives for
+   * it (`outputText` of `io/output-model.ts`: the text of Copy and Download), and the view is `text`.
+   */
+  | { readonly kind: "value"; readonly text: string };
 
 /** The sections of prose.html, in page order. `inputs` and `relix` are only needed when the example has inputs or Relix. */
 export const PROSE_SECTIONS = ["intro", "inputs", "steps", "result", "relix"] as const;

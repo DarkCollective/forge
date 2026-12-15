@@ -78,6 +78,7 @@
       <ol class="outline">
         <li><a href="#stage-1">How often do two letters of this text agree?</a></li>
         <li><a href="#stage-2">Does the text score as English?</a></li>
+        <li><a href="#stage-3">Which key lengths does the text suggest?</a></li>
       </ol>
       <section id="stage-1" aria-labelledby="stage-1-h">
         <h2 id="stage-1-h">Stage 1: How often do two letters of this text agree?</h2>
@@ -173,6 +174,71 @@ THEQUICKBROWNFOXJUMPSOVERTHELAZYDOGANDTHENRESTSBESIDETHERIVERBANKWHILETHESUNSETS
           <pre class="code">-4.376</pre>
         </figure>
         <p>A higher score is likelier English. Here the score is -4.376.</p>
+        <h3>Decide</h3>
+        <p>That ends the guide.</p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">Look at the likely key lengths next</a> (stage 3: Which key lengths
+            does the text suggest?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: Which key lengths does the text suggest?</h2>
+        <p>A last look: which key lengths would explain the repeats in the text?</p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>keylength:estimate</code> with <code>max-length</code> = <code>6</code>,
+            <code>top</code> = <code>2</code>, <code>letters-only</code> = <code>true</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/keylength/estimate/"><code>keylength:estimate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1JYzLDoMgFAX_5awxoUhB-ZWmi6tc1PgM0KTG-O_VdHMWM5lzIKyxY7iHQMq8JbjXgXFYPBzWDeIeh5H3iZcu945THmbKfJmNIs1XcGDinDmmYl2mHS7HDwvM9C3-DZwRyPePOgV6SheBZMuNlb5WVUlaB6ZW14ZCaFRlS8-GpVRetVpbsm0tK-9ZSf80oeSqNAHn-_wB&amp;i=1HYtBAoAgDMPu_gpkymRuSkHE_z9E9JimKZHOynPy2Zoudm91P2AX5RJJ3NODrU7DAM2EAk_gQAMzj493mlpk-QZUBRVArEn3FPmvhhRMLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+THEQUICKBROWNFOXJUMPSOVERTHELAZYDOGANDTHENRESTSBESIDETHERIVERBANKWHILETHESUNSETSSLOWLYBEHINDTHEHILLS</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the likeliest key lengths, as the app shows a list</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;length&quot;: 5
+    &quot;score&quot;: 67895
+    &quot;ioc&quot;: 62105
+    &quot;autocorrelation&quot;: 73684
+  }
+  {
+    &quot;length&quot;: 3
+    &quot;score&quot;: 65364
+    &quot;ioc&quot;: 58564
+    &quot;autocorrelation&quot;: 72165
+  }
+]</pre>
+        </figure>
+        <p>
+          The result is a list, shown as the app shows a list: one entry for each length offered.
+        </p>
         <h3>Decide</h3>
         <p>That ends the guide.</p>
         <p class="continue">That is the end of the guide.</p>

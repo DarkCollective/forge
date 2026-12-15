@@ -242,6 +242,12 @@ export function resultMarkup(
       caption,
     );
   }
+  if (result.kind === "value") {
+    if (view !== "text") {
+      throw new Error(`the result is a record or a list, so result.view cannot be ${view}`);
+    }
+    return preMarkup(result.text, caption);
+  }
   if (result.kind !== "bytes")
     throw new Error(`the result is a table, so result.view cannot be ${view}`);
   if (view === "text") {

@@ -66,6 +66,12 @@ async function expectResult(page: Page, result: ResultFile, view: string): Promi
         );
       }
     }
+  } else if (result.kind === "value") {
+    // The pane shows a record or a list as a tree. What Copy gives for it is the text that the page shows.
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await expect(page.locator("forge-output ul.tree")).toBeVisible({ timeout: 60_000 });
+    await page.locator("forge-output").getByRole("button", { name: "Copy", exact: true }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(result.text);
   } else if (view === "hex") {
     const hex = page.locator("forge-output forge-hex-view");
     if (result.text !== null) {

@@ -492,7 +492,7 @@ The examples of a **pack** are not in this directory: they live in the pack, `pa
 | `recipe.json` | the pipeline | the author |
 | the tab files | the sample data named by `example.json` | the author |
 | `prose.html` | trusted markup in the sections `intro`, `inputs`, `steps`, `result` and (for Relix) `relix`, each started by a line `<!--prose:NAME-->` | the author |
-| `result.json` | what the pipeline runs to: a table (`columns`, `rows`) or bytes (`hex`, `text`) | the refresh (a real run) |
+| `result.json` | what the pipeline runs to: a table (`columns`, `rows`), bytes (`hex`, `text`), or a record or list (`{ "kind": "value", "text" }`, where `text` is what the app gives for it: the text of Copy and Download, `outputText` of `src/io/output-model.ts`) | the refresh (a real run) |
 | `relix.txt` | the text of **View as text > Relix** | the refresh (the pack's viewer), only for Relix pipelines |
 | `index.html` | the page | the refresh |
 
@@ -548,7 +548,7 @@ A guide is a directory `packs/<id>/guides/<slug>/` of the pack (the slug is `a-z
 | `prose.html` | trusted markup in the sections below, each started by a line `<!--prose:NAME-->` | the author |
 | `stage-N/recipe.json` | the pipeline of the stage | the author |
 | `stage-N/<input files>` | the stage's input data, named by `guide.json` (a main input and optional named tabs, as in section 8.3) | the author |
-| `result.json` per stage | what the stage's pipeline runs to: a table (`columns`, `rows`) or bytes (`hex`, `text`), exactly the file of section 8.3 | the refresh (a real run) |
+| `result.json` per stage | what the stage's pipeline runs to: a table, bytes or a value, exactly the file of section 8.3 | the refresh (a real run) |
 | `index.html` | the page of the guide | the refresh |
 
 The first four rows are in the pack (and so in forge-packs). The last two are **generated in Forge**, not in the pack (see "Where generated files live" below): `apps/web/pages/packs/<id>/guides/<slug>/stage-N/result.json` and `apps/web/pages/packs/<id>/guides/<slug>/index.html`. The refresh never writes into `packs/<id>/`.
@@ -679,7 +679,7 @@ A short style guide, in the voice of the existing docs (plain words, short sente
 
 #### The pilot: the cryptanalysis pack (WP G4)
 
-Six guides in `forge-packs/packs/cryptanalysis/guides/`, the first pack to get guides. Operation names below were read from the vocabularies (`packs/cryptanalysis/vocab/*.fth` and `packages/ops/vocab/*.fth`); the parameters shown are the ones the pipeline sets. All the operation names were confirmed in those files. What is not yet known (how a record result is shown, the input layout of `crcsearch:search`) is listed under "Open points for G1 and G4" at the end.
+Six guides in `forge-packs/packs/cryptanalysis/guides/`, the first pack to get guides. Operation names below were read from the vocabularies (`packs/cryptanalysis/vocab/*.fth` and `packages/ops/vocab/*.fth`); the parameters shown are the ones the pipeline sets. All the operation names were confirmed in those files. A stage may end on a record or a list: the page shows the text the app gives for it (see the decision of G1b under "Open points", and no step is added to make text). What is not yet known (the input layout of `crcsearch:search`) is listed under "Open points for G1 and G4" at the end.
 
 1. **What kind of ciphertext do I have?** (`what-kind-of-ciphertext`). Triage; ends by pointing to the others.
    1. Is it text or bytes, and what does Forge think it is? (`magic:identify`)
@@ -745,7 +745,7 @@ G1 to G5 are in PLAN.md section 7 ("Pack pages and Guides"), with their file own
 
 #### Open points for G1 and G4 (not for the owner)
 
-- **Decided in G1 (record and list results).** A stage that ends on a record (`keylength:kasiski` returns a record with `repeats` and `factors`) or a list (`keylength:estimate`, `analysis:frequency`) is not a table, text or bytes, and `ResultFile` of `examples-fs.ts` keeps its two kinds. A stage **must end on a table, text or bytes**: the harness refuses any other final value with the message "the pipeline ends on a record, which result.json cannot hold (it holds a table, text or bytes): add a last step that turns it into text or JSON", and the unit test pins it. So the pilot (G4) adds a last step to each such stage, for example a step that makes the record into JSON text, and shows that text. Why not a third kind: it would change the file, the page, the hex view rules and the end-to-end comparison of the app's own record view, and the app shows a record in the output pane in a form that a static page would have to copy.
+- **Decided in G1b (record and list results; reverses the G1 choice).** G1 chose to refuse a stage that ends on a record or a list and to ask for a last step that makes it into text. G4 found that no public operation does that (`json:pretty` and `json:compact` are internal, `table:from-records` is a helper, `text:join` takes only a list of str and `table:to-json` only a table), so most cryptanalysis stages could not be written. `result.json` therefore has a third kind, **`{ "kind": "value", "text": "..." }`**, for a record or a list with whatever is nested in it. `text` is exactly what the app gives for the value: `outputText` of `src/io/output-model.ts` (its `describeValue`), the text of Copy and Download, which the harness calls and does not copy. The output pane shows such a value as an expandable tree of the same entries, so the page shows the text in a `<pre>` with the caption, and the end-to-end specs click **Copy** and compare the clipboard with `text`. The view of a value result is `text` (`table` and `hex` are refused). Numbers, strings and bools stay as the UTF-8 bytes of their text, so no committed example changes. What the pane has no text for is refused with a message: a quotation or a file, and an extension value that is not a table. The numbers rule reads the text of a value result too, so prose can quote a key length the record shows.
 - The input of `crcsearch:search` is messages with their CRCs in one `data` value; G4 confirms the layout from `packs/cryptanalysis/vocab/crcsearch.fth` before writing the stage.
 
 #### Decisions of the owner (2026-12-14)

@@ -56,6 +56,8 @@ import {
 } from "./content-fs.js";
 import type { ContentRoots } from "./content-fs.js";
 import { createHarness, toResult, treeDigest, writeGenerated } from "./content-harness.js";
+import { outputText } from "../io/output-model.js";
+import type { OutputValue } from "@forge/worker";
 import { exampleFragment, fragmentDiffers } from "./examples.js";
 import { BODY_MARKER, HEAD_MARKER } from "./build.js";
 import { buildPackPages, packFacts, packSitemapPaths, renderPackPage } from "./packs-page.js";
@@ -185,7 +187,14 @@ async function resultProblems(g: GuideFiles): Promise<string[]> {
       out.push(`stage ${s.n}: result.json is stale: FORGE_EXAMPLES_WRITE=1 refreshes it`);
     }
     const view = s.meta.result.view;
-    if (done.result.kind !== (view === "table" ? "table" : "bytes")) {
+    // A table is shown as a table, bytes as text or hex, and a record or a list (kind value) as text.
+    const fits =
+      view === "table"
+        ? done.result.kind === "table"
+        : done.result.kind === "value"
+          ? view === "text"
+          : done.result.kind === "bytes";
+    if (!fits) {
       out.push(
         `stage ${s.n}: the result is a ${done.result.kind}, so result.view cannot be ${view}`,
       );
@@ -282,11 +291,12 @@ const withProse = (g: GuideFiles, name: string, text: string): GuideFiles => ({
 
 test("the fixture pack has a guide of two stages with a next link, so that the guides of a pack are tested", () => {
   const g = fixture();
-  expect(g.stages).toHaveLength(2);
+  expect(g.stages).toHaveLength(3);
   expect(g.stages.some((s) => (s.meta.next ?? []).length > 0)).toBe(true);
   const ops = g.stages.map((s) => harness.packsOf(s.recipe));
   expect(ops[0]).toEqual([]); // stage 1: core operations only
   expect(ops[1]).toEqual([FIXTURE_PACK]); // stage 2: an operation of a pack that is not Relix
+  expect(g.stages[2]?.result?.kind).toBe("value"); // stage 3 ends on a list
 });
 
 describe.each(keys)("the guide %s", (name) => {
@@ -608,20 +618,20 @@ describe("hostile and stale fixtures", () => {
     const g = fixture();
     const env = fixtureEnv();
     const bad = (to: string): string =>
-      nextProblems(withNext(g, 2, [{ when: "Then", to }]), env).join("\n");
-    expect(bad("stage-3")).toMatch(/stage 2: next stage-3 is a stage that does not exist/);
+      nextProblems(withNext(g, 3, [{ when: "Then", to }]), env).join("\n");
+    expect(bad("stage-4")).toMatch(/stage 3: next stage-4 is a stage that does not exist/);
     expect(bad("stage-0")).toMatch(/does not exist/);
     expect(bad("stage-1")).toMatch(/not a later stage: a guide never loops/);
-    expect(bad("stage-2")).toMatch(/not a later stage/);
+    expect(bad("stage-3")).toMatch(/not a later stage/);
     expect(bad("guide:missing")).toMatch(/not a guide of the cryptanalysis pack/);
     expect(bad(`guide:${FIXTURE_GUIDE}`)).toMatch(/is this guide/);
     expect(bad("elsewhere")).toMatch(/must be stage-M or guide:<slug>/);
     // A guide of the pack resolves.
     const other = { ...env, guides: new Set([...env.guides, "another-guide"]) };
     expect(
-      nextProblems(withNext(g, 2, [{ when: "Then", to: "guide:another-guide" }]), other),
+      nextProblems(withNext(g, 3, [{ when: "Then", to: "guide:another-guide" }]), other),
     ).toEqual([]);
-    expect(guideRefs(withNext(g, 2, [{ when: "Then", to: "guide:another-guide" }]))).toEqual([
+    expect(guideRefs(withNext(g, 3, [{ when: "Then", to: "guide:another-guide" }]))).toEqual([
       "another-guide",
     ]);
   });
@@ -737,11 +747,10 @@ describe("hostile and stale fixtures", () => {
 
   test("a stage numbering with a gap, a pipeline outside the stage, an unknown key or too many stages is found", () => {
     const roots = copyFixture();
-    cpSync(`${guideDir(roots)}/stage-2`, `${guideDir(roots)}/stage-3`, { recursive: true });
+    cpSync(`${guideDir(roots)}/stage-2`, `${guideDir(roots)}/stage-4`, { recursive: true });
     expect(() => readFixture(roots)).toThrow(/numbered from 1 with no gap/);
-    rmSync(`${guideDir(roots)}/stage-3`, { recursive: true });
+    rmSync(`${guideDir(roots)}/stage-4`, { recursive: true });
     rmSync(`${guideDir(roots)}/stage-2`, { recursive: true });
-    cpSync(`${guideDir(copyFixture())}/stage-1`, `${guideDir(roots)}/stage-3`, { recursive: true });
     expect(() => readFixture(roots)).toThrow(/numbered from 1 with no gap/);
 
     const meta = JSON.parse(readFileSync(`${guideDir(FIXTURE)}/guide.json`, "utf8")) as {
@@ -762,14 +771,14 @@ describe("hostile and stale fixtures", () => {
     expect(generatedOrphans(roots)).toEqual([]);
     mkdirSync(`${roots.generatedDir}/${FIXTURE_PACK}/guides/gone/stage-1`, { recursive: true });
     mkdirSync(`${roots.generatedDir}/${FIXTURE_PACK}/examples/gone`, { recursive: true });
-    mkdirSync(`${outDirOf(roots)}/stage-3`, { recursive: true });
+    mkdirSync(`${outDirOf(roots)}/stage-4`, { recursive: true });
     mkdirSync(`${roots.generatedDir}/ghost/guides/x`, { recursive: true });
     expect(generatedOrphans(roots).sort()).toEqual(
       [
         `ghost`,
         `${FIXTURE_PACK}/examples/gone`,
         `${FIXTURE_PACK}/guides/gone`,
-        `${FIXTURE_PACK}/guides/${FIXTURE_GUIDE}/stage-3`,
+        `${FIXTURE_PACK}/guides/${FIXTURE_GUIDE}/stage-4`,
       ].sort(),
     );
     // The build skips the pack that is not in it, with a warning, and the page of a missing source is not an entry.
@@ -780,12 +789,26 @@ describe("hostile and stale fixtures", () => {
     expect(entries[`packs/${FIXTURE_PACK}/guides/${FIXTURE_GUIDE}`]).toBeDefined();
   });
 
-  test("a stage that ends on a record or a list is refused with a message that says what to add", async () => {
-    // The refusal itself, for every kind that result.json cannot hold.
-    for (const kind of ["record", "list", "other"]) {
-      expect(() => toResult("g stage 1", { kind })).toThrow(
-        /ends on a .*, which result.json cannot hold.*add a last step that turns it into text or JSON/,
-      );
+  test("a record or a list is a value result with the app's own text, and what the pane cannot show is refused", async () => {
+    const record = {
+      kind: "record",
+      total: 3,
+      entries: [
+        { key: "gram", value: { kind: "str", text: "ABC" } },
+        { key: "distance", value: { kind: "int", text: "30" } },
+        { key: "factors", value: { kind: "list", total: 1, items: [{ kind: "num", value: 2.5 }] } },
+      ],
+    };
+    const expected = '{\n  "gram": "ABC"\n  "distance": 30\n  "factors": [\n    2.5\n  ]\n}';
+    expect(toResult("g", record).result).toEqual({ kind: "value", text: expected });
+    expect(outputText(record as unknown as OutputValue)).toBe(expected);
+    expect(toResult("g", { kind: "list", total: 0, items: [] }).result).toEqual({
+      kind: "value",
+      text: "[]",
+    });
+    // What the pane has no text for is refused.
+    for (const kind of ["other"]) {
+      expect(() => toResult("g stage 1", { kind })).toThrow(/ends on a other/);
     }
     expect(() => toResult("g", { kind: "ext", extKind: "thing", text: "not json" })).toThrow(
       /kind thing/,
@@ -795,12 +818,43 @@ describe("hostile and stale fixtures", () => {
       hex: Buffer.from("1.5").toString("hex"),
       text: "1.5",
     });
-    // And a real run of a pack operation that gives a record.
-    const run = harness.runPipeline("kasiski", {
+    // A real run of a pack operation that gives a record, and the stale file that a change would leave.
+    const done = await harness.runPipeline("kasiski", {
       recipe: { forge: 1, steps: [{ kind: "op", op: "keylength:kasiski", params: {} }] },
       input: new TextEncoder().encode("ABCDEFABCDEFXYZABCDEF"),
       tabs: [],
     });
-    await expect(run).rejects.toThrow(/ends on a record/);
+    expect(done.result.kind).toBe("value");
+    expect(done.scalar).toBe(false);
+    expect((done.result as { text: string }).text).toMatch(/^\{\n {2}"repeats": \[/);
+  });
+
+  test("a stale value result is found, and a value is shown as text only", async () => {
+    const roots = copyFixture();
+    const g = readFixture(roots);
+    const stage = g.stages.find((s) => s.result?.kind === "value") as StageFiles;
+    expect(stage).toBeDefined();
+    expect(await resultProblems(g)).toEqual([]);
+    edit(`${stage.outDir}/result.json`, (t) => t.replace(/\[\\n/, "[ \\n"));
+    expect((await resultProblems(readFixture(roots))).join("\n")).toMatch(
+      new RegExp(`stage ${stage.n}: result.json is stale`),
+    );
+    edit(`${guideDir(roots)}/guide.json`, (t) => t.replace(/"view": "text"/g, '"view": "hex"'));
+    expect((await resultProblems(readFixture(roots))).join("\n")).toMatch(/cannot be hex/);
+  });
+
+  test("a number that a value result shows can be quoted in the prose", () => {
+    const g = fixture();
+    const stage = g.stages.find((s) => s.result?.kind === "value") as StageFiles;
+    const text = (stage.result as { text: string }).text;
+    const shown = [...text.matchAll(/\b\d\d+\b/g)][0]?.[0];
+    expect(shown, "the value result has a number of two digits").toBeDefined();
+    const quoted = withProse(g, `stage-${stage.n}:read`, `<p>The value ${shown} is shown.</p>`);
+    expect(numberProblems(quoted)).toEqual([]);
+    expect(
+      numberProblems(
+        withProse(g, `stage-${stage.n}:read`, "<p>The value 98765 is shown.</p>"),
+      ).join("\n"),
+    ).toMatch(/98765/);
   });
 });

@@ -84,6 +84,12 @@ async function expectResult(page: Page, ex: ExampleFiles): Promise<void> {
         );
       }
     }
+  } else if (result.kind === "value") {
+    // The pane shows a record or a list as a tree. What Copy gives for it is the text that the page shows.
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await expect(page.locator("forge-output ul.tree")).toBeVisible({ timeout: 60_000 });
+    await page.locator("forge-output").getByRole("button", { name: "Copy", exact: true }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(result.text);
   } else if (ex.meta.result.view === "hex") {
     // Bytes in any encoding: the output pane shows UTF-8 bytes as text first, so switch it to its hex view.
     const hex = page.locator("forge-output forge-hex-view");

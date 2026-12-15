@@ -273,6 +273,8 @@ export function shownNumbers(s: StageFiles, result: ResultFile | null = s.result
     out.add(result.columns.length);
   } else if (result?.kind === "bytes" && result.text !== null) {
     valueNumbers(result.text, out);
+  } else if (result?.kind === "value") {
+    valueNumbers(result.text, out);
   }
   sizes(s.input, s.meta.input, out);
   for (const [i, t] of s.tabs.entries()) sizes(t.bytes, s.meta.tabs[i], out);

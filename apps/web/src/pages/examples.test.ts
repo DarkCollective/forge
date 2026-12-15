@@ -340,7 +340,11 @@ describe.each(keys)("the example %s", (name) => {
     const e = ex();
     const html = e.pageHtml as string;
     expect(html).toContain(escapeText(e.meta.result.caption));
-    expect(e.result?.kind).toBe(e.meta.result.view === "table" ? "table" : "bytes");
+    // A table is shown as a table, a record or a list (kind value) as text, and bytes as text or hex.
+    expect(e.result?.kind).toBe(
+      e.meta.result.view === "table" ? "table" : e.result?.kind === "value" ? "value" : "bytes",
+    );
+    if (e.result?.kind === "value") expect(e.meta.result.view).toBe("text");
     // The pane has a hex view for bytes only; a str, int, num or bool is shown as its text.
     if ((runs.get(name) as Run).scalar) expect(e.meta.result.view).toBe("text");
   });
@@ -396,7 +400,11 @@ describe("the index of the examples", () => {
     const fixture = Object.keys(generatedPageEntries(FIXTURE).entries).filter((k) =>
       k.includes("/examples/"),
     );
-    expect(fixture).toEqual(packExamples(FIXTURE).map((e) => `packs/${e.pack}/examples/${e.slug}`));
+    expect([...fixture].sort()).toEqual(
+      packExamples(FIXTURE)
+        .map((e) => `packs/${e.pack}/examples/${e.slug}`)
+        .sort(),
+    );
   });
 
   test("the sitemap lists the index and every core example", () => {

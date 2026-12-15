@@ -29,7 +29,8 @@ import type { WorkerPackEntry } from "@forge/packs";
 import type { Catalogue } from "@forge/ops";
 import { createNodeProvider } from "@forge/ops/node";
 import { createBakerCore } from "@forge/worker";
-import type { Baker } from "@forge/worker";
+import type { Baker, OutputValue } from "@forge/worker";
+import { outputText } from "../io/output-model.js";
 import { WORKER_PACKS } from "../bake/worker-packs.generated.js";
 import { generate } from "../../../../packages/packs/dist/gen/generate.js";
 import { catalogueWithPacks } from "./examples.js";
@@ -88,9 +89,9 @@ const qnames = (c: Catalogue): Set<string> => new Set(c.ops.map((o) => `${o.voca
 
 /**
  * The file result.json holds for the final value of a run. A table is a table, bytes are bytes, and a str, int, num or bool is
- * the UTF-8 bytes of its text (the output pane shows its text, so the view is `text`). A list, a record or any other value is
- * refused: result.json has no kind for it (UI.md section 8.4), so the pipeline must end on a step that makes it into text or
- * JSON, or into a table.
+ * the UTF-8 bytes of its text (the output pane shows its text, so the view is `text`). A record or a list, with whatever is
+ * nested in it, is the `value` kind: the text that the app itself gives for it (`outputText`, the text of Copy and Download).
+ * What the pane has no text for is refused: a quotation or a file, and an extension value that is not a table.
  */
 export function toResult(
   label: string,
@@ -115,6 +116,10 @@ export function toResult(
       scalar: true,
     };
   }
+  if (kind === "list" || kind === "record") {
+    const text = outputText(output as unknown as OutputValue);
+    return { result: { kind: "value", text: text ?? "" }, scalar: false };
+  }
   if (kind === "ext") {
     try {
       const table = JSON.parse(output["text"] as string) as {
@@ -134,7 +139,7 @@ export function toResult(
   const what =
     kind === "ext" ? `a value of kind ${String(output["extKind"])}` : `a ${String(kind)}`;
   throw new Error(
-    `${label}: the pipeline ends on ${what}, which result.json cannot hold (it holds a table, text or bytes): add a last step that turns it into text or JSON`,
+    `${label}: the pipeline ends on ${what}, which the page cannot show as the app does (it shows a table, text, bytes, a record or a list): end on one of those`,
   );
 }
 
