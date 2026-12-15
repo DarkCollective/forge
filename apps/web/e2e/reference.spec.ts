@@ -268,7 +268,7 @@ test("the generated tree has no broken internal link", () => {
   const broken: string[] = [];
   for (const file of [
     ...files,
-    ...["about", "privacy", "terms", "security", "accessibility", "packs"].map((n) =>
+    ...["about", "support", "privacy", "terms", "security", "accessibility", "packs"].map((n) =>
       join(dist, n, "index.html"),
     ),
     ...stablePackIds().map((id) => join(dist, "packs", id, "index.html")),
@@ -350,11 +350,12 @@ test("Open in Forge on a CR LF example runs the same bytes as Try it (WP 6.18)",
   );
 });
 
-test("the sitemap lists the pages and keeps the existing entries", async ({ request }) => {
+test("the sitemap lists every page of the build", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
   for (const p of [
     "/",
     "/about/",
+    "/support/",
     "/examples/",
     ...exampleSummaries().map((e) => e.path),
     "/privacy/",
@@ -375,9 +376,9 @@ test("the sitemap lists the pages and keeps the existing entries", async ({ requ
     );
   }
   // The index of the examples is one of the pages above; each example directory adds one page of its own. The packs add the index,
-  // a page for each stable pack, and each guide and pack example (UI.md section 8.4); the pages of packs are not in public/.
+  // a page for each stable pack, and each guide and pack example (UI.md section 8.4);
   const packPages = 1 + stablePackIds().length + packGuides().length + packExamples().length;
-  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 8 + exampleSummaries().length + packPages);
+  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 9 + exampleSummaries().length + packPages);
 });
 
 test("the site navigation and the More menu reach the index", async ({ page }) => {

@@ -24,12 +24,7 @@ import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import type { Catalogue, HelpDoc } from "@forge/ops";
 import { readPackFacts } from "@forge/packs/vite";
-import {
-  addToSitemap,
-  buildReferencePages,
-  buildSearchIndex,
-  pagePackIds,
-} from "./src/pages/build.js";
+import { buildReferencePages, buildSearchIndex, pagePackIds } from "./src/pages/build.js";
 import type { PackPages, ReferencePage, RelixReferenceFile } from "./src/pages/build.js";
 import { packGuides } from "./src/pages/content-fs.js";
 
@@ -114,7 +109,7 @@ export async function generate(
 
 /**
  * Build: after the bundle is written, fill the built template for every page, write them under
- * dist/ops/, add them to dist/sitemap.xml and remove the template. Called by the flatten plugin before
+ * dist/ops/ and remove the template. Called by the flatten plugin before
  * it removes dist/pages (closeBundle hooks may run in parallel, so the order is made explicit there).
  */
 export async function writeReferencePages(outDir: string): Promise<void> {
@@ -132,8 +127,6 @@ export async function writeReferencePages(outDir: string): Promise<void> {
   }
   writeFileSync(join(outDir, SEARCH_INDEX_FILE), index);
   bytes += Buffer.byteLength(index);
-  const sitemapFile = join(outDir, "sitemap.xml");
-  writeFileSync(sitemapFile, addToSitemap(readFileSync(sitemapFile, "utf8"), pages));
   rmSync(templateFile, { force: true });
   const ms = Math.round(performance.now() - started);
   console.log(`reference pages: ${pages.length} pages, ${(bytes / 1024).toFixed(0)} KiB, ${ms} ms`);

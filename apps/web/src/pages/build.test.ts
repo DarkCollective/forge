@@ -20,10 +20,10 @@ import { generate } from "../../../../packages/packs/dist/gen/generate.js";
 import { decodeShare } from "@forge/recipe";
 import type { Catalogue, CatalogueOp, HelpDoc, HelpOp } from "@forge/ops";
 import { beforeAll, describe, expect, test } from "vitest";
+import { buildSitemap } from "./sitemap.js";
 import {
   BODY_MARKER,
   HEAD_MARKER,
-  addToSitemap,
   buildReferencePages,
   fillTemplate,
   pagePackIds,
@@ -87,6 +87,7 @@ describe("real pages", () => {
     const site = new Set([
       "/",
       "/about/",
+      "/support/",
       "/examples/",
       "/packs/",
       "/privacy/",
@@ -339,7 +340,7 @@ describe("hostile data", () => {
   });
 });
 
-describe("template and sitemap", () => {
+describe("template", () => {
   const parts = {
     title: "T",
     description: 'D "q" $&',
@@ -353,21 +354,17 @@ describe("template and sitemap", () => {
     expect(out).toContain("<p>$&amp; $1 $&#96;</p>");
   });
 
+  test("fillTemplate adds the sharing tags, with the page's own title, description and URL", () => {
+    const out = fillTemplate(TEMPLATE, parts);
+    expect(out).toContain('<meta property="og:title" content="T" />');
+    expect(out).toContain('<meta property="og:description" content="D &quot;q&quot; $&amp;" />');
+    expect(out).toContain('<meta property="og:url" content="https://x/" />');
+    expect(out).toContain('content="https://forge.darkcollective.com/og-image.png"');
+  });
+
   test("fillTemplate demands each marker exactly once", () => {
     expect(() => fillTemplate("<head></head>" + BODY_MARKER, parts)).toThrow(/exactly once/);
     expect(() => fillTemplate(TEMPLATE + BODY_MARKER, parts)).toThrow(/exactly once/);
-  });
-
-  test("the sitemap keeps its entries and gains the pages", () => {
-    const base =
-      '<?xml version="1.0"?>\n<urlset>\n  <url>\n    <loc>https://forge.darkcollective.com/about/</loc>\n  </url>\n</urlset>\n';
-    const out = addToSitemap(base, pages);
-    expect(out.startsWith(base.slice(0, base.indexOf("</urlset>")))).toBe(true);
-    expect(out).toContain("<loc>https://forge.darkcollective.com/about/</loc>");
-    expect(out).toContain("<loc>https://forge.darkcollective.com/ops/</loc>");
-    expect(out).toContain("<loc>https://forge.darkcollective.com/ops/pbkdf2/derive/</loc>");
-    expect(count(out, /<loc>/g)).toBe(1 + pages.length);
-    expect(out.trimEnd().endsWith("</urlset>")).toBe(true);
   });
 });
 
@@ -401,7 +398,7 @@ describe("the Relix pack's pages", () => {
   test("every relix word has a page and is in the index and the sitemap", () => {
     expect(all.length).toBe(catalogue.ops.length + packCatalogue.ops.length + 1);
     const index = all[0]?.html ?? "";
-    const sitemap = addToSitemap("<urlset>\n</urlset>\n", all);
+    const sitemap = buildSitemap(all);
     for (const op of packCatalogue.ops) {
       expect(pageOf(op), op.qname).toContain("<h1>");
       expect(index).toContain(`<a href="${opPath(op)}">`);

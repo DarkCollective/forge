@@ -20,9 +20,10 @@ import { mergeCatalogues } from "@forge/packs";
 import { encodeShare } from "@forge/recipe";
 import type { Catalogue, CatalogueOp, HelpDoc } from "@forge/ops";
 import { planTryIt } from "../ops/try-it.js";
-import { SITE_ORIGIN, describe, renderIndexPage, renderOpPage } from "./render.js";
+import { describe, renderIndexPage, renderOpPage } from "./render.js";
 import type { PackRef, PageParts, RenderData } from "./render.js";
-import { escapeText, h } from "./html.js";
+import { h } from "./html.js";
+import { headTags } from "./seo.js";
 import type { SafeHtml } from "./html.js";
 import { RELIX_HOST, relixReferenceUrl } from "./relix-links.js";
 import { CORE } from "../ops/scope.js";
@@ -58,11 +59,7 @@ export function fillTemplate(template: string, parts: PageParts): string {
   const body = once(template, BODY_MARKER);
   if (head > body)
     throw new Error("reference pages: the head marker must come before the body marker");
-  const meta = [
-    `<title>${escapeText(parts.title)}</title>`,
-    `<meta name="description" content="${escapeText(parts.description)}" />`,
-    `<link rel="canonical" href="${escapeText(parts.canonical)}" />`,
-  ].join("\n    ");
+  const meta = headTags(parts);
   return (
     template.slice(0, head) +
     meta +
@@ -330,15 +327,4 @@ export function buildUsedIn(guides: readonly GuideFiles[]): UsedInFile {
   const ops: Record<string, readonly UsedInEntry[]> = {};
   for (const qname of [...found.keys()].sort()) ops[qname] = found.get(qname) as UsedInEntry[];
   return { v: 1, ops };
-}
-
-/** The sitemap with the reference pages added before the closing tag; the existing entries are kept. */
-export function addToSitemap(sitemap: string, pages: readonly { readonly path: string }[]): string {
-  const close = "</urlset>";
-  const at = sitemap.lastIndexOf(close);
-  if (at < 0) throw new Error("reference pages: sitemap.xml has no </urlset>");
-  const entries = pages
-    .map((p) => `  <url>\n    <loc>${escapeText(SITE_ORIGIN + p.path)}</loc>\n  </url>\n`)
-    .join("");
-  return sitemap.slice(0, at) + entries + sitemap.slice(at);
 }

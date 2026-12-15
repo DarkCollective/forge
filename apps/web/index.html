@@ -8,8 +8,30 @@
       content="Forge is a browser-only toolkit for codes, ciphers and data encodings. Nothing leaves your browser."
     />
     <meta name="color-scheme" content="light dark" />
+    <link rel="canonical" href="https://forge.darkcollective.com/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Forge</title>
+    <title>Forge: codes, ciphers and data encodings in your browser</title>
+    <!-- Data for search engines, not code: it is not executed, so the strict CSP does not touch it. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Forge",
+        "url": "https://forge.darkcollective.com/",
+        "inLanguage": "en",
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "Forge",
+          "url": "https://forge.darkcollective.com/",
+          "description": "A browser-only toolkit for codes, ciphers and data encodings. Build a pipeline from operations; everything runs in your browser.",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Any (web browser)",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "license": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      }
+    </script>
   </head>
   <body>
     <forge-app></forge-app>

@@ -19,7 +19,7 @@
 // closure (content-harness.ts), asks the Relix pack's viewer for the Relix text when the pipeline has Relix steps, and checks
 // that every generated file of the example is what those runs and the example's own files give: result.json, relix.txt, the
 // page index.html (made from the one template and the files, and its Open in Forge link, compared by what it opens) and, for
-// the core examples, the index page, and that the sitemap lists them. The generated files of a pack's example are in
+// the core examples and the index page. The generated files of a pack's example are in
 // apps/web/pages/packs/<id>/examples/<slug>/, never in the pack. Adding an example needs no change here. To write the
 // generated files after a change to an example, the catalogue or the engine (after `npm run build`, which the pack workers and
 // the catalogues come from):
@@ -48,7 +48,6 @@ import {
   examplePage,
   examplePath,
   indexPage,
-  sitemapWith,
   usedOps,
   usesRelix,
 } from "./examples-page.js";
@@ -60,7 +59,6 @@ import { slugSegment } from "./slug.js";
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 const examplesDir = here("../../pages/examples/");
-const sitemapFile = here("../../public/sitemap.xml");
 const WRITE = process.env["FORGE_EXAMPLES_WRITE"] === "1";
 
 /** The fixture pack (testdata/packs/<id>/): a guide and an example, with their generated files in testdata/generated/. */
@@ -197,11 +195,6 @@ beforeAll(async () => {
   const indexFile = `${examplesDir}index.html`;
   const index = indexPage(template, listed(), harness.pageEnv(harness.packIds));
   writeGenerated(indexFile, await formatted(index, indexFile), SOURCE_DIRS);
-  writeGenerated(
-    sitemapFile,
-    sitemapWith(readFileSync(sitemapFile, "utf8"), coreSlugs),
-    SOURCE_DIRS,
-  );
 }, 300_000);
 
 afterAll(async () => {
@@ -353,7 +346,7 @@ describe.each(keys)("the example %s", (name) => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// The index, the build and the sitemap
+// The index and the build
 // ---------------------------------------------------------------------------------------------
 
 describe("the index of the examples", () => {
@@ -407,16 +400,6 @@ describe("the index of the examples", () => {
         .map((e) => `packs/${e.pack}/examples/${e.slug}`)
         .sort(),
     );
-  });
-
-  test("the sitemap lists the index and every core example", () => {
-    const sitemap = readFileSync(sitemapFile, "utf8");
-    expect(sitemap, "the sitemap is stale: FORGE_EXAMPLES_WRITE=1 refreshes it").toBe(
-      sitemapWith(sitemap, coreSlugs),
-    );
-    for (const s of coreSlugs) {
-      expect(sitemap).toContain(`<loc>https://forge.darkcollective.com/examples/${s}/</loc>`);
-    }
   });
 });
 

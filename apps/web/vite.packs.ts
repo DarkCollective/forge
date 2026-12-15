@@ -16,16 +16,16 @@
 // Vite wiring of the pack pages (UI.md section 8.4): `/packs/`, `/packs/<id>/` and `/packs/used-in.json`. Built like the
 // reference pages (vite.reference.ts): the pages are filled at build from a template and nothing of them is committed; in
 // `vite dev` they are served from memory. The guide and example pages are generated and committed (they are Vite entries,
-// vite.pages.ts), so the build only adds their lines to the sitemap. All the logic is in src/pages/ (unit tested).
+// vite.pages.ts), so the build only lists them in the sitemap (vite.seo.ts). All the logic is in src/pages/ (unit tested).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
-import { USED_IN_FILE, USED_IN_PATH, addToSitemap, buildUsedIn } from "./src/pages/build.js";
+import { USED_IN_FILE, USED_IN_PATH, buildUsedIn } from "./src/pages/build.js";
 import type { ReferencePage } from "./src/pages/build.js";
 import { CONTENT_ROOTS, listPackExamples, listPackGuides } from "./src/pages/content-fs.js";
 import { readPackExample, readPackGuide } from "./src/pages/content-fs.js";
-import { buildPackPages, packFacts, packSitemapPaths } from "./src/pages/packs-page.js";
+import { buildPackPages, packFacts } from "./src/pages/packs-page.js";
 import type { PackContent } from "./src/pages/packs-page.js";
 import { readPacks } from "./vite.reference.js";
 
@@ -62,25 +62,23 @@ export function readPackContent(): PackContent[] {
 export function generatePacks(template: string): {
   pages: ReferencePage[];
   usedIn: string;
-  paths: string[];
 } {
   const packs = readPackContent();
   return {
     pages: buildPackPages(template, packs),
     usedIn: JSON.stringify(buildUsedIn(packs.flatMap((p) => p.guides))),
-    paths: packSitemapPaths(packs),
   };
 }
 
 /**
  * Build: after the bundle is written and the generated pages are flattened to dist/packs/, fill the built template for the
- * index and every pack, write used-in.json, add the pages, the guides and the pack examples to dist/sitemap.xml. Called by the
+ * index and every pack, write used-in.json. Called by the
  * flatten plugin before it removes dist/pages (which holds the template).
  */
 export function writePackPages(outDir: string): void {
   const started = performance.now();
   const template = readFileSync(join(outDir, PACKS_TEMPLATE_BUILT), "utf8");
-  const { pages, usedIn, paths } = generatePacks(template);
+  const { pages, usedIn } = generatePacks(template);
   let bytes = 0;
   for (const page of pages) {
     const file = join(outDir, page.file);
@@ -90,14 +88,6 @@ export function writePackPages(outDir: string): void {
   }
   writeFileSync(join(outDir, USED_IN_FILE), usedIn);
   bytes += Buffer.byteLength(usedIn);
-  const sitemapFile = join(outDir, "sitemap.xml");
-  writeFileSync(
-    sitemapFile,
-    addToSitemap(
-      readFileSync(sitemapFile, "utf8"),
-      paths.map((path) => ({ path })),
-    ),
-  );
   rmSync(join(outDir, PACKS_TEMPLATE_BUILT), { force: true });
   const ms = Math.round(performance.now() - started);
   console.log(`pack pages: ${pages.length} pages, ${(bytes / 1024).toFixed(0)} KiB, ${ms} ms`);

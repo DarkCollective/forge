@@ -22,6 +22,7 @@ import { pageInputs, referenceTemplateInput } from "./vite.pages.js";
 import { packRegistryOverride } from "./vite.pack-registry.js";
 import { referencePagesDev, writeReferencePages } from "./vite.reference.js";
 import { packPagesDev, packsTemplateInput, writePackPages } from "./vite.packs.js";
+import { seoHead, writeSitemap } from "./vite.seo.js";
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
@@ -29,7 +30,8 @@ const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 // dist/pages/<name>/index.html. CloudFront needs them at the root: dist/<name>/index.html, and
 // dist/404.html for the error response. This moves them after the bundle is written. Their asset
 // URLs are already absolute (/assets/...), so they keep working from any depth. It then writes the
-// generated operation pages (vite.reference.ts) from the built template, which it removes with dist/pages.
+// generated operation pages (vite.reference.ts) from the built template, which it removes with dist/pages. The sitemap is
+// written last, from the pages that are there (vite.seo.ts).
 // Dev: the pages are at /pages/<name>/ (e.g. http://localhost:5173/pages/about/); /404.html is
 // only served by CloudFront and by `vite preview` of the built dist.
 function flattenPages(outDir: string): Plugin {
@@ -50,6 +52,8 @@ function flattenPages(outDir: string): Plugin {
       await writeReferencePages(outDir);
       // The pack pages and used-in.json come after: the generated guide and example pages are already at dist/packs/.
       writePackPages(outDir);
+      // The sitemap lists the finished build: every page that is not marked noindex.
+      writeSitemap(outDir);
       rmSync(pagesDir, { recursive: true, force: true });
     },
   };
@@ -111,6 +115,7 @@ export default defineConfig({
   },
   plugins: [
     packRegistryOverride(REGISTRY_DIR),
+    seoHead(),
     flattenPages(here(`./${OUT_DIR}`)),
     referencePagesDev(),
     packPagesDev(),

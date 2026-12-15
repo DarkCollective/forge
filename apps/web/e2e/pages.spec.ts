@@ -32,6 +32,7 @@ const PACK_PAGES = [
 
 const PAGES = [
   ["/about/", /About/i],
+  ["/support/", /Support/i],
   ["/examples/", /Examples/i],
   ...PACK_PAGES,
   ...exampleSummaries().map(
@@ -53,6 +54,32 @@ for (const [path, heading] of PAGES) {
     // The page is styled (the stylesheet loaded and applied): the body has a non-default font.
     const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
     expect(font).not.toMatch(/^"?Times/);
+  });
+
+  test(`${path} has its canonical link and the tags for search and sharing`, async ({ page }) => {
+    await page.goto(path);
+    const url = `https://forge.darkcollective.com${path}`;
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", url);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", url);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /\S/);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /\S/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      "https://forge.darkcollective.com/og-image.png",
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image",
+    );
+    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+      "href",
+      "/apple-touch-icon.png",
+    );
+    // The same title and description as the page's own, and no tag twice.
+    const title = await page.title();
+    await expect(page.locator('meta[property="og:title"]')).toHaveCount(1);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
   });
 
   test(`${path} without the trailing slash is rewritten like CloudFront`, async ({ page }) => {
@@ -91,6 +118,65 @@ for (const [path, type] of [
     expect((await response.text()).length).toBeGreaterThan(10);
   });
 }
+
+for (const path of ["/og-image.png", "/apple-touch-icon.png"]) {
+  test(`${path} is a PNG under 100 kB`, async ({ request }) => {
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("image/png");
+    expect((await response.body()).length).toBeLessThan(100_000);
+  });
+}
+
+test("the home page has its canonical link, its sharing tags and the JSON-LD description", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://forge.darkcollective.com/",
+  );
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "website");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://forge.darkcollective.com/og-image.png",
+  );
+  const ld = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent()) ?? "",
+  ) as { "@type": string; about: Record<string, unknown> };
+  expect(ld["@type"]).toBe("WebSite");
+  expect(ld.about).toMatchObject({
+    "@type": "SoftwareApplication",
+    applicationCategory: "DeveloperApplication",
+    isAccessibleForFree: true,
+    offers: { price: "0" },
+  });
+});
+
+test("the 404 page is not indexed", async ({ page }) => {
+  await page.goto("/does/not/exist");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});
+
+test.describe("the sitemap", () => {
+  test("lists the support page and an operation page, and not the 404 page", async ({
+    request,
+  }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    expect(xml).toContain("<loc>https://forge.darkcollective.com/support/</loc>");
+    expect(xml).toContain("<loc>https://forge.darkcollective.com/ops/relix/rolling/</loc>");
+    expect(xml).not.toContain("forge.darkcollective.com/404");
+  });
+
+  test("lists each page of the site once", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1] as string);
+    expect(locs.length).toBeGreaterThan(100);
+    expect(new Set(locs).size).toBe(locs.length);
+    for (const loc of locs) expect(loc.startsWith("https://forge.darkcollective.com/")).toBe(true);
+    expect(locs).toContain("https://forge.darkcollective.com/");
+  });
+});
 
 test("responses carry the production security headers", async ({ request }) => {
   const h = (await request.get("/")).headers();

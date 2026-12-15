@@ -21,6 +21,7 @@
 // markup is the prose of an example (prose.html), which the repository's authors write, and the template.
 import { showCell } from "../io/table-model.js";
 import { escapeText } from "./html.js";
+import { headTags } from "./seo.js";
 import { SITE_ORIGIN, flCalls, opNames } from "./examples-fs.js";
 import type { ExampleFiles, InputMeta, ProseSection, ResultFile } from "./examples-fs.js";
 import { relixReferenceUrl } from "./relix-links.js";
@@ -415,11 +416,11 @@ export function fillTemplate(template: string, parts: PageParts): string {
       throw new Error(`examples: the template must contain ${marker} exactly once`);
     }
   }
-  const head = [
-    `<title>${escapeText(parts.title)}</title>`,
-    `<meta name="description" content="${escapeText(parts.description)}" />`,
-    `<link rel="canonical" href="${escapeText(SITE_ORIGIN + parts.path)}" />`,
-  ].join("\n    ");
+  const head = headTags({
+    title: parts.title,
+    description: parts.description,
+    canonical: SITE_ORIGIN + parts.path,
+  });
   const current = `aria-current="${parts.path === "/examples/" || parts.path === "/packs/" ? "page" : "true"}"`;
   return template
     .split(HEAD_MARKER)
@@ -458,29 +459,4 @@ export function indexPage(
     path: "/examples/",
     main: indexMain(examples, env),
   });
-}
-
-/**
- * The sitemap with an entry for the index and for every example, in place of the entries of /examples/ it has. The
- * other entries are kept as they are, and so is the date of an entry that exists; a new one gets the date of the index.
- */
-export function sitemapWith(sitemap: string, slugs: readonly string[]): string {
-  const entryRe = new RegExp(
-    `  <url>\\n    <loc>${SITE_ORIGIN}(/examples/[^<]*)</loc>\\n(?:    <lastmod>([^<]*)</lastmod>\\n)?  </url>\\n`,
-    "g",
-  );
-  const dates = new Map<string, string>();
-  let at = -1;
-  for (const m of sitemap.matchAll(entryRe)) {
-    if (at < 0) at = m.index ?? 0;
-    if (m[2] !== undefined) dates.set(m[1] as string, m[2]);
-  }
-  if (!dates.has("/examples/"))
-    throw new Error("examples: sitemap.xml has no dated entry for /examples/");
-  const fallback = dates.get("/examples/") as string;
-  const entry = (path: string): string =>
-    `  <url>\n    <loc>${SITE_ORIGIN}${path}</loc>\n    <lastmod>${dates.get(path) ?? fallback}</lastmod>\n  </url>\n`;
-  const block = ["/examples/", ...slugs.map((s) => `/examples/${s}/`)].map(entry).join("");
-  const rest = sitemap.replace(entryRe, "");
-  return rest.slice(0, at) + block + rest.slice(at);
 }
