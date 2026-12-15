@@ -1,0 +1,523 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Is this recovery phrase well formed? | Forge guides</title>
+    <meta
+      name="description"
+      content="Check the words and the checksum of a word-list recovery phrase, see what it stands for, and see why the seed alone proves nothing."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/identifiers/guides/recovery-phrase/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/identifiers/">Identifiers</a>
+      </p>
+      <h1>Is this recovery phrase well formed?</h1>
+      <p class="lead">
+        Check the words and the checksum of a word-list recovery phrase, see what it stands for, and
+        see why the seed alone proves nothing.
+      </p>
+      <p class="tags"><span class="tag">Identifiers pack</span></p>
+      <p>
+        Uses the Identifiers pack, which Forge asks to turn on when you open a link. Everything runs
+        in your browser.
+      </p>
+      <p>
+        A recovery phrase is a short list of words from a fixed word list. It stands for a secret
+        number, and it has a checksum built in, so that a mistyped word is usually caught. This
+        guide uses the standard word-list phrase, BIP thirty-nine. It covers the word list, the
+        checksum, what the phrase stands for, and the seed that comes from it.
+      </p>
+      <p>
+        The phrase is made up. Stage 1 makes it with the encode operation of the pack from entropy
+        that was made up for this guide, so it belongs to no wallet and holds no funds. Do not put
+        money behind it. Never paste a real recovery phrase into a page or a link: a Forge link
+        holds its data as plain text, not encrypted. Check a real phrase only on a machine and a
+        tool that you trust.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Where does a test phrase come from?</a></li>
+        <li><a href="#stage-2">Is the phrase well formed?</a></li>
+        <li><a href="#stage-3">What does a changed word do to the verdict?</a></li>
+        <li><a href="#stage-4">What entropy does the phrase stand for?</a></li>
+        <li><a href="#stage-5">What seed does the phrase make?</a></li>
+        <li><a href="#stage-6">What does a passphrase change?</a></li>
+        <li><a href="#stage-7">Does the seed check the words?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Where does a test phrase come from?</h2>
+        <p>
+          A phrase is made from entropy, which is a block of random bytes. The entropy here is
+          sixteen bytes that were made up, written as hex digits. The first step turns the hex into
+          bytes. The encode step adds a checksum, which is the first bits of a hash of the entropy,
+          cuts the whole into groups of eleven bits and writes one word of the list for each group.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li><code>bip39:encode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/bip39/encode/"><code>bip39:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY2xbsMwDET_hbMHUaRES79SdKBEqg4KxEbdIUDgf686BshyuHs3vCeM_efLoeIC568fJ9SPJ3zf7gYV9gOW_6iw-aOa9918kk3PbbLItPooiVPKUZGHIGJJMUxooYecUcOsqLko2ZwrijQvhUYPvMK1vDG120Gl-v3VhdRz6dIoSyTvbImaskrPaah36y6DJUVWa6YhskkrscxTaG0twPV5_QE&amp;i=0NDdhNmVlYzcyMWQ2ZDcxMGVmZTM2NThiZmUyZWU1NTg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Made-up entropy, as hex digits</figcaption>
+          <pre class="code">47a6eec721d6d710efe3658bfe2ee558</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the twelve words that stand for the entropy</figcaption>
+          <pre class="code">
+element danger range dry hope mask sauce hole message vapor rich radar</pre>
+        </figure>
+        <p>
+          The result is twelve words: element danger range dry hope mask sauce hole message vapor
+          rich radar. Sixteen bytes of entropy give twelve words. The pack takes entropy of sixteen
+          to thirty-two bytes and gives twelve, fifteen, eighteen, twenty-one or twenty-four words.
+          The next stages use this phrase.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          This is how to make a test phrase of your own: take made-up entropy and let the operation
+          write the words. Do not make a phrase for real money with a tool that you cannot trust.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-2">stage 2: Is the phrase well formed?</a>.
+        </p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Is the phrase well formed?</h2>
+        <p>
+          Is the phrase well formed? That means: twelve, fifteen, eighteen, twenty-one or
+          twenty-four words, every word on the list, and a checksum that fits the rest. The
+          operation answers true or false. It does not raise an error for a bad phrase.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>bip39:validate</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bip39/validate/"><code>bip39:validate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcgxDsMgDEDRu3jOYCAJmKtUHWwwDWrVoBJ1iXL30j_84Z1Q9s9DIZoJ-qGtQ7yd8KzvDBH2BtN_EaQ2R_HLr5r50KEb9224WhLOBVMqhORG6MwcEnIQWlYW60vwRLKSBI9o0pxpYVGUQs4KXPfrBw&amp;i=1FYtbCoAwEMSuMlcbuoMV-2K3Ct7e9SsEEjV1jQ3jOOTwHzB_UecSOuNC8C5Kb-mKYAYP18z4LDUPo38&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The recovery phrase, made for this guide</figcaption>
+          <pre class="code">
+element danger range dry hope mask sauce hole message vapor rich radar</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: whether the phrase is well formed</figcaption>
+          <pre class="code">true</pre>
+        </figure>
+        <p>
+          The answer is true. All twelve words are on the list and the checksum fits. That says that
+          the phrase has no typing mistake that the checksum can see. It does not say that this is
+          the phrase of anyone's wallet.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A true answer means you can go on to see what the phrase stands for, in stage 4. A false
+          answer means a mistake: stage 3 shows what one does.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-4">It is well formed</a> (stage 4: What entropy does the phrase stand
+            for?)
+          </li>
+          <li>
+            <a href="#stage-3">It is not well formed</a> (stage 3: What does a changed word do to
+            the verdict?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What does a changed word do to the verdict?</h2>
+        <p>
+          What does a mistake do? The input is the phrase with its last word changed to another word
+          of the list. The step runs the same check.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>bip39:validate</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bip39/validate/"><code>bip39:validate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcgxDsMgDEDRu3jOYCAJmKtUHWwwDWrVoBJ1iXL30j_84Z1Q9s9DIZoJ-qGtQ7yd8KzvDBH2BtN_EaQ2R_HLr5r50KEb9224WhLOBVMqhORG6MwcEnIQWlYW60vwRLKSBI9o0pxpYVGUQs4KXPfrBw&amp;i=1FYvbCcAwDMRWudVMfDQhDwe7DXT7ul9CIHFwct1QWRcd_gPqL6ptYkp0hDyF6SOdEZLBkW0Zt1Lz0GYf&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The phrase with its last word changed</figcaption>
+          <pre class="code">
+element danger range dry hope mask sauce hole message vapor rich radio</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: whether the changed phrase is well formed</figcaption>
+          <pre class="code">false</pre>
+        </figure>
+        <p>
+          The answer is false. Every word is still on the list, and the checksum no longer fits. The
+          checksum for twelve words is only four bits long, so a phrase with a wrong word can pass
+          it by chance.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The check catches most slips and not all. A phrase that passes has no slip that the
+          checksum can see. A phrase that fails has a fault. Compare it with your written copy, word
+          by word.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-4">You want to see what the phrase stands for</a> (stage 4: What entropy
+            does the phrase stand for?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: What entropy does the phrase stand for?</h2>
+        <p>
+          A phrase and its entropy are two ways to write one number. The decode operation checks the
+          checksum, drops it, and gives the entropy. If the phrase is not well formed it stops with
+          an error, and so it is a check as well.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>bip39:decode</code></li>
+          <li><code>hex:encode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bip39/decode/"><code>bip39:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/encode/"><code>hex:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bc0xbsMwDIXhu3D2IJESTeoqRQdRpOugQGzUHQIEvnvdNcjw3vAt_xOW7ecroOUJjt_YD2gfT_i-3R0abDtM_9fAbjtp8xibx2VrP9ZLZUResrIWF7aEhQp2SmyktRt28xmNg02RspTh1glnmZGHD2WDc3rTWuPR4v5S0uG5p0F2Taij4GJewqQGz5dmrVJSqug1S2LGoqOKJOTuJAXOz_MP&amp;i=1FYtbCoAwEMSuMlcbuoMV-2K3Ct7e9SsEEjV1jQ3jOOTwHzB_UecSOuNC8C5Kb-mKYAYP18z4LDUPo38&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The recovery phrase, made for this guide</figcaption>
+          <pre class="code">
+element danger range dry hope mask sauce hole message vapor rich radar</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the entropy, as hex digits</figcaption>
+          <pre class="code">47a6eec721d6d710efe3658bfe2ee558</pre>
+        </figure>
+        <p>
+          The result is 47a6eec721d6d710efe3658bfe2ee558, the sixteen bytes of stage 1, as hex
+          digits. The words and the hex digits are the same secret in two spellings. Anyone who has
+          either has the secret, so both are kept private.
+        </p>
+        <h3>Decide</h3>
+        <p>The entropy is not the seed. A wallet works from the seed, which is the next stage.</p>
+        <p class="continue">
+          Continue to <a href="#stage-5">stage 5: What seed does the phrase make?</a>.
+        </p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: What seed does the phrase make?</h2>
+        <p>
+          A wallet does not use the words or the entropy directly. It works out a seed of sixty-four
+          bytes from the words and an optional passphrase, after about two thousand rounds of
+          HMAC-SHA512. The passphrase here is empty. The operation takes a moment.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>bip39:to-seed</code></li>
+          <li><code>hex:encode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bip39/to-seed/"><code>bip39:to-seed</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/encode/"><code>hex:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY07bsNADAXvwloB9i9yrxK4IJfcSAhgCZELA4Lu7nXlJsV7xRQzJ_Tt78eg-gmOh-0H1O8Tfte7QoVth-l9FWTdI9XH9nWY6YALH8vAwSS2VnKUPlMv6tWzcVKfSHtpMcfORCicJanNnrpjc8HYFUXpCNf0T2yxZ7V729Q-JaQ23K5FGcPIAUMXTSaYrcyDesqYnMtBs0dXSkjUMqILhTVigut2vQA&amp;i=1FYtbCoAwEMSuMlcbuoMV-2K3Ct7e9SsEEjV1jQ3jOOTwHzB_UecSOuNC8C5Kb-mKYAYP18z4LDUPo38&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The recovery phrase, made for this guide</figcaption>
+          <pre class="code">
+element danger range dry hope mask sauce hole message vapor rich radar</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the seed, as hex digits</figcaption>
+          <pre class="code">
+13325da8169c71840076050301dad14fba79bf0a9c6963cb5655979a982ec5d049d9838e93b0b3fe0d9327267c23d53d98673bb27e723d396951aafcc745478b</pre>
+        </figure>
+        <p>
+          The result is the seed, as hex digits. It begins 13325da8. The seed is what controls the
+          wallet, so it is as secret as the phrase. The words and the empty passphrase give the same
+          seed each time.
+        </p>
+        <h3>Decide</h3>
+        <p>Keep a seed as private as the phrase. A passphrase changes it: see the next stage.</p>
+        <p class="continue">
+          Continue to <a href="#stage-6">stage 6: What does a passphrase change?</a>.
+        </p>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: What does a passphrase change?</h2>
+        <p>
+          Add a passphrase, here the text example passphrase, to the same words. The passphrase is
+          part of the input of the seed.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>bip39:to-seed</code> with <code>passphrase</code> =
+            <code>example passphrase</code>
+          </li>
+          <li><code>hex:encode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bip39/to-seed/"><code>bip39:to-seed</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/encode/"><code>hex:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY5NisMwDEavUrTOgP8j-yrDLGRLnpRpGxN3UQi5-7ib0kUXEuJJPH071HX7FUh6gn6X1iF97_B3vjEkWBtMz5Ygn5uN6b5-dREesNFG13G7j6n3tmzUhwPkQdd2kdMbPCZYqC9jaSTbUoK3uc6xBtasScixdpFrKNbbSjFiJp8dy6xjVSTKCKnAmCsO1YdkizyS3MrKAq9PGMtwq2LzKLRk0NTMTjJ6CfOgOnp0SnnDXqMKwbhYPKIygdiig-Pn-Ac&amp;i=1FYtbCoAwEMSuMlcbuoMV-2K3Ct7e9SsEEjV1jQ3jOOTwHzB_UecSOuNC8C5Kb-mKYAYP18z4LDUPo38&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The recovery phrase, made for this guide</figcaption>
+          <pre class="code">
+element danger range dry hope mask sauce hole message vapor rich radar</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the seed with a passphrase, as hex digits</figcaption>
+          <pre class="code">
+ae1c01743ccec6bd1b762762f55521b564e2c0f84fd8e4144f83c2f87463f1fc3c956a44530dd7b6512ce2463dc1cddf651b0e3102f8a673d3d8ac3e0f54bb37</pre>
+        </figure>
+        <p>
+          The seed is different: it begins ae1c0174 and not 13325da8. The same twelve words with
+          another passphrase give another seed, and so another wallet. If you lose the passphrase,
+          the words alone cannot give the seed back.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Write down the passphrase with the care that you give the words, if there is one. Next, a
+          seed from a sentence that is no phrase at all.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-7">stage 7: Does the seed check the words?</a>.
+        </p>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: Does the seed check the words?</h2>
+        <p>
+          Does the seed check the words? The input is a sentence that is not a recovery phrase: its
+          words are not on the list and it has no checksum.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>bip39:to-seed</code></li>
+          <li><code>hex:encode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bip39/to-seed/"><code>bip39:to-seed</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/encode/"><code>hex:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY07bsNADAXvwloB9i9yrxK4IJfcSAhgCZELA4Lu7nXlJsV7xRQzJ_Tt78eg-gmOh-0H1O8Tfte7QoVth-l9FWTdI9XH9nWY6YALH8vAwSS2VnKUPlMv6tWzcVKfSHtpMcfORCicJanNnrpjc8HYFUXpCNf0T2yxZ7V729Q-JaQ23K5FGcPIAUMXTSaYrcyDesqYnMtBs0dXSkjUMqILhTVigut2vQA&amp;i=1K8nILFYAorz8EoVEhaLU5Pyy1KJKhYKMosTiVIVEoGBODgA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A sentence that is not a recovery phrase</figcaption>
+          <pre class="code">this is not a recovery phrase at all</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: a seed all the same, as hex digits</figcaption>
+          <pre class="code">
+88e3433f1c7cf6f9480982b4b313476675e19d11e5fe557c358f31e71d502083741d201849e992b6ec50ad2d6cd7e876482586b540900c206cc3601999f82806</pre>
+        </figure>
+        <p>
+          The result is a seed all the same, 88e3433f and on. The operation does not look at the
+          words or the checksum, and any text gives a seed. A seed made from a mistyped phrase looks
+          as good as a right one, and it would open a different wallet from the one you meant.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That ends the guide. Check the phrase first, as in stage 2, and only then work out a seed.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

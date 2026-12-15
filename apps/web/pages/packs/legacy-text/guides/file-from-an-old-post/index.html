@@ -1,0 +1,654 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I get a file back from an old Usenet or mail post? | Forge guides</title>
+    <meta
+      name="description"
+      content="Tell uuencode, xxencode and yEnc apart by their header lines and alphabets, decode each, and check a yEnc post with its CRC-32."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/legacy-text/guides/file-from-an-old-post/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/legacy-text/">Legacy text encodings</a>
+      </p>
+      <h1>How do I get a file back from an old Usenet or mail post?</h1>
+      <p class="lead">
+        Tell uuencode, xxencode and yEnc apart by their header lines and alphabets, decode each, and
+        check a yEnc post with its CRC-32.
+      </p>
+      <p class="tags"><span class="tag">Legacy text encodings pack</span></p>
+      <p>
+        Uses the Legacy text encodings pack, which Forge asks to turn on when you open a link.
+        Everything runs in your browser.
+      </p>
+      <p>
+        Files used to travel as text, in mail and in posts to Usenet groups. Three ways of turning
+        bytes into text are in the pack: uuencode, the old Unix way, xxencode, a variant of it, and
+        yEnc, which is used for Usenet binaries and adds little to the size. This guide tells the
+        three apart and gets the file back from each.
+      </p>
+      <p>
+        The file is made up: a note of four lines, with a size of 104 bytes. It was turned into the
+        three kinds of post with the encode operations of the pack, with the file name notes.txt. A
+        yEnc post has bytes that a text file cannot show, so the stages that use it give it as a hex
+        dump, and the first step of each turns the dump back into the post. The posts are cut to the
+        body of the article, without the mail or news header lines.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li>
+          <a href="#stage-1">Which kind of post is it, from the first character of each line?</a>
+        </li>
+        <li><a href="#stage-2">What do the first and last lines of a yEnc post say?</a></li>
+        <li><a href="#stage-3">How do I decode a uuencode post?</a></li>
+        <li><a href="#stage-4">How do I decode an xxencode post?</a></li>
+        <li><a href="#stage-5">How do I decode a yEnc post?</a></li>
+        <li><a href="#stage-6">What CRC-32 does the decoded file have?</a></li>
+        <li><a href="#stage-7">What does a damaged post give?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">
+          Stage 1: Which kind of post is it, from the first character of each line?
+        </h2>
+        <p>
+          Look at how each line starts. A uuencode post and an xxencode post open with the same
+          line: the word begin, a Unix file mode and a file name. So the begin line cannot tell them
+          apart. What can is the first character of each body line: it is a length character, and
+          each kind writes it in its own alphabet. The step keeps the first character of every line.
+          The two posts are one after the other, with an empty line between them.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>bytes-slice:take</code> with <code>start</code> = <code>0</code>,
+            <code>length</code> = <code>1</code>, <code>each-line</code> = <code>true</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bytes-slice/take/"><code>bytes-slice:take</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1LYxBDoMgEAD_smdMUGBVvtL0sMCiRqsG6KEx_r006WUOk8lcEI80MdhWQC58ZrCPC9ZlD2DhOEH8YMF9Cucmb4tnW2jl6k9K9Kr5BUx-brZlr5eS3ixg430q8_9JqYCVt4CZcnWAHIxu217qTjkcnZYqDKOKuu8oGI8StdNx4FF12iBGMjJirwYpkVBLD_fz_gI&amp;i=1bY7LboJAAEX38xViWmolGKDDyEsDmMEib5SBkpioxShJxSAs_PxCo7vuzuacew_HU1kNEISD6toem0l7b4EHU8rQLKgrRPzS4gejTJ_RBh7R7-4MwY6xz-j2VJryWDOpjUJDXaMjA3jqkl-P6K0_epFjBfHGXMjGYm--9SUWq0MqlRDedGVbfZrEwPIwG4MJZ70ulJgy5wLlq2TbbXzuwA4cqwKAwz9nz_aNJdHeToJ61UaXBztNEkOSIzg9xY7dcV7KSeF6rpVHKXsNoJ1E8IeAc3iwKgTvJRL8S-BYZL1spFVvin3JzEOOvXlOfu3KRfg0a5L7XCOBBd5_ZMGFTddLtgzre7fxzQDm7-wv&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Two posts, one after the other</figcaption>
+          <pre class="code">
+begin 644 notes.txt
+M4W!A&lt;F4@:V5Y&lt;R!A&lt;F4@:6X@=&amp;AE(&amp;)L=64@=&amp;EN+@I7871E&lt;B!T:&amp;4@&lt;&amp;QA
+M;G1S(&amp;]N($9R:61A&gt;2X*5&amp;AE(&#39;!A&lt;F-E;&quot;!W86ET&lt;R!I;B!T:&amp;4@&lt;VAE9&quot;X*
+.0F%C:R!B&gt;2!N;V]N+@H&#96;
+&#96;
+end
+
+begin 644 notes.txt
+hIr-VQaIUOqJtQm-VQaIUOKsUR4VZ647gRKIUR4Zi9UdLMLFZQW-oO4IUQ4lV
+hPbFn64xi62NmOKFVSGs8J4VZ65-VQaBZP0-rMKZoQm-dPW-oO4IUQqVZN0s8
+CEa3XOm-WSG-iPqxi9Uc+
++
+end</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the first character of each line</figcaption>
+          <pre class="code">
+b
+M
+M
+.
+&#96;
+e
+
+b
+h
+h
+C
++
+e</pre>
+        </figure>
+        <p>
+          The first post gives b for the begin line, then M, M, a dot, a grave accent and e for end.
+          The second gives b, then h, h, a C, a plus sign and e. The two posts were made with the
+          same line length, so M and h stand for the same number of bytes in the two alphabets. The
+          dot and the C are the length characters of the shorter last line of data. The grave accent
+          and the plus sign are the line of length zero that ends the data: the grave accent in
+          uuencode, the plus sign in xxencode.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A begin line with a mode and a name and lines that start with M is uuencode: stage 3. The
+          same begin line with lines that start with h is xxencode: stage 4. A post that opens with
+          =ybegin is yEnc: stage 2.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">The post opens with =ybegin</a> (stage 2: What do the first and last
+            lines of a yEnc post say?)
+          </li>
+          <li>
+            <a href="#stage-3">The post opens with begin and the lines start with M</a> (stage 3:
+            How do I decode a uuencode post?)
+          </li>
+          <li>
+            <a href="#stage-4">The post opens with begin and the lines start with h</a> (stage 4:
+            How do I decode an xxencode post?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What do the first and last lines of a yEnc post say?</h2>
+        <p>
+          A yEnc post has two lines of its own: =ybegin, with the line length, the size and the file
+          name, and =yend, with the size and a CRC. Between them are the data lines. The first step
+          turns the dump back into the bytes of the post. The second lists the runs of printable
+          characters, ten letters or longer, which picks out the two lines.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hexdump:decode</code></li>
+          <li>
+            <code>extract:strings</code> with <code>min-length</code> = <code>10</code>,
+            <code>match</code> = <code>printable</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hexdump/decode/"><code>hexdump:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/extract/strings/"><code>extract:strings</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY67bsUgEAX_ZWtH8q6BBX4lSgEL2FauH7KJdCXL_x7cpEpzijnFzAVlO8YMHjs4a95P8J8XfM9rAg_bDt0zHqb8Tj_L7lOWLeVGp3BOjTsjgVml1KNzaDAQDdZEKbFIQeuy6p0i0aVwFOq1JiLWwSW0xhIpuLt_bPldjyDVn_WY1_FseA9HWFrbBUuo8pj3dtUQX0_MMq8fr7yOtR3Y3391xIOIFRLUHKOh0FtlWRQrDpoZCSmnonSMguS0MsbQwKiTdVa7QcP9df8C&amp;i=1bZJRTuQwDIbf9xQ-QZTGqWMj9QKcgNe0SdFIbBftzAMgwdmxk8wAEpZapa795bf1e9_jDrAkAQo0AyXSUw0eaGsnzWFBBAyag-V1rY-nA55OR10wwJ9OmJSRUOtT7vUToMcIwVMFmqgAzViMtgOcT291mXyEI_-ty_FvMIIxorYnDFVPifXlC_icCkjmFWTjHWKWGeBSz-7ycnHu3Wncu8FAZfCeEaTEDLzKpp96EhS2zgoSGoM3gNbYnvvvjKgMIdlHZxWl8cyAXQxPxq36V74YD9H1GIxZGd-vEwWRTcCWM20iTVHSnQ4Rbmh5HgwyHZvezlU7MzYJ6YZsYmQMCa37IX5cSYORbB9F64X0zjyZBLxJ-LkUuMkYGxkM7rOUXsW16SBd7Mqam23PWxOja2-zqI6nK2swpDPYxpYf61RXJDHfVTK7pC-Gc8trPQqcByMrgyTlbiWc0CvDfIop6KtZFJvRIsDVYtv_DcNS42Csxoio1xGyGX4CX3yGX6PMO6_ZuU8&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>
+            A yEnc post, shown as a hex dump (its high bytes do not fit in a text file)
+          </figcaption>
+          <pre class="code">
+00000000: 3d79 6265 6769 6e20 6c69 6e65 3d33 3220  =ybegin line=32 
+00000010: 7369 7a65 3d31 3034 206e 616d 653d 6e6f  size=104 name=no
+00000020: 7465 732e 7478 740d 0a7d 9a8b 9c8f 4a95  tes.txt..}....J.
+00000030: 8fa3 9d4a 8b9c 8f4a 9398 4a9e 928f 4a8c  ...J...J..J...J.
+00000040: 969f 8f4a 9e93 9858 340d 0a81 8b9e 8f9c  ...J...X4.......
+00000050: 4a9e 928f 4a9a 968b 989e 9d4a 9998 4a70  J...J......J..Jp
+00000060: 9c93 8e8b a358 347e 928f 4a0d 0a9a 8b9c  .....X4~..J.....
+00000070: 8d8f 964a a18b 939e 9d4a 9398 4a9e 928f  ...J.....J..J...
+00000080: 4a9d 928f 8e58 346c 8b8d 954a 8c0d 0aa3  J....X4l...J....
+00000090: 4a98 9999 9858 340d 0a3d 7965 6e64 2073  J....X4..=yend s
+000000a0: 697a 653d 3130 3420 6372 6333 323d 6534  ize=104 crc32=e4
+000000b0: 6435 6638 6261 0d0a                      d5f8ba..</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the =ybegin line and the =yend line</figcaption>
+          <pre class="code">
+=ybegin line=32 size=104 name=notes.txt
+=yend size=104 crc32=e4d5f8ba</pre>
+        </figure>
+        <p>
+          The result is two lines. The first says line=32 size=104 name=notes.txt: the lines hold
+          about 32 characters, the file is 104 bytes, and its name is notes.txt. The second says
+          size=104 again and crc32=e4d5f8ba, a check value of the file. Keep both for stages 5 and
+          6.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The size is how long the decoded file must be, and the CRC is the value its bytes must
+          give. Go on to decode the post.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">You have the size and the CRC from the =yend line</a> (stage 5: How
+            do I decode a yEnc post?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: How do I decode a uuencode post?</h2>
+        <p>
+          Decode the uuencode post. The operation reads from the begin line to the end line. It
+          gives back the bytes of the file and nothing else: the mode and the name of the begin line
+          are not part of the result.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>uuencode:decode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/uuencode/decode/"><code>uuencode:decode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYpBDsMgDAT_4nMOIWCD-UrVA2DTVJVCVJpTlL-XXHakmT2htu9LIZoJ-k_3DvFxwue9CURoO0z3RDgO3UoTjaI3hl5TX0dg9NkrsZh5saYmDL5gFRw_sYYSkmLN6igxec52Dk7ZVl60UuHg4Hpefw&amp;i=1NY3BCoIwAEDv-wontcxIUubUbcpmzBJSyETtIEgk0cUOeejzU6jbu7z3bv3jOWgEY214jf3bGj8jyHANJU-woJV75cWPSSNCJJWB1qeQ4IlVvhGp53u24jEsKcKCo7MEGTvYFwO1ubEICkpsGTmN6c7mai5tFdNh7RNVTuWU_c1KqkBvTGDtkuWeFjCOHJizqp0exw50oB_u4As&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The uuencode post</figcaption>
+          <pre class="code">
+begin 644 notes.txt
+M4W!A&lt;F4@:V5Y&lt;R!A&lt;F4@:6X@=&amp;AE(&amp;)L=64@=&amp;EN+@I7871E&lt;B!T:&amp;4@&lt;&amp;QA
+M;G1S(&amp;]N($9R:61A&gt;2X*5&amp;AE(&#39;!A&lt;F-E;&quot;!W86ET&lt;R!I;B!T:&amp;4@&lt;VAE9&quot;X*
+.0F%C:R!B&gt;2!N;V]N+@H&#96;
+&#96;
+end</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the file</figcaption>
+          <pre class="code">
+Spare keys are in the blue tin.
+Water the plants on Friday.
+The parcel waits in the shed.
+Back by noon.</pre>
+        </figure>
+        <p>
+          The result is the file, four lines of text: Spare keys are in the blue tin, and three
+          more. The last line of the post held fewer bytes than the others, and the operation read
+          the length character to know where the data end.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That is the file. If the run stops with an error, a character is outside the alphabet or a
+          line is cut off, and the post is damaged or it is not uuencode. That ends the uuencode
+          path.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: How do I decode an xxencode post?</h2>
+        <p>
+          Decode the xxencode post. Its alphabet is the plus sign, the minus sign, the digits, the
+          capital letters and the small letters, in that order. The operation knows the alphabet, so
+          it is the same task as the last stage with another operation.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>xxencode:decode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/xxencode/decode/"><code>xxencode:decode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYkxCsMwDAD_ojmDLdlY8ldKB7WSm1KIQ90hEPL3Jssd3O3Q-vflUOME4-frgHrb4fNeDCr0FaYLFbbNl2c3r-aXzjzrmM-hQg05IYkWJkchwVaic2yJQ0IzzbFJcOVHliIlCHHEXCiLoToc9-MP&amp;i=1NY3BDoIgAEDvfIX3RnNFZNdaOkQFdGLjpumULXEKBz8_3er2Lu-9puu18TBCnplcZ49udWAgC5SiJiWbYyfGH1Nb5kgqjK59TsnGSt_KNkmTUIkKTgyRUqCPBANvQoPRqvEpGxkNZRHZIN7Ny166K-7DJaVq2sot_5uzVJlvA_B41ucXG2FVRFDzed0e7wM4gM604As&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The xxencode post</figcaption>
+          <pre class="code">
+begin 644 notes.txt
+hIr-VQaIUOqJtQm-VQaIUOKsUR4VZ647gRKIUR4Zi9UdLMLFZQW-oO4IUQ4lV
+hPbFn64xi62NmOKFVSGs8J4VZ65-VQaBZP0-rMKZoQm-dPW-oO4IUQqVZN0s8
+CEa3XOm-WSG-iPqxi9Uc+
++
+end</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the file</figcaption>
+          <pre class="code">
+Spare keys are in the blue tin.
+Water the plants on Friday.
+The parcel waits in the shed.
+Back by noon.</pre>
+        </figure>
+        <p>
+          The result is the same four lines as in stage 3, from text that looks nothing like the
+          uuencode post. The two posts hold one file.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That is the file. If you try the uuencode operation on xxencode text, or the other way
+          round, the run stops with an error and not with the wrong file.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: How do I decode a yEnc post?</h2>
+        <p>
+          Decode the yEnc post. With the check on, the operation compares the size and the CRC of
+          the =yend line with the bytes that it decoded, and refuses the file when they differ.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hexdump:decode</code></li>
+          <li><code>yenc:decode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hexdump/decode/"><code>hexdump:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/yenc/decode/"><code>yenc:decode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY47bgMxDAXvwnoLkvrrKoELiSK9QRDvwusACYy9e5Q6bl4xxZt5gm33q0KlBY6H7gfUtyd8vN8GVNh2WP6mwqrf4-tzr0NlGzrp2o518hKlpeTHQCqFIjVml2MX6yZGuajH4lmCWerCGAIzp9DKoBwzs4dzeWH70Zv8UznrXlB6V0JP2PJgRAyGyQd2cX6GPgtKtjabIks2dp2b6yJOSeG8nL8&amp;i=1bZJRTuQwDIbf9xQ-QZTGqWMj9QKcgNe0SdFIbBftzAMgwdmxk8wAEpZapa795bf1e9_jDrAkAQo0AyXSUw0eaGsnzWFBBAyag-V1rY-nA55OR10wwJ9OmJSRUOtT7vUToMcIwVMFmqgAzViMtgOcT291mXyEI_-ty_FvMIIxorYnDFVPifXlC_icCkjmFWTjHWKWGeBSz-7ycnHu3Wncu8FAZfCeEaTEDLzKpp96EhS2zgoSGoM3gNbYnvvvjKgMIdlHZxWl8cyAXQxPxq36V74YD9H1GIxZGd-vEwWRTcCWM20iTVHSnQ4Rbmh5HgwyHZvezlU7MzYJ6YZsYmQMCa37IX5cSYORbB9F64X0zjyZBLxJ-LkUuMkYGxkM7rOUXsW16SBd7Mqam23PWxOja2-zqI6nK2swpDPYxpYf61RXJDHfVTK7pC-Gc8trPQqcByMrgyTlbiWc0CvDfIop6KtZFJvRIsDVYtv_DcNS42Csxoio1xGyGX4CX3yGX6PMO6_ZuU8&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>
+            A yEnc post, shown as a hex dump (its high bytes do not fit in a text file)
+          </figcaption>
+          <pre class="code">
+00000000: 3d79 6265 6769 6e20 6c69 6e65 3d33 3220  =ybegin line=32 
+00000010: 7369 7a65 3d31 3034 206e 616d 653d 6e6f  size=104 name=no
+00000020: 7465 732e 7478 740d 0a7d 9a8b 9c8f 4a95  tes.txt..}....J.
+00000030: 8fa3 9d4a 8b9c 8f4a 9398 4a9e 928f 4a8c  ...J...J..J...J.
+00000040: 969f 8f4a 9e93 9858 340d 0a81 8b9e 8f9c  ...J...X4.......
+00000050: 4a9e 928f 4a9a 968b 989e 9d4a 9998 4a70  J...J......J..Jp
+00000060: 9c93 8e8b a358 347e 928f 4a0d 0a9a 8b9c  .....X4~..J.....
+00000070: 8d8f 964a a18b 939e 9d4a 9398 4a9e 928f  ...J.....J..J...
+00000080: 4a9d 928f 8e58 346c 8b8d 954a 8c0d 0aa3  J....X4l...J....
+00000090: 4a98 9999 9858 340d 0a3d 7965 6e64 2073  J....X4..=yend s
+000000a0: 697a 653d 3130 3420 6372 6333 323d 6534  ize=104 crc32=e4
+000000b0: 6435 6638 6261 0d0a                      d5f8ba..</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the file</figcaption>
+          <pre class="code">
+Spare keys are in the blue tin.
+Water the plants on Friday.
+The parcel waits in the shed.
+Back by noon.</pre>
+        </figure>
+        <p>
+          The result is the same four lines again. The run ended without an error, so the size and
+          the CRC of the post agree with the file.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A file with no error means that the size and the CRC agree. To see the CRC for yourself,
+          work it out from the file, as the next stage does.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">The run gives the file</a> (stage 6: What CRC-32 does the decoded
+            file have?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: What CRC-32 does the decoded file have?</h2>
+        <p>
+          Work out the CRC-32 of the decoded file. The check of the decoder is switched off here,
+          and the step that follows gives the CRC-32 of the bytes it receives. It is written as hex
+          digits.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hexdump:decode</code></li>
+          <li><code>yenc:decode</code> with <code>verify</code> = <code>false</code></li>
+          <li><code>crc:checksum</code> with <code>algorithm</code> = <code>CRC-32</code></li>
+          <li><code>hex:encode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hexdump/decode/"><code>hexdump:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/yenc/decode/"><code>yenc:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/crc/checksum/"><code>crc:checksum</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/encode/"><code>hex:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bZAxbiMxDEXvotoLUJQoUdPmBtsuthApMmMkjo2ZZJHA8N2jNBsEcEEWHwT_w7sGP2-PFpZ4CPurXfaw_LmGp-PLCEs4X8Lhay1htffxdrosw_Q8bKZr39eZt6K91jwGxNZiiR0xcRF1cfXIzTK0jEruVRSBCBEr9TYiF0bM4Xa40_ZhL_pddelbP02ua_hn29E_wuL9ebfbf4jkkhVUxCLkCJ0HAgA51EyYymwjmWyNvU_agsqOSbAnUU0W7T6Ebrroavq0v51-UPTnx_N2fF1P8-jh98OvhOGbpeRMgFFaAu9NGElKtiixOmVIrYo1V0rDQGrJJBUiEGfA6kZC91mm_mU6-aGem47YQZPM4dSR0WVkEyYrdaaxff0FwkGRoRTMTYkZsPSReKr_e_sE&amp;i=1bZJRTuQwDIbf9xQ-QZTGqWMj9QKcgNe0SdFIbBftzAMgwdmxk8wAEpZapa795bf1e9_jDrAkAQo0AyXSUw0eaGsnzWFBBAyag-V1rY-nA55OR10wwJ9OmJSRUOtT7vUToMcIwVMFmqgAzViMtgOcT291mXyEI_-ty_FvMIIxorYnDFVPifXlC_icCkjmFWTjHWKWGeBSz-7ycnHu3Wncu8FAZfCeEaTEDLzKpp96EhS2zgoSGoM3gNbYnvvvjKgMIdlHZxWl8cyAXQxPxq36V74YD9H1GIxZGd-vEwWRTcCWM20iTVHSnQ4Rbmh5HgwyHZvezlU7MzYJ6YZsYmQMCa37IX5cSYORbB9F64X0zjyZBLxJ-LkUuMkYGxkM7rOUXsW16SBd7Mqam23PWxOja2-zqI6nK2swpDPYxpYf61RXJDHfVTK7pC-Gc8trPQqcByMrgyTlbiWc0CvDfIop6KtZFJvRIsDVYtv_DcNS42Csxoio1xGyGX4CX3yGX6PMO6_ZuU8&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>
+            A yEnc post, shown as a hex dump (its high bytes do not fit in a text file)
+          </figcaption>
+          <pre class="code">
+00000000: 3d79 6265 6769 6e20 6c69 6e65 3d33 3220  =ybegin line=32 
+00000010: 7369 7a65 3d31 3034 206e 616d 653d 6e6f  size=104 name=no
+00000020: 7465 732e 7478 740d 0a7d 9a8b 9c8f 4a95  tes.txt..}....J.
+00000030: 8fa3 9d4a 8b9c 8f4a 9398 4a9e 928f 4a8c  ...J...J..J...J.
+00000040: 969f 8f4a 9e93 9858 340d 0a81 8b9e 8f9c  ...J...X4.......
+00000050: 4a9e 928f 4a9a 968b 989e 9d4a 9998 4a70  J...J......J..Jp
+00000060: 9c93 8e8b a358 347e 928f 4a0d 0a9a 8b9c  .....X4~..J.....
+00000070: 8d8f 964a a18b 939e 9d4a 9398 4a9e 928f  ...J.....J..J...
+00000080: 4a9d 928f 8e58 346c 8b8d 954a 8c0d 0aa3  J....X4l...J....
+00000090: 4a98 9999 9858 340d 0a3d 7965 6e64 2073  J....X4..=yend s
+000000a0: 697a 653d 3130 3420 6372 6333 323d 6534  ize=104 crc32=e4
+000000b0: 6435 6638 6261 0d0a                      d5f8ba..</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the CRC-32 of the file, as hex digits</figcaption>
+          <pre class="code">e4d5f8ba</pre>
+        </figure>
+        <p>
+          The result is e4d5f8ba. The =yend line of stage 2 says crc32=e4d5f8ba. The two are the
+          same, so the file is the one that was posted.
+        </p>
+        <h3>Decide</h3>
+        <p>If the two values differ, the file is damaged, as the next stage shows.</p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-7">The value differs from the one in the =yend line</a> (stage 7: What
+            does a damaged post give?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: What does a damaged post give?</h2>
+        <p>
+          Here one byte of the post was changed: in the fourth row of the dump, a3 became a4. The
+          check is switched off, so that the decoder gives the file anyway, and the CRC-32 is worked
+          out from it.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hexdump:decode</code></li>
+          <li><code>yenc:decode</code> with <code>verify</code> = <code>false</code></li>
+          <li><code>crc:checksum</code> with <code>algorithm</code> = <code>CRC-32</code></li>
+          <li><code>hex:encode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hexdump/decode/"><code>hexdump:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/yenc/decode/"><code>yenc:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/crc/checksum/"><code>crc:checksum</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/encode/"><code>hex:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bZAxbiMxDEXvotoLUJQoUdPmBtsuthApMmMkjo2ZZJHA8N2jNBsEcEEWHwT_w7sGP2-PFpZ4CPurXfaw_LmGp-PLCEs4X8Lhay1htffxdrosw_Q8bKZr39eZt6K91jwGxNZiiR0xcRF1cfXIzTK0jEruVRSBCBEr9TYiF0bM4Xa40_ZhL_pddelbP02ua_hn29E_wuL9ebfbf4jkkhVUxCLkCJ0HAgA51EyYymwjmWyNvU_agsqOSbAnUU0W7T6Ebrroavq0v51-UPTnx_N2fF1P8-jh98OvhOGbpeRMgFFaAu9NGElKtiixOmVIrYo1V0rDQGrJJBUiEGfA6kZC91mm_mU6-aGem47YQZPM4dSR0WVkEyYrdaaxff0FwkGRoRTMTYkZsPSReKr_e_sE&amp;i=1bZJdTuwwDIXf7yrOCqI0ThMbqRtgBbymTYpG4vaiO_MASLB2nJ8ZQMJSq9S1vxxbx9oed6AcBcGFGSEGPRVnEbZ20hxlIpDTHJbXtTyeDjydjrKQw59OmJQRSetj6vUTyJKHs6EgTCEjzJQrbQfOp7eyTNbjSH_LcvwbDFcZXtsjuaKnyPqyGTbFDEm8Qjbe4ZPMwKWczeXlYsy70bg3g0HK4D15SPYJvMqmn3oSEq6dBeIagzegNbbn_jvDK0OC7KOzCEF4ZlAXw1PlFv0rX4wHb3oMxqyM79eJgkKdgGuuahNpiqLudIgwQ8vzYISqY9PbuWhnoiYh3pBNjIwh0bof_MeVNBix7iNrvQS9M01VAt0k_FwKbjLGRgaD-yy5V3FpOoIudmXNzXXPWxOTqM-iOp6urMGQzuA6tvxYp7oiSvVdCdUu8YthzPJajozzYCRlBImpW4kmssqoPqXo9NUsSs1oHrhabPu_kVuKH4y1MjzpdYG4Gn6CzTbh18jzzmsy5hM&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The same post with one byte changed</figcaption>
+          <pre class="code">
+00000000: 3d79 6265 6769 6e20 6c69 6e65 3d33 3220  =ybegin line=32 
+00000010: 7369 7a65 3d31 3034 206e 616d 653d 6e6f  size=104 name=no
+00000020: 7465 732e 7478 740d 0a7d 9a8b 9c8f 4a95  tes.txt..}....J.
+00000030: 8fa4 9d4a 8b9c 8f4a 9398 4a9e 928f 4a8c  ...J...J..J...J.
+00000040: 969f 8f4a 9e93 9858 340d 0a81 8b9e 8f9c  ...J...X4.......
+00000050: 4a9e 928f 4a9a 968b 989e 9d4a 9998 4a70  J...J......J..Jp
+00000060: 9c93 8e8b a358 347e 928f 4a0d 0a9a 8b9c  .....X4~..J.....
+00000070: 8d8f 964a a18b 939e 9d4a 9398 4a9e 928f  ...J.....J..J...
+00000080: 4a9d 928f 8e58 346c 8b8d 954a 8c0d 0aa3  J....X4l...J....
+00000090: 4a98 9999 9858 340d 0a3d 7965 6e64 2073  J....X4..=yend s
+000000a0: 697a 653d 3130 3420 6372 6333 323d 6534  ize=104 crc32=e4
+000000b0: 6435 6638 6261 0d0a                      d5f8ba..</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the CRC-32 of the damaged file, as hex digits</figcaption>
+          <pre class="code">5eaf68bd</pre>
+        </figure>
+        <p>
+          The result is 5eaf68bd. The =yend line of this post still says crc32=e4d5f8ba, and the two
+          differ. With the check switched on, the decoder would have refused the post.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A CRC that differs from the one in the =yend line means that the post was damaged on the
+          way, by a byte that was changed. Look for a second copy of the post, or for the parts that
+          make up a larger file.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

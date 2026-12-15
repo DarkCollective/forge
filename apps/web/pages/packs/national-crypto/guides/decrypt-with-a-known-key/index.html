@@ -1,0 +1,682 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>
+      How do I decrypt a GOST 28147-89 or SM4 message when I know the key? | Forge guides
+    </title>
+    <meta
+      name="description"
+      content="Pick the cipher from the key and block size, set the mode, IV and S-box set, see what a wrong setting does, and check the message with the GOST MAC."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/national-crypto/guides/decrypt-with-a-known-key/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> /
+        <a href="/packs/national-crypto/">National cryptography</a>
+      </p>
+      <h1>How do I decrypt a GOST 28147-89 or SM4 message when I know the key?</h1>
+      <p class="lead">
+        Pick the cipher from the key and block size, set the mode, IV and S-box set, see what a
+        wrong setting does, and check the message with the GOST MAC.
+      </p>
+      <p class="tags"><span class="tag">National cryptography pack</span></p>
+      <p>
+        Uses the National cryptography pack, which Forge asks to turn on when you open a link.
+        Everything runs in your browser.
+      </p>
+      <p>
+        You have a message and the key, and you want the text. The pack has two block ciphers from
+        national standards. GOST, a Soviet cipher, works on blocks of eight bytes with a key of
+        thirty-two bytes. SM4, a Chinese one, works on blocks of sixteen bytes with a key of sixteen
+        bytes. This guide shows how to tell which one you have, how to set the mode, the IV and the
+        S-box set, what a wrong setting does, and how to check the result with the GOST MAC.
+      </p>
+      <p>
+        The message is made up, and so are the keys and the IVs. They are not real keys: never put a
+        real key into a page or a link, because the data of a link is not encrypted. The key, the IV
+        and the MAC are kept in tabs of each stage as hex digits, and the pipeline reads them from
+        there. These are assumed known, as they would be from the documentation of the system that
+        made the message: the key, the IV, the mode (CBC), the S-box set (CryptoPro A) and the
+        padding (PKCS#7). The ciphertexts were made in Forge with the encrypt operations of this
+        pack and written as hex digits.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Which cipher does the size of the key point to?</a></li>
+        <li><a href="#stage-2">Which block size does the ciphertext show?</a></li>
+        <li><a href="#stage-3">What does the message say with the settings of the notes?</a></li>
+        <li><a href="#stage-4">What does a wrong IV change?</a></li>
+        <li><a href="#stage-5">What does a wrong S-box set change?</a></li>
+        <li><a href="#stage-6">Is the message intact?</a></li>
+        <li><a href="#stage-7">What does the same task look like with SM4?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Which cipher does the size of the key point to?</h2>
+        <p>
+          Start with the key, because the two ciphers want keys of different sizes. The step turns
+          the hex digits of the key into bytes and shows them eight to a row, with the offset of
+          each row.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li><code>hexdump:encode</code> with <code>width</code> = <code>8</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/hexdump/encode/"><code>hexdump:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY7NasNADAbfRWcfVvuvfZXSg7zS1qEkNnFKC8bvXgVCT72IT3OZOWCs9w-FhhPsD912aG8HfF5uAg3WDabnabDoTxPtq6iRhffFmI-h6qAUU8qeMY6CiJS8Myiuu5yRnU3kTBzE3oqlzEoURnexwjn9b5Kv69b09rJtfOerZR3wfZGHiev5l9BLlTqUA3FGPyxDcyykGLEY6CQ155xknoPnYogHkatd3ZzEwuB8P38B&amp;i=1BcGBAYAwCAOwlygI2HPYpP-fYOLiHXkievJxkpDduDHAZ7mO7KiUCaqtindsuzbFwuH5AQ&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The key from the notes, as hex digits</figcaption>
+          <pre class="code">2f9caf25137a5429991f0c3c3a11d05e2157365f0f1f6e6638a0e76e5f961b9b</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the key bytes, eight to a row</figcaption>
+          <pre class="code">
+00000000: 2f9c af25 137a 5429  /..%.zT)
+00000008: 991f 0c3c 3a11 d05e  ...&lt;:..^
+00000010: 2157 365f 0f1f 6e66  !W6_..nf
+00000018: 38a0 e76e 5f96 1b9b  8..n_...</pre>
+        </figure>
+        <p>
+          There are four rows of eight bytes: a key of thirty-two bytes. That is the size of a GOST
+          key. An SM4 key is sixteen bytes, which would be two rows.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A key of thirty-two bytes points at GOST. A key of sixteen bytes points at SM4, and stage
+          7 shows that case. A key of any other size fits neither cipher: the operations refuse it.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">The key is as long as a GOST key</a> (stage 2: Which block size does
+            the ciphertext show?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Which block size does the ciphertext show?</h2>
+        <p>
+          The ciphertext tells you the block size too. In CBC or ECB mode the output is whole
+          blocks, so its length is a multiple of the block size. The stream modes, CFB, OFB and CTR,
+          keep the length of the plaintext, and for them the length says nothing.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li><code>hexdump:encode</code> with <code>width</code> = <code>8</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/hexdump/encode/"><code>hexdump:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY7NasNADAbfRWcfVvuvfZXSg7zS1qEkNnFKC8bvXgVCT72IT3OZOWCs9w-FhhPsD912aG8HfF5uAg3WDabnabDoTxPtq6iRhffFmI-h6qAUU8qeMY6CiJS8Myiuu5yRnU3kTBzE3oqlzEoURnexwjn9b5Kv69b09rJtfOerZR3wfZGHiev5l9BLlTqUA3FGPyxDcyykGLEY6CQ155xknoPnYogHkatd3ZzEwuB8P38B&amp;i=1BcGBEQAhCAOwlbTg8R2ngt1_hE-mpJeJyGZ7x2nzxvC5K305y9DBRwNl6Qc&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The ciphertext, as hex digits</figcaption>
+          <pre class="code">d7aae44234c9cf135cf9b3d9efc74fb9d0f2a5289f227faa</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the ciphertext bytes, eight to a row</figcaption>
+          <pre class="code">
+00000000: d7aa e442 34c9 cf13  ...B4...
+00000008: 5cf9 b3d9 efc7 4fb9  \.....O.
+00000010: d0f2 a528 9f22 7faa  ...(.&quot;..</pre>
+        </figure>
+        <p>
+          There are three rows of eight bytes: twenty-four bytes. That is a multiple of eight but
+          not of sixteen. So in CBC or ECB mode this is not SM4, whose blocks are sixteen bytes, and
+          it agrees with the key: GOST.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A length that is a multiple of eight and not of sixteen, with a key of thirty-two bytes,
+          means GOST: go on. A key that is short and a length that is a multiple of sixteen means
+          SM4.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">The length is a multiple of eight but not of sixteen</a> (stage 3:
+            What does the message say with the settings of the notes?)
+          </li>
+          <li>
+            <a href="#stage-7">The key is short and the length is a multiple of sixteen</a> (stage
+            7: What does the same task look like with SM4?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What does the message say with the settings of the notes?</h2>
+        <p>
+          Decipher with the settings of the notes: CBC mode, the IV of eight bytes, the CryptoPro A
+          set of S-boxes and PKCS#7 padding. The S-box set is the table that the cipher uses in each
+          round, and different systems use different sets, so it has to come from the notes. The key
+          and the IV are in their own tabs. The steps that start with a register read them from
+          there and keep them under a name, for the deciphering step to use.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>key</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>iv</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>gost28147:decrypt</code> with <code>key</code> =
+            <code>{&quot;ref&quot;:&quot;key&quot;}</code>, <code>iv</code> =
+            <code>{&quot;ref&quot;:&quot;iv&quot;}</code>, <code>mode</code> = <code>CBC</code>,
+            <code>padding</code> = <code>pkcs7</code>, <code>sbox</code> = <code>E-A</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/input/tab/"><code>input:tab</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/gost28147/decrypt/"><code>gost28147:decrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=11ZJNTsMwEIXvMusiefzv7KDiFIjFJB6nUdUkSgJqVfXuTABVILpCYsFm5Pc848969hnKMLUMFW5gXnicoXo6w77rM1QwcduJOcEGejpIE-z5BDcah1FcKRV0_fiyVAvVYow00UH6zrDqj-HLBnY070SV2jrVFEJbivHWOVXQe_S5oSaw1zEFarCorB0rRzYgh0xax7BuWytH3eDv-FhlbobMcCVpayKX5ITh9coLiJicVmJm1SihkpIlkk9kssiIIdSckimNshEuz19YP0PpXn-ficz-_0j-mnWL1A7zoiPasPKm07h8C1dilTpxuUa8fr6r9fkTD-s9K9g-bN-Hc-76VvS4b-awPmk9HEU-3t1_eSMmVhiczZiMKUZz5Dp4ExVFTNrqbHWxTqPnQAqNsRSzpjobTcqjpTW5Nw&amp;i=1BcGBEQAhCAOwlbTg8R2ngt1_hE-mpJeJyGZ7x2nzxvC5K305y9DBRwNl6Qc&amp;ie=utf8&amp;t=1DczBDcMwCAVQ1C6QUcCUb3PrKpiCFPVeqdsnb4BHz2_9ieg92jN6mOgMew13l-bU1BD5sNUQmwprbmkUoCu4JsraIds3Pc7f_RwpiEhbtoAs7Qs"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the inputs below are written into the
+          address, compressed but not encrypted. They are made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The ciphertext, as hex digits</figcaption>
+          <pre class="code">d7aae44234c9cf135cf9b3d9efc74fb9d0f2a5289f227faa</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The key, as hex digits</figcaption>
+          <pre class="code">2f9caf25137a5429991f0c3c3a11d05e2157365f0f1f6e6638a0e76e5f961b9b</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The IV, as hex digits</figcaption>
+          <pre class="code">c16aac585866ce3f</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the plaintext</figcaption>
+          <pre class="code">Meet at the old mill.</pre>
+        </figure>
+        <p>
+          The plaintext reads: Meet at the old mill. The run ended without an error, which is itself
+          a good sign: a wrong key or IV usually makes the padding check fail, and the run then
+          reports an error instead of text.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the text reads, check that the message is whole: go to stage 6. If it is nonsense, or
+          the run fails on the padding, one of the settings is wrong, and the next two stages show
+          what a wrong IV and a wrong S-box set look like.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">The text reads as plain language</a> (stage 6: Is the message
+            intact?)
+          </li>
+          <li>
+            <a href="#stage-4">The text is nonsense, or the run fails on padding</a> (stage 4: What
+            does a wrong IV change?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: What does a wrong IV change?</h2>
+        <p>
+          Here the IV is wrong: eight zero bytes. The padding is switched off, so that the run does
+          not stop with an error and you can see the bytes.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>key</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>iv</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>gost28147:decrypt</code> with <code>key</code> =
+            <code>{&quot;ref&quot;:&quot;key&quot;}</code>, <code>iv</code> =
+            <code>{&quot;ref&quot;:&quot;iv&quot;}</code>, <code>mode</code> = <code>CBC</code>,
+            <code>padding</code> = <code>none</code>, <code>sbox</code> = <code>E-A</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/input/tab/"><code>input:tab</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/gost28147/decrypt/"><code>gost28147:decrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=11ZJNTsMwEIXvMusiefzv7KDiFIjFJB6nEWoSJQG1qnp3JoCqIrpCYsHG8nue8Td69gnKMLUMFW5gXnicoXo6wUvXZ6hg4rYTc4IN9LSXInjhI9woHEZxZamg68fXpVqoFmOkifZSd4JVfzafN7CjeSeq1NapphDaUoy3zqmC3qPPDTWBvY4pUINFZe1YObIBOWTSOob12Fq56gZ_x4cqczNkhgtJWxO5JCcMr1deQMTktBIzq0YJlZRskXwik0VGDKHmlExplI1wfr5i_Qyle_t9JtL7_yP5a9YtUjvMi45ow8qbjuPyLVyJVdaJyyXi9fNdrK-fuF_nrGD7sP1ozrnrW9H90K_jz_VwEPV4d3_1REysMDibMRlTjObIdfAmKoqYtNXZ6mKdRs-BFBpjKWZNdTaalEdLa3Dv&amp;i=1BcGBEQAhCAOwlbTg8R2ngt1_hE-mpJeJyGZ7x2nzxvC5K305y9DBRwNl6Qc&amp;ie=utf8&amp;t=1XczJDYBACABAog1YCoew8rMVdoXE-Dexe307BQzMVz4AsHP5iGIlaaEruzsVDhkSRAdqMmkT08KisjSTLTCbpZYbde8wnff3LPjzAg"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the inputs below are written into the
+          address, compressed but not encrypted. They are made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The ciphertext, as hex digits</figcaption>
+          <pre class="code">d7aae44234c9cf135cf9b3d9efc74fb9d0f2a5289f227faa</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The key, as hex digits</figcaption>
+          <pre class="code">2f9caf25137a5429991f0c3c3a11d05e2157365f0f1f6e6638a0e76e5f961b9b</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>A wrong IV: eight zero bytes</figcaption>
+          <pre class="code">0000000000000000</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the bytes, with the padding left on</figcaption>
+          <pre class="code">
+00000000  8c 0f c9 2c 78 07 ba 1f  74 68 65 20 6f 6c 64 20  |...,x...the old |
+00000010  6d 69 6c 6c 2e 03 03 03                           |mill....|</pre>
+        </figure>
+        <p>
+          The first eight bytes are garbage, and the rest reads: the old mill. It is followed by
+          three padding bytes, which are left on this time. In CBC mode the IV is mixed into the
+          first block only, and the result shows that: one wrong IV spoils the first block and
+          nothing after it.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If only the first block is wrong, the key and the S-box set are right and the IV is the
+          fault. Look for the right IV in your notes. If every block is wrong, the fault is the key,
+          the mode or the S-box set: see the next stage.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">Only the first block is wrong</a> (stage 6: Is the message intact?)
+          </li>
+          <li>
+            <a href="#stage-5">Every block is wrong</a> (stage 5: What does a wrong S-box set
+            change?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: What does a wrong S-box set change?</h2>
+        <p>
+          Here the S-box set is wrong: the test set instead of CryptoPro A. The padding is off
+          again, so that you can see the bytes.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>key</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>iv</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>gost28147:decrypt</code> with <code>key</code> =
+            <code>{&quot;ref&quot;:&quot;key&quot;}</code>, <code>iv</code> =
+            <code>{&quot;ref&quot;:&quot;iv&quot;}</code>, <code>mode</code> = <code>CBC</code>,
+            <code>padding</code> = <code>none</code>, <code>sbox</code> = <code>E-TEST</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/input/tab/"><code>input:tab</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/gost28147/decrypt/"><code>gost28147:decrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=11ZJNasMwEIXvMusUNPq3lw05QbMrXYytkWNCbGO7JSHk7h23JaQ0q0IX3Qi9pxl9w5POkPuxYShxBdPMwwTl8xn2bZeghJGbVswRVtDRQYpgzye4U9gP4spSQtsNr3M5UyXGQCMdpO4Mi_5svqxgR9NOVK6sU3UmtDkbb51TGb1Hn2qqA3sdi0A1ZpW0Y-XIBuSQSOsYlmNr5ao7_B0fy8R1nxiuJG1N5Fw4YXi98AIiFk4rMZOqlVBJyRbJF2SSyIghVFwUJtfKRri83LB-htK-_T4T6f3_kfw16x6p6adZR7Rh4Y2nYf4WrsQq68j5GvHy-a7W1088LHOWsH5cfzSn1HaN6K7vlvGnqj-K2jxsN0_bm1diYoXB2YSFMdlojlwFb6KiiIW2OlmdrdPoOZBCYyzFpKlKRpPyaGnJ7h0&amp;i=1BcGBEQAhCAOwlbTg8R2ngt1_hE-mpJeJyGZ7x2nzxvC5K305y9DBRwNl6Qc&amp;ie=utf8&amp;t=1DczBDcMwCAVQ1C6QUcCUb3PrKpiCFPVeqdsnb4BHz2_9ieg92jN6mOgMew13l-bU1BD5sNUQmwprbmkUoCu4JsraIds3Pc7f_RwpiEhbtoAs7Qs"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the inputs below are written into the
+          address, compressed but not encrypted. They are made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The ciphertext, as hex digits</figcaption>
+          <pre class="code">d7aae44234c9cf135cf9b3d9efc74fb9d0f2a5289f227faa</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The key, as hex digits</figcaption>
+          <pre class="code">2f9caf25137a5429991f0c3c3a11d05e2157365f0f1f6e6638a0e76e5f961b9b</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The IV, as hex digits</figcaption>
+          <pre class="code">c16aac585866ce3f</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the bytes, with the padding left on</figcaption>
+          <pre class="code">
+00000000  a3 8b e8 ff 8b 47 d1 3d  7b 43 0c 1c 91 88 13 0e  |.....G.={C......|
+00000010  50 09 eb 6f 04 ab 03 1b                           |P..o....|</pre>
+        </figure>
+        <p>
+          All twenty-four bytes are garbage, the first block as well. A wrong S-box set changes
+          every round of every block, so nothing of the text survives. By looking at the output you
+          cannot tell this from a wrong key.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The operation knows several sets: the test set, CryptoPro A to D, the TC26 set Z, and two
+          sets of the digest. If the notes do not name the set, you try them one at a time and look
+          for text. Then check the text as in the next stage.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">You have the right key, IV and S-box set</a> (stage 6: Is the message
+            intact?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: Is the message intact?</h2>
+        <p>
+          A run with no error does not prove that the message is whole. The GOST MAC, called IMIT in
+          the standard, is a short check value of the plaintext made with the key. Here the notes
+          carry a MAC of four bytes. The input is the plaintext, and the key, the IV and the MAC are
+          in tabs.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>key</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>iv</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>mac</code></li>
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>gost-mac:verify</code> with <code>key</code> =
+            <code>{&quot;ref&quot;:&quot;key&quot;}</code>, <code>iv</code> =
+            <code>{&quot;ref&quot;:&quot;iv&quot;}</code>, <code>mac</code> =
+            <code>{&quot;ref&quot;:&quot;mac&quot;}</code>, <code>sbox</code> = <code>E-A</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/input/tab/"><code>input:tab</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/gost-mac/verify/"><code>gost-mac:verify</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=13VNNb8IwDP0vPoOU76S97bBfMe3gJjZUCFq1HQIh_vtcDXVM48Rtu1h5L3Ze_BJfgLthQ1DrFYwT9SPUbxfYtYcCNQy0aYUcYAUH3EsS7OgMDxK7XlgJNbSH_mOqJ2yE6HHAveRdYMZfxdcVbHHcCuLGeZUZtWO2wXmvWIegQ8mYIwWTqohZsyrGk_LooqZY0JgU523n5KgH-ls61YVyVwgWJeNsIq68aAQz60WtdeWNErKorEQVlSw1hgptEZh0jA1VleWsXILr-53Wb1Pa4_OeSO1_tGSP-XlP5uK_b8q31qYbp7U0VR9paPn8o2N5f4kD8fIX5ilZqNvIzI4s3M2eselOgl7XL3dm5cRktfKeAlfMjXEuFdvkpOSaTmXL3mvvsdGUyGn0LhGStS4adKWouYVP&amp;i=0TWVldCBhdCB0aGUgb2xkIG1pbGwu&amp;ie=utf8&amp;t=1DcwxDsMwCAVQ1CwdcxRj-rHZchVMQIqqrpV6-2Z-0qPtnT8iOnpZeHWwDMermxlXCwlx5rMhO2OIolpxaarK9JZDE2XKyxY9ru_97MHqHpiYqpFStH08bniaj1XA-Qc"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the inputs below are written into the
+          address, compressed but not encrypted. They are made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The plaintext of stage 3</figcaption>
+          <pre class="code">Meet at the old mill.</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The key, as hex digits</figcaption>
+          <pre class="code">2f9caf25137a5429991f0c3c3a11d05e2157365f0f1f6e6638a0e76e5f961b9b</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The IV, as hex digits</figcaption>
+          <pre class="code">c16aac585866ce3f</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The MAC from the notes, as hex digits</figcaption>
+          <pre class="code">9a7bf55d</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: whether the MAC matches</figcaption>
+          <pre class="code">The signature matches</pre>
+        </figure>
+        <p>
+          The answer is: The signature matches. The MAC was made for this guide with the sign
+          operation of the pack, from the plaintext and the same key, IV and S-box set. Had one
+          letter of the text been changed, the answer would be: The signature does not match.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A match means that the text is whole and that the key, the IV and the S-box set are right.
+          No match means that the text was changed, or that the MAC was made with other settings or
+          over other data. If your message is SM4 and not GOST, the last stage shows it.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-7">You have an SM4 message instead</a> (stage 7: What does the same task
+            look like with SM4?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: What does the same task look like with SM4?</h2>
+        <p>
+          The same task with SM4: a key of sixteen bytes, an IV of sixteen bytes, CBC mode and
+          PKCS#7 padding, with blocks of sixteen bytes. The operation has no S-box set to choose.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>key</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>iv</code></li>
+          <li><code>hex:decode</code></li>
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>sm4:decrypt</code> with <code>key</code> =
+            <code>{&quot;ref&quot;:&quot;key&quot;}</code>, <code>iv</code> =
+            <code>{&quot;ref&quot;:&quot;iv&quot;}</code>, <code>mode</code> = <code>CBC</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/input/tab/"><code>input:tab</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/sm4/decrypt/"><code>sm4:decrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=11ZLPasMwDMbfReceLP-3j-tjjB0UW25DSRuSbKyUvvsUNkrHehrssIuwPkv-ic-6QDtNO4aMG5gXHmfIzxc49McKGSbe9SJOsIEjDVIEBz7Dg8LTKKqEDP1xfF3yQp0II000SN0F1vyz-bqBPc17yVpnnSqN0LZmvHVONfQefS1UAnsdU6CCTVXtWDmyATlU0jqG9dpaeeoBf8_vuXI5VYYbSVsTuSUnDK9XXkDE5LQSsaqihEpKjkg-kamSRgyh45RMK8pGuL7csX6a0r_93hPp_f-W_DXrEWke7EqazuPyzVYxVOLE7WbuunY36WsHh3XCDNun7Z39tjTVRa7kUIaToQ37ZJzvvK_GYbKOkGNDq-VHZODkvUPqQqekPDCupnwA&amp;i=1BcEHAcBACAQwS4zeA3KY_iU0cRQw3fe50oZLJ4eW37MKZcpK76OilN3XOxnQuRQBzI1_&amp;ie=utf8&amp;t=1FcpLCoRADAXAoBfxCJqY7pfj5CeIe8HbD1ProvXpj4g2jBOBkKOGeamFcWvt4iMcE4OW-_2_zKnm07lDoWBwZonaxYKuih8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the inputs below are written into the
+          address, compressed but not encrypted. They are made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The ciphertext, as hex digits</figcaption>
+          <pre class="code">85b55dccf4830e982ca193b8f67b9310aba8cf0b0a2ee6ceda953dfa22557871</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The key, as hex digits</figcaption>
+          <pre class="code">8648b8b31d69ad59b92e5d03a6ba8786</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The IV, as hex digits</figcaption>
+          <pre class="code">cc759a7a2eb5858282ccd359f238eddb</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the plaintext</figcaption>
+          <pre class="code">The parcel leaves at six.</pre>
+        </figure>
+        <p>
+          The plaintext reads: The parcel leaves at six. The ciphertext here is thirty-two bytes,
+          two blocks, for a text of twenty-five bytes that the padding fills out.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That ends the guide. If the text does not read, go over the key, the IV and the mode
+          again: a wrong key or IV usually makes the padding check fail, and the run reports an
+          error.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

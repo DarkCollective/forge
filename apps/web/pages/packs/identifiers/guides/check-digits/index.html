@@ -1,0 +1,655 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Is this number valid, and which digit is wrong? | Forge guides</title>
+    <meta
+      name="description"
+      content="Tell what kind of number you have, check it with the right scheme, work out the check digit that fits, and see what a check can and cannot catch."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/identifiers/guides/check-digits/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/identifiers/">Identifiers</a>
+      </p>
+      <h1>Is this number valid, and which digit is wrong?</h1>
+      <p class="lead">
+        Tell what kind of number you have, check it with the right scheme, work out the check digit
+        that fits, and see what a check can and cannot catch.
+      </p>
+      <p class="tags"><span class="tag">Identifiers pack</span></p>
+      <p>
+        Uses the Identifiers pack, which Forge asks to turn on when you open a link. Everything runs
+        in your browser.
+      </p>
+      <p>
+        A check digit is a digit, or a letter, that is added to a number so that a mistake shows.
+        This guide takes five numbers, four of them with one wrong digit, and asks of each: what
+        kind of number is it, does it pass, which digit would make it pass, and what can a check
+        catch and what can it not.
+      </p>
+      <p>
+        The numbers are not real. The card-style number is a published test number with its last
+        digit changed. The IBAN, the ISBN of thirteen digits and the VIN are published examples,
+        each with one digit changed. The ISBN of ten digits is a published example as it stands. The
+        numbers of the last stage are made up. No one's account, card, book or vehicle is meant.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What kind of number is each of these?</a></li>
+        <li><a href="#stage-2">Does the card-style number pass the Luhn test?</a></li>
+        <li><a href="#stage-3">Which last digit would make it pass?</a></li>
+        <li><a href="#stage-4">What should the check digits of the IBAN be?</a></li>
+        <li><a href="#stage-5">Which last digit does each ISBN need?</a></li>
+        <li><a href="#stage-6">What is the thirteen-digit form of the ISBN?</a></li>
+        <li><a href="#stage-7">Which character belongs in position nine of the VIN?</a></li>
+        <li><a href="#stage-8">Does the Luhn check catch a changed digit or a swapped pair?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What kind of number is each of these?</h2>
+        <p>
+          Each scheme is for one kind of number, so first find out what you have. Look at the shape:
+          how long it is, which characters are digits and which are letters, and where the
+          separators are. The first step writes every digit as 9 and the second writes every letter
+          as A, so that only the shape is left.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>regex:replace</code> with <code>pattern</code> = <code>[0-9]</code>,
+            <code>replacement</code> = <code>9</code>
+          </li>
+          <li>
+            <code>regex:replace</code> with <code>pattern</code> = <code>[A-Za-z]</code>,
+            <code>replacement</code> = <code>A</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/regex/replace/"><code>regex:replace</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1rY7LCoMwEEX_ZdYKidWYZNffqLiYZCZaWh_ELErFf28K3XVXuhku9x6Gs0NY4sBgZQFb4nUD2-1wu84EFpYVivexEHngh4283tFzLleMOGV2zykljnNmOlGaPm8fauI55dbAUcCI25hzFWQg1wSPtQjB1Uq2hFoHyUStk-2p8qyIDBrvCVk3yqlKaSEcylq5Jr_61e1cXrB8fuud_6rXHy8&amp;i=1Tcg7CoAwDADQPafIBQL5Nx0VpYMUBAXvfxPXLm94LiIoKwpjL8PvfF4UNcfIXtgyHE2ByTjJOSVIobeidQpk1jhm3-y62bVV_Q&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Five numbers, four of them with one wrong digit</figcaption>
+          <pre class="code">
+4111 1111 1111 1112
+GB83 WEST 1234 5698 7654 32
+0-306-40615-2
+978-0-306-40615-8
+1M8GDM9A3KP042788</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: each digit written as 9 and each letter as A</figcaption>
+          <pre class="code">
+9999 9999 9999 9999
+AA99 AAAA 9999 9999 9999 99
+9-999-99999-9
+999-9-999-99999-9
+9A9AAA9A9AA999999</pre>
+        </figure>
+        <p>
+          The first line is sixteen digits in four groups: a card-style number. The second begins
+          with two letters and two digits and goes on with letters and digits: the form of an IBAN,
+          which is a country code, two check digits and the account. The third is ten digits in
+          hyphenated groups, and the fourth is thirteen: an ISBN of ten digits and one of thirteen.
+          The last is seventeen letters and digits with no separator: a VIN.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Follow the kind you have. A card-style number goes to the Luhn test in stage 2. An IBAN
+          goes to stage 4, an ISBN to stage 5 and a VIN to stage 7. Stage 8 is for all of them: it
+          shows what a check can catch.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">Sixteen digits in groups of four</a> (stage 2: Does the card-style
+            number pass the Luhn test?)
+          </li>
+          <li>
+            <a href="#stage-4">Two letters, two digits, then more</a> (stage 4: What should the
+            check digits of the IBAN be?)
+          </li>
+          <li>
+            <a href="#stage-5">Ten or thirteen digits with hyphens</a> (stage 5: Which last digit
+            does each ISBN need?)
+          </li>
+          <li>
+            <a href="#stage-7">Seventeen letters and digits</a> (stage 7: Which character belongs in
+            position nine of the VIN?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Does the card-style number pass the Luhn test?</h2>
+        <p>
+          The Luhn test is the check of card-style numbers and many account and serial numbers. A
+          pass is not proof that the number is real. The operation wants digits only, so the first
+          step takes out the spaces.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>text:replace</code> with <code>find</code> = <code> </code>,
+            <code>replacement</code> = <code></code>
+          </li>
+          <li><code>luhn:validate</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/text/replace/"><code>text:replace</code></a>
+          </li>
+          <li>
+            <a href="/ops/luhn/validate/"><code>luhn:validate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY5LbsMwDESvUnDthag_dZUiC0qU6qCOY9huEcDw3aOgWXZDDN4MhnNAu69fFRIOsO112SB9HvB9nQUS3BcYXifBXh97WusycamdLbzyrUcPaH_Jjw7f9q3OeydwDjDyNnZpDSKrjCEb41St7KlkKYWbz0aTMo2yj4XJFU9OlFIorIq3UqMmjr3qn0nTzzinX56uwvtr0_tZ8ci6ecLmMWsrnLFxdDpLaOTZklGRqg65CQdGFCmBxdhILmZWCOflfAI&amp;i=1MzE0NFQwRCaMAA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The first number, with its spaces</figcaption>
+          <pre class="code">4111 1111 1111 1112</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: whether the number passes</figcaption>
+          <pre class="code">false</pre>
+        </figure>
+        <p>
+          The answer is false: the number does not pass. The test says that something is wrong with
+          the number as a whole. It does not say what.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A number that does not pass has a mistake somewhere. The next stage works out which last
+          digit would make it pass. A number that passes is not proved right, and stage 8 shows why.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">It does not pass</a> (stage 3: Which last digit would make it pass?)
+          </li>
+          <li>
+            <a href="#stage-8">It passes</a> (stage 8: Does the Luhn check catch a changed digit or
+            a swapped pair?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: Which last digit would make it pass?</h2>
+        <p>
+          If the mistake is in the last digit, which is the check digit, you can work out what it
+          should be from the digits before it. The step after the spaces keeps the first fifteen
+          digits and the operation gives the Luhn check digit for them.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>text:replace</code> with <code>find</code> = <code> </code>,
+            <code>replacement</code> = <code></code>
+          </li>
+          <li>
+            <code>bytes-slice:take</code> with <code>start</code> = <code>0</code>,
+            <code>length</code> = <code>15</code>
+          </li>
+          <li><code>luhn:check-digit</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/text/replace/"><code>text:replace</code></a>
+          </li>
+          <li>
+            <a href="/ops/bytes-slice/take/"><code>bytes-slice:take</code></a>
+          </li>
+          <li>
+            <a href="/ops/luhn/check-digit/"><code>luhn:check-digit</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY_dasMwDIVfZfi6BflPsf0qYxeyLDehaRoSDzZK330uGxuD3ghxzkHn003V63YSlfRB7U3WXaXXmzpPS1FJXVd1eIykmny0tMk6E0vXVtro0qM3Vb-TL138sS-ytK6o-0GNtI99dVZrgqyHbK0HEcLIuTBTxWxNBFtjxsAUPWP0BQB0IWB0RYKJFPqpJ0j5s8l-3OeJJTU6_8eaZTm13q394y3aOhH8AaEU77QewBmbMWYHtoRoqxsMlQ4B6LKrQaI1ziNW8lBxsAEACR3wc6D5fVwSj8LnY5lOU1O_fVKMHyT2W4EiIXoXMJPlEF2GbMj6aAxjEMfG9AI7dJNtEQ0RjXPq_nb_Ag&amp;i=1MzE0NFQwRCaMAA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The first number, with its spaces</figcaption>
+          <pre class="code">4111 1111 1111 1112</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the check digit for the first fifteen digits</figcaption>
+          <pre class="code">1</pre>
+        </figure>
+        <p>
+          The result is 1, and the number as given ends in 2. If the first fifteen digits are right,
+          the last digit should be 1.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That is a guess, and it is only as good as your trust in the other digits. The test says
+          that the number is wrong and does not say where. If a digit elsewhere was mistyped, the
+          digit you worked out is not the right fix. A second copy of the number settles it.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-8">You want to know how well a check finds a wrong digit</a> (stage 8:
+            Does the Luhn check catch a changed digit or a swapped pair?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: What should the check digits of the IBAN be?</h2>
+        <p>
+          An IBAN has a country code, then two check digits, then the account. The check digits are
+          worked out from the country code and the account. The first step cuts the check digits
+          that are printed out of the IBAN, and the operation works out the check digits that should
+          stand there.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>regex:replace</code> with <code>pattern</code> = <code>^(GB)[0-9][0-9]</code>,
+            <code>replacement</code> = <code>$1</code>
+          </li>
+          <li><code>iban:check-digits</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/regex/replace/"><code>regex:replace</code></a>
+          </li>
+          <li>
+            <a href="/ops/iban/check-digits/"><code>iban:check-digits</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY7BasQwDET_RfTQQhYsJ7ZjH3vpRyxbkGU5G7abDUkOhZB_r1pKT70M0sxDox3qYxkEEjawbjKvkM473MapQILHDM23JFhkkM-0yPxBLGrOtNBd2V2nbZNlUub9-e315WxO8fIjSv3yd5k2zZ8QjgautF51sRVrya4ydabW3HkMhfq-opQSMobWsvhSIkXmQtI7n731vTGZsPPZ6al_3hwzTYmvwrdTGYdxW-GvUGxk2xN746vBLCYE9K4N1uUYJVhuSSQ4jlrcIWpSg8XM4tTOPsBxOb4A&amp;i=0R0I4MyBXRVNUIDEyMzQgNTY5OCA3NjU0IDMy&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The IBAN</figcaption>
+          <pre class="code">GB83 WEST 1234 5698 7654 32</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the two check digits that fit the rest</figcaption>
+          <pre class="code">82</pre>
+        </figure>
+        <p>
+          The result is 82, and the IBAN as printed has a pair that is one higher. The printed check
+          digits do not agree with the rest of the number. Either the check digits were mistyped or
+          a digit of the account was, because the check digits depend on all of it.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Another operation does the whole test in one run: give it the IBAN with its check digits
+          and it answers true or false. Use it for a yes or no, and use this stage to see what the
+          digits should be.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-8">You want to know how well a check finds a wrong digit</a> (stage 8:
+            Does the Luhn check catch a changed digit or a swapped pair?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Which last digit does each ISBN need?</h2>
+        <p>
+          An ISBN has ten digits, the last of which may be an X, or thirteen digits. Each has its
+          own rule for the last digit, which is the check digit. The input holds the two ISBNs of
+          the pile without their last digit, one to a line. The step works out the check digit of
+          every line. The operation tells the two forms apart by the length.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>fork</code></li>
+          <li><code>isbn:check-digit</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/isbn/check-digit/"><code>isbn:check-digit</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1hY2xDoMwDET_xTOVCJCE5FfaDrFxIKUKqIEuiH-vO3eoTrJOd0--A-LyGhm8qqBsvBbw1wPmlAfw32oGyddn2sAf8A7PXVC4ZUk5k9h9iz2cFTyWlP8gP--XVRg5HlLB7Glimi9DGmWsgimUSZpQNxiJlQpBd8Zx26J2WlFDhjtjIzPbtkeDfc3oCOuOFCtr2aFWrAnOu-gD&amp;i=1M9A1NjDTNTEwMzTlsjS30DVA8AE&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The two ISBNs without their last digit</figcaption>
+          <pre class="code">
+0-306-40615
+978-0-306-40615</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the check digit for each line</figcaption>
+          <pre class="code">
+2
+7</pre>
+        </figure>
+        <p>
+          The first line gives 2 and the second gives 7. In the pile the ISBN of ten digits ends in
+          2, so it passes. The ISBN of thirteen ends in 8, so it does not pass: it should end in 7.
+          The two lines are meant to name the same book.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If one form passes and the other does not, work out the thirteen-digit form from the one
+          that passes and compare. That is the next stage.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">The thirteen-digit ISBN needs a different last digit</a> (stage 6:
+            What is the thirteen-digit form of the ISBN?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: What is the thirteen-digit form of the ISBN?</h2>
+        <p>
+          A valid ISBN of ten digits can be turned into the one of thirteen: a fixed prefix, then
+          the first nine digits, then a new check digit. The operation needs the ten digits to have
+          a right check digit, and refuses them if not.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>isbn:to-13</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/isbn/to-13/"><code>isbn:to-13</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FchBDoMgEAXQu8zaJgwgGK7SdMHwmWpMxBR3xrtrN2_xTtL2-1ZKPFA_6t4pvU9alw2UqO00_Em0dNnS0V7snplzn58LrsRRTQ6FxTFnWAsvloN6VyMjO4lAhEYxKsUDOplqPQqPyGro-lw3&amp;i=0MC0zMDYtNDA2MTUtMg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The ten-digit ISBN</figcaption>
+          <pre class="code">0-306-40615-2</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the thirteen-digit ISBN of the same book</figcaption>
+          <pre class="code">9780306406157</pre>
+        </figure>
+        <p>
+          The result is 9780306406157. The ISBN of thirteen digits in the last stage ended in 8, and
+          the rest of it, the first twelve digits, is the same as here. If the ISBN of ten digits is
+          right, the last digit of the other should be 7.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Same book, same first twelve digits, and a last digit that differs: the printed check
+          digit is the likeliest fault. Again this holds as long as you trust the rest of the
+          number.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-8">You want to know how well a check finds a wrong digit</a> (stage 8:
+            Does the Luhn check catch a changed digit or a swapped pair?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: Which character belongs in position nine of the VIN?</h2>
+        <p>
+          A VIN has seventeen characters, and the character in position nine is the check character.
+          The operation works it out from the other sixteen. The character that is printed in
+          position nine does not enter the sum.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>vin:check-digit</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/vin/check-digit/"><code>vin:check-digit</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FclBDoMgEEDRu8zaJg7IwHCVpgvKDEJM1BTTjfHutZu_eP-Esn1mhYgD9EP3DvF5wtJWgQjbDsM_Eb5tjblqXh7S5nbcXFOv9-DMTiTRGzMXw6hJJ2XnKZTRjl7E2UBqNCGTsZazWp8c0oTBCVGG63X9AA&amp;i=0MU04R0RNOUEzS1AwNDI3ODg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The VIN</figcaption>
+          <pre class="code">1M8GDM9A3KP042788</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the check character</figcaption>
+          <pre class="code">X</pre>
+        </figure>
+        <p>
+          The result is X, and the VIN as printed has a 3 in position nine. They differ, so the VIN
+          as printed does not pass, and the character that would make it pass is X.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          This test is the one of North America. Other regions do not always use position nine for a
+          check digit, so a real VIN from elsewhere can fail it without any mistake in it.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-8">You want to know how well a check finds a wrong digit</a> (stage 8:
+            Does the Luhn check catch a changed digit or a swapped pair?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-8" aria-labelledby="stage-8-h">
+        <h2 id="stage-8-h">
+          Stage 8: Does the Luhn check catch a changed digit or a swapped pair?
+        </h2>
+        <p>
+          A check does not catch every mistake. Here is a valid number of eleven digits, which ends
+          in 3. The input holds its first ten digits on the first line, and three changes of them: a
+          middle digit changed, two neighbouring digits swapped, and the pair 0 and 9 swapped. The
+          step works out the Luhn check digit of every line. A change is caught when the check digit
+          is no longer 3.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>fork</code></li>
+          <li><code>luhn:check-digit</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/luhn/check-digit/"><code>luhn:check-digit</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1hY1BDoMgEEXv8tc2UQQErtJ2gTAWqkFTtRvj3Ttdd9FMMpn89zL_wDC_HgTXVFg3Wla464Exlwj3RSM4X6a8wR14-2lnFbfCKZXA574NBmeF55zLH-Xn_byww8th2lNxIVEYLzE_uKxC8mtiQlGojqxU2njrtVbS6N63wVjZ173wrbJCBG1IBiG0rNuOYWgjNbXVQkqcd54P&amp;i=1MzQyNjE1sLQwN-MyhDLNQEwTY2RRSwMgEwA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The first ten digits of a valid number, and three changes of them</figcaption>
+          <pre class="code">
+1234509876
+1234509866
+1243509876
+1234590876</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the check digit for each line</figcaption>
+          <pre class="code">
+3
+4
+4
+3</pre>
+        </figure>
+        <p>
+          The first line gives 3, as it should. The second and the third give 4: the change of one
+          digit is caught, and so is the swap of two neighbours. The fourth gives 3: the pair 0 and
+          9 was swapped and the number would still pass. So this test misses that swap, and a pass
+          does not show that a number is right.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A check finds most slips of the fingers and not all of them. Treat a failure as a fault
+          and a pass as no sign of a fault. A recovery phrase has a checksum too, with its own
+          limits; the guide on recovery phrases shows them.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/identifiers/guides/recovery-phrase/"
+              >You have a recovery phrase to check</a
+            >
+            (the guide Is this recovery phrase well formed?)
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

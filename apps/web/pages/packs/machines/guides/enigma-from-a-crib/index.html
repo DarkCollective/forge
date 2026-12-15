@@ -1,0 +1,584 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I find Enigma settings from a crib? | Forge guides</title>
+    <meta
+      name="description"
+      content="Place a guessed word in an Enigma message, let the Bombe find the rotor order, start position and plugboard it allows, and check the answer by deciphering."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/machines/guides/enigma-from-a-crib/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/machines/">Cipher machines</a>
+      </p>
+      <h1>How do I find Enigma settings from a crib?</h1>
+      <p class="lead">
+        Place a guessed word in an Enigma message, let the Bombe find the rotor order, start
+        position and plugboard it allows, and check the answer by deciphering.
+      </p>
+      <p class="tags"><span class="tag">Cipher machines pack</span></p>
+      <p>
+        Uses the Cipher machines pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        Sometimes you have a message and no settings, only a guess: a word or a phrase that you
+        think stands somewhere in it. That guess is a crib. The Bombe takes a crib and its place in
+        the message and finds the start positions at which the crib is possible. This guide follows
+        one made-up message from the first guess to a checked answer.
+      </p>
+      <p>
+        The message was made in Forge with the Enigma operation, from a made-up plaintext, with
+        settings that the guide finds. These are assumed known: it is an Enigma I, the reflector is
+        B, the ring settings are AAA, and the rotors are some three of I to V. The plugboard, the
+        order of the rotors and the start position are not known. The ring settings are assumed
+        because the Bombe gives its stops as window letters for the rings you tell it. The crib is
+        UNTILXFURTHERXNOTICE, with an X for each space as in the made-up text, and we guess that it
+        starts at letter 22 of the message, counting from 0.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Can the crib stand at this place?</a></li>
+        <li><a href="#stage-2">Can the crib stand one place earlier?</a></li>
+        <li><a href="#stage-3">What does a short crib give?</a></li>
+        <li><a href="#stage-4">Which settings does the longer crib allow?</a></li>
+        <li><a href="#stage-5">Does the stop decipher the whole message?</a></li>
+        <li><a href="#stage-6">What if the crib is at the wrong place?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Can the crib stand at this place?</h2>
+        <p>
+          A crib cannot stand just anywhere. The Enigma never enciphers a letter to itself, so a
+          crib is impossible at any place where one of its letters lines up with the same letter of
+          the ciphertext. You slide the crib along the message one place at a time and drop each
+          place where that happens. Here the crib is tried at place 23. The step cuts out as many
+          letters of the message as the crib has, 20, and XORs them with the crib. Where two letters
+          are the same, the byte is zero.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>crib</code></li>
+          <li>
+            <code>bytes-slice:take</code> with <code>start</code> = <code>23</code>,
+            <code>length</code> = <code>20</code>
+          </li>
+          <li>
+            <code>bits:xor</code> with <code>key</code> =
+            <code>{&quot;ref&quot;:&quot;crib&quot;}</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/input/tab/"><code>input:tab</code></a>
+          </li>
+          <li>
+            <a href="/ops/bytes-slice/take/"><code>bytes-slice:take</code></a>
+          </li>
+          <li>
+            <a href="/ops/bits/xor/"><code>bits:xor</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bZDdasMwDIXfRdcZyH-ynVcZu5BtuQ1t0-BksFL67nNgrBR6I-vIR_jzuUO9toPAqAZYN1lWGD_vcJrmAiM0OUx92GCAmS_dBLlNCd44r0uf9jLCNC_f27jxblu48aX77rDrv-3HAEdej13WZB3mysrWasg6h1URKSqZsxfSIXrOqmLRTtCx9Up8Ya2D36-thcfXY3iDkG6brB_recrSQU7yQnKW-bD11zXu3-C29dY8mUiKs0p5tNokismiKSGaar3m4jIh2WRrkGi0dUSVOzR5ExCJyWKG90TTto4_1_ZCcpLbfjSp_9E8OUyNseqclHHZR-tyj6AGLUoJKx-ESEdJrBJiMZgw285AuZqQVUHmPZtf&amp;i=1DcvbAYAgCADA2UBKi8xHQsD-g9T9H8xp2fpQlmPe7yOLckpAJqdQMr14E4RA3UsgSamdwNVbLR6dc-P1LwzzDw&amp;ie=utf8&amp;t=0AARjcmliAAAAFFVOVElMWEZVUlRIRVJYTk9USUNF"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the inputs below are written into the
+          address, compressed but not encrypted. They are made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, as one run of letters</figcaption>
+          <pre class="code">
+ARRXGXPQVKUIRNWSUTDGCCADXUJUDCXVLKEUBAZBVFHZBDUHMPDAYVYOMHYZPKGOKTRNWBZXY</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The crib: the words we guess are in the message</figcaption>
+          <pre class="code">UNTILXFURTHERXNOTICE</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>
+            The result: the crib XOR-ed with the ciphertext letters at that place, as bytes
+          </figcaption>
+          <pre class="code">
+00000000  11 16 01 03 19 1c 05 0d  04 18 03 00 07 1a 0f 15  |................|
+00000010  16 1f 05 0d                                       |....|</pre>
+        </figure>
+        <p>
+          The result is twenty bytes, shown in hex. Look for a zero byte. There is one, the twelfth:
+          the twelfth letter of the crib, an E, lines up with an E of the message. So the crib
+          cannot stand at place 23.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A zero byte rules the place out. Move the crib and try again, which is what the next stage
+          does. If there is no zero byte, the place is possible, and you can give it to the Bombe.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">A letter lines up with itself (a zero byte)</a> (stage 2: Can the
+            crib stand one place earlier?)
+          </li>
+          <li>
+            <a href="#stage-3">No letter lines up with itself</a> (stage 3: What does a short crib
+            give?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Can the crib stand one place earlier?</h2>
+        <p>Slide the crib back one letter, to place 22, and run the same test.</p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>register</code></li>
+          <li><code>input:tab</code> with <code>tab</code> = <code>crib</code></li>
+          <li>
+            <code>bytes-slice:take</code> with <code>start</code> = <code>22</code>,
+            <code>length</code> = <code>20</code>
+          </li>
+          <li>
+            <code>bits:xor</code> with <code>key</code> =
+            <code>{&quot;ref&quot;:&quot;crib&quot;}</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/input/tab/"><code>input:tab</code></a>
+          </li>
+          <li>
+            <a href="/ops/bytes-slice/take/"><code>bytes-slice:take</code></a>
+          </li>
+          <li>
+            <a href="/ops/bits/xor/"><code>bits:xor</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bZDdasMwDIXfRdcZyH-ynVcZu5BtuQ1t0-BksFL67nNgrBR6I-vIR_jzuUO9toPAqAZYN1lWGD_vcJrmAiM0OUx92GCAmS_dBLlNCd44r0uf9jLCNC_f27jxblu48aX77rDrv-3HAEdej13WZB3mysrWasg6h1URKSqZsxfSIXrOqmLRTtCx9Up8Ya2D36-thcfXY3iDkG6brB_recrSQU7yQnKW-bD11zXu3-C29VY_mUiKs0p5tNokismiKSGaar3m4jIh2WRrkGi0dUSVOzR5ExCJyWKG90TTto4_1_ZCcpLbfjSp_9E8OUyNseqclHHZR-tyj6AGLUoJKx-ESEdJrBJiMZgw285AuZqQVUHmPZtf&amp;i=1DcvbAYAgCADA2UBKi8xHQsD-g9T9H8xp2fpQlmPe7yOLckpAJqdQMr14E4RA3UsgSamdwNVbLR6dc-P1LwzzDw&amp;ie=utf8&amp;t=0AARjcmliAAAAFFVOVElMWEZVUlRIRVJYTk9USUNF"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the inputs below are written into the
+          address, compressed but not encrypted. They are made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, as one run of letters</figcaption>
+          <pre class="code">
+ARRXGXPQVKUIRNWSUTDGCCADXUJUDCXVLKEUBAZBVFHZBDUHMPDAYVYOMHYZPKGOKTRNWBZXY</pre>
+        </figure>
+        <figure class="sample">
+          <figcaption>The crib: the words we guess are in the message</figcaption>
+          <pre class="code">UNTILXFURTHERXNOTICE</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>
+            The result: the crib XOR-ed with the ciphertext letters at the new place, as bytes
+          </figcaption>
+          <pre class="code">
+00000000  14 0a 0c 1c 06 0d 02 16  0a 02 04 0e 17 0d 0c 0e  |................|
+00000010  0e 0b 15 03                                       |....|</pre>
+        </figure>
+        <p>
+          This time there is no zero byte: the twenty letters of the crib are all different from the
+          ciphertext letters at that place. That does not show that the crib stands here. It only
+          shows that the place is possible, and many places are possible. Which one is true is what
+          the Bombe tells you.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A place that is possible is worth a search. Next, run the Bombe, first with a crib that is
+          too short and then with the whole crib.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">No letter lines up with itself</a> (stage 3: What does a short crib
+            give?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What does a short crib give?</h2>
+        <p>
+          Take only the first thirteen letters of the crib. The Bombe tries each start position and
+          keeps the ones at which the crib is consistent with some plugboard. Here the rotor order
+          is given, III V II, so that the report stays short: with the five rotors it would try
+          every order of three of them.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>bombe:search</code> with <code>model</code> = <code>I</code>,
+            <code>rotors</code> = <code>III V II</code>, <code>reflector</code> = <code>B</code>,
+            <code>rings</code> = <code>AAA</code>, <code>check</code> = <code>on</code>,
+            <code>limit</code> = <code>20</code>, <code>crib</code> = <code>UNTILXFURTHER</code>,
+            <code>offset</code> = <code>22</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bombe/search/"><code>bombe:search</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYzBasMwEER_JexZh1hx5Eg3F1oqCD2EpBRKD7K0G5vYlpF8M_73ri47O2-G2YBieiKYSkBecclgfjd4DXMAA3EBUY6BLk4dmowu-Z7Z4pKbuLqB79G_SnVm7NPQ8f_4utvrz8fjdv98vzEeh2lYwcijgCkGHLliyzBRxsKlgIQ0ol9j4uyNszTMT96Htm2Li5wUa609fB-shV1A73LPiFzQ9dE7FZqzpqaSGpUid5HMA5EOjk6yY3G6pkvXkJINnVStMTSy8hXsf_s_&amp;i=1DcvbAYAgCADA2UBKi8xHQsD-g9T9H8xp2fpQlmPe7yOLckpAJqdQMr14E4RA3UsgSamdwNVbLR6dc-P1LwzzDw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, as one run of letters</figcaption>
+          <pre class="code">
+ARRXGXPQVKUIRNWSUTDGCCADXUJUDCXVLKEUBAZBVFHZBDUHMPDAYVYOMHYZPKGOKTRNWBZXY</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>
+            The result: the Bombe&#39;s report, with a stop at nearly every start position
+          </figcaption>
+          <pre class="code">
+# bombe: crib UNTILXFURTHER at offset 22, model I, reflector B, rings AAA, check on
+# menu: 9 edges between 10 letters, 0 closures, test letter U
+rotors III V II  positions AAC  steckers AL BK CO DR EH GV IJ TW XZ  crib UrTIwXxURToER
+rotors III V II  positions ABK  steckers AW BI CQ EP GT HU JR KN OX SV  crib UhTIcXjURTmER
+rotors III V II  positions ACM  steckers CH DV EN IM JR KL PU SX  crib UqTIrXuURTvER
+rotors III V II  positions ADM  steckers AD CG EW FI KY MU NX OR ST VZ  crib UvTIvXyURTsER
+rotors III V II  positions AFE  steckers AL BU CY EP FR HI JV KQ SX  crib UfTImXiURTtER
+rotors III V II  positions AGH  steckers AP BT CJ FU IZ KW MR NV SX  crib UsTIsXxURTrER
+rotors III V II  positions AGV  steckers BK CF EQ GU HI NV PX TW  crib UhTIsXuURTeER
+rotors III V II  positions AGX  steckers AS BT EW FX GU IP KO QV RY  crib UwTIrXgURTpER
+rotors III V II  positions AHR  steckers AZ CD IW KX OT QR SU  crib UnTIaXgURTeER
+rotors III V II  positions AIO  steckers AK CG ES HR IN LX MT OV UZ  crib UxTIlXcURTeER
+rotors III V II  positions AJS  steckers AB CE FK GX IO PV RS TW UZ  crib UqTIbXiURTxER
+rotors III V II  positions AKG  steckers AH BC DT EQ GX IL JV KW NR OU  crib UuTIgXoURTuER
+rotors III V II  positions ALM  steckers AW CH EV FU GR IJ KY NT SX  crib UaTImXkURTnER
+rotors III V II  positions ALO  steckers AG CW EZ FX HU IQ KM RS TY  crib UaTIpXkURToER
+rotors III V II  positions ALR  steckers AQ BR CF EL HU IP KO TY WX  crib UtTIoXsURTyER
+rotors III V II  positions AMZ  steckers AS CO EP HK IR LT NV UZ  crib UtTIhXnURTpER
+rotors III V II  positions ANJ  steckers BI CD EG HK JX LT MV RS  crib UjTIsXrURTnER
+rotors III V II  positions ANK  steckers AP CF EJ HU IS KZ LR MX OV QT  crib UwTIuXhURTaER
+rotors III V II  positions ANP  steckers AM CT EF GX HU IW KL NR OV  crib UhTIoXaURTvER
+rotors III V II  positions ANW  steckers AZ CX IP KW LV OT RS  crib UrTIpXnURTfER
+# rotor orders: 1
+# stops: 20
+# limit reached: more stops may exist, raise the limit to see them</pre>
+        </figure>
+        <p>
+          The result lists twenty stops, which is the limit in the step, and ends with a line that
+          says more may exist. Each line gives the rotors, the start position, the plugboard pairs
+          that the stop implies, and the crib as it deciphers there. The second line of the report
+          is the menu: nine edges between ten letters, and 0 closures. The menu is the graph of
+          letter pairs that the crib makes, and a closure is a loop in it. A menu with no loop
+          cannot rule out much, and the stops show it: the crib comes out as UrTIwXxURToER, with
+          lower-case letters where the letters are outside the menu and so not checked. They are
+          wrong: an r where the crib has an N, a w where it has an L.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Many stops and no closure mean that the crib is too short for the Bombe, or that its
+          letters tie to each other in a chain. Find a longer crib and run it again.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-4">There are many stops, each with no loop in the menu</a> (stage 4:
+            Which settings does the longer crib allow?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: Which settings does the longer crib allow?</h2>
+        <p>
+          Now the whole crib, twenty letters, and the rotors I to V, which the Bombe tries three at
+          a time, in every order.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>bombe:search</code> with <code>model</code> = <code>I</code>,
+            <code>rotors</code> = <code>I II III IV V</code>, <code>reflector</code> =
+            <code>B</code>, <code>rings</code> = <code>AAA</code>, <code>check</code> =
+            <code>on</code>, <code>limit</code> = <code>20</code>, <code>crib</code> =
+            <code>UNTILXFURTHERXNOTICE</code>, <code>offset</code> = <code>22</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bombe/search/"><code>bombe:search</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FY1Ni4MwEIb_Spmzh5q6SZObu3SpULpQbCkse4jJTJWqkehN_O87gfl83peZFSjEF4LJM5gXnGYwvyu8u9GDgTBBloqBJgwNmhltdC2zyUY7sHUF16J7J-vI2MWu4fl-ravL8_t-q8-n2_P6U1dfJ1b7bugWMGKfwRA89uys0n2iGRMXGUSkHt0SImufrMVufPEbKMsybYGVtFa7KgXnY_eALYPWzi1zsl4Xe2elVx-aVC40Skn2KJh7Iu0tHUTDzeqCjo0iKRQdZKHRK5G7HLa_7R8&amp;i=1DcvbAYAgCADA2UBKi8xHQsD-g9T9H8xp2fpQlmPe7yOLckpAJqdQMr14E4RA3UsgSamdwNVbLR6dc-P1LwzzDw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, as one run of letters</figcaption>
+          <pre class="code">
+ARRXGXPQVKUIRNWSUTDGCCADXUJUDCXVLKEUBAZBVFHZBDUHMPDAYVYOMHYZPKGOKTRNWBZXY</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the Bombe&#39;s report, with one stop</figcaption>
+          <pre class="code">
+# bombe: crib UNTILXFURTHERXNOTICE at offset 22, model I, reflector B, rings AAA, check on
+# menu: 18 edges between 16 letters, 3 closures, test letter U
+rotors III V II  positions RKT  steckers AQ BL CJ DX EP  crib UNTIlXFURThERXNOTICE
+# rotor orders: 60
+# stops: 1</pre>
+        </figure>
+        <p>
+          The report counts 60 rotor orders and one stop. The menu has 18 edges between 16 letters
+          and 3 closures, and the loops are what makes it sharp. The stop says: rotors III V II,
+          start position RKT, plugboard AQ BL CJ DX EP. The crib deciphers to UNTIlXFURThERXNOTICE:
+          the lower-case letters are outside the menu, so the Bombe did not check them, and they are
+          right as well.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A single stop with loops in its menu is likely the answer, and the next stage checks it.
+          If there are no stops at all, the crib or its place is wrong, or one of the things you
+          assumed is: stage 6 shows that case.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">There is one stop</a> (stage 5: Does the stop decipher the whole
+            message?)
+          </li>
+          <li>
+            <a href="#stage-6">There are no stops</a> (stage 6: What if the crib is at the wrong
+            place?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Does the stop decipher the whole message?</h2>
+        <p>
+          A stop is only a claim. Check it by deciphering the whole message with the settings it
+          gives: rotors III V II, reflector B, rings AAA, start position RKT and the five plugboard
+          pairs.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>enigma:encrypt</code> with <code>rotors</code> = <code>III V II</code>,
+            <code>reflector</code> = <code>B</code>, <code>rings</code> = <code>AAA</code>,
+            <code>positions</code> = <code>RKT</code>, <code>plugboard</code> =
+            <code>AQ BL CJ DX EP</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/enigma/encrypt/"><code>enigma:encrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYsxb4MwEEb_inUzQxPAgDdIO7jt0FZVFCnKcD5sYjWxLUOGCPHfay8nvfe9W8H4OGkQuwLmRYcZxHmFP-tGEOADFPkI0M5OdxTaUXyGJdmAEe8pXiHcHpPyGPND_82GT3Z4Z68n9vaVMz_bxXqXSvj5-E0manPTtPiYzJDZuimvfd9n8mnJKKVkRyYlbAVccb4mRThS15GiXbVvzJ6bl7Zsx6aijrelQqMVRyKuWjRjXStCpXhNhiOWVJmmg-2y_QM&amp;i=1DcvbAYAgCADA2UBKi8xHQsD-g9T9H8xp2fpQlmPe7yOLckpAJqdQMr14E4RA3UsgSamdwNVbLR6dc-P1LwzzDw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, as one run of letters</figcaption>
+          <pre class="code">
+ARRXGXPQVKUIRNWSUTDGCCADXUJUDCXVLKEUBAZBVFHZBDUHMPDAYVYOMHYZPKGOKTRNWBZXY</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the message deciphered with the stop&#39;s settings</figcaption>
+          <pre class="code">
+XTHEXBRIDGEXISXCLOSEDXUNTILXFURTHERXNOTICEXXTHEXCONVOYXWAITSXATXTHEXMILLX</pre>
+        </figure>
+        <p>
+          The whole message reads: the bridge is closed until further notice, the convoy waits at
+          the mill, with each X for a space. The Bombe saw only the twenty letters of the crib.
+          Everything outside the crib reads sensibly as well, and that is the proof.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That ends the search: you have the rotor order, the start position and the plugboard. If
+          the text were nonsense outside the crib, the stop would be a false one.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: What if the crib is at the wrong place?</h2>
+        <p>
+          What if the crib is at the wrong place? Place 21 is not ruled out by the test of stage 1,
+          because no letter lines up with itself there. Run the whole crib at that place, with the
+          same five rotors.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>bombe:search</code> with <code>model</code> = <code>I</code>,
+            <code>rotors</code> = <code>I II III IV V</code>, <code>reflector</code> =
+            <code>B</code>, <code>rings</code> = <code>AAA</code>, <code>check</code> =
+            <code>on</code>, <code>limit</code> = <code>20</code>, <code>crib</code> =
+            <code>UNTILXFURTHERXNOTICE</code>, <code>offset</code> = <code>21</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bombe/search/"><code>bombe:search</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FY5Bi4MwEIX_Spmzh5q6SZObu3SpULpQbCkse4jJTJWqkehN_O87gUxm3vcek6xAIb4QTJ7BvOA0g_ld4d2NHgyECbJ0GWjC0KCZ0UbXMptstANHV3AtuneKjoxd7Bqe79e6ujy_77f6fLo9rz919XVit--GbgEj9hkMwWPPySrtJ5oxcf5BROrRLSGy98le7MYXPwNlWSYV2Emy2lXpcD12D9gyaO3cMifrdbF3Vnr1oUnlQqOUZI-CuSfS3tJBNNysLujYKJJC0UEWGr0Sucth-9v-AQ&amp;i=1DcvbAYAgCADA2UBKi8xHQsD-g9T9H8xp2fpQlmPe7yOLckpAJqdQMr14E4RA3UsgSamdwNVbLR6dc-P1LwzzDw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, as one run of letters</figcaption>
+          <pre class="code">
+ARRXGXPQVKUIRNWSUTDGCCADXUJUDCXVLKEUBAZBVFHZBDUHMPDAYVYOMHYZPKGOKTRNWBZXY</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the Bombe&#39;s report, with no stops</figcaption>
+          <pre class="code">
+# bombe: crib UNTILXFURTHERXNOTICE at offset 21, model I, reflector B, rings AAA, check on
+# menu: 20 edges between 19 letters, 2 closures, test letter U
+# rotor orders: 60
+# stops: 0
+# no stops: no start position fits the crib</pre>
+        </figure>
+        <p>
+          The report has no stops: 0 stops among 60 rotor orders, and the line "no start position
+          fits the crib". The menu has 20 edges between 19 letters and 2 closures. A crib that is
+          not where you guessed does not fit, and the Bombe says so.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          No stops means that the place is wrong, or the crib is, or one of the assumptions is: the
+          model, the reflector, the rings or the set of rotors. Move the place by one letter, or try
+          another crib, and run again. When you have settings, the guide on reading a message with
+          its settings shows what to do with them.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/machines/guides/enigma-with-settings/"
+              >You have the settings and want to read the message</a
+            >
+            (the guide How do I read an Enigma message when I have the settings?)
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

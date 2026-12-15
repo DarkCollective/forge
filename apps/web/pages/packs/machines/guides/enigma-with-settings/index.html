@@ -1,0 +1,511 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I read an Enigma message when I have the settings? | Forge guides</title>
+    <meta
+      name="description"
+      content="Decipher an Enigma message from its rotors, rings, plugboard and start position, see that enciphering and deciphering are one act, and see what one wrong setting does."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/machines/guides/enigma-with-settings/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/machines/">Cipher machines</a>
+      </p>
+      <h1>How do I read an Enigma message when I have the settings?</h1>
+      <p class="lead">
+        Decipher an Enigma message from its rotors, rings, plugboard and start position, see that
+        enciphering and deciphering are one act, and see what one wrong setting does.
+      </p>
+      <p class="tags"><span class="tag">Cipher machines pack</span></p>
+      <p>
+        Uses the Cipher machines pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        An Enigma message can be read once you have the settings of the machine. This guide covers
+        the settings of the Enigma I: the rotors and their order, the reflector, the ring settings,
+        the plugboard, the start position and the message key. It also shows that enciphering and
+        deciphering are one act, and what one wrong setting does to a text.
+      </p>
+      <p>
+        The message is made up. It was made in Forge with the same operation that reads it. The
+        settings are those of a test message in an Enigma instruction manual, which the pack's own
+        test vectors cite: rotors II, I and III, reflector A, rings X, M and V, and the plugboard
+        pairs AM, FI, NV, PS, TU and WZ. The plaintext has an X between words, only so that the
+        groups of five stay easy to read.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What is the message key?</a></li>
+        <li><a href="#stage-2">What does the message say?</a></li>
+        <li><a href="#stage-3">Is enciphering the same as deciphering?</a></li>
+        <li><a href="#stage-4">What if the start position is one letter off?</a></li>
+        <li><a href="#stage-5">What if two rotors are swapped?</a></li>
+        <li><a href="#stage-6">What if one plugboard pair is missing?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What is the message key?</h2>
+        <p>
+          A message does not start with its own key. The pack's test vector for the manual's test
+          message has a ground setting, FOL, and a message key, ABL. The key was enciphered twice in
+          a row, as ABLABL, with the rotors at the ground setting, and that gave the six letters you
+          see in the input. You decipher those six letters first.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>enigma:encrypt</code> with <code>rotors</code> = <code>II I III</code>,
+            <code>reflector</code> = <code>A</code>, <code>rings</code> = <code>XMV</code>,
+            <code>positions</code> = <code>FOL</code>, <code>plugboard</code> =
+            <code>AM FI NV PS TU WZ</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/enigma/encrypt/"><code>enigma:encrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYtBi8IwEIX_SphzD2rbtM3NixBQd2F33UXxMJkmNahJSOtBSv_7JgwMvO99bwbj46BBrAsYJx1GEJcZ7tb1IMAHKPIToJ0dnii0o_gOU6IBIz6TPEN4vAblMebB9sB2kh1P7POLff-w33M2_Wgn612SYfexTyRq89A0-ZgXOVs35PbvcMrJpyZHKVk6KWEp4IbjLSHCnrqOFK2rTWM23Kzasu2bijrelgqNVhyJuGrR9HWtCJXiNRmOWFJlmg6W6_IP&amp;i=0UEtQSlhJ&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The six letters sent first, as an enciphered key</figcaption>
+          <pre class="code">PKPJXI</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the six letters deciphered at the ground setting</figcaption>
+          <pre class="code">ABLABL</pre>
+        </figure>
+        <p>
+          The result is ABLABL: one group of three letters, written twice. The two halves agree, and
+          that is the check. If one of your settings were wrong, the six letters would very likely
+          not make two equal groups. The first group, ABL, is where the three rotors stand before
+          the message starts.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Two equal halves mean that the rotors, the rings and the plugboard are right, and that the
+          message key is ABL. Go on and decipher the message with the rotors set to ABL.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">The six letters are one group of three, twice</a> (stage 2: What does
+            the message say?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What does the message say?</h2>
+        <p>
+          Now set the rotors to the message key and decipher the message. The operation takes the
+          five things that the machine needs: the rotors and their order, the reflector, the rings,
+          the start position and the plugboard. The message is in groups of five letters. Spaces are
+          not letters, so the operation leaves them where they are, and it writes every letter in
+          upper case.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>enigma:encrypt</code> with <code>rotors</code> = <code>II I III</code>,
+            <code>reflector</code> = <code>A</code>, <code>rings</code> = <code>XMV</code>,
+            <code>positions</code> = <code>ABL</code>, <code>plugboard</code> =
+            <code>AM FI NV PS TU WZ</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/enigma/encrypt/"><code>enigma:encrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYvBasMwEER_RezZhyS2ZVu35hAQJKXQNgktPazWkiOSSEJyD8X43yuxMDDvzS5gfJw0iG0FadYhgfhe4G7dCAJ8gKqEAO3s9EShHcW_MGcaMOIzjxcIj99JeYzl4eXEDpK9ntnbO_v4ZJevsvTJzta7VPz-mEnU5qFp9rGQ0q2bir2ezqX5bEqVkuWTEtYKbphuGRGONAykaNvsOrPjZtPX_dg1NPC-Vmi04kjEVY9mbFtFqBRvyXDEmhrTDbD-rP8&amp;i=1DcbRAcMgCAXAVd4qQSpWxBg1Cbr_IO19nQ0OEZmf2TFPuQZs90uhja3Cgr0J3rcLWHe7sWzRQHGqGyYsCemzj4WZswTE570NVPT_bzh6gRIbwWv09gM&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, in groups of five letters</figcaption>
+          <pre class="code">
+MSDCF JDVTR TOGQS MZRQK KPDMN MCMWH XRZXG DKZPU YMYBS LXBNZ MGDGH HEZAY TJJGC FVWUM BLKGC ICARL KBDMB XNFXP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the plaintext, in groups of five letters</figcaption>
+          <pre class="code">
+BRIDG EXOPE NXATX NOONX SENDX THEXS ECOND XTRUC KXBYX THEXO LDXMI LLXRO ADXAN DXKEE PXTHE XLIGH TSXLO WXEND</pre>
+        </figure>
+        <p>
+          The plaintext reads as English once you take each X for a space: the bridge is open at
+          noon, send the second truck by the old mill road and keep the lights low, and then END.
+          The letters X are only the author's way to keep the words apart in a text with no spaces.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If you can read the text, the settings are right. If you get nonsense, at least one
+          setting is wrong, and stage 4 shows what a wrong setting looks like.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">The text reads as plain language</a> (stage 3: Is enciphering the
+            same as deciphering?)
+          </li>
+          <li>
+            <a href="#stage-4">The text is nonsense</a> (stage 4: What if the start position is one
+            letter off?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: Is enciphering the same as deciphering?</h2>
+        <p>
+          The Enigma is reciprocal: the same settings that turn plaintext into ciphertext turn
+          ciphertext into plaintext. Here the plaintext of the last stage goes in, with the same
+          settings, and nothing is changed except the input.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>enigma:encrypt</code> with <code>rotors</code> = <code>II I III</code>,
+            <code>reflector</code> = <code>A</code>, <code>rings</code> = <code>XMV</code>,
+            <code>positions</code> = <code>ABL</code>, <code>plugboard</code> =
+            <code>AM FI NV PS TU WZ</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/enigma/encrypt/"><code>enigma:encrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYvBasMwEER_RezZhyS2ZVu35hAQJKXQNgktPazWkiOSSEJyD8X43yuxMDDvzS5gfJw0iG0FadYhgfhe4G7dCAJ8gKqEAO3s9EShHcW_MGcaMOIzjxcIj99JeYzl4eXEDpK9ntnbO_v4ZJevsvTJzta7VPz-mEnU5qFp9rGQ0q2bir2ezqX5bEqVkuWTEtYKbphuGRGONAykaNvsOrPjZtPX_dg1NPC-Vmi04kjEVY9mbFtFqBRvyXDEmhrTDbD-rP8&amp;i=1JcxRCoAwDATRq-xVqgltMSaljbje_yIK_s6D2WaXCmUMhbMk4RFOLHUhsikXdA8XMOe14-D2_D1gwrPDjDNQhMUhPFQx-DlovTbkogVufrsX&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The plaintext of the last stage</figcaption>
+          <pre class="code">
+BRIDG EXOPE NXATX NOONX SENDX THEXS ECOND XTRUC KXBYX THEXO LDXMI LLXRO ADXAN DXKEE PXTHE XLIGH TSXLO WXEND</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the plaintext enciphered again</figcaption>
+          <pre class="code">
+MSDCF JDVTR TOGQS MZRQK KPDMN MCMWH XRZXG DKZPU YMYBS LXBNZ MGDGH HEZAY TJJGC FVWUM BLKGC ICARL KBDMB XNFXP</pre>
+        </figure>
+        <p>
+          The result is the message you started from, letter for letter: it begins MSDCF JDVTR, as
+          the message of stage 2 did. So there is no separate setting for deciphering. Put the
+          plaintext in and you get the ciphertext, put the ciphertext in and you get the plaintext.
+          Compare the two texts place by place: no letter of the ciphertext is the same as the
+          plaintext letter at its place. The machine never enciphers a letter to itself, and the
+          guide on cribs uses that.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          You can now read and write messages with known settings. The next stages break one setting
+          at a time, so that you know what a mistake looks like when you meet one.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-4">You have the same settings and want to see what a wrong one does</a>
+            (stage 4: What if the start position is one letter off?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: What if the start position is one letter off?</h2>
+        <p>
+          Here the last letter of the start position is one off: ABM instead of ABL. Everything else
+          is as in stage 2.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>enigma:encrypt</code> with <code>rotors</code> = <code>II I III</code>,
+            <code>reflector</code> = <code>A</code>, <code>rings</code> = <code>XMV</code>,
+            <code>positions</code> = <code>ABM</code>, <code>plugboard</code> =
+            <code>AM FI NV PS TU WZ</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/enigma/encrypt/"><code>enigma:encrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYvBasMwEER_RezZhya2ZVu39lDQwSGQNAktPazWkiOaSEJyD8X43yuxMDDvza5gfJw1iF0FadEhgfha4ce6CQT4AFUJAdrZ-YlCO4p_Yck0YMRnHq8QHr-z8hjLw-vI3iU7XNjxxM4f7PpZlj7ZxXqXin8bM4naPDQtPhZSunVzsbfxUprPplQpWT4pYavgjumeEeFEw0CKds2-M3tuXvq6n7qGBt7XCo1WHIm46tFMbasIleItGY5YU2O6Abbv7R8&amp;i=1DcbRAcMgCAXAVd4qQSpWxBg1Cbr_IO19nQ0OEZmf2TFPuQZs90uhja3Cgr0J3rcLWHe7sWzRQHGqGyYsCemzj4WZswTE570NVPT_bzh6gRIbwWv09gM&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, in groups of five letters</figcaption>
+          <pre class="code">
+MSDCF JDVTR TOGQS MZRQK KPDMN MCMWH XRZXG DKZPU YMYBS LXBNZ MGDGH HEZAY TJJGC FVWUM BLKGC ICARL KBDMB XNFXP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the message with the last start letter wrong</figcaption>
+          <pre class="code">
+JQCZX YSLAW CZDIR BGSIS ILMRF RTAYG AQRCW VPHVH DFBTA NQQLI CZJUL RNXNU SXRBG PQQBE PNMYP EBUIU EPSUR NDGKC</pre>
+        </figure>
+        <p>
+          The text is nonsense from the first letter: JQCZX YSLAW. No word shows, and no group is
+          close to the right one. One wrong letter in the start position is enough to spoil the
+          whole message, not only a part of it.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If every letter is wrong, the fault is in the rotors, the rings, the reflector or the
+          start position, and you try them one at a time: stage 5 shows a second case. If only a few
+          letters are wrong, the fault is in the plugboard, and stage 6 shows that.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">Every letter is wrong, from the start</a> (stage 5: What if two
+            rotors are swapped?)
+          </li>
+          <li>
+            <a href="#stage-6">Only a few letters are wrong</a> (stage 6: What if one plugboard pair
+            is missing?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: What if two rotors are swapped?</h2>
+        <p>
+          Here the first two rotors are swapped: I II III instead of II I III. A wrong ring setting
+          does the same, and you can try it by changing the rings in the pipeline.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>enigma:encrypt</code> with <code>rotors</code> = <code>I II III</code>,
+            <code>reflector</code> = <code>A</code>, <code>rings</code> = <code>XMV</code>,
+            <code>positions</code> = <code>ABL</code>, <code>plugboard</code> =
+            <code>AM FI NV PS TU WZ</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/enigma/encrypt/"><code>enigma:encrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYvBasMwEER_RezZhyS2ZVu35lAwNKXQNi0tPazWkiOSSEJyD8X436uFZWDem13BhjQbUPsK8mJiBvW9wtX5CRSECBWHAuPdfEdlPKW_uBQaMeG9jFeIt99ZB0z88HASj6N4PouXV_H2Lj6-eBmyW1zwmf3xqZBk7M3QEhIT7s7PbD9PZ26hGK6jGPlG2Cq4YL4URDjRMJCmfXPo7EHaXV_3U9fQIPtaozVaIpHUPdqpbTWh1rIlKxFramw3wPaz_QM&amp;i=1DcbRAcMgCAXAVd4qQSpWxBg1Cbr_IO19nQ0OEZmf2TFPuQZs90uhja3Cgr0J3rcLWHe7sWzRQHGqGyYsCemzj4WZswTE570NVPT_bzh6gRIbwWv09gM&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, in groups of five letters</figcaption>
+          <pre class="code">
+MSDCF JDVTR TOGQS MZRQK KPDMN MCMWH XRZXG DKZPU YMYBS LXBNZ MGDGH HEZAY TJJGC FVWUM BLKGC ICARL KBDMB XNFXP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the message with the first two rotors swapped</figcaption>
+          <pre class="code">
+XBZNE CSTNP LXOTP FJOFN TUYXI IWDNL OGDWD TXMKW DNHGH HVQCM SVGKQ NZGWV YMDFG ICRHW XMMSQ NWSFN CDWDF KSZRK</pre>
+        </figure>
+        <p>
+          Again nonsense from the first letter: XBZNE CSTNP. By looking at the text you cannot tell
+          a wrong rotor order from a wrong start position. All you can do is change one setting at a
+          time and look again, and with the settings of your notes you have no need to guess.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A wrong rotor, ring or position gives nonsense. The plugboard is different, and the next
+          stage shows how.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">Every letter is still wrong</a> (stage 6: What if one plugboard pair
+            is missing?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: What if one plugboard pair is missing?</h2>
+        <p>
+          The plugboard swaps pairs of letters before the current goes through the rotors and again
+          after it. Here the last pair, WZ, is left out and the rest is as in stage 2.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>enigma:encrypt</code> with <code>rotors</code> = <code>II I III</code>,
+            <code>reflector</code> = <code>A</code>, <code>rings</code> = <code>XMV</code>,
+            <code>positions</code> = <code>ABL</code>, <code>plugboard</code> =
+            <code>AM FI NV PS TU</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/enigma/encrypt/"><code>enigma:encrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYtBS8QwEIX_SphzD-62Tdvc3IMQcEVQF0E8TKZJN7ibhKQepPS_m2Hgwfu-Nxu4mBcL6tBAWW0qoL42-PFhBgUxQcOhwAa_3FHZQPkvrZUmzHiv4w3S7XcxETM_PJ7FkxYvF_H6Jt4_eBaLX30MheXpuZJs3c3SGjMT7j4sbD_PF26xGq5ai3paw97AFcu1IsKZpokMHbrj4I7SPYztOA8dTXJsDTprJBJJM6Kb-94QGiN7chKxpc4NE-zf-z8&amp;i=1DcbRAcMgCAXAVd4qQSpWxBg1Cbr_IO19nQ0OEZmf2TFPuQZs90uhja3Cgr0J3rcLWHe7sWzRQHGqGyYsCemzj4WZswTE570NVPT_bzh6gRIbwWv09gM&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The message, in groups of five letters</figcaption>
+          <pre class="code">
+MSDCF JDVTR TOGQS MZRQK KPDMN MCMWH XRZXG DKZPU YMYBS LXBNZ MGDGH HEZAY TJJGC FVWUM BLKGC ICARL KBDMB XNFXP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the message with one plugboard pair left out</figcaption>
+          <pre class="code">
+BRIDG EXOPE NXATX NYONX SENDX THECS ECAND XTAUC KXBYX THEXK LDXMI LLDRO ADXAN DXFEE PXTHE XLIGH TSXLO ZXEND</pre>
+        </figure>
+        <p>
+          Most of the text is right: BRIDG EXOPE NXATX. A few letters are wrong, and they are not
+          spread at random. Look at the ciphertext at the places where the result is wrong: each has
+          a Z or a W, except the last wrong place, where the right plaintext letter is the W. Only
+          letters that touch the missing pair go wrong, because only they pass through that pair.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A text that is mostly right with a few wrong letters points at the plugboard: the wrong
+          letters name the pair that is missing or wrong. If you have no settings at all but can
+          guess a word that stands in the message, the guide on cribs shows how to find them.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/machines/guides/enigma-from-a-crib/"
+              >You have no settings but can guess a word of the message</a
+            >
+            (the guide How do I find Enigma settings from a crib?)
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>
