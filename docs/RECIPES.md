@@ -19,7 +19,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 1. Overview and design decisions
 2. Operations and the catalogue
-3. Pipeline JSON v1.2
+3. Pipeline JSON v1.3
 4. The `regex`, `recipe` and `magic` vocabularies
 5. Pipeline to FL compilation
 6. The canonical text form
@@ -31,6 +31,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 12. Conformance examples
 13. Appendix A: Changes in v1.1
 14. Appendix B: Changes in v1.2
+15. Appendix C: Changes in v1.3
 
 ---
 
@@ -97,6 +98,7 @@ compile without loading any operation code.
 | R32 | **A slot is a named lane on an op step.** A binary op has the slots `left` and `right`, a base-and-step op `base` and `step`. `pipe` names the slot that the data above feeds, and that slot is absent. The catalogue says which op has slots (`CatalogueOp.slot`), derived from its header. | One step kind covers joins, unions and `FIX`/`ITERATE` without a second path through every consumer (§3.2, §4.5). |
 | R33 | **An ext parameter is a JSON string** holding the text form of a value of an ext kind. `@forge/recipe` never parses it: the runner coerces it with the kind's `fromText`. | The pipeline layer stays kind-blind (§3.4). |
 | R34 | **A pipeline names a pack op by its qualified name.** There is no `pack` field. `PackIndex` tells the validator which vocabularies belong to a pack that is off (`pack-not-enabled`), and a link that needs a pack is a `packs-needed` failure that carries the pipeline. | The vocabulary already identifies the pack; a header list would be a second source of truth (§8.2, §7.3). |
+| R36 | **A reference may carry a path**, `{ "ref": name, "path": text }`, and `forge` stays 1. The path is the one of `value:get`, checked statically against its grammar, and the reference compiles to `$name "path" "error" "" value:get`, made text with `value:to-text` for a text parameter. | A register can hold a record (`subsolve:solve`) or a list; a path reaches one field without an op step of its own, and the grammar is the one the `value` vocabulary already documents (§3.4.1, Appendix C). |
 | R35 | **The compiler inserts the conversions between ext kinds** that the catalogue declares (`relix:from`, `relix:run`), writes them as lines marked `@implicit`, and the parser drops them. | A conversion that is a word in the text is visible and debuggable; the VM cannot await (§5.3). |
 
 ---
@@ -516,7 +518,7 @@ A user word never gets help from the document, whatever its name. Help from user
 
 ---
 
-## 3. Pipeline JSON v1.2
+## 3. Pipeline JSON v1.3
 
 Types: `packages/recipe/src/types.ts`. The accept/reject behaviour of the JSON Schema in §3.9 and of the reference
 validator (§3.7) MUST agree on every structural question; the validator additionally knows the catalogue and
@@ -529,6 +531,8 @@ stays `1` for both (R29), so a v1 reader rejects a v1.1 pipeline with an error r
 The compiled FL of the new constructs is in §5, and their text form in §6.
 
 Version 1.2 (the Relix wave, Appendix B) adds, on the `op` step, the **slots** `pipe`, `left`, `right`, `base` and `step` (§3.2), the **`ext` parameter type** (§3.4), and the issue codes `bad-slot`, `missing-slot`, `unused-pipe` and `pack-not-enabled` (§3.7). It is additive in the same way: a pipeline that uses none of them is a v1 or v1.1 pipeline, with the same canonical JSON, text and share fragment (CR231 and the goldens of §12), and `forge` stays `1` (R31), so an older reader rejects a v1.2 pipeline with `unknown-field`, `unknown-op` or `bad-value` and never misreads it (Appendix B.11). A pipeline also names packs' ops by their qualified names and carries no list of packs (§8.2, R34).
+
+Version 1.3 (Appendix C) lets a register reference carry a **path**, `{ "ref": "solved", "path": "key" }`: the part of the register's value at that path, in the grammar of `value:get` (§3.4.1). It is additive in the same way: a pipeline without a path is a v1.2 pipeline, with the same canonical JSON, text and share fragment, and `forge` stays `1` (R36), so an older reader rejects a pipeline that has a path with `unknown-field` at the `path` member and never misreads it (Appendix C.9).
 
 ### 3.1 The document
 
@@ -844,6 +848,53 @@ ordinary `BakeError`:
 When `detail.param` names a parameter that the step supplies by reference, the runner adds `detail.register` (the name, never
 a value) to the error (§8.2). An `E_RANGE` from a helper word of the op has no `detail.param`, so it gets no `detail.register`.
 
+#### 3.4.1 References with a path (v1.3)
+
+A reference MAY carry one more member, `path`: `{ "ref": "solved", "path": "key" }` is the part of the value of register
+`solved` at the path `key`. A register often holds a record or a list (the result of `subsolve:solve` is a record of `key`,
+`plaintext`, `score` and `seed`; `cbor:decode` and `value:from-json` give lists and records), and an op parameter wants one
+field of it.
+
+- **Shape.** `{ "ref": name }` or `{ "ref": name, "path": string }`; the object is closed (any other member is `unknown-field`).
+  `RegisterRef` has the optional `path`, and `isRegisterRef` is true for both shapes. The path is a string of at most 4096 code
+  points without lone surrogates (`maxLength` 4096 in the schema).
+- **The grammar** is exactly that of the `path` parameter of `value:get` (packages/ops/README.md, "Structured values (WP V1:
+  `value`)"): an optional leading `$`, then segments with no white space: `.name`, `[n]` (an integer, negative from the end),
+  `["key"]` (a JSON string literal), and a bare `name` only as the first segment. The empty path and `$` are the whole value.
+  `plaintext`, `$.rows[-1].id`, `items[0].name` and `a["odd key"][2]` are paths; `a b`, `[01]`, `a.` and `items[0]x` are not.
+  `checkValuePath` in `valuepath.ts` is a small checker that follows the same steps as `value:get`, and a test holds the two
+  together (CR317). It has no dependency, so `@forge/recipe` stays free of any runtime.
+- **Validation.** A path that does not fit is `bad-value` at `<param>/path`, with `message` "bad path at position N: why" (N is the
+  0-based position in code points; the end of the path when something is missing) and `detail` `{ constraint: "value:get path",
+  position: N }`. The `ref` is checked as before, and scope is the same as for a reference without a path (§3.7): the issue
+  `unknown-register` stays at `<param>/ref`. A step that already has an error gives that error only. Nothing is checked about
+  the register's value: that a key exists, or that the value is a record, is known only when the pipeline runs, and `value:get`
+  fails then (below).
+- **Normal form.** `normalise`, `resolve` and `canonical` keep the path exactly as written: there is no rewriting (`$.a`, `.a`
+  and `a` are three spellings of one path and stay three). The one rule is that **an empty path is not written**:
+  `{ "ref": "r", "path": "" }` becomes `{ "ref": "r" }`, the same pipeline as without a path.
+- **Compilation** (§5.2): `$name "path" "error" "" value:get`, then `value:to-text` when the parameter's type is `str`,
+  `choice`, `regex` or `charset`. The text of a path is an ordinary FL string literal.
+- **What a parameter gets.** The value that `value:get` returns has the tag of the part of the register: `str`, `int`, `num`,
+  `bool`, `bytes`, `list`, `record` or JSON null. For a text parameter `value:to-text` makes it text (an `int`, `num` or `bool`
+  is written in its display form, a `record` or `list` is compact JSON, a `str` is unchanged). For every other type the value
+  is passed as `value:get` leaves it, and the word-entry check of the table above applies to it: an `int` parameter takes an
+  `int` (or an integral `num`), a `num`, `number` or `bool` parameter its own tag, so a `str` field into an `int` parameter is
+  `E_TYPE` at run time. A `toggle`, `key`, `bytes` or `ext` parameter also gets the value as it is (a `str` or `bytes` field is
+  accepted as in the table; no `value:to-text`), so a numeric field into a key is `E_TYPE`; use a text field or decode it with
+  the register's children.
+- **A path that reaches nothing** is an `E_RANGE` from `value:get` ("no key "plain" at $", "no element [2] at $.items (length 2)",
+  a key on a list, an index on a record), with the step path of the op, as any failure of a word. The message names the part of
+  the path, not the register or its value. `detail.param` and `detail.register` are added as for a reference without a path.
+- **Secrets.** A reference with a path to a `key` parameter makes the register secret as a plain reference does
+  (`registerInfo`); the register holds the whole value, and the path reads part of it.
+
+```json
+{ "forge": 1, "steps": [
+  { "kind": "register", "name": "solved", "steps": [ { "kind": "op", "op": "subsolve:solve", "params": { "…": "…" } } ] },
+  { "kind": "op", "op": "classical:substitute", "params": { "ciphertext": { "ref": "solved", "path": "key" } } } ] }
+```
+
 ### 3.5 Omitted parameters and defaults
 
 A parameter missing from `params` takes `ParamSpec.default` from the catalogue **at compile or resolve time**. If it
@@ -1073,6 +1124,8 @@ valid, because the schema cannot tell whether its op has slots. Which ops may ha
 catalogue question, so it is the validator's (`bad-slot`, `missing-slot`, `unused-pipe`). Slots are not accepted in the `test` of an
 `if`: the `ifTest` op shape is closed, so it is `unknown-field`. An `ext` parameter needs no schema change (it is a string).
 
+For v1.3 the `ref` definition gains the optional member `path`, `{ "type": "string", "maxLength": 4096 }`; the object stays closed. The grammar of the path is validator-only (`checkValuePath`, §3.4.1): the schema cannot express it in a form that agrees with `value:get`, so a document with `"path": "a b"` is schema-valid and a validator error (`bad-value`).
+
 For v1.1 the schema gains the `ref`, `registerStep` and `returnStep` definitions below, and the two step kinds in `step`.
 The validator-only checks added are: the scope and existence of references, `duplicate-register`, `bad-position`,
 `unreachable-step`, the register count, and the rule that a reference is not a `fork` separator. The schema rejects that
@@ -1144,7 +1197,10 @@ that step's `steps` (or `then`/`else`) has depth 2, and so on. `maxDepth` is the
     },
     "ref": {
       "type": "object",
-      "properties": { "ref": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" } },
+      "properties": {
+        "ref": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+        "path": { "type": "string", "maxLength": 4096 }
+      },
       "required": ["ref"],
       "additionalProperties": false
     },
@@ -1821,6 +1877,7 @@ Each parameter, in `ParamSpec` order, becomes one **literal group**, pushed befo
 | `bytes` | `#[` + bytes as lowercase hex pairs, each preceded by a space, + ` ]`; empty is `#[ ]` |
 | `toggle`, `key`, and `split`/`join` of a fork (an `Encoded`) | by `enc`: `utf8` a string literal; `hex` the `#[ … ]` literal; `latin1` a string literal followed by ` recipe:latin1`; `base64` a string literal followed by ` recipe:base64` (value in normal form) |
 | a reference, `{ "ref": name }`, in a parameter of any type (v1.1) | the local `$name`, in the position of the parameter |
+| a reference with a path, `{ "ref": name, "path": text }` (v1.3) | `$name "text" "error" "" value:get` (the path as a string literal, below); for `str`, `choice`, `regex` and `charset` also ` value:to-text` |
 
 **String literals.** `"` + the characters + `"`, where `\` is written `\\`, `"` is `\"`, U+0000 is `\0`, LF `\n`, CR `\r`,
 tab `\t`, any other C0 or C1 control character (U+0001 to U+001F except those, and U+007F to U+009F) as `\xHH` with
@@ -1836,6 +1893,17 @@ leaves out the slot parameter, which has no literal (§5.3).
 **References** (v1.1). The local `$name` is the register's name with a `$`, bound by the close line of its `register`
 step (§5.3). No word of `core` or of a bundle begins with `$` (LANGUAGE §2.11), so a register cannot shadow a word. A
 reference is never written inside a `{ }` list literal, and the compiler never emits one.
+
+**References with a path** (v1.3). The group of a reference with a non-empty path is five words, in this order: the local
+`$name` (the register's value), the path as a string literal, `"error"` and `""` (the `missing` and `default` parameters of
+`value:get`, which a call from FL writes in full), and `value:get`. For a parameter of type `str`, `choice`, `regex` or
+`charset` the group ends with `value:to-text`: `$r "key" "error" "" value:get value:to-text`. For any other type the group
+ends at `value:get`: `$r "n" "error" "" value:get` for an `int`. `value:to-text` leaves a `str` unchanged, so a text field costs
+nothing, and it writes an `int`, `num` or `bool` in the display form of LANGUAGE §3.3 and a `record` or `list` as compact JSON.
+It is not written for `toggle`, `key`, `bytes`, `ext` or the numeric and `bool` types, so the word boundary sees the tag that
+`value:get` returned and checks it as for a plain reference (§3.4). `value:get` and `value:to-text` belong to the core
+`value` vocabulary, which every runtime has, so no pack is involved (`opVocabs` does not list them). An empty path is no path:
+`$name`.
 
 ### 5.3 Steps
 
@@ -2110,7 +2178,9 @@ container-open = "recipe:as-bytes" , [ " dup" ] , { " " , atom } , " [" ;   (* "
 atom        = group | qname | "[" | "]" ;        (* interpreted by the closer, 6.3 *)
 group       = FL-int | FL-float | FL-bool | FL-bytes | FL-string
             | FL-string , " " , helper
-            | local ;                                        (* v1.1: a reference, in a parameter of any type *)
+            | local                                          (* v1.1: a reference, in a parameter of any type *)
+            | local , " " , FL-string , " " , FL-string , " " , FL-string , " value:get" , [ " value:to-text" ] ;
+                                                             (* v1.3: a reference with a path: the 2nd and 3rd strings are "error" and "" *)
 helper      = "recipe:latin1" | "recipe:base64" ;
 closer      = "fork" | "recipe:section" | "recipe:branch" | "recipe:repeat"
             | "recipe:settle" | "if" ;                       (* "if" is the lowered form, v1.1 *)
@@ -2132,6 +2202,12 @@ ann         = "@pin=" , hex64 | "@break" | "@note=" , json-string
   `@note`. It is a plain trailing FL comment on an op line, so it has no effect when the text is run.
 - (v1.1) `dup` follows `recipe:as-bytes` only in a lowered `if`, which requires it. A `$name` is a reference wherever a
   parameter group may stand (§3.4).
+- (v1.3) A reference with a path is the group `$name "path" "error" "" value:get`, with ` value:to-text` after it exactly for
+  the parameter types of §5.2. The text form of a path is the FL string literal that holds it; nothing else is added to the
+  grammar, so the text is also the FL that runs. The parser reads the group only where `$name` is followed by three strings
+  and `value:get` (`value` is no word that an op line may otherwise hold before the op name, so it is not ambiguous); the
+  path is checked with the grammar of §3.4.1, and the group is rejected as in the next rule if it is not the group that the
+  compiler writes for that parameter.
 
 **Levels.** Let `d(S)` be the number of disabled steps among a step `S` and all its ancestors. Every line that belongs
 to `S` itself (its op or comment line, or the open, else and close lines of a container) has level `d(S)`. So a child
@@ -2192,7 +2268,7 @@ and then either a regex test (`FL-string FL-string FL-string recipe:matches`; `@
 groups and one qualified name (an op test). Without the leading `dup`, or with `dup` and another closer, it is `bad-value`
 with `constraint: "block structure"`; it completes an `if` as `recipe:branch` does. (e) A `$name` word token is a reference
 in the position of a parameter group of any type, and becomes `{ "ref": name }`; the type check is skipped for it, as in the
-validator. Any other word token is the usual `bad-value`. The parser still never recurses and never loads FL. After
+validator. (v1.3) A `$name` followed by a string, the strings `"error"` and `""`, and `value:get` (and `value:to-text` iff the parameter type is `str`, `choice`, `regex` or `charset`) is a reference with a path, and becomes `{ "ref": name, "path": text }`; a malformed path is `bad-value` at `<param>/path` with the message of §3.4.1, an empty path is `bad-value` ("an empty path is not written: leave the path out"), and a group with `value:to-text` missing or in excess is `bad-param` ("has a literal of the wrong kind"). Any other word token is the usual `bad-value`. The parser still never recurses and never loads FL. After
 assembly, `validateRecipe` and `canonical` run as before, so the scope errors come out as they do for JSON.
 
 **v1.2 additions.** A lane opens like a register (a lone `[`, a frame whose steps go to the lane). At a close line, by what
@@ -2387,7 +2463,7 @@ them, and `key` values, are in the clear in the link and in the text form, which
 (path of the parameter) for every op step whose `key` parameter is present and differs from its default. The UI is
 expected to ask before creating such a link. The input bytes are never inspected.
 
-**Registers** (v1.1). A `key` parameter that a reference supplies has no literal in the pipeline, so `encodeShare` adds no
+**Registers** (v1.1; v1.3). A reference with a path is not a literal either: the link carries `{ "ref", "path" }`, the path is not a secret, and `encodeShare` adds no warning for it. A `key` parameter that a reference supplies has no literal in the pipeline, so `encodeShare` adds no
 `secret-in-url` warning for it: its key material comes from the input, which is not inspected. A register is **secret**
 when at least one reference to it, in its scope, is the value of a `key` parameter (`registerInfo`, `RegisterInfo.secret`,
 computed without running the pipeline). The share dialog then adds one sentence (UI.md §2.3). Display is redacted (§8.4), which
@@ -5879,6 +5955,76 @@ the catalogue schema allows only "right" and "step" for slot
 
 ---
 
+### 12.10 References with a path: conformance cases (CR301 to CR318)
+
+Pipeline JSON v1.3 has no proposal document: the design is §3.4.1 and Appendix C. The cases follow the form of §12.8 and §12.9, and each
+is asserted by the tests named after them, which cite the case numbers. The catalogue of the validator, compile and text cases is the
+fixture catalogue of `packages/recipe/test/fixtures` plus the ops `x:text`, `x:nums` and `x:secret` of `test/helpers.ts`; the "(run)" cases
+use the shipped bundle on a real runtime.
+
+| case | what it fixes | test |
+|---|---|---|
+| CR301 | the paths of `value:get` that are well formed (the empty path, `$`, `key`, `.key`, `$.key`, `items[0].name`, `[-1]`, `[-0]`, `a["odd key"][2]`, `[""]`, `a-b`, a quoted key with escapes and non-ASCII) | `packages/recipe/src/refpath.test.ts` |
+| CR302 | the malformed paths and the position and reason of each (`a b` at 1, `[01]` at 1, `[-]` at 2, `["a` at 1, `a.` at 2, `$$` at 1, a position counts code points) | `packages/recipe/src/refpath.test.ts` |
+| CR303 | a valid path is accepted, an empty one too; a malformed one is `bad-value` at `<param>/path` with `detail { constraint: "value:get path", position }` | `packages/recipe/src/refpath.test.ts` |
+| CR304 | `path` must be a string (`type`), at most 4096 code points (`bad-value`), and the reference object stays closed (`unknown-field`); `path` is not a member of an encoded value | `packages/recipe/src/refpath.test.ts` |
+| CR305 | scope is that of a plain reference: `unknown-register` at `<param>/ref`; a step with a bad path has that error only | `packages/recipe/src/refpath.test.ts` |
+| CR306 | normal form: an empty path is dropped, any other path is kept as written, in `normalise`, `resolve` and `canonical` | `packages/recipe/src/refpath.test.ts`; `packages/recipe/src/registers.test.ts` |
+| CR307 | the compiled group by parameter type: `str`, `charset`, `regex`, `choice` end with `value:to-text`; `int`, `num`, `number`, `bool`, `bytes` and `key` end at `value:get`; escapes in the path literal | `packages/recipe/src/refpath.test.ts` |
+| CR308 | the canonical text of such a pipeline parses back to `canonical(recipe)`, and compiling that gives the same text | `packages/recipe/src/refpath.test.ts` |
+| CR309 | a malformed path in the text is `bad-value` at `<param>/path` with the position | `packages/recipe/src/refpath.test.ts` |
+| CR310 | an empty path in the text, a missing `value:to-text` for a text parameter, and one for an `int` are errors | `packages/recipe/src/refpath.test.ts` |
+| CR311 | a link round trip keeps the path; an empty path is dropped | `packages/recipe/src/refpath.test.ts` |
+| CR312 | a reference with a path to a `key` gives no `secret-in-url`; a literal key still does | `packages/recipe/src/refpath.test.ts` |
+| CR313 | `encodeShare` refuses a pipeline whose path is malformed | `packages/recipe/src/refpath.test.ts` |
+| CR314 | (run) input `{"key":"ZYXWVUTSRQPONMLKJIHGFEDCBA","n":3}`, register `r` with `value:from-json`, then `text:replace` with `find` the reference `{ ref: "r", path: "key" }` and `classical:rot` with `amount` `{ ref: "r", path: "n" }`: the output is `{"nhb":"!","q":3}` | `packages/recipe/src/refpath-run.test.ts` |
+| CR315 | (run) a number field into a `str` parameter is its text (`3`); a missing key is `E_RANGE` with `no key "nope" at $` | `packages/recipe/src/refpath-run.test.ts` |
+| CR316 | (run) the text of the pipeline of CR314 parses and compiles back to the same text | `packages/recipe/src/refpath-run.test.ts` |
+| CR317 | the checker and `value:get` agree on every path of a list of well formed and malformed ones, with the same position and reason | `packages/recipe/src/refpath-run.test.ts` |
+| CR318 | an older reader's reference object is closed to `ref`, so a reference with a path is `unknown-field` there | `packages/recipe/src/refpath.test.ts` |
+
+```recipe-case
+# CR314 a field of a register into a str parameter and into an int parameter (run)
+@catalogue
+(the shipped catalogue)
+@recipe
+{ "forge": 1, "steps": [
+  { "kind": "register", "name": "r", "steps": [ { "kind": "op", "op": "value:from-json" } ] },
+  { "kind": "op", "op": "text:replace", "params": { "find": { "ref": "r", "path": "key" }, "replacement": "!" } },
+  { "kind": "op", "op": "classical:rot", "params": { "amount": { "ref": "r", "path": "n" } } } ] }
+@text
+\ forge-recipe 1
+: main ( bytes -- any )
+  [
+    value:from-json
+  ] recipe:peek :> $r
+  $r "key" "error" "" value:get value:to-text "!" true text:replace
+  $r "n" "error" "" value:get classical:rot
+;
+@input
+utf8 "{\"key\":\"ZYXWVUTSRQPONMLKJIHGFEDCBA\",\"n\":3}"
+@output
+bytes utf8 "{\"nhb\":\"!\",\"q\":3}"
+```
+
+`text:replace` writes the key as `!`; `classical:rot` by 3 then turns `key` into `nhb` and `n` into `q`. The `find` group ends with `value:to-text` (`str`); the `amount` group does not (`int`). `parseRecipeText` of this text returns `canonical(recipe)`.
+
+```recipe-case
+# CR309 a malformed path in the text
+@parse
+\ forge-recipe 1
+: main ( bytes -- any )
+  [
+    value:from-json
+  ] recipe:peek :> $r
+  $r "a b" "error" "" value:get value:to-text "!" true text:replace
+;
+@issues
+bad-value /steps/1/params/find/path line=6
+```
+
+(The message is "bad path at position 1: expected . or [".)
+
 ## Appendix A. Changes in v1.1
 
 This appendix lists every new step kind, field, reference form, issue code, limit, export and protocol field of Pipeline JSON
@@ -6199,3 +6345,59 @@ The owner decided Q1 to Q16 at Gate T1 on 2026-11-23, accepting every recommende
 
 An editor plugin that reads the text form needs the new closers (`] recipe:peek swap`, `] recipe:peek nip`) and the annotation `@implicit`; the plugin does not read pipeline JSON, so the
 JSON needs no change there. Whether the plugin's diagnostics and completion know them is a backlog item for the forge-plugin repository (checked out next to this one), as it was for v1.1.
+
+## Appendix C. Changes in v1.3
+
+This appendix lists what Pipeline JSON v1.3 adds, with the section that defines it, and how an older reader fails. It adds no rule of its own; where it is short, the section named is the rule. The owner approved the design on 2026-12-15.
+
+### C.1 What did not change
+
+- A pipeline whose references have no path has the same canonical JSON, the same text (byte for byte), the same issues and the same share fragment as in v1.2 (the goldens of §12, CR124 and CR231).
+- `"forge"` is `1` (R36). `RECIPE_FORMAT_VERSION`, `SHARE_FORMAT_VERSION`, the text header `\ forge-recipe 1` and the schema `$id` are unchanged. The step kinds are the eight of A.2, and no issue code, limit or export is added.
+- No catalogue op is added and no hash changes: `value:get` and `value:to-text` are the ops of the `value` vocabulary (WP V1).
+
+### C.2 Parameter values (§3.4, §3.4.1)
+
+| form | meaning |
+|---|---|
+| `{ "ref": name }` | as in v1.1: the value of the register |
+| `{ "ref": name, "path": text }` | the part of the value of the register at `text`, a path of `value:get`; `text` is at most 4096 code points; an empty path is the same as none and is not written |
+
+### C.3 Issue codes (§3.7)
+
+No code is added. A malformed path is `bad-value` at `<param>/path`: message "bad path at position N: why", `detail` `{ constraint: "value:get path", position: N }`. A `path` that is not a string is `type`; one over 4096 code points is `bad-value`; any other member of the reference is `unknown-field`. Scope is `unknown-register` at `<param>/ref`.
+
+### C.4 Compiled FL (§5.2)
+
+| parameter type | group of `{ "ref": "r", "path": "p" }` |
+|---|---|
+| `str`, `choice`, `regex`, `charset` | `$r "p" "error" "" value:get value:to-text` |
+| `int`, `num`, `number`, `bool` | `$r "p" "error" "" value:get` |
+| `bytes`, `toggle`, `key`, `ext`, and any other type | `$r "p" "error" "" value:get` |
+
+### C.5 Text form (§6.2, §6.3)
+
+The text is the compiled FL, so it round trips: the parser reads `$r "p" "error" "" value:get` (and `value:to-text` for the text types) as `{ "ref": "r", "path": "p" }`. An empty path, a malformed path and a `value:to-text` that does not match the parameter type are errors.
+
+### C.6 Exports
+
+No export of `@forge/recipe` is added (§11.5 is unchanged). `RegisterRef` gains the optional `path`; `isRegisterRef` accepts both shapes; `registersInScope`, `registerInfo` and `recipeUsesV11` treat a reference with a path as a reference.
+
+### C.7 Share links (§7)
+
+A reference with a path round trips in the link, in the canonical JSON of the pipeline. A reference is not a literal, so a path never gives `secret-in-url`.
+
+### C.8 The web app (UI.md §2.3)
+
+In Register mode a text field after the register picker holds the optional path. The grammar error is the validator's issue shown in the parameter's error list. Renaming a register keeps the paths of the references to it.
+
+### C.9 An older reader and a v1.3 pipeline
+
+| feature | what a v1.2 reader does | safe? |
+|---|---|---|
+| `{ "ref": "r", "path": "p" }` in a parameter | the reference object is closed to `ref`: `unknown-field` at `<param>/path`, and the pipeline is `invalid-recipe` (the text is not run) | yes: it fails closed |
+| the same in a share link | the fragment decodes, validation fails as above, and the link is refused with `invalid-recipe` | yes |
+| the text `$r "p" "error" "" value:get` | `bad-value` ("only literals may come before the operation name") or `bad-param` (the number of groups), at the line | yes |
+| a v1.3 pipeline's FL run by hand | runs: it is plain FL | n/a |
+
+The messages are less explicit than a version error would be, which was accepted for v1.1 (A.11) and v1.2 (B.11). A **new reader** reads every v1, v1.1 and v1.2 pipeline, text and link unchanged.

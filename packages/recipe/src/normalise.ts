@@ -22,7 +22,7 @@ import type { ParamSpec } from "@forge/lang";
 import { hexDecode, hexEncode, normaliseEncodedValue } from "./encoding.js";
 import { opIndex } from "./opindex.js";
 import type { OpIndex } from "./opindex.js";
-import { isRegisterRef } from "./registers.js";
+import { isRegisterRef, normalRef } from "./registers.js";
 import { RECIPE_LIMITS, SLOT_NAMES } from "./types.js";
 import type {
   CatalogueView,
@@ -76,7 +76,7 @@ function normaliseParams(params: ParamValues | undefined): ParamValues | undefin
     keys.map((k) => {
       const v = (params as Obj)[k] as ParamValue;
       // A reference is already normal; it is rebuilt from its one key.
-      if (isRegisterRef(v)) return [k, { ref: v.ref }];
+      if (isRegisterRef(v)) return [k, normalRef(v)];
       return [k, isEncodedShape(v) ? normaliseEncoded(v) : v];
     }),
   );
@@ -260,7 +260,7 @@ function resolveOp<T extends OpLike>(index: OpIndex, o: T): T {
         // A reference is a given value: no default is materialised and no by-type normalisation applies.
         entries.push([
           spec.name,
-          isRegisterRef(given) ? { ref: given.ref } : normaliseByType(spec, given as ParamValue),
+          isRegisterRef(given) ? normalRef(given) : normaliseByType(spec, given as ParamValue),
         ]);
       }
     }

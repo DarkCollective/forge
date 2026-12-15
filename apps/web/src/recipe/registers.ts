@@ -68,8 +68,10 @@ export function registerNameProblem(name: string): string {
 }
 
 /** Paths of every op-like node (an op step, or the op test of an if) with the parameters that are references. */
-function refNodes(recipe: Recipe): { nodePath: string; params: string[]; name: string }[] {
-  const found: { nodePath: string; params: string[]; name: string }[] = [];
+function refNodes(
+  recipe: Recipe,
+): { nodePath: string; params: string[]; name: string; path: string }[] {
+  const found: { nodePath: string; params: string[]; name: string; path: string }[] = [];
   const todo: { steps: readonly Step[]; path: ListPath }[] = [
     { steps: recipe.steps, path: "/steps" },
   ];
@@ -80,7 +82,9 @@ function refNodes(recipe: Recipe): { nodePath: string; params: string[]; name: s
       const collect = (nodePath: string, params: Readonly<Record<string, unknown>> | undefined) => {
         if (params === undefined) return;
         for (const [param, value] of Object.entries(params)) {
-          if (isRegisterRef(value)) found.push({ nodePath, params: [param], name: value.ref });
+          if (isRegisterRef(value)) {
+            found.push({ nodePath, params: [param], name: value.ref, path: value.path ?? "" });
+          }
         }
       };
       if (step.kind === "op") collect(sp, step.params);
@@ -121,7 +125,13 @@ export function renameRegister(recipe: Recipe, path: StepPath, name: string): Re
       const here = registersInScope(recipe, node.nodePath).find((r) => r.name === old);
       if (here?.path !== path) continue;
       for (const param of node.params) {
-        next = setParam(next, node.nodePath, param, { ref: name });
+        // A path into the register's value stays with the reference.
+        next = setParam(
+          next,
+          node.nodePath,
+          param,
+          node.path === "" ? { ref: name } : { ref: name, path: node.path },
+        );
         updated += 1;
       }
     }

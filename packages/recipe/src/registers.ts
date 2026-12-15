@@ -34,11 +34,31 @@ import type { CatalogueView, Recipe, RegisterRef, Step } from "./types.js";
 /** The shape of a register name (RECIPES-1.1.md section 2.2). */
 export const REGISTER_NAME_RE = /^[a-z][a-z0-9-]{0,31}$/;
 
-/** True for exactly `{ ref: string }`. The name is not matched against `REGISTER_NAME_RE`; the validator does that. */
+/**
+ * True for exactly `{ ref: string }` or `{ ref: string, path: string }` (format 1.3). Neither the name nor the
+ * path is checked here; the validator does that.
+ */
 export function isRegisterRef(v: unknown): v is RegisterRef {
   if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
   const keys = Object.keys(v);
-  return keys.length === 1 && keys[0] === "ref" && typeof dataProp(v, "ref") === "string";
+  if (typeof dataProp(v, "ref") !== "string") return false;
+  if (keys.length === 1) return keys[0] === "ref";
+  return keys.length === 2 && keys.includes("path") && typeof dataProp(v, "path") === "string";
+}
+
+/** The path of a reference, or "" when it has none (an empty path is the whole value, as no path). */
+export function refPath(ref: RegisterRef): string {
+  return ref.path ?? "";
+}
+
+/** True iff the reference reads a part of the register's value (a non-empty path). */
+export function refHasPath(ref: RegisterRef): boolean {
+  return ref.path !== undefined && ref.path !== "";
+}
+
+/** The reference in normal form: `{ ref }`, or `{ ref, path }` for a non-empty path, kept as written. */
+export function normalRef(ref: RegisterRef): RegisterRef {
+  return refHasPath(ref) ? { ref: ref.ref, path: ref.path as string } : { ref: ref.ref };
 }
 
 /** What `registerInfo` and `registersInScope` say about one register. */

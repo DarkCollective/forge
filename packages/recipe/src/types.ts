@@ -164,9 +164,14 @@ export interface Encoded {
   readonly enc: EncodingName;
 }
 
-/** A reference to a register, `{ "ref": name }` (RECIPES-1.1.md section 2.4). */
+/**
+ * A reference to a register, `{ "ref": name }` (RECIPES-1.1.md section 2.4). Since format 1.3 it may carry a
+ * `path` (RECIPES.md section 3.4.1): the part of the register's value at that path, in the grammar of `value:get`.
+ * An empty path is never written.
+ */
 export interface RegisterRef {
   readonly ref: string;
+  readonly path?: string;
 }
 
 /** The JSON value of a parameter (RECIPES.md section 3.4; a reference is RECIPES-1.1.md section 2.4). */

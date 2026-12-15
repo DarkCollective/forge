@@ -16,8 +16,8 @@
 /** FL literal rendering of parameter values (RECIPES.md section 5.2). */
 import type { ParamSpec } from "@forge/lang";
 import { hexDecode, normaliseEncodedValue } from "./encoding.js";
-import { isRegisterRef } from "./registers.js";
-import type { Encoded, ParamValue } from "./types.js";
+import { isRegisterRef, refHasPath } from "./registers.js";
+import type { Encoded, ParamValue, RegisterRef } from "./types.js";
 
 const HEX = "0123456789abcdef";
 
@@ -82,12 +82,28 @@ export function encodedLiteral(e: Encoded): string {
   }
 }
 
+/** The types whose parameter takes text: a reference with a path is made text with `value:to-text` (RECIPES.md section 5.2). */
+const TEXT_PARAM_TYPES: ReadonlySet<string> = new Set(["str", "choice", "regex", "charset"]);
+
+/**
+ * The literal group of a register reference: the local `$name` (RECIPES-1.1.md section 2.7), and for a reference
+ * with a path, `$name "path" "error" "" value:get`, followed by `value:to-text` when the parameter's type is `str`, `choice`,
+ * `regex` or `charset` (RECIPES.md section 5.2). Any other type gets the value as `value:get` leaves it.
+ */
+export function refLiteral(spec: ParamSpec, ref: RegisterRef): string {
+  if (!refHasPath(ref)) return `$${ref.ref}`;
+  // value:get takes all of its parameters on the stack: the path, `missing` (error) and `default` ("").
+  const get = `$${ref.ref} ${stringLiteral(ref.path as string)} "error" "" value:get`;
+  return TEXT_PARAM_TYPES.has(spec.type) ? `${get} value:to-text` : get;
+}
+
 /**
  * The literal group of one parameter value, by the parameter's type. A register reference is the local
- * `$name`, whatever the type (RECIPES-1.1.md section 2.7).
+ * `$name`, whatever the type (RECIPES-1.1.md section 2.7), or `$name "path" "error" "" value:get` for a reference with a
+ * path (`refLiteral`).
  */
 export function paramLiteral(spec: ParamSpec, value: ParamValue): string {
-  if (isRegisterRef(value)) return `$${value.ref}`;
+  if (isRegisterRef(value)) return refLiteral(spec, value);
   switch (spec.type) {
     case "int":
       return intLiteral(value as number | string);

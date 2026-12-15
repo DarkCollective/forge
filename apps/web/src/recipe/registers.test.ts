@@ -125,6 +125,20 @@ describe("renaming a register", () => {
     expect(unknown.map((u) => u.detail?.["register"])).toEqual(["other"]);
   });
 
+  it("keeps the path of a reference when the register is renamed", () => {
+    const r = rec(reg("iv"), {
+      kind: "op",
+      op: "x:use",
+      params: { key: { ref: "iv", path: "a[0]" }, other: ref("iv") },
+    } as Step);
+    const out = renameRegister(r, "/steps/0", "nonce");
+    expect(out.updated).toBe(2);
+    expect((getStep(out.recipe, "/steps/1") as { params: unknown }).params).toEqual({
+      key: { ref: "nonce", path: "a[0]" },
+      other: { ref: "nonce" },
+    });
+  });
+
   it("leaves a reference to another register of the same name alone", () => {
     const r = rec(
       fork([reg("iv"), use("iv")]),

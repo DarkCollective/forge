@@ -58,6 +58,8 @@ import {
   modeOf,
   pickerOptions,
   refName,
+  refPathOf,
+  refWith,
   registerChoices,
   valueAfterSwitchBack,
 } from "./registers.js";
@@ -169,6 +171,10 @@ export class ForgeParamForm extends LitElement {
         flex: 1 1 auto;
         min-width: 0;
         width: 100%;
+      }
+      .control input.path {
+        flex: 0 1 12rem;
+        font-family: var(--font-mono);
       }
       .control select.enc {
         flex: 0 0 auto;
@@ -324,6 +330,8 @@ export class ForgeParamForm extends LitElement {
   /** The value each parameter had before the user switched it to a register, restored on the way back. */
   private lastValues = new Map<string, unknown>();
   private timers = new Map<string, number>();
+  /** The path typed into a register reference's path field and not yet written (RECIPES.md section 3.4.1). */
+  private pathDrafts = new Map<string, { text: string; timer: number | undefined }>();
   @state() private revealed = new Set<string>();
   /** The live check of each ext parameter (UI-TOOLKIT.md section 3.3), with what it last checked. */
   private extChecks = new Map<
@@ -534,7 +542,37 @@ export class ForgeParamForm extends LitElement {
     this.write(spec.name, value);
   }
 
+  /** The path field of a register reference: keep the text while typing, write it after a pause and on change. */
+  private onPath(spec: ParamSpec, text: string, now: boolean): void {
+    const old = this.pathDrafts.get(spec.name);
+    if (old?.timer !== undefined) window.clearTimeout(old.timer);
+    if (now) {
+      this.pathDrafts.delete(spec.name);
+      this.commitPath(spec, text);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      this.pathDrafts.delete(spec.name);
+      this.commitPath(spec, text);
+      this.requestUpdate();
+    }, TYPING_DEBOUNCE_MS);
+    this.pathDrafts.set(spec.name, { text, timer });
+    this.requestUpdate();
+  }
+
+  private commitPath(spec: ParamSpec, text: string): void {
+    const name = refName(this.params()[spec.name]);
+    if (name === undefined) return;
+    this.write(spec.name, refWith(name, text));
+  }
+
   private flushAll(): void {
+    for (const [name, draft] of this.pathDrafts) {
+      if (draft.timer !== undefined) window.clearTimeout(draft.timer);
+      const spec = this.specs().find((s) => s.name === name);
+      this.pathDrafts.delete(name);
+      if (spec !== undefined) this.commitPath(spec, draft.text);
+    }
     for (const [name, timer] of this.timers) {
       window.clearTimeout(timer);
       const draft = this.drafts.get(name);
@@ -728,6 +766,9 @@ export class ForgeParamForm extends LitElement {
     if (viaRegister) {
       // A reference is checked when the recipe runs, so the static hints do not apply (RECIPES-1.1.md 2.4).
       helpParts.push("Reads the register when the pipeline runs; its value is checked then.");
+      helpParts.push(
+        "Path (optional) reads part of a record or list, such as key, items[0].name or [-1].",
+      );
       const chosen = choices.find((c) => c.name === refName(this.params()[name]));
       if (spec.type === "ext")
         helpParts.push(`Supplied by register ${refName(this.params()[name])}.`);
@@ -820,7 +861,10 @@ export class ForgeParamForm extends LitElement {
         aria-invalid=${invalidAttr}
         aria-describedby=${describedBy}
         @change=${(e: Event) =>
-          this.write(spec.name, { ref: (e.target as HTMLSelectElement).value })}
+          this.write(
+            spec.name,
+            refWith((e.target as HTMLSelectElement).value, refPathOf(this.params()[spec.name])),
+          )}
       >
         ${options.map(
           (o) =>
@@ -829,6 +873,21 @@ export class ForgeParamForm extends LitElement {
             </option>`,
         )}
       </select>
+      <input
+        type="text"
+        class="path"
+        id=${`${id}-path`}
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        placeholder="path (optional)"
+        aria-label=${`Path into the register for ${spec.name}, optional`}
+        aria-invalid=${invalidAttr}
+        aria-describedby=${describedBy}
+        .value=${this.pathDrafts.get(spec.name)?.text ?? refPathOf(this.params()[spec.name])}
+        @input=${(e: Event) => this.onPath(spec, (e.target as HTMLInputElement).value, false)}
+        @change=${(e: Event) => this.onPath(spec, (e.target as HTMLInputElement).value, true)}
+      />
     </div>`;
   }
 

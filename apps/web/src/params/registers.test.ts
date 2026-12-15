@@ -25,6 +25,8 @@ import {
   modeOf,
   pickerOptions,
   refName,
+  refPathOf,
+  refWith,
   registerChoices,
   valueAfterSwitchBack,
 } from "./registers.js";
@@ -111,6 +113,30 @@ describe("the Value / Register switch", () => {
     expect(paramIssues(bad, "/steps/0", "amount").length).toBeGreaterThan(0);
     const viaRef = issuesOf(rec(reg("n"), rot({ ref: "n" }, {})));
     expect(viaRef.filter((i) => i.severity === "error")).toEqual([]);
+  });
+});
+
+describe("a path into a register's value (RECIPES.md section 3.4.1)", () => {
+  it("reads and writes the path of a reference; an empty path is not written", () => {
+    expect(refPathOf({ ref: "a", path: "items[0]" })).toBe("items[0]");
+    expect(refPathOf({ ref: "a" })).toBe("");
+    expect(refPathOf("items")).toBe("");
+    expect(refWith("a", "")).toEqual({ ref: "a" });
+    expect(refWith("a", "key")).toEqual({ ref: "a", path: "key" });
+    expect(modeOf({ ref: "a", path: "key" })).toBe("register");
+    expect(refName({ ref: "a", path: "key" })).toBe("a");
+  });
+
+  it("a malformed path is an issue on the parameter, shown with the validator's position", () => {
+    const r = rec(reg("a"), rot({ ref: "a", path: "a b" }));
+    const issues = paramIssues(issuesOf(r), "/steps/1", "amount");
+    expect(issues.map((i) => `${i.code} ${i.path}`)).toEqual([
+      "bad-value /steps/1/params/amount/path",
+    ]);
+    expect(describeIssue(issues[0] as never)).toBe("bad path at position 1: expected . or [");
+    expect(
+      paramIssues(issuesOf(rec(reg("a"), rot({ ref: "a", path: "n" }))), "/steps/1", "amount"),
+    ).toEqual([]);
   });
 });
 

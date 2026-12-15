@@ -30,6 +30,16 @@ export function refName(value: unknown): string | undefined {
   return isRegisterRef(value) ? value.ref : undefined;
 }
 
+/** The path of a stored reference (RECIPES.md section 3.4.1), "" for a reference without one or for an ordinary value. */
+export function refPathOf(value: unknown): string {
+  return isRegisterRef(value) ? (value.path ?? "") : "";
+}
+
+/** A reference to `name`; an empty path is not written (the normal form omits it). */
+export function refWith(name: string, path: string): RegisterRef {
+  return path === "" ? { ref: name } : { ref: name, path };
+}
+
 /** The registers the picker offers at an op-like node ("/steps/0" or "/steps/2/test"): `registersInScope`. */
 export function registerChoices(
   recipe: Recipe,

@@ -23,6 +23,7 @@
  */
 import type { Constraint, ParamSpec } from "@forge/lang";
 import { hexDecode, tryDecodeEncoded } from "./encoding.js";
+import { checkValuePath, VALUE_PATH_MAX_CHARS } from "./valuepath.js";
 import { MAX_ISSUES, clip, codePointLength, echo, hasLoneSurrogate, prewalk } from "./limits.js";
 import { opIndex } from "./opindex.js";
 import type { OpIndex } from "./opindex.js";
@@ -70,7 +71,7 @@ const OP_TEST_FIELDS = new Set(["kind", "op", "params", "hash"]);
 const ENCODED_FIELDS = new Set(["value", "enc"]);
 const REGISTER_FIELDS = new Set(["kind", "name", "steps", ...COMMON]);
 const RETURN_FIELDS = new Set(["kind", ...COMMON]);
-const REF_FIELDS = new Set(["ref"]);
+const REF_FIELDS = new Set(["ref", "path"]);
 const REGISTER_NAME_CONSTRAINT = "pattern ^[a-z][a-z0-9-]{0,31}$";
 const REF_IN_STRUCTURE = "register references go in op parameters";
 
@@ -371,6 +372,19 @@ function checkRef(ctx: Ctx, v: unknown, path: string): void {
       REGISTER_NAME_CONSTRAINT,
       RECIPE_LIMITS.maxRegisterNameChars,
     );
+  }
+  if (fields.has("path")) {
+    const given = fields.get("path");
+    const at = `${path}/path`;
+    if (checkString(ctx, given, at, VALUE_PATH_MAX_CHARS)) {
+      const problem = checkValuePath(given);
+      if (problem !== null) {
+        err(ctx, "bad-value", at, `bad path at position ${problem.pos}: ${problem.why}`, {
+          constraint: "value:get path",
+          position: problem.pos,
+        });
+      }
+    }
   }
 }
 

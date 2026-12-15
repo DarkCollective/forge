@@ -46,6 +46,21 @@ test("keyboard: add a register, rename it, use it, reorder, place a return; axe 
   await expect(page.locator("forge-param-form")).toContainText("checked");
   await audit(page, "register picked");
 
+  // an optional path reads part of the register's value; the grammar's error shows on the field
+  const path = page.locator("forge-param-form input#p-amount-path");
+  await path.fill("a b");
+  await path.blur();
+  await expect(page.locator("forge-param-form")).toContainText(
+    "bad path at position 1: expected . or [",
+  );
+  await expect(path).toHaveAttribute("aria-invalid", "true");
+  await path.fill('items[0]["odd key"]');
+  await path.blur();
+  await expect(path).toHaveAttribute("aria-invalid", "false");
+  await expect(page.locator("forge-param-form")).not.toContainText("bad path");
+  await path.fill("");
+  await path.blur();
+
   // renaming the register updates the reference
   await name.focus();
   await page.keyboard.press("ControlOrMeta+A");

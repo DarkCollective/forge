@@ -248,6 +248,13 @@ All packages: Apache header on every new file; Lit components with the tokens an
   value." A `key` parameter that a register feeds keeps its key hint. The switch is offered on op and op-test parameters only.
   The other fields of RECIPES.md §3.4 (fork separators, a subsection pattern, the regex test of an `if`, repeat counts) take
   no reference.
+- **Parameter form, path (pipeline format 1.3).** In Register mode a text field follows the select: **Path into the register for
+  <parameter>, optional**, with the placeholder "path (optional)" and a help line ("Path (optional) reads part of a record or
+  list, such as key, items[0].name or [-1]."). The text is the path of `value:get` (RECIPES.md §3.4.1); it is written after a
+  150 ms pause and on change, as `{ "ref": name, "path": text }`, and an empty field writes `{ "ref": name }`. Choosing another
+  register and renaming the register keep the path. The grammar error is the validator's `bad-value` issue at `.../path`, shown
+  in the parameter's error list with its position ("bad path at position 1: expected . or ["), and the field has
+  `aria-invalid`. The field adds no inline style or script (§4).
 - **Debug panel.** While a run is paused, the output pane shows the section "Registers at this pause" (`forge-output`). Each
   register that has a value at the pause is a line with its name, its value in the text view that the data uses, and a
   **Show step** button that selects the step that defines it. A secret register (one that feeds a `key` parameter) shows

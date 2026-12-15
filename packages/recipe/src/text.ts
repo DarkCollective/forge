@@ -28,6 +28,7 @@ import { canonicalRecipe } from "./normalise.js";
 import { opIndex } from "./opindex.js";
 import type { OpIndex } from "./opindex.js";
 import { REGISTER_NAME_RE } from "./registers.js";
+import { checkValuePath } from "./valuepath.js";
 import { validateRecipe } from "./validate.js";
 import { RECIPE_LIMITS } from "./types.js";
 import type {
@@ -156,7 +157,16 @@ interface Group {
   readonly kind: "int" | "float" | "bool" | "bytes" | "str" | "ref";
   readonly value: number | bigint | boolean | string | Uint8Array;
   readonly helper?: "latin1" | "base64";
+  /** A reference with a path, `$name "path" "error" "" value:get` (RECIPES.md section 6.3): the path as written. */
+  readonly path?: string;
+  /** True when `value:to-text` follows the `value:get` of a reference with a path. */
+  readonly asText?: boolean;
 }
+
+/** The types whose references with a path are written with `value:to-text` (the same set as `literals.ts`). */
+const TEXT_TYPES: readonly string[] = ["str", "choice", "regex", "charset"];
+
+const EMPTY_PATH = { pos: 0, why: "an empty path is not written: leave the path out" };
 
 /** Literal groups, or null if a token is not one (or a helper word follows something but a string). */
 function groupsOf(tokens: readonly Token[]): Group[] | null {
@@ -190,6 +200,41 @@ function groupsOf(tokens: readonly Token[]): Group[] | null {
       }
       case "word":
         if (!t.text.startsWith("$")) return null;
+        {
+          const path = tokens[i + 1];
+          const missing = tokens[i + 2];
+          const dflt = tokens[i + 3];
+          const get = tokens[i + 4];
+          if (
+            path !== undefined &&
+            path.kind === "str" &&
+            missing !== undefined &&
+            missing.kind === "str" &&
+            missing.value === "error" &&
+            dflt !== undefined &&
+            dflt.kind === "str" &&
+            dflt.value === "" &&
+            get !== undefined &&
+            get.kind === "qword" &&
+            get.vocab === "value" &&
+            get.name === "get"
+          ) {
+            const text = tokens[i + 5];
+            const asText =
+              text !== undefined &&
+              text.kind === "qword" &&
+              text.vocab === "value" &&
+              text.name === "to-text";
+            groups.push({
+              kind: "ref",
+              value: t.text.slice(1),
+              path: path.value,
+              asText,
+            });
+            i += asText ? 5 : 4;
+            break;
+          }
+        }
         groups.push({ kind: "ref", value: t.text.slice(1) });
         break;
       default:
@@ -208,7 +253,12 @@ function toEncoded(g: Group): Encoded | null {
 /** The JSON value of a parameter from its literal group; null when the group is of the wrong kind. */
 function paramFromGroup(type: string, g: Group): ParamValue | null {
   // A reference takes the place of a value of any type; the validator checks it (RECIPES-1.1.md section 2.4).
-  if (g.kind === "ref") return { ref: g.value as string };
+  if (g.kind === "ref") {
+    if (g.path === undefined) return { ref: g.value as string };
+    // `value:to-text` is written exactly for the types that take text (RECIPES.md section 5.2).
+    if (g.asText !== TEXT_TYPES.includes(type)) return null;
+    return { ref: g.value as string, path: g.path };
+  }
   const plain = g.helper === undefined;
   switch (type) {
     case "int":
@@ -319,7 +369,21 @@ function opFromTokens(
   if (specs.length > 0) {
     step.params = Object.fromEntries(
       specs.map((spec, i) => {
-        const value = paramFromGroup(spec.type, groups[i] as Group);
+        const group = groups[i] as Group;
+        const value = paramFromGroup(spec.type, group);
+        if (group.kind === "ref" && group.path !== undefined && value !== null) {
+          const problem = group.path === "" ? EMPTY_PATH : checkValuePath(group.path);
+          if (problem !== null) {
+            stop(
+              "bad-value",
+              `${stepPath}/params/${spec.name}/path`,
+              `bad path at position ${problem.pos}: ${problem.why}`,
+              line,
+              column,
+              { constraint: "value:get path", position: problem.pos },
+            );
+          }
+        }
         if (value === null) {
           stop(
             "bad-param",
