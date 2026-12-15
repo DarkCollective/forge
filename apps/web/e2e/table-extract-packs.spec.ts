@@ -67,8 +67,7 @@ test.describe("Table cell and row actions", () => {
     );
   });
 
-  // TODO: enable once W3a is merged (value:get reads a table as a list of records, one per row).
-  test.fixme("table extract output (needs W3a)", async ({ page }) => {
+  test("Extract on a cell shows the cell's value", async ({ page }) => {
     await open(page);
     await cell(page, "Jones").click();
     await act(page, "$[1].name", "Extract");
