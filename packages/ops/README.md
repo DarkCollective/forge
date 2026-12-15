@@ -1,6 +1,6 @@
 # @forge/ops
 
-The operation vocabularies of Forge: 453 ops in 190 vocabularies, written in FL (the Forth-like Forge language), plus the build-time catalogue and the loaders that make them available in Node and in the browser.
+The operation vocabularies of Forge: 461 ops in 191 vocabularies, written in FL (the Forth-like Forge language), plus the build-time catalogue and the loaders that make them available in Node and in the browser.
 
 The package holds:
 
@@ -271,6 +271,7 @@ Typed errors come from the core words `fail-coerce ( reason:str -- )`, which rai
 | `url`              | percent-encode and decode (RFC 3986)                                                                                                                                                               |
 | `user-agent`       | Parse User Agent from a table of about 70 rules, no library (1 op)                                                                                                                                 |
 | `uuid`             | UUID versions 1, 3, 4, 5, 6, 7, nil and max (RFC 9562), and an analyser (2 ops, `+random`, `+time`)                                                                                                |
+| `value`            | read a record, a list or JSON text: Get a part by path, Keys, Length, To text, To JSON, From JSON (6 ops, in FL on the `json` words, no primitive)                                                 |
 | `varint`           | VarInt Encode and Decode: the base-128 integer of Protocol Buffers, 64 bits, exact, with an added zigzag option (2 ops)                                                                            |
 | `whirlpool`        | Whirlpool (ISO/IEC 10118-3) (1 op)                                                                                                                                                                 |
 | `x509`             | Parse X.509 certificate, Parse X.509 certificate bundles, Parse X.509 CRL, Parse CSR (text reports, extensions as OpenSSL writes them), Public Key from Certificate and Parse SSH Host Key (6 ops) |
@@ -896,6 +897,85 @@ The `json` vocabulary is the one place where JSON text and FL values meet. Later
 ### CSV (`csv:to-json`, `csv:from-json`)
 
 `csv` is the first user of `json`, and the model for a data-format vocabulary: an FL op over the shared words and one or two private primitives for the per-character work (`csv:_parse` and `csv:_write`, justified in the primitives list above). Their category is `Data format`. The delimiters are free text parameters (`cell-delimiter` default `","`, `row-delimiter` default `"\\r\\n"` written as the two-character escapes); both read the escapes `\r \n \t \\ \xHH` so they can be typed in a text box, in `to-json` each character is a delimiter of its own (so the default row delimiter reads CRLF, LF and CR) and in `from-json` the text is written as it is. `to-json` has `format` (`array-of-dictionaries`, the default, or `array-of-arrays`) and an added `indent` (default 4). The text of `from-json` ends with a row delimiter after the last row, and `to-json` drops a byte order mark at the start. A 64 KiB CSV reads in 13 VM steps as arrays and about 53,000 as dictionaries (the header zip per row); 64 KiB of JSON writes as CSV in about 154,000 steps (about 12 per cell, so the default step limit allows around 800,000 cells).
+
+## Structured values (WP V1: `value`)
+
+An op can return a `record` or a `list` (`subsolve:solve` returns `record{ key plaintext score seed }`, `cbor:decode` a list or a record). Before WP V1 no public op read one: JSON existed only as text (`jsonpath:query` and `jsonata:query` take and return `str`) and the shared words `json:parse`, `json:compact` and `json:pretty` are in the internal `json` vocabulary. The `value` vocabulary is the public way to reach into any value. It is written in FL over the `json` words (no primitive): a 64 KiB JSON text costs about 2,000 VM steps and 5 ms for `value:get rows[-1].name` (the text is parsed by the one `json:parse` primitive call), and each path segment costs about 320 steps (a path is at most 4,096 characters, so at most about 0.45 million steps).
+
+All six ops have `any` or `str` as data input and one output, so they are catalogue ops and chain in a pipeline. An op whose data input is `any` is not a source in the UI (that is only the named-input ops of `slots.ts`): the data above it is the value it works on, and a value of any tag arrives unchanged (a `str` or `bytes` is not turned into anything before the op sees it).
+
+| Op                | Stack effect                                                                                 | Meaning                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `value:get`       | `( value:any path:str[0..4096] missing:choice{error\|default}=error default:str="" -- any )` | the part of the value at `path`; with `missing` set to `default`, the text `default` when the path reaches nothing |
+| `value:to-text`   | `( value:any -- str )`                                                                       | the text form of any value (rules below); total over `str bytes int num bool record list` and JSON null            |
+| `value:to-json`   | `( value:any indent:int[0..8]=0 -- str )`                                                    | `json:stringify`: compact for 0, else that many spaces per level; a `str` becomes a quoted JSON string             |
+| `value:from-json` | `( text:str -- any )`                                                                        | `json:parse`: strict RFC 8259 text to a value                                                                      |
+| `value:keys`      | `( value:any -- list )`                                                                      | the keys of a record (or of a JSON object text), in order, as a list of `str`                                      |
+| `value:length`    | `( value:any -- int )`                                                                       | the number of elements of a list, or of keys of a record (or of a JSON array or object text)                       |
+
+### Reading JSON text first
+
+`value:get`, `value:keys` and `value:length` accept text: a `str`, or `bytes` (decoded as strict UTF-8, `E_COERCE` if they are not) is read with the shared strict parser `json:parse`, so the ops work after `jsonpath:query`, `yaml:to-json`, `csv:to-json` and the like, and on the recipe input itself. Text that is not JSON is `E_COERCE` (the message ends with the offset, line and column), also for an empty path. Only the value that enters the op is read this way: a `str` found _inside_ a record or list is a plain string and is never parsed again. Any other tag (`int`, `num`, `bool`, `list`, `record`) is used as it is.
+
+### The path grammar
+
+The path is the contract that later work (the pipeline's register references, the output tree's Extract) relies on. In EBNF, with no white space allowed anywhere:
+
+```ebnf
+path     = [ "$" ] , { segment } ;                       (* the empty path and "$" are the whole value *)
+segment  = "." , name                                    (* .name *)
+         | "[" , index , "]"                             (* [n], n an integer *)
+         | "[" , string , "]"                            (* a key written as a JSON string literal *)
+         | name ;                                        (* a bare name, only as the first segment *)
+name     = name-start , { name-char } ;
+name-start = "A".."Z" | "a".."z" | "_" ;
+name-char  = name-start | "0".."9" | "-" ;
+index    = [ "-" ] , ( "0" | digit19 , { digit } ) ;     (* negative counts from the end: [-1] is the last element *)
+string   = ? a JSON string literal (RFC 8259): double quotes, escapes \" \\ \/ \b \f \n \r \t \uXXXX ? ;
+```
+
+- A **name** or a **string** segment indexes a `record` by key. An **index** segment indexes a `list`. A `["0"]` (a string) is the key `"0"` of a record and `[0]` the first element of a list: the two are never mixed.
+- The first segment may be a bare name (`plaintext`), so `plaintext`, `.plaintext`, `$plaintext` and `$.plaintext` all read the same key. Any later name needs its dot (`items[0].name`, `a.b`; `a b` and `items[0]x` are malformed).
+- A name may hold `-` (`a-b` is one name), but not start with a digit or `-`; use the string form for such keys, for the empty key, and for keys with dots, brackets, quotes or spaces: `a["odd key"][2]`, `[""]`, `["a.b"]`.
+- An index is a signed decimal integer without a leading zero (`[01]` is malformed; `[-0]` is `[0]`). It counts from the end when negative: `[-1]` is the last element, `[-len]` the first. Examples: `plaintext`, `items[0].name`, `[-1]`, `a["odd key"][2]`, `$.rows[-1].id`.
+- A path is at most 4,096 code points (`E_PARAM_INVALID` over it, as any `str` length constraint). Positions are counted in code points from 0.
+- JSON null (the `json:null` value, a record underneath) is a value like any other: `get` returns it as it is, and a key or index read _through_ it fails as for any scalar.
+
+**Errors of `value:get`.** All of them are `E_RANGE` (the code of a bad argument value and of a missing record key in the core `get`), told apart by the message:
+
+| Case                                  | Message                                                                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| malformed path                        | `bad path at position N: <why>` (N is the 0-based position of the first character that is wrong; the end of the path when something is missing there) |
+| a missing key                         | `no key "plain" at $`                                                                                                                                 |
+| an index out of range                 | `no element [2] at $.items (length 2)`                                                                                                                |
+| a string key on a list or on a scalar | `cannot read the key "name" of the list at $.items` (the kind is `list`, `int`, `str`, `bool`, `num`, `null` ...)                                     |
+| an index on a record or on a scalar   | `cannot read the index [0] of the record at $`                                                                                                        |
+
+The text after `at` is the **canonical path** of the part that was being read when the step failed: `$` then `.name` for a name that fits the name rule, `["any key"]` (JSON-quoted) for any other key, and `[n]` for an index as given. The path is read completely before the value, so a malformed path is always an error (never covered by `missing=default`), and the value is read before the walk, so text that is not JSON is `E_COERCE` whatever the path. With `missing` set to `default`, every `E_RANGE` that is not a malformed path (a missing key, an index out of range, a key or index of the wrong kind) is replaced by the text of the `default` parameter, a `str`. `missing` is a `choice`, so any other value is `E_PARAM_INVALID` (`E_RECIPE_INVALID` in a pipeline).
+
+### The text form (`value:to-text`)
+
+`value:to-text` is total over the tags below, and the pipeline will call it by name to turn a value into text for an op that needs text, so these rules are a contract:
+
+| Value                 | Text                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `str`                 | unchanged                                                                                                                                               |
+| `bytes`               | strict UTF-8 (`E_COERCE` when they are not valid UTF-8)                                                                                                 |
+| `int`                 | exact decimal digits, `-` for a negative (a big integer in full)                                                                                        |
+| `num`                 | the display form of LANGUAGE.md section 3.3 (the shortest text that reads back, a `.0` kept on a whole number): `2.5`, `100.0`, `-0.0`, `1e+21`, `1e-7` |
+| `bool`                | `true` or `false`                                                                                                                                       |
+| `record`, `list`      | compact JSON (`json:compact`): `{"a":[1,2.5]}`; a `num` inside keeps its `.0`, so the numbers round trip                                                |
+| JSON null             | `null`                                                                                                                                                  |
+| `quot`, `file`, `ext` | `E_TYPE` (so is a record or list that holds bytes, a quotation or a file anywhere inside: JSON has no form for them)                                    |
+
+A `str` inside a record or list is a JSON string (quoted, escaped), only a top-level `str` is returned unchanged. `value:to-json` is `json:stringify` on any value: the `str` `hi` is `"hi"`, a `bytes` value is `E_TYPE` (a recipe input is `bytes`, so put `value:from-json` or a text op before it), and an indent outside 0 to 8 is `E_PARAM_INVALID`. `value:keys` of anything that is not an object (a list, a scalar, a JSON string, JSON null) is `E_TYPE`, and so is `value:length` of a scalar, of a JSON string or of JSON null: those errors come from the core `keys` word, so their message names the tag.
+
+### Notes for the work that builds on it
+
+- **No primitive.** The path scanner, the walk and the messages are FL (`_segments`, `_walk`); the measured cost is above. The word names `get` and `keys` are also core words: inside `value` the core ones are written `core:get` and `core:keys`.
+- **Categories.** `value:get`, `value:keys` and `value:length` are "Extractors"; `value:to-text`, `value:to-json` and `value:from-json` are "Data format".
+- **Not an op parameter.** A path is a `str` parameter, so every UI and every pipeline can set it. A register reference as a path source (V3) and the "Extract" action of the output tree (V4) write the same `path` text, validated against the grammar above.
+- **Vectors.** `vocab/value.test.json` and `src/value.test.ts`: the path forms, every error message, negative indexes, the fallback, null, the display forms of numbers, and a pipeline that bakes JSON text into `value:get` into `text:upper`, and one that builds a record in FL and reads a field. Expected values are worked out from the grammar and RFC 8259, not copied from another tool.
 
 ## Running the vectors
 

@@ -1,0 +1,686 @@
+[
+  {
+    "name": "get: a field of a record in an array, from JSON text",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "items[1].name",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "bob",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Read one field of JSON text",
+      "note": "items[1] is the second element of the list and .name the field of that record. The text is read as JSON first, so the op also works after an op that returns JSON text."
+    }
+  },
+  {
+    "name": "get: [-1] is the last element",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "[-1]",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "[3,5,8]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 8
+    }
+  },
+  {
+    "name": "get: a quoted key for a key with a space, then an index",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "[\"odd key\"][1]",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 20
+    }
+  },
+  {
+    "name": "get: a bare first name and a leading $ give the same part",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "$.items[0].n",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 1
+    }
+  },
+  {
+    "name": "get: an empty path is the whole value",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"a\": [1, 2.5, \"x\"]}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "a": [1, 2.5, "x"]
+      }
+    }
+  },
+  {
+    "name": "get: a part that is a record",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "items[0]",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "name": "ann",
+        "n": 1
+      }
+    }
+  },
+  {
+    "name": "get: a number stays a number",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "items[1].n",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 2
+    }
+  },
+  {
+    "name": "get: a value given by an earlier step (a record from value:from-json)",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "b.c[0]",
+      "missing": "error",
+      "default": ""
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "{\"b\":{\"c\":[\"x\",\"y\"]}}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Read a field of a record made by an earlier step",
+      "note": "value:from-json turns the text into a record, and value:get reaches into it. Any op that returns a record or a list can feed value:get the same way."
+    }
+  },
+  {
+    "name": "get: missing is default gives the default text",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "items[0].price",
+      "missing": "default",
+      "default": "n/a"
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "n/a",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A fallback for a missing field",
+      "note": "With missing set to default, a path that reaches nothing returns the default text instead of an error."
+    }
+  },
+  {
+    "name": "get: missing is default also covers an index out of range",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "items[5]",
+      "missing": "default",
+      "default": "none"
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "none",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "get: a missing key is an error by default",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "plain",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "get: an index out of range is E_RANGE",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "items[2]",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "get: a key on a list is E_RANGE",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "items.name",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "get: a malformed path is E_RANGE even with a fallback",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "items[",
+      "missing": "default",
+      "default": "x"
+    },
+    "input": {
+      "value": "{\"items\":[{\"name\":\"ann\",\"n\":1},{\"name\":\"bob\",\"n\":2}],\"odd key\":[10,20,30],\"ok\":true}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "get: text that is not JSON is E_COERCE",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "a",
+      "missing": "error",
+      "default": ""
+    },
+    "input": {
+      "value": "hello world",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "get: an unknown missing choice is a recipe error (E_RECIPE_INVALID)",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "a",
+      "missing": "skip",
+      "default": ""
+    },
+    "input": {
+      "value": "{\"a\":1}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RECIPE_INVALID"
+    }
+  },
+  {
+    "name": "to-text: bytes are read as UTF-8",
+    "ref": "hand-computed from LANGUAGE.md section 3.3 (display forms) and RFC 8259",
+    "op": "value:to-text",
+    "params": {},
+    "input": {
+      "value": "café",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "café",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-text: an int is its digits",
+    "ref": "hand-computed from LANGUAGE.md section 3.3 (display forms) and RFC 8259",
+    "op": "value:to-text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "-42",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-42",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-text: a num keeps its fraction",
+    "ref": "hand-computed from LANGUAGE.md section 3.3 (display forms) and RFC 8259",
+    "op": "value:to-text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "100.0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "100.0",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A number as text",
+      "note": "A whole-number num is written with .0 so it stays a num, as the display form of FL does. A record or a list is written as compact JSON."
+    }
+  },
+  {
+    "name": "to-text: a bool",
+    "ref": "hand-computed from LANGUAGE.md section 3.3 (display forms) and RFC 8259",
+    "op": "value:to-text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "true",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "true",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-text: null",
+    "ref": "hand-computed from LANGUAGE.md section 3.3 (display forms) and RFC 8259",
+    "op": "value:to-text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "null",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "null",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-text: a record is compact JSON",
+    "ref": "hand-computed from LANGUAGE.md section 3.3 (display forms) and RFC 8259",
+    "op": "value:to-text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "{ \"a\" : [ 1 , 2.5 ] , \"b\" : \"x\" }",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "{\"a\":[1,2.5],\"b\":\"x\"}",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-text: invalid UTF-8 bytes are E_COERCE",
+    "ref": "hand-computed from LANGUAGE.md section 3.3 (display forms) and RFC 8259",
+    "op": "value:to-text",
+    "params": {},
+    "input": {
+      "value": "ff",
+      "enc": "hex"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "to-json: indent 2",
+    "ref": "RFC 8259 value model, expected values worked out by hand",
+    "op": "value:to-json",
+    "params": {
+      "indent": 2
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "{\"a\":[1,2],\"b\":{}}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "{\n  \"a\": [\n    1,\n    2\n  ],\n  \"b\": {}\n}",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A value as indented JSON",
+      "note": "An indent of 0 writes one line; 1 to 8 writes that many spaces per level."
+    }
+  },
+  {
+    "name": "to-json: indent 0 is compact",
+    "ref": "RFC 8259 value model, expected values worked out by hand",
+    "op": "value:to-json",
+    "params": {
+      "indent": 0
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "{ \"k\" : [ 1.0 , \"a\\nb\" ] }",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "{\"k\":[1.0,\"a\\nb\"]}",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-json: an indent above 8 is a recipe error (E_RECIPE_INVALID)",
+    "ref": "RFC 8259 value model, expected values worked out by hand",
+    "op": "value:to-json",
+    "params": {
+      "indent": 9
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "[1]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RECIPE_INVALID"
+    }
+  },
+  {
+    "name": "to-json: the input bytes themselves are E_TYPE",
+    "ref": "JSON has no form for bytes (README, JSON values)",
+    "op": "value:to-json",
+    "params": {
+      "indent": 0
+    },
+    "input": {
+      "value": "abc",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "from-json: an object is a record, keys in order",
+    "ref": "RFC 8259 value model, expected values worked out by hand",
+    "op": "value:from-json",
+    "params": {},
+    "input": {
+      "value": "{ \"b\": 1, \"a\": [true, 2.5, \"x\", {}] }",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "b": 1,
+        "a": [true, 2.5, "x", {}]
+      }
+    }
+  },
+  {
+    "name": "from-json: text that is not JSON is E_COERCE",
+    "ref": "RFC 8259 value model, expected values worked out by hand",
+    "op": "value:from-json",
+    "params": {},
+    "input": {
+      "value": "{a:1}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "from-json: a repeated key is E_COERCE",
+    "ref": "RFC 8259 value model, expected values worked out by hand",
+    "op": "value:from-json",
+    "params": {},
+    "input": {
+      "value": "{\"a\":1,\"a\":2}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "keys: a JSON object, in the order written",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:keys",
+    "params": {},
+    "input": {
+      "value": "{\"zeta\":1,\"alpha\":{\"x\":2},\"\":3}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": ["zeta", "alpha", ""]
+    },
+    "example": {
+      "title": "The fields of a JSON object",
+      "note": "The keys come back in the order they were written, as a list of text."
+    }
+  },
+  {
+    "name": "keys: a record made by an earlier step",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:keys",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "{\"b\":1,\"a\":2}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": ["b", "a"]
+    }
+  },
+  {
+    "name": "keys: an array is E_TYPE",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:keys",
+    "params": {},
+    "input": {
+      "value": "[1,2]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "length: an array",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:length",
+    "params": {},
+    "input": {
+      "value": "[1,[2,3],null]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 3
+    },
+    "example": {
+      "title": "How many elements",
+      "note": "Only the top level is counted: the inner list [2,3] is one element."
+    }
+  },
+  {
+    "name": "length: an object counts its keys",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:length",
+    "params": {},
+    "input": {
+      "value": "{\"a\":1,\"b\":2}",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 2
+    }
+  },
+  {
+    "name": "length: an empty array",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:length",
+    "params": {},
+    "input": {
+      "value": "[]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 0
+    }
+  },
+  {
+    "name": "length: a number is E_TYPE",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:length",
+    "params": {},
+    "input": {
+      "value": "12",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "length: a JSON string is E_TYPE",
+    "ref": "hand-computed from the path grammar and the rules in README.md, Structured values (WP V1: value)",
+    "op": "value:length",
+    "params": {},
+    "input": {
+      "value": "\"abc\"",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  }
+]

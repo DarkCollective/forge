@@ -1,16 +1,16 @@
 {
-  "catalogueVersion": "1327b00af75685c6",
+  "catalogueVersion": "c8964f75acedde74",
   "symbolic": false,
   "counts": {
-    "ops": 520,
+    "ops": 526,
     "exposed": 377,
-    "excluded": 143,
+    "excluded": 149,
     "byReason": {
       "effect-random": 15,
       "effect-time": 6,
-      "input-type": 71,
+      "input-type": 76,
       "name": 1,
-      "output-type": 60,
+      "output-type": 62,
       "param-key": 90,
       "param-type": 49
     }
@@ -1839,6 +1839,64 @@
         {
           "code": "effect-time",
           "detail": "+time: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "value:from-json",
+      "reasons": [
+        {
+          "code": "output-type",
+          "detail": "the output is any"
+        }
+      ]
+    },
+    {
+      "qname": "value:get",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is any"
+        }
+      ]
+    },
+    {
+      "qname": "value:keys",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        }
+      ]
+    },
+    {
+      "qname": "value:length",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        }
+      ]
+    },
+    {
+      "qname": "value:to-json",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        }
+      ]
+    },
+    {
+      "qname": "value:to-text",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
         }
       ]
     },

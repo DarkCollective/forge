@@ -272,6 +272,7 @@ The checks of RELIX-LANES §6 hold, using the same function: a slot lane is chec
 
 - **Type fit.** `fitLevel` (§2.1, §2.2) compares the op's `input` and `inputKind` with the data here. Green and amber ops are candidates; red ops never are.
 - **Content identification and checks.** The "Data here" line (§2.3) and each op's `expects` and `checks` (UI.md WP 6.28). A check that passes keeps an op in the list and ranks it up; an op whose check fails stays amber and ranks below those that pass. An unknown result changes nothing.
+- **Generic operations.** An op whose data input is `any` (such as `value:get`, which reads any value) ranks after every specific op, lifted or amber included, so it never crowds them out of the capped list; it is still listed after a record or a list, where few specific ops fit. A source (`input:tab`) keeps its ordinary rank.
 
 **Ordering.** The fit level first (green, then amber), then the existing order of the drawer. Within a level, ops whose content check passed come before the rest. The group is capped at a short list (a proposal: eight rows; F1 fixes the number), so it stays a shortcut.
 

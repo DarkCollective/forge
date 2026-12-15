@@ -17,6 +17,7 @@
 // recipe. No new mechanism: the type fit (fit.ts) and the content checks (content.ts) rank the catalogue.
 // Pure, so that the component only renders the result.
 import type { CatalogueOp } from "@forge/ops";
+import { NAMED_INPUT_OPS } from "@forge/recipe";
 import { contentLevel } from "./content.js";
 import type { ContentView, RowNote } from "./content.js";
 import { fitLevel, needOf } from "./fit.js";
@@ -37,7 +38,11 @@ function checkRank(note: RowNote | undefined, named: string | undefined): number
  * amber), then those whose input checks passed (first the ones that name what the data was identified as), then the
  * drawer's own order (categories in order, the catalogue's order inside one). An operation that fits only through a
  * conversion the catalogue declares (`conversions`: a table lifts into a relation) is green but comes after the ones
- * that take the data as it is, and before the amber ones. Red operations are never listed, and nothing is listed when
+ * that take the data as it is, and before the amber ones. A generic operation (data input `any`, such as value:get,
+ * which reads any value) comes after every specific one, lifted or amber included, so that it never crowds the
+ * specific operations out of the capped list; it still fits every value, so after a record or a list, where few
+ * specific operations fit, it is listed. A source (a named-input operation such as input:tab) is not generic here and
+ * keeps its ordinary rank. Ties keep the drawer's order. Red operations are never listed, and nothing is listed when
  * the data type is unknown. The caller applies the cap, after any filter of its own.
  */
 export function rankSuggestions(
@@ -48,7 +53,7 @@ export function rankSuggestions(
 ): CatalogueOp[] {
   if (facts.type === "unknown") return [];
   const named = content?.identification?.name.toLowerCase();
-  const scored: { op: CatalogueOp; rank: number; order: number }[] = [];
+  const scored: { op: CatalogueOp; tier: number; rank: number; order: number }[] = [];
   let order = 0;
   for (const group of groupByCategory(ops)) {
     for (const op of group.ops) {
@@ -62,10 +67,11 @@ export function rankSuggestions(
       const note = content?.rows.get(op.qname);
       const level = contentLevel(fit, note);
       const rank = (level === "fits" ? 0 : 6) + lifted + checkRank(note, named);
-      scored.push({ op, rank, order });
+      const generic = op.input === "any" && !NAMED_INPUT_OPS.includes(op.qname) ? 1 : 0;
+      scored.push({ op, tier: generic, rank, order });
     }
   }
-  scored.sort((a, b) => a.rank - b.rank || a.order - b.order);
+  scored.sort((a, b) => a.tier - b.tier || a.rank - b.rank || a.order - b.order);
   return scored.map((s) => s.op);
 }
 

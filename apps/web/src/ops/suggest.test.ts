@@ -156,6 +156,34 @@ describe("suggestions on a fixture catalogue", () => {
     expect(names(suggestNext(fixtureOps, facts, null))).toEqual(["relix:from-table", "misc:size"]);
   });
 
+  test("a generic op (input any) ranks after every specific one, lifted and amber included", () => {
+    const amber = fixture("a:text", { input: "str" });
+    const generic = fixture("value:get", { input: "any", output: "any" });
+    const source = fixture("input:tab", { input: "any", output: "bytes" });
+    const facts: DataFacts = { type: "ext{table}", utf8: "unknown" };
+    expect(names(rankSuggestions([generic, lift, anyOp], facts, null))).toEqual([
+      "relix:from-table",
+      "value:get",
+      "misc:size",
+    ]);
+    const bytes: DataFacts = { type: "bytes", utf8: "unknown" };
+    // the amber op (bytes to str with utf8 unknown) still comes before the generic one; a source (green, as before) keeps its rank
+    expect(names(rankSuggestions([generic, source, amber], bytes, null))).toEqual([
+      "input:tab",
+      "a:text",
+      "value:get",
+    ]);
+  });
+
+  test("after a record or a list, the generic reader is listed", () => {
+    const get = fixture("value:get", { input: "any", output: "any" });
+    for (const type of ["record", "list"] as const) {
+      expect(names(suggestNext([upper, get], { type, utf8: "unknown" }, null))).toEqual([
+        "value:get",
+      ]);
+    }
+  });
+
   test("green comes before amber, and a passed check before an unchecked op", () => {
     const a = fixture("a:one", { input: "str" });
     const b = fixture("b:two", { input: "bytes" });
