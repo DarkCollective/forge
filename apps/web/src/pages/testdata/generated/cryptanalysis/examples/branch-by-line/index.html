@@ -1,0 +1,152 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I treat each line of a text differently? | Forge examples</title>
+    <meta
+      name="description"
+      content="Split a text into lines, shift the lines that start with T and mirror the others, then score the result, with a fork and an if that has an operation as its test."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/cryptanalysis/examples/branch-by-line/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>How do I treat each line of a text differently?</h1>
+      <p class="lead">
+        Split a text into lines, shift the lines that start with T and mirror the others, then score
+        the result, with a fork and an if that has an operation as its test.
+      </p>
+      <p class="tags"><span class="tag">Forge + Cryptanalysis</span></p>
+      <p>
+        Some lines of a made-up text start with the letter T and some do not. The pipeline treats
+        the two kinds of line differently and then scores the whole text.
+      </p>
+      <p>
+        The pipeline uses the Cryptanalysis pack, which Forge asks to turn on when you open it.
+        Everything runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1hVHbit0wDPwXP58H3xXnO_rWC0i2tCfdbBLinKVw2H-vspSelhYWg5FHw8xIvhtZ9yc2o7uYfvDWzfj5bp6npZnxbD0bxbd5Osx4N68435RqviyK8lK1vB0ymLeL-b5OyweUf-QnUc7B_V37F7Zuiuk1mp2f-Mf43r6YDXd86Sdvw-PgXb3Mt0-n6hX7VR-ZbAs-saXEhN5Ro0QStcwCuUDI0JywEA7eeSqVG5N4oSyp4RBOqePKy5_5HlnqjL1PFedxX_-Ogy_rbdEB3COKa2QLOywSrBBxCHWoASMwWl-sQ6qYiIBtaQ5TTBncMECuDZisZfP2VVc3d_4oCx50Ov42TtEmm0p2FQrGrGPH6FsBykEkScvsAmRKDXKwsSEX61EXl2OVBt6rsZ7Lfzz7jfo6v_LY67rzw1GghBKc1DoM1Umy1tVW2sCUXBFXIFnMABgkN40R0QtQqvoprWad9nT8CQ&amp;i=1C_FwDQz1dPZ2CvIP93Pzj-DyCvUNCPYPcw0K8XD1cYyKdPF35wIy_YJcg0OCnVyDPV1cgdwgT6AKLgA&amp;ie=utf8"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input below is written into the address,
+        compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input</h2>
+      <p>
+        The pipeline reads the main input, <strong>Input 1</strong>: three lines of capital letters.
+      </p>
+      <figure class="sample">
+        <figcaption>Input 1: all 3 lines</figcaption>
+        <pre class="code">
+THEQUICKBROWNFOX
+JUMPSOVERTHELAZYDOG
+THENRESTSBESIDETHERIVER</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <ol class="steps">
+        <li><strong>Split into lines</strong>. A fork runs its steps on each line.</li>
+        <li>
+          <strong>Test the line</strong>. An <code>if</code> asks whether the line starts with T.
+          Its test is an operation, which the app draws inside the card of the <code>if</code>.
+        </li>
+        <li><strong>Shift or mirror</strong>. The two branches of the <code>if</code>.</li>
+        <li><strong>Score</strong>. A step of the Cryptanalysis pack scores the joined lines.</li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>Each operation links to its reference page in Forge.</p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/regex/test/"><code>regex:test</code></a>
+        </li>
+        <li>
+          <a href="/ops/classical/rot/"><code>classical:rot</code></a>
+        </li>
+        <li>
+          <a href="/ops/classical/atbash/"><code>classical:atbash</code></a>
+        </li>
+        <li>
+          <a href="/ops/subsolve/score/"><code>subsolve:score</code></a>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>The output is a number, which Forge shows as text.</p>
+      <figure class="sample">
+        <figcaption>The result: the English score</figcaption>
+        <pre class="code">-6.002</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -39,7 +39,9 @@ import { CONTENT_ROOTS, generatedOrphans, packExamples, readPacks } from "./cont
 import type { ContentRoots } from "./content-fs.js";
 import { exampleFragment, fragmentDiffers } from "./examples.js";
 import type { ExampleSources } from "./examples.js";
-import { listExamples, readExample } from "./examples-fs.js";
+import { countSteps, flatSteps, listExamples, readExample } from "./examples-fs.js";
+import { countSteps as appCountSteps } from "../state/recipe-ops.js";
+import type { Step } from "@forge/recipe";
 import type { ExampleFiles, ResultFile } from "./examples-fs.js";
 import {
   clearNotice,
@@ -505,6 +507,125 @@ describe.skipIf(!coreSlugs.includes("gunzip-log"))("the example gunzip-log", () 
 // ---------------------------------------------------------------------------------------------
 // Regressions of the framework
 // ---------------------------------------------------------------------------------------------
+
+/** Pipelines that nest, one for each kind of step that holds steps, and one with all of them. */
+const op = (name: string, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+  kind: "op",
+  op: name,
+  ...extra,
+});
+const hex = { value: "0a", enc: "hex" };
+const NESTED: Record<string, readonly unknown[]> = {
+  "an op and a comment and a return": [
+    op("text:lower"),
+    { kind: "comment", text: "a note" },
+    { kind: "return" },
+  ],
+  "a fork": [{ kind: "fork", split: hex, join: hex, steps: [op("text:lower"), op("text:upper")] }],
+  "a subsection": [{ kind: "subsection", pattern: "a", steps: [op("text:lower")] }],
+  "a repeat": [{ kind: "repeat", times: 2, steps: [op("text:lower"), op("text:upper")] }],
+  "a register": [{ kind: "register", name: "x", steps: [op("text:lower")] }],
+  "an if with a regex test and both branches": [
+    {
+      kind: "if",
+      test: { kind: "regex", pattern: "^o" },
+      then: [op("text:lower")],
+      else: [op("text:upper"), op("text:lower")],
+    },
+  ],
+  "an if with an op test and one branch": [
+    {
+      kind: "if",
+      test: op("regex:test", { params: { pattern: "^o" } }),
+      then: [op("text:lower")],
+    },
+  ],
+  "an op with lanes": [
+    op("relix:join", {
+      pipe: "left",
+      right: { steps: [op("text:lower"), op("text:upper")] },
+      base: { steps: [op("text:lower")] },
+    }),
+  ],
+  "a fork with an if whose test is an op": [
+    {
+      kind: "fork",
+      split: hex,
+      join: hex,
+      steps: [
+        {
+          kind: "if",
+          test: op("regex:test", { params: { pattern: "^T" } }),
+          then: [op("text:lower")],
+          else: [op("text:upper")],
+        },
+      ],
+    },
+    op("text:lower"),
+  ],
+  "every kind inside one another": [
+    {
+      kind: "fork",
+      split: hex,
+      join: hex,
+      steps: [
+        {
+          kind: "subsection",
+          pattern: "a",
+          steps: [
+            {
+              kind: "repeat",
+              times: 2,
+              steps: [
+                {
+                  kind: "register",
+                  name: "x",
+                  steps: [
+                    {
+                      kind: "if",
+                      test: op("regex:test", { params: { pattern: "a" } }),
+                      then: [op("text:lower"), { kind: "comment", text: "c" }],
+                      else: [{ kind: "return" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+describe("the steps of a pipeline are counted as the app draws its cards", () => {
+  test.each(Object.entries(NESTED))("%s", (_, steps) => {
+    // The app's own count (every step of every list, the test of an if being no step).
+    expect(countSteps({ forge: 1, steps })).toBe(appCountSteps(steps as readonly Step[]));
+    expect(flatSteps({ forge: 1, steps })).toHaveLength(appCountSteps(steps as readonly Step[]));
+  });
+
+  test("a fork with an if whose test is an op has five cards, not six", () => {
+    expect(countSteps({ forge: 1, steps: NESTED["a fork with an if whose test is an op"] })).toBe(
+      5,
+    );
+    expect(countSteps({ forge: 1, steps: NESTED["an if with an op test and one branch"] })).toBe(2);
+  });
+
+  test("the fixture example with a fork and an if is counted as the app counts it", () => {
+    const ex = packExamples(FIXTURE).find((e) => e.slug === "branch-by-line") as ExampleFiles;
+    expect(countSteps(ex.recipe)).toBe(5);
+    expect(countSteps(ex.recipe)).toBe(
+      appCountSteps((ex.recipe as { steps: readonly Step[] }).steps),
+    );
+  });
+
+  test("a recipe with no steps, or an odd value, has none", () => {
+    expect(countSteps({ forge: 1, steps: [] })).toBe(0);
+    expect(countSteps(null)).toBe(0);
+    expect(countSteps({ steps: [null, 3, { kind: "comment", text: "a" }] })).toBe(1);
+  });
+});
 
 describe("the framework", () => {
   test("a canonical link is found however the formatter wraps it", () => {

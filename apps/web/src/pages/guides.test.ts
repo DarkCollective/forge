@@ -81,7 +81,7 @@ import {
 import type { GuideEnv } from "./guides.js";
 import { parseGuideMeta } from "./guides-fs.js";
 import type { GuideFiles, StageFiles } from "./guides-fs.js";
-import { guidePage } from "./guides-page.js";
+import { guidePage, stepsMarkup } from "./guides-page.js";
 import type { GuideContext } from "./guides-page.js";
 import { pageInputs } from "../../vite.pages.js";
 import { slugSegment } from "./slug.js";
@@ -856,5 +856,38 @@ describe("hostile and stale fixtures", () => {
         withProse(g, `stage-${stage.n}:read`, "<p>The value 98765 is shown.</p>"),
       ).join("\n"),
     ).toMatch(/98765/);
+  });
+});
+
+describe("the steps listed on a guide page", () => {
+  const fork = {
+    forge: 1,
+    steps: [
+      {
+        kind: "fork",
+        split: { value: "0a", enc: "hex" },
+        join: { value: "0a", enc: "hex" },
+        steps: [
+          {
+            kind: "if",
+            test: { kind: "op", op: "regex:test", params: { pattern: "^T" } },
+            then: [{ kind: "op", op: "text:lower" }],
+            else: [{ kind: "op", op: "text:upper" }],
+          },
+        ],
+      },
+      { kind: "op", op: "text:lower" },
+    ],
+  };
+
+  test("has one item for each card: the test of an if is told in the item of the if", () => {
+    const html = stepsMarkup(fork);
+    expect(html.match(/<li>/g)).toHaveLength(5);
+    expect(html).toContain("<code>if</code> when <code>regex:test</code> with");
+    // The test is no item of its own: regex:test appears once.
+    expect(html.match(/regex:test/g)).toHaveLength(1);
+    expect(
+      stepsMarkup({ steps: [{ kind: "if", test: { kind: "regex", pattern: "^o" }, then: [] }] }),
+    ).toContain("when the data matches <code>^o</code>");
   });
 });

@@ -1,0 +1,19 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "fork",
+      "split": { "value": "\n", "enc": "utf8" },
+      "join": { "value": "\n", "enc": "utf8" },
+      "steps": [
+        {
+          "kind": "if",
+          "test": { "kind": "op", "op": "regex:test", "params": { "pattern": "^T" } },
+          "then": [{ "kind": "op", "op": "classical:rot", "params": { "amount": 1 } }],
+          "else": [{ "kind": "op", "op": "classical:atbash" }]
+        }
+      ]
+    },
+    { "kind": "op", "op": "subsolve:score", "params": {} }
+  ]
+}

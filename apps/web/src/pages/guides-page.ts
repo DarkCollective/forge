@@ -29,6 +29,7 @@ import {
   sampleMarkup,
   usedOps,
 } from "./examples-page.js";
+import { flatSteps } from "./examples-fs.js";
 import type { PageEnv } from "./examples-page.js";
 import { guidePath } from "./content-fs.js";
 import type { GuideFiles, StageFiles } from "./guides-fs.js";
@@ -50,29 +51,38 @@ const plain = (v: unknown): string => {
   return text.length > 80 ? `${text.slice(0, 77)}...` : text;
 };
 
-/** The steps of a pipeline as the cards of the app list them: every step object, lanes included, in order. */
+const code = (text: string): string => `<code>${escapeText(text)}</code>`;
+
+/** The parameters of an op, as " with a = 1, b = 2". */
+function paramsText(params: unknown): string {
+  const set =
+    params !== null && typeof params === "object"
+      ? Object.entries(params as Record<string, unknown>)
+          .map(([k, v]) => `${code(k)} = ${code(plain(v))}`)
+          .join(", ")
+      : "";
+  return set === "" ? "" : ` with ${set}`;
+}
+
+/**
+ * The steps of a pipeline as the cards of the app list them (`flatSteps`): one item for each step, lanes included, in order.
+ * The test of an `if` is not a step of its own: it is told in the item of the `if`, as the app draws it in the card.
+ */
 export function stepsMarkup(recipe: unknown): string {
-  const items: string[] = [];
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      for (const x of node) walk(x);
-    } else if (node !== null && typeof node === "object") {
-      const o = node as Record<string, unknown>;
-      if (typeof o["kind"] === "string") {
-        const params =
-          o["params"] !== null && typeof o["params"] === "object"
-            ? Object.entries(o["params"] as Record<string, unknown>)
-            : [];
-        const name = typeof o["op"] === "string" ? o["op"] : o["kind"];
-        const set = params
-          .map(([k, v]) => `<code>${escapeText(k)}</code> = <code>${escapeText(plain(v))}</code>`)
-          .join(", ");
-        items.push(`<li><code>${escapeText(name)}</code>${set === "" ? "" : ` with ${set}`}</li>`);
-      }
-      for (const v of Object.values(o)) walk(v);
+  const items = flatSteps(recipe).map((step) => {
+    if (step["kind"] === "if") {
+      const test = step["test"] as Record<string, unknown> | null;
+      const how =
+        test?.["kind"] === "op"
+          ? ` when ${code(String(test["op"]))}${paramsText(test["params"])}`
+          : test?.["kind"] === "regex"
+            ? ` when the data matches ${code(String(test["pattern"]))}`
+            : "";
+      return `<li>${code("if")}${how}</li>`;
     }
-  };
-  walk((recipe as { steps?: unknown } | null)?.steps);
+    const name = typeof step["op"] === "string" ? step["op"] : String(step["kind"]);
+    return `<li>${code(name)}${paramsText(step["params"])}</li>`;
+  });
   return `<ol class="steps">${items.join("")}</ol>`;
 }
 

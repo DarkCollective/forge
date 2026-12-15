@@ -151,20 +151,52 @@ export function recipeUsesVocab(recipe: unknown, vocab: string): boolean {
   return opNames(recipe).some((qname) => qname.startsWith(`${vocab}:`));
 }
 
-/** The number of steps a recipe has, as the cards of the app count them: every step object, lanes included. */
-export function countSteps(recipe: unknown): number {
-  let n = 0;
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      for (const x of node) walk(x);
-    } else if (node !== null && typeof node === "object") {
-      const o = node as Record<string, unknown>;
-      if (typeof o["kind"] === "string") n++;
-      for (const v of Object.values(o)) walk(v);
+/** The slots of an op that can hold a lane (`SLOT_NAMES` of @forge/recipe). */
+const SLOT_NAMES = ["left", "right", "base", "step"] as const;
+
+/**
+ * The steps of a recipe as the app draws them, one card each, in document order: every step of a list, and the steps in the
+ * lists below it: `steps` of a fork, subsection, repeat or register, `then` and `else` of an `if`, and the lanes of an op
+ * (`left`, `right`, `base`, `step`). The test of an `if` is not a step: the app draws it inside the card of the `if`. This is
+ * `childLists` of `state/recipe-ops.ts`, written again because this file takes nothing from the app (examples.test.ts checks
+ * that the two agree).
+ */
+export function flatSteps(recipe: unknown): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  const list = (steps: unknown): void => {
+    if (!Array.isArray(steps)) return;
+    for (const step of steps) {
+      if (step === null || typeof step !== "object") continue;
+      const s = step as Record<string, unknown>;
+      out.push(s);
+      switch (s["kind"]) {
+        case "op":
+          for (const slot of SLOT_NAMES) {
+            const lane = s[slot];
+            if (lane !== null && typeof lane === "object")
+              list((lane as { steps?: unknown }).steps);
+          }
+          break;
+        case "fork":
+        case "subsection":
+        case "repeat":
+        case "register":
+          list(s["steps"]);
+          break;
+        case "if":
+          list(s["then"]);
+          list(s["else"]);
+          break;
+      }
     }
   };
-  walk((recipe as { steps?: unknown } | null)?.steps);
-  return n;
+  list((recipe as { steps?: unknown } | null)?.steps);
+  return out;
+}
+
+/** The number of steps a recipe has, as the cards of the app count them (see `flatSteps`). */
+export function countSteps(recipe: unknown): number {
+  return flatSteps(recipe).length;
 }
 
 /** Where a message comes from: `examples/<slug>` and `example.json`, or `guides/<slug>` and `guide.json`. */

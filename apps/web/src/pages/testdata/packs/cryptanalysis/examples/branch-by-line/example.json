@@ -1,0 +1,8 @@
+{
+  "title": "How do I treat each line of a text differently?",
+  "summary": "Split a text into lines, shift the lines that start with T and mirror the others, then score the result, with a fork and an if that has an operation as its test.",
+  "order": 30,
+  "tags": ["Forge", "Cryptanalysis"],
+  "input": { "file": "sample.txt", "format": "text" },
+  "result": { "view": "text", "caption": "The result: the English score" }
+}

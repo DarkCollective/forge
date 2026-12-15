@@ -1,0 +1,22 @@
+<!--prose:intro-->
+<p>
+  Some lines of a made-up text start with the letter T and some do not. The pipeline treats the two
+  kinds of line differently and then scores the whole text.
+</p>
+
+<!--prose:inputs-->
+<p>The pipeline reads the main input, <strong>Input 1</strong>: three lines of capital letters.</p>
+
+<!--prose:steps-->
+<ol class="steps">
+  <li><strong>Split into lines</strong>. A fork runs its steps on each line.</li>
+  <li>
+    <strong>Test the line</strong>. An <code>if</code> asks whether the line starts with T. Its test
+    is an operation, which the app draws inside the card of the <code>if</code>.
+  </li>
+  <li><strong>Shift or mirror</strong>. The two branches of the <code>if</code>.</li>
+  <li><strong>Score</strong>. A step of the Cryptanalysis pack scores the joined lines.</li>
+</ol>
+
+<!--prose:result-->
+<p>The output is a number, which Forge shows as text.</p>
