@@ -1,0 +1,4 @@
+{
+  "kind": "value",
+  "text": "[\n  {\n    \"length\": 7\n    \"score\": 70443\n    \"ioc\": 70615\n    \"autocorrelation\": 70270\n  }\n  {\n    \"length\": 3\n    \"score\": 51611\n    \"ioc\": 45976\n    \"autocorrelation\": 57245\n  }\n  {\n    \"length\": 17\n    \"score\": 45722\n    \"ioc\": 43738\n    \"autocorrelation\": 47706\n  }\n  {\n    \"length\": 19\n    \"score\": 45253\n    \"ioc\": 44465\n    \"autocorrelation\": 46041\n  }\n  {\n    \"length\": 11\n    \"score\": 42791\n    \"ioc\": 43839\n    \"autocorrelation\": 41742\n  }\n]"
+}

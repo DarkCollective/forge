@@ -1,0 +1,684 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I break a substitution cipher? | Forge guides</title>
+    <meta
+      name="description"
+      content="Check that every letter stands for one other letter, let a hill climb on English statistics find the key, and judge the answer by its score."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/cryptanalysis/guides/substitution/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/cryptanalysis/">Cryptanalysis</a>
+      </p>
+      <h1>How do I break a substitution cipher?</h1>
+      <p class="lead">
+        Check that every letter stands for one other letter, let a hill climb on English statistics
+        find the key, and judge the answer by its score.
+      </p>
+      <p class="tags"><span class="tag">Cryptanalysis pack</span></p>
+      <p>
+        Uses the Cryptanalysis pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        In a substitution cipher each letter of the plain text always becomes the same other letter.
+        There are far too many keys to try one by one, but the letters keep the habits of English,
+        and a program can use that to find the key.
+      </p>
+      <p>
+        The sample is a made-up English text about a village library, in capital letters with no
+        spaces. It was made in Forge with the substitute operation and a shuffled alphabet that this
+        guide finds. The stages check that the text fits the cipher, let the pack's solver find the
+        key, and judge the answer.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Does it look like a substitution cipher?</a></li>
+        <li><a href="#stage-2">Which letters does it use, and how often?</a></li>
+        <li><a href="#stage-3">How do its letter counts compare with English?</a></li>
+        <li><a href="#stage-4">Is it only a shift of the alphabet?</a></li>
+        <li><a href="#stage-5">Can a hill climb find the key?</a></li>
+        <li><a href="#stage-6">Is the answer good?</a></li>
+        <li><a href="#stage-7">What does the key give when you apply it?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Does it look like a substitution cipher?</h2>
+        <p>
+          A substitution only renames letters, so two letters agree in the ciphertext exactly when
+          they agreed in the plain text. That leaves the index of coincidence where English has it.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>analysis:index-of-coincidence</code> with <code>scope</code> =
+            <code>letters</code>, <code>normalise</code> = <code>false</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/analysis/index-of-coincidence/"
+              ><code>analysis:index-of-coincidence</code></a
+            >
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYxNDoMgEIXvMmtNQEp1uErTxQBDJUUw4KKN8e6lm5e8v--EUOqLwcgB2sF7A_M44R2zBwNlh-EvBihT-rbYTC_4M5YwuhKzi56z4z7aqdLWvyfkUjdKsXVkoNS4Y13Zu4PEx8G1wTXASm3tiUYhtXUOpylIccMFCW1gVMgqWCXFfXaOvNQa5RSEItTC-1lrG4ScFwXX8_oB&amp;i=1NVJRsu0gCPt_u1J6MDMW2xlaSt3_Qm48990fiyWQEEyzBpQDejL4zFrzACPBjIwra61zSMpmLU13eKhXXgTI0yCu6pEdeFj0C53prN3TJty6Xum96ePaAx_IJsgCGZvnhfQiuHANSPQ23zZUn0C-7SvnahlDRbSjTOePzpPQxXQ0o0DTD76Zke8jushKwEJvS8tRcaqkb-qghp5urAi7CyfA22Ylvb96Qdnjlii5EdCQwo9MBNsRqZWKrz9kpN3yi1yzMM_usedOZcSnHDdyUAEzu8yX1h6S012Hlo0jLRv2nCXP6Rh48w5wplgt25JNEwQkcZSaBpakVXDaAfiXs7NtJ_HalOrJ5LOwYUFGP5ZVTevfPofoTb_G_T70hhr3mv6sYCwj4OVr9_8tLns_iM43UGTLg9L__QA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+XMMGHHAOHFPMGHEZBBXOHMGHCHZVXVTXBBBZNCXCDMGXMFLHSVFSBDMGCHHXPMHCSFFSVXKHHWMGHBZNCXCZXSZVXLXMZHSMKFTXSKGFWSFKVHEHCDCHXAHCNDSXTHXSACHTHTNHCVKGZYGNFFWVHXYGFPMGHTGXVNFCCFKHAZSMGHKZSMHCVGHBZOGMVXVMFEHZSMGHNXYWCFFTXSAVHMVFUMXMXNBHPFCXSDFSHKGFKXSMVMFVMUADMGHYGZBACHSYFTHFSMGUCVAXDVMFGHXCVMFCZHVXSAMGHFBAHCTHSYFTHFSVXMUCAXDVMFCHXAMGHSHKVLXLHCVXSAXCOUHXNFUMMGHLCZYHFPOCXZSSFNFADGXVHEHCLXZAXPZSHNHYXUVHVGHVXDVMGXMXNFFWCHMUCSHABXMHGXVXMBHXVMNHHSCHXAMKZYHKGHSMGHCFFPBHXWHABXVMVLCZSOMGHKGFBHEZBBXOHNCFUOGMNUYWHMVXSALBXSWVXSANDMGHHSAFPMGHKHHWMGHVGHBEHVKHCHACDXOXZS</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the index of coincidence</figcaption>
+          <pre class="code">0.07032952475575427</pre>
+        </figure>
+        <p>
+          English gives about sixty-seven thousandths and random letters about thirty-eight
+          thousandths. The value here is 0.07032952475575427. It is as high as English, so the text
+          uses one alphabet.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A value like English fits a substitution, and also fits plain English or a transposition,
+          which only reorders the letters. The next stages tell them apart. A low value means that
+          more than one alphabet is used: go to the repeating-key guide.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">The value is near that of English</a> (stage 2: Which letters does it
+            use, and how often?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/repeating-key-ciphers/"
+              >The value is low, near that of random letters</a
+            >
+            (the guide How do I break a repeating-key cipher?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Which letters does it use, and how often?</h2>
+        <p>
+          Count each letter. A substitution shuffles which letter is common, but the shape of the
+          counts stays that of English: one or two letters far ahead and a long tail of rare ones.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>analysis:frequency</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/analysis/frequency/"><code>analysis:frequency</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fcs9DoMwDEDhu3hmSMh_rlJ1MIldUKtAcTsgxN2bLm_59E7gdX8QZD2AfGgTyLcTnkurkGHdYPgnAzZ8HbJI5p3eX2rl6DKjzN0KJhxdqj5Gz4qJLFJF5VyomtVkyAVbfFB2smxSKspHQ6N1GkOftIfrfv0A&amp;i=1NVJRsu0gCPt_u1J6MDMW2xlaSt3_Qm48990fiyWQEEyzBpQDejL4zFrzACPBjIwra61zSMpmLU13eKhXXgTI0yCu6pEdeFj0C53prN3TJty6Xum96ePaAx_IJsgCGZvnhfQiuHANSPQ23zZUn0C-7SvnahlDRbSjTOePzpPQxXQ0o0DTD76Zke8jushKwEJvS8tRcaqkb-qghp5urAi7CyfA22Ylvb96Qdnjlii5EdCQwo9MBNsRqZWKrz9kpN3yi1yzMM_usedOZcSnHDdyUAEzu8yX1h6S012Hlo0jLRv2nCXP6Rh48w5wplgt25JNEwQkcZSaBpakVXDaAfiXs7NtJ_HalOrJ5LOwYUFGP5ZVTevfPofoTb_G_T70hhr3mv6sYCwj4OVr9_8tLns_iM43UGTLg9L__QA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+XMMGHHAOHFPMGHEZBBXOHMGHCHZVXVTXBBBZNCXCDMGXMFLHSVFSBDMGCHHXPMHCSFFSVXKHHWMGHBZNCXCZXSZVXLXMZHSMKFTXSKGFWSFKVHEHCDCHXAHCNDSXTHXSACHTHTNHCVKGZYGNFFWVHXYGFPMGHTGXVNFCCFKHAZSMGHKZSMHCVGHBZOGMVXVMFEHZSMGHNXYWCFFTXSAVHMVFUMXMXNBHPFCXSDFSHKGFKXSMVMFVMUADMGHYGZBACHSYFTHFSMGUCVAXDVMFGHXCVMFCZHVXSAMGHFBAHCTHSYFTHFSVXMUCAXDVMFCHXAMGHSHKVLXLHCVXSAXCOUHXNFUMMGHLCZYHFPOCXZSSFNFADGXVHEHCLXZAXPZSHNHYXUVHVGHVXDVMGXMXNFFWCHMUCSHABXMHGXVXMBHXVMNHHSCHXAMKZYHKGHSMGHCFFPBHXWHABXVMVLCZSOMGHKGFBHEZBBXOHNCFUOGMNUYWHMVXSALBXSWVXSANDMGHHSAFPMGHKHHWMGHVGHBEHVKHCHACDXOXZS</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: each byte value with its count and percent</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;byte&quot;: 72
+    &quot;count&quot;: 82
+    &quot;percent&quot;: 14.882032667876588
+  }
+  {
+    &quot;byte&quot;: 88
+    &quot;count&quot;: 56
+    &quot;percent&quot;: 10.163339382940109
+  }
+  {
+    &quot;byte&quot;: 77
+    &quot;count&quot;: 48
+    &quot;percent&quot;: 8.711433756805807
+  }
+  {
+    &quot;byte&quot;: 70
+    &quot;count&quot;: 40
+    &quot;percent&quot;: 7.259528130671506
+  }
+  {
+    &quot;byte&quot;: 67
+    &quot;count&quot;: 37
+    &quot;percent&quot;: 6.715063520871143
+  }
+  {
+    &quot;byte&quot;: 71
+    &quot;count&quot;: 37
+    &quot;percent&quot;: 6.715063520871143
+  }
+  {
+    &quot;byte&quot;: 86
+    &quot;count&quot;: 37
+    &quot;percent&quot;: 6.715063520871143
+  }
+  {
+    &quot;byte&quot;: 83
+    &quot;count&quot;: 36
+    &quot;percent&quot;: 6.533575317604356
+  }
+  {
+    &quot;byte&quot;: 65
+    &quot;count&quot;: 22
+    &quot;percent&quot;: 3.9927404718693285
+  }
+  {
+    &quot;byte&quot;: 90
+    &quot;count&quot;: 22
+    &quot;percent&quot;: 3.9927404718693285
+  }
+  {
+    &quot;byte&quot;: 66
+    &quot;count&quot;: 20
+    &quot;percent&quot;: 3.629764065335753
+  }
+  {
+    &quot;byte&quot;: 78
+    &quot;count&quot;: 16
+    &quot;percent&quot;: 2.9038112522686026
+  }
+  {
+    &quot;byte&quot;: 75
+    &quot;count&quot;: 15
+    &quot;percent&quot;: 2.722323049001815
+  }
+  {
+    &quot;byte&quot;: 68
+    &quot;count&quot;: 12
+    &quot;percent&quot;: 2.1778584392014517
+  }
+  {
+    &quot;byte&quot;: 84
+    &quot;count&quot;: 10
+    &quot;percent&quot;: 1.8148820326678765
+  }
+  {
+    &quot;byte&quot;: 85
+    &quot;count&quot;: 10
+    &quot;percent&quot;: 1.8148820326678765
+  }
+  {
+    &quot;byte&quot;: 89
+    &quot;count&quot;: 10
+    &quot;percent&quot;: 1.8148820326678765
+  }
+  {
+    &quot;byte&quot;: 79
+    &quot;count&quot;: 9
+    &quot;percent&quot;: 1.633393829401089
+  }
+  {
+    &quot;byte&quot;: 87
+    &quot;count&quot;: 9
+    &quot;percent&quot;: 1.633393829401089
+  }
+  {
+    &quot;byte&quot;: 76
+    &quot;count&quot;: 8
+    &quot;percent&quot;: 1.4519056261343013
+  }
+  {
+    &quot;byte&quot;: 80
+    &quot;count&quot;: 8
+    &quot;percent&quot;: 1.4519056261343013
+  }
+  {
+    &quot;byte&quot;: 69
+    &quot;count&quot;: 6
+    &quot;percent&quot;: 1.0889292196007259
+  }
+  {
+    &quot;byte&quot;: 10
+    &quot;count&quot;: 1
+    &quot;percent&quot;: 0.18148820326678766
+  }
+]</pre>
+        </figure>
+        <p>
+          Each record is a byte value with its count and percent. The byte numbers are ASCII codes,
+          so 72 is the letter H. H leads with 82, which is 14.882032667876588 percent, then X with
+          56 and M with 48. In English the letter e leads by a wide margin, so H probably stands for
+          e. That is a guess to keep in mind. The solver does not need it.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A leading letter and a tail of rare letters, as here, fit a substitution. Counts that are
+          nearly even do not: go to the repeating-key guide.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">A few letters are common and a few are rare</a> (stage 3: How do its
+            letter counts compare with English?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/repeating-key-ciphers/">The counts are flat</a>
+            (the guide How do I break a repeating-key cipher?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: How do its letter counts compare with English?</h2>
+        <p>
+          Chi-squared compares the counts with those of English, letter by letter. It says whether
+          the counts are on the right letters.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>analysis:chi-squared</code> with <code>reference</code> = <code>english</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/analysis/chi-squared/"><code>analysis:chi-squared</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYxBDoIwFETvMmtMoLaU9irGxaf9HxoRsdWFIdzdsnlvMXmzQ155YviuQfnwVuBvOx5pjfB4bWhOeNBKy6-k4sOcLuX9pcyxbhtletZkR2bhzGuoT-B1WlKZcTSYqbrmJoiKAwXdKWuVO9E5HclUGRtJtDZtVGTFXaXvhWlUPcnQGnHjaHHcjz8&amp;i=1NVJRsu0gCPt_u1J6MDMW2xlaSt3_Qm48990fiyWQEEyzBpQDejL4zFrzACPBjIwra61zSMpmLU13eKhXXgTI0yCu6pEdeFj0C53prN3TJty6Xum96ePaAx_IJsgCGZvnhfQiuHANSPQ23zZUn0C-7SvnahlDRbSjTOePzpPQxXQ0o0DTD76Zke8jushKwEJvS8tRcaqkb-qghp5urAi7CyfA22Ylvb96Qdnjlii5EdCQwo9MBNsRqZWKrz9kpN3yi1yzMM_usedOZcSnHDdyUAEzu8yX1h6S012Hlo0jLRv2nCXP6Rh48w5wplgt25JNEwQkcZSaBpakVXDaAfiXs7NtJ_HalOrJ5LOwYUFGP5ZVTevfPofoTb_G_T70hhr3mv6sYCwj4OVr9_8tLns_iM43UGTLg9L__QA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+XMMGHHAOHFPMGHEZBBXOHMGHCHZVXVTXBBBZNCXCDMGXMFLHSVFSBDMGCHHXPMHCSFFSVXKHHWMGHBZNCXCZXSZVXLXMZHSMKFTXSKGFWSFKVHEHCDCHXAHCNDSXTHXSACHTHTNHCVKGZYGNFFWVHXYGFPMGHTGXVNFCCFKHAZSMGHKZSMHCVGHBZOGMVXVMFEHZSMGHNXYWCFFTXSAVHMVFUMXMXNBHPFCXSDFSHKGFKXSMVMFVMUADMGHYGZBACHSYFTHFSMGUCVAXDVMFGHXCVMFCZHVXSAMGHFBAHCTHSYFTHFSVXMUCAXDVMFCHXAMGHSHKVLXLHCVXSAXCOUHXNFUMMGHLCZYHFPOCXZSSFNFADGXVHEHCLXZAXPZSHNHYXUVHVGHVXDVMGXMXNFFWCHMUCSHABXMHGXVXMBHXVMNHHSCHXAMKZYHKGHSMGHCFFPBHXWHABXVMVLCZSOMGHKGFBHEZBBXOHNCFUOGMNUYWHMVXSALBXSWVXSANDMGHHSAFPMGHKHHWMGHVGHBEHVKHCHACDXOXZS</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: chi-squared against English</figcaption>
+          <pre class="code">5611.399970788875</pre>
+        </figure>
+        <p>
+          The value here is 5611.399970788875, which is large. A small value means English-like
+          letter counts. The counts here have the shape of English but sit on the wrong letters, and
+          that is what a substitution does. With the high index of coincidence this is the sign of a
+          substitution.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A large value with a high index fits a substitution: go on. A small value means that the
+          text is English already, or the letters were only reordered. That is the guide on things
+          that are not ciphers.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-4">The score is large: the letters have been moved</a> (stage 4: Is it
+            only a shift of the alphabet?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/not-a-cipher/"
+              >The score is small: the text may be English already</a
+            >
+            (the guide Is it really a cipher?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: Is it only a shift of the alphabet?</h2>
+        <p>
+          The simplest substitution moves every letter by the same number of places. Try every shift
+          and keep those that give a word you expect, here THE.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>classical:rot-brute</code> with <code>variant</code> = <code>rot</code>,
+            <code>crib</code> = <code>THE</code>, <code>printable-only</code> = <code>false</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/classical/rot-brute/"><code>classical:rot-brute</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYxBDsIgFETv8teYlCK0ZW_iAdwZFx_Kt0SEBtDENL27dDPJzLyZDSjlpwPNGZTq1gL6vsHLxxk0pBXYIRpswFK8xaBzqieTP9W1asWM77bYwGZvGna7Xo44-1jRBHdKMfxAE4biGHwxe4y1Ye0DdgYLlqU5RUhiMJMQ0hqyvRtUd1ZCzZx6NRHvneBKjjhyEkYNsqUSremGCUchFMH-2P8&amp;i=1NVJRsu0gCPt_u1J6MDMW2xlaSt3_Qm48990fiyWQEEyzBpQDejL4zFrzACPBjIwra61zSMpmLU13eKhXXgTI0yCu6pEdeFj0C53prN3TJty6Xum96ePaAx_IJsgCGZvnhfQiuHANSPQ23zZUn0C-7SvnahlDRbSjTOePzpPQxXQ0o0DTD76Zke8jushKwEJvS8tRcaqkb-qghp5urAi7CyfA22Ylvb96Qdnjlii5EdCQwo9MBNsRqZWKrz9kpN3yi1yzMM_usedOZcSnHDdyUAEzu8yX1h6S012Hlo0jLRv2nCXP6Rh48w5wplgt25JNEwQkcZSaBpakVXDaAfiXs7NtJ_HalOrJ5LOwYUFGP5ZVTevfPofoTb_G_T70hhr3mv6sYCwj4OVr9_8tLns_iM43UGTLg9L__QA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+XMMGHHAOHFPMGHEZBBXOHMGHCHZVXVTXBBBZNCXCDMGXMFLHSVFSBDMGCHHXPMHCSFFSVXKHHWMGHBZNCXCZXSZVXLXMZHSMKFTXSKGFWSFKVHEHCDCHXAHCNDSXTHXSACHTHTNHCVKGZYGNFFWVHXYGFPMGHTGXVNFCCFKHAZSMGHKZSMHCVGHBZOGMVXVMFEHZSMGHNXYWCFFTXSAVHMVFUMXMXNBHPFCXSDFSHKGFKXSMVMFVMUADMGHYGZBACHSYFTHFSMGUCVAXDVMFGHXCVMFCZHVXSAMGHFBAHCTHSYFTHFSVXMUCAXDVMFCHXAMGHSHKVLXLHCVXSAXCOUHXNFUMMGHLCZYHFPOCXZSSFNFADGXVHEHCLXZAXPZSHNHYXUVHVGHVXDVMGXMXNFFWCHMUCSHABXMHGXVXMBHXVMNHHSCHXAMKZYHKGHSMGHCFFPBHXWHABXVMVLCZSOMGHKGFBHEZBBXOHNCFUOGMNUYWHMVXSALBXSWVXSANDMGHHSAFPMGHKHHWMGHVGHBEHVKHCHACDXOXZS</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the shifts that give the word THE</figcaption>
+          <pre class="code">[]</pre>
+        </figure>
+        <p>
+          The result is a list of the shifts, out of all those that the operation tries, whose
+          output contains the crib. The list is empty here, which prints as two brackets. No shift
+          gives THE, so this is not a plain shift of the alphabet.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          An empty list means that it is not a shift, which is what we expect of a shuffled
+          alphabet, so go on to the solver. If a shift gives readable text, you have the answer:
+          take that text. A crib that is very short can appear by chance in a wrong shift, so check
+          the text.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">No shift gives the crib</a> (stage 5: Can a hill climb find the key?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/not-a-cipher/">A shift gives readable text</a> (the
+            guide Is it really a cipher?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Can a hill climb find the key?</h2>
+        <p>
+          The solver climbs a hill. It starts from a key, swaps two letters of the key at a time and
+          keeps a swap when the text looks more like English, judged by groups of four letters. It
+          does this from several starts and gives the best key.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>subsolve:solve</code> with <code>restarts</code> = <code>20</code>,
+            <code>iterations</code> = <code>5000</code>, <code>seed</code> = <code>1</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/subsolve/solve/"><code>subsolve:solve</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1HYw7DsMgEETvsjUFi_nYXCVKgWGJrSTGApLG8t2zzhRPeqPRHJBLfRB4FNA67Q387YDnuiXwUHYQFzy0z9zK60v-T273UMObxwesnWroa9nYjJRSQKXWQ-3siq0R8ReeApbQFv4alZFJc8goM-WLbjAzZucsSYcYFWKOLintlA4uyWiS1dMwGjuhjXDezx8&amp;i=1NVJRsu0gCPt_u1J6MDMW2xlaSt3_Qm48990fiyWQEEyzBpQDejL4zFrzACPBjIwra61zSMpmLU13eKhXXgTI0yCu6pEdeFj0C53prN3TJty6Xum96ePaAx_IJsgCGZvnhfQiuHANSPQ23zZUn0C-7SvnahlDRbSjTOePzpPQxXQ0o0DTD76Zke8jushKwEJvS8tRcaqkb-qghp5urAi7CyfA22Ylvb96Qdnjlii5EdCQwo9MBNsRqZWKrz9kpN3yi1yzMM_usedOZcSnHDdyUAEzu8yX1h6S012Hlo0jLRv2nCXP6Rh48w5wplgt25JNEwQkcZSaBpakVXDaAfiXs7NtJ_HalOrJ5LOwYUFGP5ZVTevfPofoTb_G_T70hhr3mv6sYCwj4OVr9_8tLns_iM43UGTLg9L__QA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+XMMGHHAOHFPMGHEZBBXOHMGHCHZVXVTXBBBZNCXCDMGXMFLHSVFSBDMGCHHXPMHCSFFSVXKHHWMGHBZNCXCZXSZVXLXMZHSMKFTXSKGFWSFKVHEHCDCHXAHCNDSXTHXSACHTHTNHCVKGZYGNFFWVHXYGFPMGHTGXVNFCCFKHAZSMGHKZSMHCVGHBZOGMVXVMFEHZSMGHNXYWCFFTXSAVHMVFUMXMXNBHPFCXSDFSHKGFKXSMVMFVMUADMGHYGZBACHSYFTHFSMGUCVAXDVMFGHXCVMFCZHVXSAMGHFBAHCTHSYFTHFSVXMUCAXDVMFCHXAMGHSHKVLXLHCVXSAXCOUHXNFUMMGHLCZYHFPOCXZSSFNFADGXVHEHCLXZAXPZSHNHYXUVHVGHVXDVMGXMXNFFWCHMUCSHABXMHGXVXMBHXVMNHHSCHXAMKZYHKGHSMGHCFFPBHXWHABXVMVLCZSOMGHKGFBHEZBBXOHNCFUOGMNUYWHMVXSALBXSWVXSANDMGHHSAFPMGHKHHWMGHVGHBEHVKHCHACDXOXZS</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the key, the text and its score</figcaption>
+          <pre class="code">
+{
+  &quot;key&quot;: &quot;DLRYVOHEJQWPTBGFXZNMUSKACI&quot;
+  &quot;plaintext&quot;: &quot;ATTHEEDGEOFTHEVILLAGETHEREISASMALLLIBRARYTHATOPENSONLYTHREEAFTERNOONSAWEEKTHELIBRARIANISAPATIENTWOMANWHOKNOWSEVERYREADERBYNAMEANDREMEMBERSWHICHBOOKSEACHOFTHEMHASBORROWEDINTHEWINTERSHELIGHTSASTOVEINTHEBACKROOMANDSETSOUTATABLEFORANYONEWHOWANTSTOSTUDYTHECHILDRENCOMEONTHURSDAYSTOHEARSTORIESANDTHEOLDERMENCOMEONSATURDAYSTOREADTHENEWSPAPERSANDARGUEABOUTTHEPRICEOFGRAINNOBODYHASEVERPAIDAFINEBECAUSESHESAYSTHATABOOKRETURNEDLATEHASATLEASTBEENREADTWICEWHENTHEROOFLEAKEDLASTSPRINGTHEWHOLEVILLAGEBROUGHTBUCKETSANDPLANKSANDBYTHEENDOFTHEWEEKTHESHELVESWEREDRYAGAIN\n&quot;
+  &quot;score&quot;: -4.124
+  &quot;seed&quot;: 1
+}</pre>
+        </figure>
+        <p>
+          The result is a record. The <code>key</code> lists the plain letter for each cipher letter
+          from A to Z, in order, so the cipher letter A stands for D and B for L. The
+          <code>plaintext</code> is the text under that key. The <code>score</code> is the mean
+          log10 probability of the groups of four letters: English gets about minus four and random
+          letters about minus six. Here it is -4.124, with the seed 1, so the run is the same each
+          time.
+        </p>
+        <p>
+          The plaintext reads: AT THE EDGE OF THE VILLAGE THERE IS A SMALL LIBRARY, with the spaces
+          left out.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A score near minus four and a text that reads as English mean that the key is right. A
+          score nearer minus six means that the solver did not find it. Give it more starts, or
+          another seed, or more text. The solver needs a few dozen letters at the least, and a text
+          of a few hundred letters is solved nearly every time, where a text of a hundred letters or
+          fewer is solved less often. A text that is not English, or not a substitution, still gets
+          a best key, so judge by the score.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">Check the text with its own score</a> (stage 6: Is the answer good?)
+          </li>
+          <li>
+            <a href="#stage-7">The text already reads as English</a> (stage 7: What does the key
+            give when you apply it?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: Is the answer good?</h2>
+        <p>
+          The score of a text can be used alone. It lets you compare two texts, for example the
+          answer of the solver and the same answer after you changed it by hand.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>subsolve:score</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/subsolve/score/"><code>subsolve:score</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcgxDsIwDADAv3juUDckTvIVxJA4NkUgUtWFperfKcsNt4P29S6QcQDbZDHI1x2ej3eDDH2B4U8G-1Trr69k477KuXOx-Xyl5JJDZY6RUf04IrfUolSPSTGRH0sgKk5DoxouZVKqnssUGgeSCsft-AE&amp;i=1NVJRlq0wCPt_u6I22h4reABvj_vfyKR33vxUKoGEUMlsQD1gO4NPH0MOMHL0kLhkjNGLi7_ZJO2GhungxQHZE65mGjKBk0W_0C7K2luyQ3PaJTqbnWoz8IG_Dqnw8qpcEK2OC1eBx2x9a8XsDMjWvnKuJlHM3SZqV_6YPAldTEdLCkz74Jspsp1ui6wGMuxJSSkDu7noawpqmKLJisincgJsrQ_S62YXjD0ejyovAQ3i_HhHsB2RNqj4-kOG5OO_yDUL8-wet9xURrz48UAKFTBze99o7eHSVa1YfTnSsuGWXmXvioJNngBnitWyLdk0wUESRR2SYInkAKctgH45J9tOEq9Nme1MngsbGWTUY1nVbPzts7g99Ks820lvqPEeoucKyjICWr92_9_isveDmHwD1V85KP3fDw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+ATTHEEDGEOFTHEVILLAGETHEREISASMALLLIBRARYTHATOPENSONLYTHREEAFTERNOONSAWEEKTHELIBRARIANISAPATIENTWOMANWHOKNOWSEVERYREADERBYNAMEANDREMEMBERSWHICHBOOKSEACHOFTHEMHASBORROWEDINTHEWINTERSHELIGHTSASTOVEINTHEBACKROOMANDSETSOUTATABLEFORANYONEWHOWANTSTOSTUDYTHECHILDRENCOMEONTHURSDAYSTOHEARSTORIESANDTHEOLDERMENCOMEONSATURDAYSTOREADTHENEWSPAPERSANDARGUEABOUTTHEPRICEOFGRAINNOBODYHASEVERPAIDAFINEBECAUSESHESAYSTHATABOOKRETURNEDLATEHASATLEASTBEENREADTWICEWHENTHEROOFLEAKEDLASTSPRINGTHEWHOLEVILLAGEBROUGHTBUCKETSANDPLANKSANDBYTHEENDOFTHEWEEKTHESHELVESWEREDRYAGAIN</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the quadgram score of the proposed text</figcaption>
+          <pre class="code">-4.124</pre>
+        </figure>
+        <p>
+          The input here is the plaintext of the last stage, pasted in by hand, because stages do
+          not pass data to each other. The score is -4.124, as the solver reported.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If a few words in the answer look wrong, change two letters of the key, run the next stage
+          and score the new text. Keep the change when the score goes up. If the score is near minus
+          four and the words read, you are done.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-7">The score is near that of English, so apply the key</a> (stage 7:
+            What does the key give when you apply it?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: What does the key give when you apply it?</h2>
+        <p>
+          With a key in hand, apply it to the ciphertext. The pipeline replaces each letter of the
+          alphabet in the first parameter by the letter at the same place in the key.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>classical:substitute</code> with <code>plaintext</code> =
+            <code>ABCDEFGHIJKLMNOPQRSTUVWXYZ</code>, <code>ciphertext</code> =
+            <code>DLRYVOHEJQWPTBGFXZNMUSKACI</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/classical/substitute/"><code>classical:substitute</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1LYu5jsIwFAD_5dUpnGBwcMd93zerLZ6vjbUBothISFH-HSPRTDMzFZhH-aeBxxE4rwsH_KeCf3tXwOFRQPQBB5mjc1Zizt1TOG_90-vgCizxFpYKpC0yXXr98qHuz7eX42o8mG5O6313NDxfl4vDbtbpTT5Pjvb-DTvdXn8wHI0n09l8sVytN9vd_nA8nS9XqCPI0GUhomnbsGaDEJoIjBNkrcS0FUuFDsKkShNUxLSkSFAomcaaEaYoVUhi1aBNhPq3fgM&amp;i=1NVJRsu0gCPt_u1J6MDMW2xlaSt3_Qm48990fiyWQEEyzBpQDejL4zFrzACPBjIwra61zSMpmLU13eKhXXgTI0yCu6pEdeFj0C53prN3TJty6Xum96ePaAx_IJsgCGZvnhfQiuHANSPQ23zZUn0C-7SvnahlDRbSjTOePzpPQxXQ0o0DTD76Zke8jushKwEJvS8tRcaqkb-qghp5urAi7CyfA22Ylvb96Qdnjlii5EdCQwo9MBNsRqZWKrz9kpN3yi1yzMM_usedOZcSnHDdyUAEzu8yX1h6S012Hlo0jLRv2nCXP6Rh48w5wplgt25JNEwQkcZSaBpakVXDaAfiXs7NtJ_HalOrJ5LOwYUFGP5ZVTevfPofoTb_G_T70hhr3mv6sYCwj4OVr9_8tLns_iM43UGTLg9L__QA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+XMMGHHAOHFPMGHEZBBXOHMGHCHZVXVTXBBBZNCXCDMGXMFLHSVFSBDMGCHHXPMHCSFFSVXKHHWMGHBZNCXCZXSZVXLXMZHSMKFTXSKGFWSFKVHEHCDCHXAHCNDSXTHXSACHTHTNHCVKGZYGNFFWVHXYGFPMGHTGXVNFCCFKHAZSMGHKZSMHCVGHBZOGMVXVMFEHZSMGHNXYWCFFTXSAVHMVFUMXMXNBHPFCXSDFSHKGFKXSMVMFVMUADMGHYGZBACHSYFTHFSMGUCVAXDVMFGHXCVMFCZHVXSAMGHFBAHCTHSYFTHFSVXMUCAXDVMFCHXAMGHSHKVLXLHCVXSAXCOUHXNFUMMGHLCZYHFPOCXZSSFNFADGXVHEHCLXZAXPZSHNHYXUVHVGHVXDVMGXMXNFFWCHMUCSHABXMHGXVXMBHXVMNHHSCHXAMKZYHKGHSMGHCFFPBHXWHABXVMVLCZSOMGHKGFBHEZBBXOHNCFUOGMNUYWHMVXSALBXSWVXSANDMGHHSAFPMGHKHHWMGHVGHBEHVKHCHACDXOXZS</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the text under the key</figcaption>
+          <pre class="code">
+ATTHEEDGEOFTHEVILLAGETHEREISASMALLLIBRARYTHATOPENSONLYTHREEAFTERNOONSAWEEKTHELIBRARIANISAPATIENTWOMANWHOKNOWSEVERYREADERBYNAMEANDREMEMBERSWHICHBOOKSEACHOFTHEMHASBORROWEDINTHEWINTERSHELIGHTSASTOVEINTHEBACKROOMANDSETSOUTATABLEFORANYONEWHOWANTSTOSTUDYTHECHILDRENCOMEONTHURSDAYSTOHEARSTORIESANDTHEOLDERMENCOMEONSATURDAYSTOREADTHENEWSPAPERSANDARGUEABOUTTHEPRICEOFGRAINNOBODYHASEVERPAIDAFINEBECAUSESHESAYSTHATABOOKRETURNEDLATEHASATLEASTBEENREADTWICEWHENTHEROOFLEAKEDLASTSPRINGTHEWHOLEVILLAGEBROUGHTBUCKETSANDPLANKSANDBYTHEENDOFTHEWEEKTHESHELVESWEREDRYAGAIN</pre>
+        </figure>
+        <p>
+          The text is the plaintext of the solver, from the key of the last two stages. Spaces were
+          not in the sample, so the words run together.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That ends the guide. If you edited the key by hand, check the result with the score of the
+          last stage.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

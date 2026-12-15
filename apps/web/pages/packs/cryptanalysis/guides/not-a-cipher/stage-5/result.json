@@ -1,0 +1,4 @@
+{
+  "kind": "value",
+  "text": "[\n  {\n    \"name\": \"CRC-16/KERMIT\"\n    \"names\": [\n      \"CRC-16/BLUETOOTH\"\n      \"CRC-16/CCITT\"\n      \"CRC-16/CCITT-TRUE\"\n      \"CRC-16/KERMIT\"\n      \"CRC-16/V-41-LSB\"\n    ]\n    \"width\": 16\n    \"poly\": \"1021\"\n    \"init\": \"0000\"\n    \"refin\": true\n    \"refout\": true\n    \"xorout\": \"0000\"\n    \"ambiguous\": true\n  }\n]"
+}

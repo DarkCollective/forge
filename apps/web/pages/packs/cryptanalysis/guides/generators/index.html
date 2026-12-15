@@ -1,0 +1,543 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Can I predict the numbers? (LCG and LFSR) | Forge guides</title>
+    <meta
+      name="description"
+      content="Tell numbers from bits, recover the formula of a linear congruential generator or the register of a shift-register stream, and predict what comes next."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/cryptanalysis/guides/generators/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/cryptanalysis/">Cryptanalysis</a>
+      </p>
+      <h1>Can I predict the numbers? (LCG and LFSR)</h1>
+      <p class="lead">
+        Tell numbers from bits, recover the formula of a linear congruential generator or the
+        register of a shift-register stream, and predict what comes next.
+      </p>
+      <p class="tags"><span class="tag">Cryptanalysis pack</span></p>
+      <p>
+        Uses the Cryptanalysis pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        Some streams are not ciphertext at all but the output of a simple generator, and a few
+        outputs are enough to predict the rest. This guide covers two kinds: the linear congruential
+        generator, which makes whole numbers, and the linear feedback shift register, which makes
+        bits.
+      </p>
+      <p>
+        The samples are made up. The numbers were made in Forge with its arithmetic operations, one
+        step at a time, by the rule x(n+1) = a x(n) + c mod m, with values of a, c and m that the
+        guide finds. The bits were made with the operation that runs a shift register, from a
+        feedback polynomial and a starting state that the guide also finds.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Is the stream whole numbers or bits?</a></li>
+        <li><a href="#stage-2">Which linear congruential generator made these numbers?</a></li>
+        <li><a href="#stage-3">What if I know the modulus and have only a few numbers?</a></li>
+        <li>
+          <a href="#stage-4">How long is the shortest shift register that makes these bits?</a>
+        </li>
+        <li><a href="#stage-5">Which register and which state?</a></li>
+        <li><a href="#stage-6">Does it reproduce the bits, and what comes next?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Is the stream whole numbers or bits?</h2>
+        <p>
+          Look first at what the stream is made of. Numbers written out in decimal use the ten
+          digits and a separator. Bits use only 0 and 1.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>analysis:entropy</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/analysis/entropy/"><code>analysis:entropy</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fck5DoMwEEDRu0xNwXjIeLlKlGLwEhDItjANQtw9TvOL929I5fhGcDhAO2Nt4N43bGsO4KBUGP5xIFn2q63NxXwepV7dF2lLPxbFCEXWKcisk9eGRiskPOFovbCePBvlX93mxMoSKYOkxSMHSojwfJ4f&amp;i=1DcyxDQAwDALBnmkCtgnef7Gk_ZOeqh7E3VtoTRDVLUFMHBRHEqqPZuFz_aNYzHyjc6Cl_qPttfEA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 8 of 12 lines</figcaption>
+          <pre class="code">
+12345
+864493
+4258
+823732
+218868
+315222
+340259
+607668</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the entropy, in bits per byte</figcaption>
+          <pre class="code">3.3064691023901083</pre>
+        </figure>
+        <p>
+          The entropy is in bits per byte. Here it is 3.3064691023901083, the value of a text of
+          digits and line breaks. A stream of 0 and 1 cannot go above one bit per byte. The input
+          shows the same thing: twelve numbers, one to a line.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Whole numbers go to the linear congruential generator, in the next stage. A string of 0
+          and 1 goes to the shift register, from the fourth stage. If the data is bytes and not
+          text, go to the XOR guide.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">The stream is whole numbers</a> (stage 2: Which linear congruential
+            generator made these numbers?)
+          </li>
+          <li>
+            <a href="#stage-4">The stream is only 0 and 1</a> (stage 4: How long is the shortest
+            shift register that makes these bits?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Which linear congruential generator made these numbers?</h2>
+        <p>
+          A linear congruential generator makes each number from the one before it, x(n+1) = a x(n)
+          + c mod m. The numbers a, c and m can be worked out from a few outputs, and then every
+          later output can be predicted.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>crib:lcg</code> with <code>modulus</code> = <code></code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/crib/lcg/"><code>crib:lcg</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYo5DsMgFETvMjUFWwhwlSgFZrGt2MEydoW4e36a0Zs301HqOWd4wdCufDT4V8dn_SZ41APsHx7xXCe_xZn6Ec6w061jr-nebkJgMCyhLYTacOVKTPKZtX1YI0xxSQsei5icy1xmo12UNgopyQVCqYMVgSsai8J4jx8&amp;i=1DcyxDQAwDALBnmkCtgnef7Gk_ZOeqh7E3VtoTRDVLUFMHBRHEqqPZuFz_aNYzHyjc6Cl_qPttfEA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 8 of 12 lines</figcaption>
+          <pre class="code">
+12345
+864493
+4258
+823732
+218868
+315222
+340259
+607668</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>
+            The result: the modulus, the multiplier, the increment and the next output
+          </figcaption>
+          <pre class="code">
+{
+  &quot;modulus&quot;: 1000003
+  &quot;multiplier&quot;: 7919
+  &quot;increment&quot;: 104729
+  &quot;next&quot;: 997392
+}</pre>
+        </figure>
+        <p>
+          The record gives the modulus, 1000003, the multiplier, 7919, and the increment, 104729,
+          and the output that follows the last number you gave, <code>next</code>, which is 997392.
+          The modulus is found first, from the fact that it divides certain combinations of the
+          differences of the outputs. This needs about six outputs or more. The result is checked
+          against every output given.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the numbers fit, you can predict the stream: use the formula and <code>next</code>. If
+          they fit no generator, or are too few, the operation says so, and the stream is something
+          else. Too few outputs give a multiple of the modulus, or nothing.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">The numbers fit a generator</a> (stage 3: What if I know the modulus
+            and have only a few numbers?)
+          </li>
+          <li>
+            <a href="#stage-4">The numbers fit no generator</a> (stage 4: How long is the shortest
+            shift register that makes these bits?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What if I know the modulus and have only a few numbers?</h2>
+        <p>
+          When you already know the modulus, a few outputs are enough. Only the first four numbers
+          of the list are given here, with the modulus in the parameter.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>crib:lcg</code> with <code>modulus</code> = <code>1000003</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/crib/lcg/"><code>crib:lcg</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FUw5DoMwEPzL1BRe4zi2vxKlWHwACsQWhArx9yxTjObSnCh1GzMCddh_ue0IrxOf-ZsQUBu6mwLiNg9hiaP4xhuvMjux1nQsh0iQutHj6jDxPklirOp9iUk_s3EPZ8kWnwypWGjwPiudrfFRu0haS8YitWFHrHopi1y9rz8&amp;i=0MTIzNDUKODY0NDkzCjQyNTgKODIzNzMyCg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 4 lines</figcaption>
+          <pre class="code">
+12345
+864493
+4258
+823732</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the multiplier, the increment and the next output</figcaption>
+          <pre class="code">
+{
+  &quot;modulus&quot;: 1000003
+  &quot;multiplier&quot;: 7919
+  &quot;increment&quot;: 104729
+  &quot;next&quot;: 218868
+}</pre>
+        </figure>
+        <p>
+          The record gives the multiplier, 7919, and the increment, 104729. These are the same as in
+          the last stage, found from four outputs and not twelve. <code>next</code> is 218868: the
+          fifth number of the list of the first stage, which was not given.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If you know the modulus, use it: it needs fewer outputs. The outputs must lie in the range
+          from 0 up to the modulus minus one.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-4">The numbers are whole numbers, not bits</a> (stage 4: How long is the
+            shortest shift register that makes these bits?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">
+          Stage 4: How long is the shortest shift register that makes these bits?
+        </h2>
+        <p>
+          A linear feedback shift register makes each bit from some of the bits before it. The
+          Berlekamp-Massey algorithm finds the shortest register that makes a given sequence of
+          bits.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>lfsr:berlekamp-massey</code> with <code>format</code> = <code>text</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/lfsr/berlekamp-massey/"><code>lfsr:berlekamp-massey</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYzBDsIgEET_Zc816SKI8CvGw9JdrGmxBDhomv679DLJy7yZHeJWXgIeB6hNcgX_2GF5fxg8bBmGMzyssRYfpKyyUMqXRLXKr5eZCqW-2c-bRK2rTb4NjgFmqnPHySiyMrFMxuKVjTjDLiLyNehxtM6gQ600RpK7iaLCiGzDrRtREesIx_P4Aw&amp;i=1MzQwNDQwMASTQBoEDMAIRBhASAMDqCREFVjOAEpwAQA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">1011001011000011111011011110101110100010000110110001111001110011</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the length and the feedback polynomial</figcaption>
+          <pre class="code">
+{
+  &quot;length&quot;: 8
+  &quot;polynomial&quot;: &quot;x^8 + x^6 + x^5 + x^4 + 1&quot;
+  &quot;coefficients&quot;: [
+    1
+    0
+    0
+    0
+    1
+    1
+    1
+    0
+    1
+  ]
+}</pre>
+        </figure>
+        <p>
+          The record gives the length, 8, which is the length of the shortest register. The
+          <code>polynomial</code> is x^8 + x^6 + x^5 + x^4 + 1. A term x^i means that a bit is
+          XOR-ed with the bit i places before it, so each new bit is the XOR of the bits 4, 5, 6 and
+          8 places back. The <code>coefficients</code> list the same polynomial from the lowest
+          power up.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The register is certain only when there are at least twice as many bits as its length.
+          Here the bits are many times the length of the register, so the answer is firm. If the
+          length found is about half the number of bits, the stream is not made by a short register
+          of this kind, and the length is only the best that the data allows.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">The register is short and the bits are at least twice its length</a>
+            (stage 5: Which register and which state?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/what-kind-of-ciphertext/"
+              >The register is about as long as the data</a
+            >
+            (the guide What kind of ciphertext do I have?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Which register and which state?</h2>
+        <p>
+          The length and the polynomial are not yet enough to run the register: you also need its
+          state, which is the bits it started with.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>lfsr:recover</code> with <code>format</code> = <code>text</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/lfsr/recover/"><code>lfsr:recover</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYtLDsIwDAXv4nUXdXDJ5yqIhVM7FEFplUQIKerdSTdPmtG8BmnLD4WAA5Sqe4Fwa_B6fgQCbDsM5wR4p5JD1nn7au5u58xrT9v5Xrn2ouqvwjHAwmXpiBjRRCHPExt1oxmvOM3sabbknbeSLIuKNxaZKDrS5GlCIhGLli9w3I8_&amp;i=1MzQwNDQwMASTQBoEDMAIRBhASAMDqCREFVjOAEpwAQA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">1011001011000011111011011110101110100010000110110001111001110011</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the register, its state and whether it is unique</figcaption>
+          <pre class="code">
+{
+  &quot;length&quot;: 8
+  &quot;polynomial&quot;: &quot;x^8 + x^6 + x^5 + x^4 + 1&quot;
+  &quot;coefficients&quot;: [
+    1
+    0
+    0
+    0
+    1
+    1
+    1
+    0
+    1
+  ]
+  &quot;state&quot;: &quot;10110010&quot;
+  &quot;bits&quot;: 64
+  &quot;unique&quot;: true
+  &quot;verified&quot;: true
+}</pre>
+        </figure>
+        <p>
+          The record repeats the polynomial and adds the <code>state</code>, 10110010, the first
+          eight bits of the sequence, as the register starts from them. <code>bits</code> is 64, the
+          number given. <code>unique</code> is true because there are at least twice as many bits as
+          the length of the register, so no other register of that length makes them.
+          <code>verified</code> is true: running the register from the state gave the bits again.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If unique is true and verified is true, you have the generator. If unique is false there
+          are too few bits, and more than one register fits.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">The register is unique</a> (stage 6: Does it reproduce the bits, and
+            what comes next?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: Does it reproduce the bits, and what comes next?</h2>
+        <p>
+          Run the register from the state, for more bits than you were given. The polynomial is the
+          input of this stage and the state is a parameter.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>lfsr:keystream</code> with <code>state</code> = <code>10110010</code>,
+            <code>n</code> = <code>80</code>, <code>form</code> = <code>fibonacci</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/lfsr/keystream/"><code>lfsr:keystream</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYw7EoMwDETvoprCBv-vkkkhGTkwhM_YNBmGu0c0W-y-fReUvX4Yku6gnXw0SK8LlnkbIcF-QPdEgm9pNS38a2dlXKU9sOIq8PX8VyHKTPuGOc8ybpCCenx4ihm00lopreDuYMI2SWWGbI2J2RP5WCySZe9s0CYHFzkMWCKP5B1xsX1kTzrYgV2PIVvyRlTv-w8&amp;i=1q4izUNBWqIgzA5OmYNIESBpyAQA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">x^8 + x^6 + x^5 + x^4 + 1</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the bits the register makes</figcaption>
+          <pre class="code">
+10110010110000111110110111101011101000100001101100011110011100110001011010010001</pre>
+        </figure>
+        <p>
+          The result is 80 bits. The first sixty-four are the bits you started with, so the register
+          does reproduce them. The last sixteen are the prediction.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That ends the guide. If you can see the next bits of a real stream, compare them with this
+          prediction.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

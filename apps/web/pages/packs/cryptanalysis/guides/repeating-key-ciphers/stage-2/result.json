@@ -1,0 +1,4 @@
+{
+  "kind": "value",
+  "text": "{\n  \"repeats\": [\n    {\n      \"gram\": \"OEXXY\"\n      \"position\": 50\n      \"next\": 148\n      \"distance\": 98\n    }\n    {\n      \"gram\": \"EXXYR\"\n      \"position\": 51\n      \"next\": 149\n      \"distance\": 98\n    }\n    {\n      \"gram\": \"TBMLV\"\n      \"position\": 127\n      \"next\": 365\n      \"distance\": 238\n    }\n    {\n      \"gram\": \"PSGAI\"\n      \"position\": 189\n      \"next\": 266\n      \"distance\": 77\n    }\n  ]\n  \"factors\": [\n    {\n      \"factor\": 7\n      \"count\": 4\n    }\n    {\n      \"factor\": 2\n      \"count\": 3\n    }\n    {\n      \"factor\": 14\n      \"count\": 3\n    }\n    {\n      \"factor\": 11\n      \"count\": 1\n    }\n    {\n      \"factor\": 17\n      \"count\": 1\n    }\n    {\n      \"factor\": 34\n      \"count\": 1\n    }\n  ]\n}"
+}

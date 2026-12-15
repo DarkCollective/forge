@@ -1,0 +1,558 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I break XOR when I know part of the plaintext? | Forge guides</title>
+    <meta
+      name="description"
+      content="Try the shortest keys first, use a known word to find a longer key, and fall back on English byte statistics when there is no crib."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/cryptanalysis/guides/xor-and-known-plaintext/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/cryptanalysis/">Cryptanalysis</a>
+      </p>
+      <h1>How do I break XOR when I know part of the plaintext?</h1>
+      <p class="lead">
+        Try the shortest keys first, use a known word to find a longer key, and fall back on English
+        byte statistics when there is no crib.
+      </p>
+      <p class="tags"><span class="tag">Cryptanalysis pack</span></p>
+      <p>
+        Uses the Cryptanalysis pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        XOR is the simplest cipher on bytes: each byte of the plain text is XOR-ed with a byte of a
+        key, and the key is used over again if it is shorter than the text. Doing the same again
+        with the same key gives back the text. The attack depends on what you know: nothing but that
+        the text is English, or a word that you are sure is in it, which is called a crib.
+      </p>
+      <p>
+        The samples are made-up English sentences. Each was made in Forge with the XOR operation
+        (and, for the last stage, the operation that adds a number to every byte) and a key that the
+        stage finds. The data is hex text, and each pipeline starts by turning it into bytes. The
+        stages go from the shortest key to the longest, and then to a cipher that is not XOR.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Does a single byte explain it?</a></li>
+        <li><a href="#stage-2">Does a two-byte key explain it?</a></li>
+        <li>
+          <a href="#stage-3">The key is longer and I know how the text starts: what is it?</a>
+        </li>
+        <li><a href="#stage-4">There is no crib: what do English byte frequencies say?</a></li>
+        <li><a href="#stage-5">Does the key give the plaintext?</a></li>
+        <li><a href="#stage-6">Is it not XOR but a map of each byte?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Does a single byte explain it?</h2>
+        <p>
+          A key of one byte has only two hundred and fifty-six values, so you can try them all. A
+          crib keeps only the keys whose output holds a word you expect, so you do not have to read
+          every output.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>bits:xor-brute</code> with <code>key-length</code> = <code>1</code>,
+            <code>crib</code> = <code>the</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/bits/xor-brute/"><code>bits:xor-brute</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY5LasQwEETv0msPqPWXrhJm0ZJaYzPJ2MgKTDC-e-RNVtkUXY-GegfUtT0YIk6wd952iB8HPJdXgQjrBtMVEWZ-x8J5LTzITPs8mNTKcw1GG2Mloa4OEYORYsAisrAWSYwTyQZSZVSPziUOQdUstIdz-mcpLX2P77XdUvvu19pGjb6G1gG5LWl89PnCT_65ffLr0YcKnn9SAlEm48jJbLzVlLlQwqRYSVUp2ZS0FF5jyFk5K3R2oWTri_CWavAGzvv5Cw&amp;i=1TYzBFYAwCEPvbmPSAo5T27L_CAYPPi8Qkh9OZzKxffCuiU0wdXUay3VSyqRC5GRHVP5xcri0TdzExlWf2N5uiKX0-vGm1DG8HQ8&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+173f3f2e7a3b2e7a2e323f7a35363e7a373336367a383f3c35283f7a2e323f7a3c353d7a36333c2e297a3b343e7a382833343d7a2e323f7a363b372a74</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: each one-byte key that gives the word the</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;key&quot;: &quot;5a&quot;
+    &quot;output&quot;: &quot;Meet at the old mill before the fog lifts and bring the lamp.&quot;
+  }
+]</pre>
+        </figure>
+        <p>
+          Each record is a key, in hex, and the output it gives. Here one key, 5a, gives the word
+          <code>the</code> and the output reads as English.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If one key gives readable text, you have the key. If many keys give the crib, the crib is
+          too common: use a longer one. If none do, the key is longer than one byte, or the crib is
+          not in the text: go on.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">A key gives readable text</a> (stage 5: Does the key give the
+            plaintext?)
+          </li>
+          <li>
+            <a href="#stage-2">No key gives the word</a> (stage 2: Does a two-byte key explain it?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Does a two-byte key explain it?</h2>
+        <p>
+          A key of two bytes has sixty-five thousand five hundred and thirty-six values. That is
+          still fast to try, but the list of all of them is too long to read, so a crib is needed.
+          Without one, the operation refuses an input of more than a few KiB.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>bits:xor-brute</code> with <code>key-length</code> = <code>2</code>,
+            <code>crib</code> = <code>the</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/bits/xor-brute/"><code>bits:xor-brute</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY5LasQwEETv0msPqPWXrhJm0ZJaYzPJ2MgKTDC-e-RNVtkUXY-GegfUtT0YIk6wd952iB8HPJdXgQjrBtMVEWZ-x8J5LTzITPs8mNTKcw1GG2Mloa4OEYORYsAisrAWSYwTyQZSZVSPziUOQdUstIdz-mcpLX2P77XdUvvu19pGjb6G1gG5LWl89PnCT_65ffLr0YeKPP-kBKJMxpGT2XirKXOhhEmxkqpSsilpKbzGkLNyVujsQsnWF-Et1eANnPfzFw&amp;i=1NY3BEcQwCAP_qcbByMHtIJz-SzgdM3nBCgmt4IsdD4zhpyZce3J50G7WAJgY0s6f5SENJq6a4q377nxpRjz-_csyedBa8mAw2z87t_wl9f-IzU_3L9zqsOsH&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+68cf598752c84ed354875bc648c21cd055cb50875ec21cc84cc252875dd31cc955c959875dc9588748cf59875bd25dd558874bce50cb1cc953d31cc64fcc1cde53d24e8752c651c212</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: each two-byte key that gives the word the</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;key&quot;: &quot;3ca7&quot;
+    &quot;output&quot;: &quot;The north gate will be open at nine and the guard will not ask your name.&quot;
+  }
+]</pre>
+        </figure>
+        <p>
+          The record gives the key, 3ca7 in hex, and an output that reads as English: the same shape
+          as in the last stage.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A key that gives text is the answer. If none does, the key is longer than two bytes. That
+          is where the cribs come in.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">A key gives readable text</a> (stage 5: Does the key give the
+            plaintext?)
+          </li>
+          <li>
+            <a href="#stage-3">No key gives the word</a> (stage 3: The key is longer and I know how
+            the text starts: what is it?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">
+          Stage 3: The key is longer and I know how the text starts: what is it?
+        </h2>
+        <p>
+          For a longer key, a known piece of the text is enough. XOR the crib with the data at the
+          place where the crib stands: that gives the part of the key stream that the crib covered.
+          A key that repeats shows its period there.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>crib:xor-key</code> with <code>crib</code> =
+            <code
+              >{&quot;value&quot;:&quot;DEAR READER, THE
+              &quot;,&quot;enc&quot;:&quot;utf8&quot;}</code
+            >, <code>offset</code> = <code>0</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/crib/xor-key/"><code>crib:xor-key</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY67asRADEV_xah2QPPyPLqFNaQ26UIKeUYTL5usje0NG4z_PeMUqdLoca64uhvkcX5nCKKGZeVpgfC6wfVySxBgnKA-SoCBHyFxHBMXMtAyFCa1cpy90cY0koTOVgjhjcQCE0ZsGkFYRkGNJ5XK6oS1PXuvckTtYK__-RTnSx8e4_x05e_CJprps4TafoWjf9HHveSFc3vqqq49nduurl6e26pc8y0W5b7mwxzGnBdeIeD-l9mg9SKRVV4Ro0QXde-kZZ20dFJaHXPUMaLKmA0pchKFTy57a6VJjYH9bf8B&amp;i=1NY_bEcQgDAP_rxpYGciVQ3j0X8KJZG6YMcJIa2AQklJsEpOkStMsKy4VdVpsDaa-1EBbYhMFup2LIQpPosVl162s27eN5jpY2u7-PdKI7MNhbrl_mGZ0z0Vf66nG8krHQ_UeDy2rmr8UfsN9_C-H7lRYZ3c2EM9fMt0pWTeXl3ORzc-eOg7THtNO6vMD&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+2c2433304f202d2036273d5e48353a274f3c2d3926423f332f24522a203e2c3252362737482d3b313b522727522c2e3f2d32523627333c4125274f3f3d3226422c3a2d2239422d372e2e20274f26202452272136482e34423b3a2d4125272a394441212d4f22242433312a52232437324f2620282142213d3c2452312e342d4f</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the key, its length and the key stream of the crib</figcaption>
+          <pre class="code">
+{
+  &quot;key&quot;: &quot;harbor&quot;
+  &quot;period&quot;: 6
+  &quot;keystream&quot;: &quot;harborharborharbo&quot;
+  &quot;confirmed&quot;: true
+}</pre>
+        </figure>
+        <p>
+          The crib is the start of the message, DEAR READER, THE , and it stands at offset 0. The
+          result is a record. The <code>keystream</code> is what the crib gave: the bytes of the
+          key, in the order of the data. It reads harborharborharbo, so the key repeats after six
+          bytes. The <code>period</code> is 6, and the <code>key</code> is harbor, put in the order
+          that starts at the first byte of the data. <code>confirmed</code> is true: the crib is
+          more than twice as long as the period, so the period is seen to repeat.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If confirmed is true, the key is known: decrypt with it. If it is false, the crib is not
+          longer than twice the period, so the key may be longer than the crib and only the period
+          of that stretch is known. Use a longer crib, or a crib at another place.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">The crib is at least twice as long as the period</a> (stage 5: Does
+            the key give the plaintext?)
+          </li>
+          <li>
+            <a href="#stage-4">The crib is too short to show the period</a> (stage 4: There is no
+            crib: what do English byte frequencies say?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: There is no crib: what do English byte frequencies say?</h2>
+        <p>
+          With no crib, use what you know of the language. If the text is English, the bytes of each
+          column of the key are fixed by which byte value is the most English-like.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>crib:repeating-xor-solve</code> with <code>max-length</code> = <code>40</code>,
+            <code>key-length</code> = <code>0</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/crib/repeating-xor-solve/"><code>crib:repeating-xor-solve</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY5BjoMwDEXv4jWVbJKQOFcZdWESB9C0gACNGFXcfdJNV7Ox_J_09d8LyrINCpEa2A9dd4hfL_ie5gwRlhWa94kw6hmzpiVrJaPsY2WtNUELO-tc1wrZ4omIXYsVZkzYdSRYX5KOxeQaA3nfK7MpCW2Aq_lnKW1THzddVY5pHm7nst325fHz3l1lk2cVrC39vT10Ho7qgQ085fxEi9fHkFSKS8b5PoiKNbkv6EvPyo4xiDC5VHwQxuJZUHJOrWENIRC2LnVw3a8_&amp;i=1TZTJkdwwDEXvjoaUuIYDgmD-IfgBUtuqmoNGLXz8jbykrZVW15TsPqdK1xNPR-oY-fR-qt3b0tXvo3I9v1qRpTvPLiuJ7FVWN1CS1iT-nd1amNh2ybUlX-_EzMeR16071abMqrbUW3sYOJ5v05l2W6euzK-lpwP2GElA6dKYTXdeaf44q4gKs8Y2Ybbybv6bSDBQuAgoHUUK3kZHK6uNM0T5LvUMqxI6xJq0l_PFtpkO7y5YxbtjzNbYm2WrgrJxzWDV-nbOjhLIgsCb7y5U9pRCr-ON3kO58d3iu6aVvf3k4Dx7sgvlnT85xfYY19Xz_4zwQLTll9VmR6RwNCftHdCf8puJnveTUeiNbbHDzi0DN9hG0uYTeFACz9qyG709m3dDruiBoePohunEq_xM2IwEH1ZLeyjHl615ROa4mwd49GrnQjIazQFFw6GSTviHSnzxZJxf6W--MNh208mZL_fPFYVX1XvFNvUdWzxfOJ-PDn19Ud_xJkhujiwYRVrPr_hSFO_79j4vnqLPeIWDIBvKv3ib3it7vVcjBb9obO3hFRPafi32LGu07neO3PGG949KWiqFCeGdRdIVD7wvGl0b4H06CStvnUuK8yaVzKsb7-2EqetonqCn__jc9KPI8X6zfhAKZia6tvNpOOTa0okT5WfGPgzMSpxp3PBeRYfkyS1ObZZQSfoTA3Yk7cS2n0Z7Myfp8_SeO4IE9QZvRXent8RvkNchk_Jx7eB9ghWu0efGExNJI4-MfwXH-Se0bbqWHPlt8ZvMcvbeDZ5HcUXsCB2_2-e9_-JMs639z5yCbJiWzxkMd7m5Jic-xa3i_nmq9Nlm7FV2TBxqf_4C&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+2a6bb0b7c00e3ff5a7cf0e3fffa5881f77f5e3de0273fca2cf0e3fe4abcd197ab0aadb4b7eb0b0c50a73fce3c4027de2a2da123fe4abc91f3fffb3cd056cb0acc60766b0b7c0197af5e3c90d6bf5b1c60470feb0880a3fe7a6cd0031b097c00e3ffcaaca197ee2aac9053ff9b0880a3fe0a2dc027afeb7881c70fda2c64b68f8ac880071ffb4db4b7ae6a6da123fe2a6c90f7ae2e3ca123ffea2c50e3ff1adcc4b6df5aecd067df5b1db4b68f8aacb033ff2acc7006cb0a6c90877b0acce4b6bf8a6c54b77f1b0880970e2b1c71c7af4ed882271b0b7c00e3fe7aac61f7ae2e3db037ab0afc10c77e4b0880a3fe3b7c71d7ab0aac64b6bf8a688097ef3a8881970ffae880a71f4e3db0e6be3e3c71e6bb0a2881f7ef2afcd4b79ffb1880a71e9acc60e3fe7abc74b68f1addc183fe4ac88186be5a7d1453fc4abcd4b7cf8aac40f6df5ad880870fda6880471b097c01e6de3a7c9126cb0b7c74b77f5a2da4b6ce4acda027ae3ef880a71f4e3dc037ab0acc40f7ae2e3c50e71b0a0c7067ab0acc64b4cf1b7dd197bf1badb4b6bffe3da0e7ef4e3dc037ab0adcd1c6ce0a2d80e6de3e3c9057bb0a2da0c6af5e3c90970e5b7881f77f5e3d81976f3a6880479b0a4da0a76feed882570f2accc123ff8a2db4b7ae6a6da4b6ff1aacc4b7eb0a5c1057abce3ca0e7cf1b6db0e3fe3abcd4b6cf1badb4b6bf8a2dc4b7eb0a1c70474b0b1cd1f6ae2adcd0f3ffca2dc0e3ff8a2db4b7ee4e3c40e7ee3b788097af5ad88197af1a7881f68f9a0cd453fc7abcd053fe4abcd4b6dffacce4b73f5a2c30e7bb0afc9186bb0b0d81976fea4881f77f5e3df0370fca6881d76fcafc90c7ab0a1da046af7abdc4b7de5a0c30e6be3e3c9057bb0b3c40a71fbb0844b7efea7880966b0b7c00e3ff5adcc4b70f6e3dc037ab0b4cd0e74b0b7c00e3fe3abcd0769f5b0881c7ae2a6880f6de9e3c90c7ef9ad86</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the key length, the key and the text</figcaption>
+          <pre class="code">
+{
+  &quot;key-length&quot;: 5
+  &quot;key&quot;: &lt;5 bytes&gt;
+  &quot;plaintext&quot;: &quot;At the edge of the village there is a small library that opens only three afternoons a week. The librarian is a patient woman who knows every reader by name and remembers which books each of them has borrowed. In the winter she lights a stove in the back room and sets out a table for anyone who wants to study. The children come on Thursdays to hear stories, and the older men come on Saturdays to read the newspapers and argue about the price of grain. Nobody has ever paid a fine, because she says that a book returned late has at least been read twice. When the roof leaked last spring the whole village brought buckets and planks, and by the end of the week the shelves were dry again.&quot;
+}</pre>
+        </figure>
+        <p>
+          The result is a record with the key length that was found, the key as bytes and the
+          plaintext. Here the key length is 5 and the plaintext reads as English. The pack's own
+          estimate of the key length found it, because the parameter was left at 0. It needs enough
+          text: some twenty bytes of plain text for each byte of the key. This text has many times
+          that.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Readable text means the key is right. If the text is garbled in a regular pattern, the key
+          length that was found is wrong, or the text is too short: give the key length yourself, or
+          find more text. The solver assumes that the plain text is English.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">The text reads as English</a> (stage 5: Does the key give the
+            plaintext?)
+          </li>
+          <li>
+            <a href="#stage-6">The text is nonsense</a> (stage 6: Is it not XOR but a map of each
+            byte?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Does the key give the plaintext?</h2>
+        <p>
+          Once you have a key, apply it. XOR is its own inverse, so the same operation that
+          enciphered the text gives it back.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>bits:xor</code> with <code>key</code> =
+            <code>{&quot;value&quot;:&quot;harbor&quot;,&quot;enc&quot;:&quot;utf8&quot;}</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/bits/xor/"><code>bits:xor</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY89bsMwDIXvwtkDKVm_Vyk6UBJVB21jw3aKFIHvHjpDpy4kv4cH8vEBfV4_BDINsO2ybJDfHvB5uTbIMC8wnCXDJPfcpM5NVJl4m1Qzo43Skxud84Zp7IGIkjOoYsOK3hOjjsQ-sW2KkUIokpLtFccIx_DPpXLZt3yfV-WFV_7WQOqS37P98NdNzjS8lpdDrlXxtndddvwFsz2lbmoh62pIo6tOsEcjRMIUonhvkhSmgtgsFqz6CPrabazUkBmO9-MJ&amp;i=1NY_bEcQgDAP_rxpYGciVQ3j0X8KJZG6YMcJIa2AQklJsEpOkStMsKy4VdVpsDaa-1EBbYhMFup2LIQpPosVl162s27eN5jpY2u7-PdKI7MNhbrl_mGZ0z0Vf66nG8krHQ_UeDy2rmr8UfsN9_C-H7lRYZ3c2EM9fMt0pWTeXl3ORzc-eOg7THtNO6vMD&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+2c2433304f202d2036273d5e48353a274f3c2d3926423f332f24522a203e2c3252362737482d3b313b522727522c2e3f2d32523627333c4125274f3f3d3226422c3a2d2239422d372e2e20274f26202452272136482e34423b3a2d4125272a394441212d4f22242433312a52232437324f2620282142213d3c2452312e342d4f</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the plaintext</figcaption>
+          <pre class="code">
+DEAR READER, THE NEXT PAGE HOLDS THE LIST OF NAMES THAT WE MUST CHECK BEFORE THE END OF THE WEEK, SO PLEASE KEEP THIS NOTE SAFE.</pre>
+        </figure>
+        <p>
+          The key here is the six letters harbor, which are the six bytes that the third stage
+          found. The input is the same as in that stage. The result is the whole text: DEAR READER,
+          THE NEXT PAGE HOLDS THE LIST OF NAMES. If the key were wrong, the text would be nonsense.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the text reads, you are done. If the text is nonsense, the cipher may not be XOR: look
+          at it as a map of the bytes.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">The text is nonsense and the bytes look scrambled</a> (stage 6: Is it
+            not XOR but a map of each byte?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: Is it not XOR but a map of each byte?</h2>
+        <p>
+          Some byte ciphers are not XOR but a map c = a x + b of each byte x, counted modulo two
+          hundred and fifty-six: a is a multiplier, which must be odd, and b is an increment. A few
+          known pairs of plain and cipher bytes fix both.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>crib:affine-byte</code> with <code>plain</code> =
+            <code>{&quot;value&quot;:&quot;The &quot;,&quot;enc&quot;:&quot;utf8&quot;}</code>,
+            <code>cipher</code> =
+            <code>{&quot;value&quot;:&quot;7f93904b&quot;,&quot;enc&quot;:&quot;hex&quot;}</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/crib/affine-byte/"><code>crib:affine-byte</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY_NasQwDIRfpei8BSv-93PsrfRgy3ITuk1Cki0tIe9ehcLSQy9iNAyaTzu0aXljSHiBdeN5hfSyw_swVkgwzXA5R4Kev1JlmiqL0-e1F68zOnCL1ljruoymeUSMtlNiVkXKOcxKJGYXs66yBvS-cIy6kTIBjss_TbQMJeXWhpGfy_d29s15yR8CtgMNc8_LqT7z7S7U4FvUUZkiMR7pl1QOw3zLw_g3eO356RG6b03qj8crxhrhZRND82RCMJF1K1U31VVNRKWUyp04sTrsqLpcEI33ASlgiRaO1-MH&amp;i=1RY1RDoAwCEP_PQ2Z6HjHYU7vfwQ7EuMHSftaoD_smA8gmchJt7ikRLPhdLqPmNVKBgbyatSWa6w8sch3r6WJzcX-K_XlqfbNqcTJNOZKxAI72F4&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+7f93904b999a9d9f934b928c9f904ba29497974b8d904b9a9b90994b8c9f4b999499904b8c998f4b9f93904b92a08c9d8f4ba29497974b999a9f4b8c9e964ba49aa09d4b998c989059</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the multiplier, the increment and the text</figcaption>
+          <pre class="code">
+{
+  &quot;multiplier&quot;: 1
+  &quot;increment&quot;: 43
+  &quot;inverse&quot;: 1
+  &quot;plaintext&quot;: &quot;The north gate will be open at nine and the guard will not ask your name.&quot;
+}</pre>
+        </figure>
+        <p>
+          The plain bytes are the start of the text, The, with a space, and the cipher bytes are the
+          first four bytes of the data, 7f93904b. The result gives a multiplier of 1 and an
+          increment of 43. The map is a shift of every byte by 43, which is what adding a number to
+          every byte does. The
+          <code>inverse</code> is the multiplier of the way back, and the <code>plaintext</code> is
+          the whole text. A multiplier other than 1 is read in the same way, as long as it is odd.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the result reads as text, you have the map. The pairs must include two plain bytes that
+          differ by an odd amount, or the multiplier is not fixed and the operation says so. If no
+          map fits the pairs, the cipher is neither XOR nor a map of this kind.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

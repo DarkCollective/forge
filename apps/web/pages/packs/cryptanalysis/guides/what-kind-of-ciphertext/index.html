@@ -1,0 +1,766 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What kind of ciphertext do I have? | Forge guides</title>
+    <meta
+      name="description"
+      content="Look at a ciphertext the way an analyst does first: what it is, how random it is, which letters it uses and how often. Then pick the guide that fits."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/cryptanalysis/guides/what-kind-of-ciphertext/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/cryptanalysis/">Cryptanalysis</a>
+      </p>
+      <h1>What kind of ciphertext do I have?</h1>
+      <p class="lead">
+        Look at a ciphertext the way an analyst does first: what it is, how random it is, which
+        letters it uses and how often. Then pick the guide that fits.
+      </p>
+      <p class="tags"><span class="tag">Cryptanalysis pack</span></p>
+      <p>
+        Uses the Cryptanalysis pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        You have a piece of ciphertext and no idea how it was made. This guide shows the first looks
+        that an analyst takes, in order, and what each one tells you. It ends by sending you to the
+        guide that fits.
+      </p>
+      <p>
+        The sample is a made-up English message of capital letters with no spaces. It was made in
+        Forge with the Vigenere encrypt operation and a keyword. Nothing below uses that fact: the
+        stages look at the data only, as you would with a ciphertext of unknown origin.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Is it text or bytes, and what does Forge think it is?</a></li>
+        <li><a href="#stage-2">How random does it look?</a></li>
+        <li><a href="#stage-3">Do its letters agree more often than random ones would?</a></li>
+        <li><a href="#stage-4">Which letters does it use, and how often?</a></li>
+        <li><a href="#stage-5">How far are its letter counts from English?</a></li>
+        <li><a href="#stage-6">Does it score as English text?</a></li>
+        <li><a href="#stage-7">What would Forge&#39;s own search try?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Is it text or bytes, and what does Forge think it is?</h2>
+        <p>
+          Start with what the data is. Forge looks at the start of the data and names the kind it
+          most likely is, such as <code>gzip</code>, <code>png</code>, <code>json</code>,
+          <code>utf8-text</code>, <code>hex</code> or <code>base64</code>. It runs no decoder to do
+          so.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>magic:identify</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/magic/identify/"><code>magic:identify</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcoxDoMwDEDRu3hmcAI4JFepOiR2DBEqoIalQty9YfnD079A9--cIZgO6pmPCuF1wVo2gQD7Ad2TAJ84Fw5F8nYW_TVdYl2aO-qdIg1plJgEJTKToIuDsUkVU-8NW2ZGZvVKVoyZaMT2TM5bT3C_7z8&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the kind of data Forge sees</figcaption>
+          <pre class="code">base64</pre>
+        </figure>
+        <p>
+          The answer is one word. Here it is <code>base64</code>. That is a guess from the alphabet:
+          a text made only of letters fits the Base64 alphabet, so a ciphertext of letters often
+          gets this word. The word alone does not say that the text is Base64.
+        </p>
+        <h3>Decide</h3>
+        <ul>
+          <li>
+            A file type such as <code>gzip</code> or <code>png</code> means a file, not a cipher.
+          </li>
+          <li>
+            <code>utf8-text</code> or <code>ascii-text</code> means readable text: look at it before
+            you go on.
+          </li>
+          <li>
+            <code>base64</code> or <code>hex</code> may be an encoding that decodes at once. The
+            last stage of this guide tries that, and the guide on ciphers that are not ciphers goes
+            further.
+          </li>
+          <li>
+            A text of letters, as here, goes on to the next stage. A list of numbers or a string of
+            0 and 1 goes to the generators guide, and bytes that are not letters go to the XOR
+            guide.
+          </li>
+        </ul>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">The data is plain letters, so look at how random it is</a> (stage 2:
+            How random does it look?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/not-a-cipher/"
+              >The data is Base64, hex or another encoding that decodes at once</a
+            >
+            (the guide Is it really a cipher?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/generators/"
+              >The data is a list of numbers or a string of 0 and 1</a
+            >
+            (the guide Can I predict the numbers? (LCG and LFSR))
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/xor-and-known-plaintext/"
+              >The data is unreadable bytes, not letters</a
+            >
+            (the guide How do I break XOR when I know part of the plaintext?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: How random does it look?</h2>
+        <p>
+          Entropy says how much the bytes vary. It tells the compressed or random bytes of a modern
+          cipher from text of letters.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>analysis:entropy</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/analysis/entropy/"><code>analysis:entropy</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fck5DoMwEEDRu0xNwXjIeLlKlGLwEhDItjANQtw9TvOL929I5fhGcDhAO2Nt4N43bGsO4KBUGP5xIFn2q63NxXwepV7dF2lLPxbFCEXWKcisk9eGRiskPOFovbCePBvlX93mxMoSKYOkxSMHSojwfJ4f&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the entropy, in bits per byte</figcaption>
+          <pre class="code">4.551525579397516</pre>
+        </figure>
+        <p>
+          The value is in bits per byte. It runs from 0 for one byte repeated to 8 for fully random
+          bytes. Here it is 4.551525579397516. A text of twenty-six different letters cannot go much
+          above four and a half, so this value is what any ciphertext of letters gives. It says that
+          the data is letters and not random bytes.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A value near 8 means bytes with no letters in them: go to the XOR guide, which also covers
+          other byte ciphers. A value of this size means letters: go on and look at how the letters
+          agree.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/cryptanalysis/guides/xor-and-known-plaintext/"
+              >The value is high and the data is not letters</a
+            >
+            (the guide How do I break XOR when I know part of the plaintext?)
+          </li>
+          <li>
+            <a href="#stage-3">The data is letters, so count how often two of them agree</a> (stage
+            3: Do its letters agree more often than random ones would?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: Do its letters agree more often than random ones would?</h2>
+        <p>
+          The index of coincidence is the chance that two letters taken from the text are the same
+          letter. English gives a high value because some letters, such as e, are common. Letters
+          drawn at random give a lower one.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>analysis:index-of-coincidence</code> with <code>scope</code> =
+            <code>letters</code>, <code>normalise</code> = <code>false</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/analysis/index-of-coincidence/"
+              ><code>analysis:index-of-coincidence</code></a
+            >
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYxNDoMgEIXvMmtNQEp1uErTxQBDJUUw4KKN8e6lm5e8v--EUOqLwcgB2sF7A_M44R2zBwNlh-EvBihT-rbYTC_4M5YwuhKzi56z4z7aqdLWvyfkUjdKsXVkoNS4Y13Zu4PEx8G1wTXASm3tiUYhtXUOpylIccMFCW1gVMgqWCXFfXaOvNQa5RSEItTC-1lrG4ScFwXX8_oB&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the index of coincidence</figcaption>
+          <pre class="code">0.0460984134838018</pre>
+        </figure>
+        <p>
+          English text gives about sixty-seven thousandths and random letters about thirty-eight
+          thousandths. Here the value is 0.0460984134838018, between the two and closer to random. A
+          cipher that spreads each plain letter over several alphabets pulls the value down from
+          English.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A value near random means that the text may come from several alphabets: the repeating-key
+          guide is the next one to read. A value near English means that each plain letter always
+          becomes the same cipher letter, as in a substitution: go to the substitution guide. A
+          value in between is not decisive, so look at the letter counts as well.
+        </p>
+        <p>A short text makes the value jump about. A few hundred letters give a steady value.</p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/cryptanalysis/guides/repeating-key-ciphers/"
+              >The value is low, near that of random letters</a
+            >
+            (the guide How do I break a repeating-key cipher?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/substitution/"
+              >The value is high, near that of English</a
+            >
+            (the guide How do I break a substitution cipher?)
+          </li>
+          <li>
+            <a href="#stage-4">Look at the letter counts too</a> (stage 4: Which letters does it
+            use, and how often?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: Which letters does it use, and how often?</h2>
+        <p>
+          Count each letter. The counts show the shape of the text: one letter far ahead of the
+          rest, as in English, or counts that are nearly even.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>analysis:frequency</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/analysis/frequency/"><code>analysis:frequency</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fcs9DoMwDEDhu3hmSMh_rlJ1MIldUKtAcTsgxN2bLm_59E7gdX8QZD2AfGgTyLcTnkurkGHdYPgnAzZ8HbJI5p3eX2rl6DKjzN0KJhxdqj5Gz4qJLFJF5VyomtVkyAVbfFB2smxSKspHQ6N1GkOftIfrfv0A&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: each byte value with its count and percent</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;byte&quot;: 82
+    &quot;count&quot;: 55
+    &quot;percent&quot;: 9.769094138543517
+  }
+  {
+    &quot;byte&quot;: 69
+    &quot;count&quot;: 43
+    &quot;percent&quot;: 7.63765541740675
+  }
+  {
+    &quot;byte&quot;: 86
+    &quot;count&quot;: 37
+    &quot;percent&quot;: 6.571936056838366
+  }
+  {
+    &quot;byte&quot;: 76
+    &quot;count&quot;: 30
+    &quot;percent&quot;: 5.328596802841918
+  }
+  {
+    &quot;byte&quot;: 70
+    &quot;count&quot;: 28
+    &quot;percent&quot;: 4.9733570159857905
+  }
+  {
+    &quot;byte&quot;: 65
+    &quot;count&quot;: 26
+    &quot;percent&quot;: 4.618117229129663
+  }
+  {
+    &quot;byte&quot;: 88
+    &quot;count&quot;: 26
+    &quot;percent&quot;: 4.618117229129663
+  }
+  {
+    &quot;byte&quot;: 71
+    &quot;count&quot;: 24
+    &quot;percent&quot;: 4.262877442273535
+  }
+  {
+    &quot;byte&quot;: 80
+    &quot;count&quot;: 24
+    &quot;percent&quot;: 4.262877442273535
+  }
+  {
+    &quot;byte&quot;: 78
+    &quot;count&quot;: 23
+    &quot;percent&quot;: 4.085257548845471
+  }
+  {
+    &quot;byte&quot;: 84
+    &quot;count&quot;: 22
+    &quot;percent&quot;: 3.907637655417407
+  }
+  {
+    &quot;byte&quot;: 87
+    &quot;count&quot;: 22
+    &quot;percent&quot;: 3.907637655417407
+  }
+  {
+    &quot;byte&quot;: 73
+    &quot;count&quot;: 21
+    &quot;percent&quot;: 3.730017761989343
+  }
+  {
+    &quot;byte&quot;: 83
+    &quot;count&quot;: 20
+    &quot;percent&quot;: 3.552397868561279
+  }
+  {
+    &quot;byte&quot;: 89
+    &quot;count&quot;: 20
+    &quot;percent&quot;: 3.552397868561279
+  }
+  {
+    &quot;byte&quot;: 72
+    &quot;count&quot;: 17
+    &quot;percent&quot;: 3.019538188277087
+  }
+  {
+    &quot;byte&quot;: 90
+    &quot;count&quot;: 17
+    &quot;percent&quot;: 3.019538188277087
+  }
+  {
+    &quot;byte&quot;: 85
+    &quot;count&quot;: 16
+    &quot;percent&quot;: 2.841918294849023
+  }
+  {
+    &quot;byte&quot;: 66
+    &quot;count&quot;: 15
+    &quot;percent&quot;: 2.664298401420959
+  }
+  {
+    &quot;byte&quot;: 75
+    &quot;count&quot;: 14
+    &quot;percent&quot;: 2.4866785079928952
+  }
+  {
+    &quot;byte&quot;: 77
+    &quot;count&quot;: 14
+    &quot;percent&quot;: 2.4866785079928952
+  }
+  {
+    &quot;byte&quot;: 79
+    &quot;count&quot;: 13
+    &quot;percent&quot;: 2.3090586145648313
+  }
+  {
+    &quot;byte&quot;: 67
+    &quot;count&quot;: 9
+    &quot;percent&quot;: 1.5985790408525755
+  }
+  {
+    &quot;byte&quot;: 68
+    &quot;count&quot;: 9
+    &quot;percent&quot;: 1.5985790408525755
+  }
+  {
+    &quot;byte&quot;: 81
+    &quot;count&quot;: 9
+    &quot;percent&quot;: 1.5985790408525755
+  }
+  {
+    &quot;byte&quot;: 74
+    &quot;count&quot;: 8
+    &quot;percent&quot;: 1.4209591474245116
+  }
+  {
+    &quot;byte&quot;: 10
+    &quot;count&quot;: 1
+    &quot;percent&quot;: 0.17761989342806395
+  }
+]</pre>
+        </figure>
+        <p>
+          Each record is a byte value with its count and percent. The byte numbers are ASCII codes,
+          so 82 is the letter R and 69 is E. The commonest letter here is R with 9.769094138543517
+          percent. In English the letter e alone is above twelve percent. The counts here fall away
+          more evenly.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Even counts, with no single letter far ahead, point to a repeating-key cipher. One letter
+          well ahead with a long tail of rare letters points to a substitution, which only renames
+          the letters.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/cryptanalysis/guides/repeating-key-ciphers/"
+              >The counts are flat, with no letter standing out</a
+            >
+            (the guide How do I break a repeating-key cipher?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/substitution/"
+              >A few letters stand out and a few are rare</a
+            >
+            (the guide How do I break a substitution cipher?)
+          </li>
+          <li>
+            <a href="#stage-5">Score the counts against English</a> (stage 5: How far are its letter
+            counts from English?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: How far are its letter counts from English?</h2>
+        <p>
+          Chi-squared puts a number on how far the letter counts are from those of English. A small
+          value means that the counts are English-like.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>analysis:chi-squared</code> with <code>reference</code> = <code>english</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/analysis/chi-squared/"><code>analysis:chi-squared</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYxBDoIwFETvMmtMoLaU9irGxaf9HxoRsdWFIdzdsnlvMXmzQ155YviuQfnwVuBvOx5pjfB4bWhOeNBKy6-k4sOcLuX9pcyxbhtletZkR2bhzGuoT-B1WlKZcTSYqbrmJoiKAwXdKWuVO9E5HclUGRtJtDZtVGTFXaXvhWlUPcnQGnHjaHHcjz8&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: chi-squared against English</figcaption>
+          <pre class="code">1989.4853541538594</pre>
+        </figure>
+        <p>
+          The value here is 1989.4853541538594. That is large, so the counts are far from English.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A large value together with a low index of coincidence agrees with a repeating-key cipher.
+          A large value with an index like English means that the letters were swapped: a
+          substitution. A small value means that the text is already English-like and may not be a
+          cipher at all.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">The score is large, so the letter counts are not English</a> (stage
+            6: Does it score as English text?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/not-a-cipher/"
+              >The score is small, so the letter counts look like English</a
+            >
+            (the guide Is it really a cipher?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: Does it score as English text?</h2>
+        <p>
+          The pack scores a text by how well its groups of four letters match English. It is a finer
+          look than the letter counts.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>subsolve:score</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/subsolve/score/"><code>subsolve:score</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcgxDsIwDADAv3juUDckTvIVxJA4NkUgUtWFperfKcsNt4P29S6QcQDbZDHI1x2ej3eDDH2B4U8G-1Trr69k477KuXOx-Xyl5JJDZY6RUf04IrfUolSPSTGRH0sgKk5DoxouZVKqnssUGgeSCsft-AE&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the quadgram score of the text</figcaption>
+          <pre class="code">-5.932</pre>
+        </figure>
+        <p>
+          The score is the mean log10 probability of the groups of four letters. English scores near
+          minus four and random letters near minus six. Here it is -5.932, which is close to random.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A score near English means that the text is readable as it stands: look at it again, and
+          try the guide on things that are not ciphers. A score near random fits what the other
+          stages showed, so the last stage tries Forge's own search.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-7">The score is far below that of English</a> (stage 7: What would
+            Forge&#39;s own search try?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/not-a-cipher/"
+              >The score is near that of English</a
+            >
+            (the guide Is it really a cipher?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: What would Forge&#39;s own search try?</h2>
+        <p>
+          Forge can search for a chain of decoders and decompressors that makes the data more
+          readable. It tries each on its defaults, and reports the best candidates.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>magic:magic</code> with <code>depth</code> = <code>3</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/magic/magic/"><code>magic:magic</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1HcpLDoQgEIThu9SaBdjYIleZzAKhfWTiSNQd4e4ys_lT-VIF83EuAm8UrlvyBf8q-GzfBI8jQ_3isYdli_7fRjmcYW_PgiT5XuGpKqzhagsuch8dhzj0WixZS8I8m0FEDFnd2IyaufmcusnqSTsiIZEhTmMXCfVdHw&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the candidates the search found</figcaption>
+          <pre class="code">no candidate</pre>
+        </figure>
+        <p>
+          The report holds one block of four lines for each candidate: the pipeline, a score, the
+          reasons and the start of the output. Here it says <code>no candidate</code>. Nothing that
+          Forge tried made the data more readable, so this is not a plain encoding.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Put the stages together. For this sample the index of coincidence was low, the letter
+          counts were even and the search found nothing, which together point to a repeating-key
+          cipher: that is the guide to read next. For other data the same views point elsewhere, and
+          the links below say where.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/cryptanalysis/guides/not-a-cipher/"
+              >A candidate gives readable text, so it is an encoding</a
+            >
+            (the guide Is it really a cipher?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/repeating-key-ciphers/"
+              >There is no candidate and the value of the index was low</a
+            >
+            (the guide How do I break a repeating-key cipher?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/substitution/"
+              >There is no candidate and the value of the index was like English</a
+            >
+            (the guide How do I break a substitution cipher?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/generators/"
+              >The data is a list of numbers or a string of 0 and 1</a
+            >
+            (the guide Can I predict the numbers? (LCG and LFSR))
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/xor-and-known-plaintext/"
+              >The data is bytes, not letters</a
+            >
+            (the guide How do I break XOR when I know part of the plaintext?)
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

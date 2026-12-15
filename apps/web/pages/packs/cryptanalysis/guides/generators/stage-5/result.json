@@ -1,0 +1,4 @@
+{
+  "kind": "value",
+  "text": "{\n  \"length\": 8\n  \"polynomial\": \"x^8 + x^6 + x^5 + x^4 + 1\"\n  \"coefficients\": [\n    1\n    0\n    0\n    0\n    1\n    1\n    1\n    0\n    1\n  ]\n  \"state\": \"10110010\"\n  \"bits\": 64\n  \"unique\": true\n  \"verified\": true\n}"
+}

@@ -1,0 +1,965 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Is it really a cipher? | Forge guides</title>
+    <meta
+      name="description"
+      content="Check for plain encodings first: Base64, a shuffled Base64 alphabet, a check value, a CRC of unknown settings, and error-correcting codes."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/cryptanalysis/guides/not-a-cipher/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/cryptanalysis/">Cryptanalysis</a>
+      </p>
+      <h1>Is it really a cipher?</h1>
+      <p class="lead">
+        Check for plain encodings first: Base64, a shuffled Base64 alphabet, a check value, a CRC of
+        unknown settings, and error-correcting codes.
+      </p>
+      <p class="tags"><span class="tag">Cryptanalysis pack</span></p>
+      <p>
+        Uses the Cryptanalysis pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        Before you treat data as a cipher, check that it is not something plainer. It may be an
+        encoding, a checksum or a code that adds check symbols so that errors can be found and
+        mended. This guide goes through those, from the most common to the rarest.
+      </p>
+      <p>
+        The samples are made up. The Base64 text was made in Forge from a short message, and for the
+        second sample every symbol of the alphabet was swapped for another. The check values were
+        made with the checksum operations. The two code words were made with the encode operations
+        of the pack and then damaged by XOR-ing a few bytes or bits with a mask.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Does it simply decode?</a></li>
+        <li><a href="#stage-2">Is it Base64 with a shuffled alphabet?</a></li>
+        <li><a href="#stage-3">What does the alphabet that was found decode?</a></li>
+        <li><a href="#stage-4">Is the tail of the data a CRC from the known list?</a></li>
+        <li><a href="#stage-5">Which CRC is it?</a></li>
+        <li><a href="#stage-6">Does the data have the check symbols of a Reed-Solomon code?</a></li>
+        <li><a href="#stage-7">What does the Reed-Solomon decoder correct?</a></li>
+        <li><a href="#stage-8">Is it a BCH code word?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Does it simply decode?</h2>
+        <p>
+          Many things that look like ciphertext decode at once. Forge's own search tries decoders
+          and decompressors and reports the pipelines that make the data more readable.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>magic:magic</code> with <code>depth</code> = <code>3</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/magic/magic/"><code>magic:magic</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1HcpLDoQgEIThu9SaBdjYIleZzAKhfWTiSNQd4e4ys_lT-VIF83EuAm8UrlvyBf8q-GzfBI8jQ_3isYdli_7fRjmcYW_PgiT5XuGpKqzhagsuch8dhzj0WixZS8I8m0FEDFnd2IyaufmcusnqSTsiIZEhTmMXCfVdHw&amp;i=1RcyxCsIwEADQ3a-pwSWDywleIyK0pbHe1rtK0ppoQavGr1dBcHzLs-iDyXePQ7MJBm_hWMEoCeYcyyA9ZC3WrkM_Siwcxee9UzYJ6sygnkxeXqiCK-3p6_jziZVO2x4KRutF1Y5RD-3nlBV4Ov9faihwDBMlGBjXL0mL5ewN&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+VGhlIHNwYXJlIGtleSBpcyB1bmRlciB0aGUgdGhpcmQgZmxvd2VycG90IG9uIHRoZSBsZWZ0IG9mIHRoZSBkb29yLiBQbGVhc2UgbG9jayB1cCBhZnRlciB0aGUgZXZlbmluZyBjbGFzcy4=</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the candidates the search found</figcaption>
+          <pre class="code">
+pipeline: base64:decode
+score: 0.61
+reasons: valid UTF-8 text, 100% printable; looks like ASCII text; takes apart the base64 data; entropy 5.1 to 4.0 bits per byte
+output: The spare key is under the third flowerpot on the left of the door. Please lock </pre>
+        </figure>
+        <p>
+          The report has one block of four lines for each candidate: the pipeline, a score, the
+          reasons and the start of the output. Here there is one block. The pipeline is
+          <code>base64:decode</code>, the score is 0.61, and the output is the readable start of a
+          sentence. The reasons say that the result is valid text, 100% printable.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If a candidate gives readable text, the data is an encoding, not a cipher, and you are
+          done: run that pipeline. If there is no candidate, or only noise, the alphabet of the
+          encoding may have been changed. The next stage looks at that.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">Nothing readable comes out, so look for a shuffled alphabet</a>
+            (stage 2: Is it Base64 with a shuffled alphabet?)
+          </li>
+          <li>
+            <a href="#stage-4">The data ends in a check value</a> (stage 4: Is the tail of the data
+            a CRC from the known list?)
+          </li>
+          <li>
+            <a href="#stage-6">The data may be a code word with check symbols</a> (stage 6: Does the
+            data have the check symbols of a Reed-Solomon code?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Is it Base64 with a shuffled alphabet?</h2>
+        <p>
+          Sometimes a Base64 text has its alphabet shuffled, so the standard decoder gives noise.
+          The text is a substitution of the standard alphabet, and a known start of the message pins
+          down the values of the symbols.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>basen:infer</code> with <code>family</code> = <code>base64</code>,
+            <code>prefix</code> = <code>none</code>, <code>crib</code> =
+            <code
+              >{&quot;value&quot;:&quot;{\&quot;memo\&quot;:\&quot;The spare key is under the third
+              flowerpot on the left ...</code
+            >, <code>offset</code> = <code>0</code>, <code>text</code> = <code>true</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/basen/infer/"><code>basen:infer</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1LU5BboQwDPxK5POqggJZklfsobfSQ0jsEi0kKAntrhB_r1n1Yo9mxuPZgWL6RtD1BXLBNYP-3OHugwMNcYXLOTSMJmPQPhAmplaTzMLOHWzy47l_zLxxCOwDLLjEAfQAHxOKzFYUd3wKn8UWHCZRmC6TT07QHH8xrbGIGF70jMSYXtjFmN7Ejb9hsJy8FerhuACZxc_P_0qyPQsSZSygKy6WkPyDxRADslTwwUJJG_LlZPLEkpLXimynqkradysbVFdDbaesQmesxHZ0VDcjVrbrqVdjo0ztUFrTYINdZeD4Ov4A&amp;i=1RY_LbsIwEEX3_RUWJkRQs3RqJUEVAtUaO14GojEguWFa4Ty-vjZC6vJszrl3K8cHZYvCVhffYeA2v84HM3KLD77txUZJsQDWcOXF0uFqGjBsFNtPxO7FUHZSoV5a1LXNmwv14psySsxe_A6llicv9oBdUOVqAtSVi061E4Hafy8Z4sB4TVJUgOtb7AaInSHvJHhREDukdtx1D2DOk8s-XxwC4FxbP3tqxwJ6-2HbZ7tKPwZc_5Kx_rQba_hpePoJTMfms8Uhv0bHkVPW3Cw2hcuObdruzNcU_3EnR_32Bw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+9Dxuq1+BYGhmdfv8Y3izOWx8Yfu89oA6SDA+U/X8SmA0gf2ywfv6S/Myq/pBwFdDSfV0YfVHY3XhqoAnq1q0YfV/Y3XhqoA7UFVDbmAMUfdvSF2yUfVGgDA+SIAvqaX8SmA0gf2yqWq8U/8HqDAGUf5jSDAvU/Myw3dDUmABq/Oywfv8YfpvUWcyg1Kywfv8YfvvUfzHYmzmqaxBUoYCYaXhqoAGOWx8wf5sqWYmbIxHUrX8YGhmU/V0gf8HqDA8U3i8YfP8q1XjYfXBg1PaY3XhgWRywFd8gDxV</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the alphabet and the decoded bytes</figcaption>
+          <pre class="code">
+{
+  &quot;alphabet&quot;: &quot;?A????f3Yx?b?i??MXo?2d1WOqgUSw9?yvmG78/?h6??nuHBzpD?0+F??????V??&quot;
+  &quot;mapping&quot;: [
+    {
+      &quot;symbol&quot;: &quot;A&quot;
+      &quot;value&quot;: 1
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;f&quot;
+      &quot;value&quot;: 6
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;3&quot;
+      &quot;value&quot;: 7
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;Y&quot;
+      &quot;value&quot;: 8
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;x&quot;
+      &quot;value&quot;: 9
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;b&quot;
+      &quot;value&quot;: 11
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;i&quot;
+      &quot;value&quot;: 13
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;M&quot;
+      &quot;value&quot;: 16
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;X&quot;
+      &quot;value&quot;: 17
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;o&quot;
+      &quot;value&quot;: 18
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;2&quot;
+      &quot;value&quot;: 20
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;d&quot;
+      &quot;value&quot;: 21
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;1&quot;
+      &quot;value&quot;: 22
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;W&quot;
+      &quot;value&quot;: 23
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;O&quot;
+      &quot;value&quot;: 24
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;q&quot;
+      &quot;value&quot;: 25
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;g&quot;
+      &quot;value&quot;: 26
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;U&quot;
+      &quot;value&quot;: 27
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;S&quot;
+      &quot;value&quot;: 28
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;w&quot;
+      &quot;value&quot;: 29
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;9&quot;
+      &quot;value&quot;: 30
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;y&quot;
+      &quot;value&quot;: 32
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;v&quot;
+      &quot;value&quot;: 33
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;m&quot;
+      &quot;value&quot;: 34
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;G&quot;
+      &quot;value&quot;: 35
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;7&quot;
+      &quot;value&quot;: 36
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;8&quot;
+      &quot;value&quot;: 37
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;/&quot;
+      &quot;value&quot;: 38
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;h&quot;
+      &quot;value&quot;: 40
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;6&quot;
+      &quot;value&quot;: 41
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;n&quot;
+      &quot;value&quot;: 44
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;u&quot;
+      &quot;value&quot;: 45
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;H&quot;
+      &quot;value&quot;: 46
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;B&quot;
+      &quot;value&quot;: 47
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;z&quot;
+      &quot;value&quot;: 48
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;p&quot;
+      &quot;value&quot;: 49
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;D&quot;
+      &quot;value&quot;: 50
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;0&quot;
+      &quot;value&quot;: 52
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;+&quot;
+      &quot;value&quot;: 53
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;F&quot;
+      &quot;value&quot;: 54
+      &quot;by&quot;: &quot;crib&quot;
+    }
+    {
+      &quot;symbol&quot;: &quot;V&quot;
+      &quot;value&quot;: 61
+      &quot;by&quot;: &quot;crib&quot;
+    }
+  ]
+  &quot;crib&quot;: &quot;Af3YxbiMXo2d1WOqgUSw9yvmG78/h6nuHBzpD0+FV&quot;
+  &quot;inferred&quot;: &quot;&quot;
+  &quot;unresolved&quot;: &quot;5CIKPRacjrs&quot;
+  &quot;decoded&quot;: &quot;{\&quot;memo\&quot;:\&quot;The spare key is under the third flowerpot on the left of the door. Please lock up\u0000ad\u0004er the evening cl&#96;\u0000s and turn off the lamp i&#96; the hall.\&quot;,\&quot;d\u0002om\&quot;\u0000 \u0004he caret&#96;\u0000er\&quot;,\u0002nl\u0004e\&quot;:\&quot;nothing else &#96;%ed@ doi&#96;\u0000 thip week\&quot;}&quot;
+  &quot;affected&quot;: [
+    [
+      90
+      92
+    ]
+    [
+      93
+      95
+    ]
+    [
+      112
+      114
+    ]
+    [
+      136
+      138
+    ]
+    [
+      139
+      141
+    ]
+    [
+      153
+      155
+    ]
+    [
+      158
+      161
+    ]
+    [
+      169
+      171
+    ]
+    [
+      174
+      176
+    ]
+    [
+      177
+      179
+    ]
+    [
+      196
+      198
+    ]
+    [
+      200
+      201
+    ]
+    [
+      205
+      207
+    ]
+    [
+      211
+      213
+    ]
+  ]
+  &quot;confidence&quot;: 274
+  &quot;printable&quot;: 209
+  &quot;symbols&quot;: 292
+  &quot;prefix&quot;: &quot;none&quot;
+  &quot;candidates&quot;: [
+    &quot;none&quot;
+  ]
+}</pre>
+        </figure>
+        <p>
+          The crib is the known start of the message, a piece of JSON text, at offset 0. In the
+          result,
+          <code>alphabet</code> lists the symbol of each value, in order, from 0 up, with a ? for a
+          value that is not known. <code>mapping</code> lists the symbols that the crib fixed.
+          <code>unresolved</code> lists the symbols that occur in the text and whose value is not
+          known: here 5CIKPRacjrs. <code>decoded</code> is the text with those symbols counted as
+          zero bits, so it reads, with gaps.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If most symbols are settled and the text reads, go on and decode with the alphabet. If few
+          are settled, you need a longer crib. A header that you know, such as the start of a file,
+          is a good crib. Base64 and Base32 symbols are pinned bit by bit, so a symbol at the edge
+          of the crib may get only some of its bits.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">Most symbols are settled</a> (stage 3: What does the alphabet that
+            was found decode?)
+          </li>
+          <li>
+            <a href="#stage-4">Few symbols are settled and the data is not Base64</a> (stage 4: Is
+            the tail of the data a CRC from the known list?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What does the alphabet that was found decode?</h2>
+        <p>
+          With the alphabet of the last stage, decode the whole text. Symbols that are still unknown
+          count as zero bits.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>basen:apply</code> with <code>alphabet</code> =
+            <code>?A????f3Yx?b?i??MXo?2d1WOqgUSw9?yvmG78/?h6??nuHBzpD?0+F??????V??</code>,
+            <code>family</code> = <code>base64</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/basen/apply/"><code>basen:apply</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1JY3LTsMwFET_5W6JhON3vLkqQtBNxQLxEuriOrGbiCYxTXmUKP-OoWcxi6PRzAxxPOwCuLKA6RjSBO51hrduaMDBmKD4CweepjA4Sml_yirRgfrcnIH2qSUfjrmCK8xE8fKNHjvEzfOIvCmf7t53D_dfFZ4--1tjL7HViMPH-uonXSO7uMF_HhHzbqS-ywfnOy1hKaClqc1CBFHJyGrFLJPa8CZIZbU1peExSqGJ21p6H2sS3JMJ3EdZS2aVqrgShsOyXX4B&amp;i=1RY_LbsIwEEX3_RUWJkRQs3RqJUEVAtUaO14GojEguWFa4Ty-vjZC6vJszrl3K8cHZYvCVhffYeA2v84HM3KLD77txUZJsQDWcOXF0uFqGjBsFNtPxO7FUHZSoV5a1LXNmwv14psySsxe_A6llicv9oBdUOVqAtSVi061E4Hafy8Z4sB4TVJUgOtb7AaInSHvJHhREDukdtx1D2DOk8s-XxwC4FxbP3tqxwJ6-2HbZ7tKPwZc_5Kx_rQba_hpePoJTMfms8Uhv0bHkVPW3Cw2hcuObdruzNcU_3EnR_32Bw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+9Dxuq1+BYGhmdfv8Y3izOWx8Yfu89oA6SDA+U/X8SmA0gf2ywfv6S/Myq/pBwFdDSfV0YfVHY3XhqoAnq1q0YfV/Y3XhqoA7UFVDbmAMUfdvSF2yUfVGgDA+SIAvqaX8SmA0gf2yqWq8U/8HqDAGUf5jSDAvU/Myw3dDUmABq/Oywfv8YfpvUWcyg1Kywfv8YfvvUfzHYmzmqaxBUoYCYaXhqoAGOWx8wf5sqWYmbIxHUrX8YGhmU/V0gf8HqDA8U3i8YfP8q1XjYfXBg1PaY3XhgWRywFd8gDxV</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the decoded text</figcaption>
+          <pre class="code">
+{&quot;memo&quot;:&quot;The spare key is under the third flowerpot on the left of the door. Please lock up�ader the evening cl&#96;�s and turn off the lamp i&#96; the hall.&quot;,&quot;dom&quot;� he caret&#96;�er&quot;,nle&quot;:&quot;nothing else &#96;%ed@ doi&#96;� thip week&quot;}</pre>
+        </figure>
+        <p>
+          The result is the text with a few damaged places. They are short stretches where an
+          unknown symbol stood, such as <code>ader</code> where the word is after. The damaged
+          places are where to look next.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Read the damaged words and guess the letters. Each guess pins down one more symbol, and
+          you can add it to the alphabet and decode again. If the data is not Base-N at all, go on
+          to the check values.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-4">The data is not Base64, so look at its check value</a> (stage 4: Is
+            the tail of the data a CRC from the known list?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: Is the tail of the data a CRC from the known list?</h2>
+        <p>
+          Many formats end with a check value, such as a CRC. If the last bytes of the data are the
+          CRC of the bytes before them, the data is a message with a check and not a cipher.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>bytes-slice:remove</code> with <code>start</code> = <code>27</code>,
+            <code>length</code> = <code>4</code>
+          </li>
+          <li><code>crc:checksum</code> with <code>algorithm</code> = <code>CRC-32</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/bytes-slice/remove/"><code>bytes-slice:remove</code></a>
+          </li>
+          <li>
+            <a href="/ops/crc/checksum/"><code>crc:checksum</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bZDLagMxDEX_xesELNvya5s_yLZ0IdtSJiSTCTPT0hLy7_VsWgrZCOkguIf7UDLNJ1YZdmpZ-b6o_PZQl_Otqaymu9ptI6uBv3LjOjXuZKBl6Mw4G1kSOkRvCJwEAEhodIdNV-09kO4rkE9kWz8jhFA4JStVu6ieuxdJ5XvlZb9cz5XzzOP0uSXeaaaxqz3UlW-ntae7TZfmVWUTnr9KWLFIc1KYxESyCMlyhJok1ijJNBLwTC65Spqw1Q7EBU9epILF10p1rrkOXC_Lx_hPhq6naT6vw9ifDsfD3hr15-KdQ22gJKuFUokGi3cMBYKg0zZtTUhF21iX4B2WoEFjdNoEYSzd5f35Aw&amp;i=1DcrBEQAgCAPBv9VAwETa0dH-S5C5x302n8DkFGCRncJhCi6W-jA-XliyXbV0Fa7XWVP7jA8&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">4f726465722034343731207368697073206f6e204672696461792e19c857bc</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the CRC-32 of the data without its tail</figcaption>
+          <pre class="code">00000000  19 c8 57 bc                                       |..W.|</pre>
+        </figure>
+        <p>
+          The input is the message followed by four bytes. The pipeline takes the four bytes off the
+          end, and computes the CRC-32 of the message. The result is 19c857bc. Compare it with the
+          last four bytes of the input: they are the same.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the result is the same as the tail, the tail is a check value and the rest is the
+          message in plain sight. If it is not, the CRC may be a different one. The next stage looks
+          for it.
+        </p>
+        <ul class="decide">
+          <li><a href="#stage-5">The value is not the tail</a> (stage 5: Which CRC is it?)</li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Which CRC is it?</h2>
+        <p>
+          If you have several messages with their CRCs, the parameters of the CRC can be worked out,
+          and the catalogue gives a name if they match a known one.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>crcsearch:search</code> with <code>width</code> = <code>16</code>,
+            <code>format</code> = <code>hex</code>, <code>poly</code> = <code></code>,
+            <code>init</code> = <code></code>, <code>refin</code> = <code>any</code>,
+            <code>refout</code> = <code>any</code>, <code>xorout</code> = <code></code>,
+            <code>limit</code> = <code>5</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/crcsearch/search/"><code>crcsearch:search</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1PY7BDoQgDET_pWcPYgCVX9nsoUJZyaoYdLMa479vCcle2nkzk6YX-JheBEZUsO20bmAeF7zD4sBAXKHKw4BNdiNMdjRlsb9iwpnrV74w486tkQ4OwhIysJrCnKXicpzO4iXyYWGJy1kofvY_foPbR_5FV3DEVBK4KxhxYxvqvu4G3VDdS9LOS0KSKAena6U7h7LrUQrVCLS-1U4INbTei76xSgxWOg_38_4B&amp;i=1TY7bDUMhDEP_mYIRIA8HxqEI9h_hOqp6VSFBcOyT2A2BwUOkqfGEdmmhGJjBVxoujjQDfZPOHrOuNXbxxlqgcGxmhw56N38II8FIcCrJJiM1-vM-JJJZk1bcyCCThK7cgVM5k5qjw1IHmJY_4g2we-r6jFu4cOYtO6ra1H-MdHOfd-6bj6-_oncrDw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 4 lines</figcaption>
+          <pre class="code">
+4f726465722034343731207368697073206f6e20467269646179 aa8c
+50617263656c203838206c65667420746865206465706f74206174206e6f6f6e 9646
+5472617920313220697320726561647920666f7220746865206f76656e ab8f
+4372617465203330352069732068656c64206174207468652067617465 6114</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the CRCs that fit every pair</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;name&quot;: &quot;CRC-16/KERMIT&quot;
+    &quot;names&quot;: [
+      &quot;CRC-16/BLUETOOTH&quot;
+      &quot;CRC-16/CCITT&quot;
+      &quot;CRC-16/CCITT-TRUE&quot;
+      &quot;CRC-16/KERMIT&quot;
+      &quot;CRC-16/V-41-LSB&quot;
+    ]
+    &quot;width&quot;: 16
+    &quot;poly&quot;: &quot;1021&quot;
+    &quot;init&quot;: &quot;0000&quot;
+    &quot;refin&quot;: true
+    &quot;refout&quot;: true
+    &quot;xorout&quot;: &quot;0000&quot;
+    &quot;ambiguous&quot;: true
+  }
+]</pre>
+        </figure>
+        <p>
+          Each line of the input is a message in hex, a space, and its CRC in hex. The width is 16.
+          The result is a list of the CRCs that fit every pair, the likeliest first. The record
+          names
+          <code>CRC-16/KERMIT</code>, with the polynomial 1021, init 0000, xorout 0000 and both
+          reflections true. <code>names</code> lists the other names that the catalogue gives to the
+          same settings.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          With a name, you can check any other message. With no name but parameters, you have the
+          CRC all the same. If no CRC of that width fits, the width is wrong or the values are not a
+          CRC. With messages of one length alone, init and xorout cannot be told apart. Messages of
+          several lengths settle both.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">No CRC fits, so the data may carry check symbols of a code</a> (stage
+            6: Does the data have the check symbols of a Reed-Solomon code?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">
+          Stage 6: Does the data have the check symbols of a Reed-Solomon code?
+        </h2>
+        <p>
+          Error-correcting codes add check symbols to a message so that damage can be found. For
+          Reed-Solomon codes the syndromes are the test: they are all zero for an intact code word.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>reedsolomon:syndromes</code> with <code>nsym</code> = <code>10</code>,
+            <code>preset</code> = <code>qr</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/reedsolomon/syndromes/"><code>reedsolomon:syndromes</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY69TsUwDEbfxXOHOEnz9yqIIYkdiqBNSe7AVdV3xwxsLJZ9Ptk-F7Q-3hgSLjAffE5ILxd8vB8ECfoJy29JsPF3Iq6dWMiW5yZMWxO4xdWuq9MZbfOIGFetBJKqyjnMSlrMLmZDMgb0vnCMplVlA9zLP58GM83-2fd-pPk8aPSdp4RnHnkXuwuO-dzFVwkbPPkhS19Djv15WR0po1uVrdVWMqEVZ5suPniOhbwi5ag0CQ0hleB0KKgVsrW5WDZwv94_&amp;i=1Pcm7EcAwCAXB3NUgPg9RjhHQfwlW5Ox2TgsGs2bCcmVyxYYxTePgGoW4df4vCN_c-Wb6yo7STTJpUvN8&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+4d65655e2061742074686520fe6c64206d696c6c206174207369782ebabb71be9d4803fb53df</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the syndromes</figcaption>
+          <pre class="code">
+[
+  187
+  77
+  182
+  214
+  189
+  38
+  26
+  229
+  20
+  176
+]</pre>
+        </figure>
+        <p>
+          There are ten check symbols, so the result has ten syndromes. None of them is zero here,
+          so the code word is damaged, or it is not a word of this code.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          All zero means an intact word of this code. Not all zero, as here, calls for the decoder,
+          which shows whether the data fits the code and what is wrong in it.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-7">Some syndromes are not zero</a> (stage 7: What does the Reed-Solomon
+            decoder correct?)
+          </li>
+          <li><a href="#stage-8">All syndromes are zero</a> (stage 8: Is it a BCH code word?)</li>
+        </ul>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: What does the Reed-Solomon decoder correct?</h2>
+        <p>The decoder corrects the damage, as far as the check symbols allow.</p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li>
+            <code>reedsolomon:decode</code> with <code>nsym</code> = <code>10</code>,
+            <code>preset</code> = <code>qr</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/reedsolomon/decode/"><code>reedsolomon:decode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY69TsYwDEXfxXMHu_nvqyCGNLEpgjYl-QZQ1XfHDIiFxbKPdH3PBdL6C8NCE4wHnwOWpwveXo8KC7QTpp-xwMafS-XSKivZ8tiUzdZEluSsc37OZCUQUXIzKqxY0HvKqCtln7KpekYKYeWUjBS0Ee7pn6bOXEd7b3s7_hrP3POuahcc42tXWVTWefBDEx9dP_1K2bDalVGKDxiEXBFjq3GofjFWFyklKybKnIvMK64mE2GpHHwxNUqC-_n-Bg&amp;i=1Pcm7EcAwCAXB3NUgPg9RjhHQfwlW5Ox2TgsGs2bCcmVyxYYxTePgGoW4df4vCN_c-Wb6yo7STTJpUvN8&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+4d65655e2061742074686520fe6c64206d696c6c206174207369782ebabb71be9d4803fb53df</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the corrected message and the errors</figcaption>
+          <pre class="code">
+{
+  &quot;message&quot;: &quot;Meet at the old mill at six.&quot;
+  &quot;codeword&quot;: &lt;38 bytes&gt;
+  &quot;positions&quot;: [
+    3
+    12
+  ]
+  &quot;count&quot;: 2
+}</pre>
+        </figure>
+        <p>
+          The result is a record. The <code>message</code> is the corrected data without the check
+          symbols: Meet at the old mill at six. The <code>positions</code> are the places that were
+          changed, counted from 0, here 3 and 12, and <code>count</code> is 2. With ten check
+          symbols the code corrects up to five wrong symbols.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the decoder corrects the word with few changes, the data is a Reed-Solomon word with
+          these settings. If it says that there are too many errors, the settings (the number of
+          check symbols, the preset) may be wrong, or the damage is too much. A word that has more
+          errors than the limit may be corrected to the wrong message.
+        </p>
+        <ul class="decide">
+          <li><a href="#stage-8">The code does not fit</a> (stage 8: Is it a BCH code word?)</li>
+        </ul>
+      </section>
+      <section id="stage-8" aria-labelledby="stage-8-h">
+        <h2 id="stage-8-h">Stage 8: Is it a BCH code word?</h2>
+        <p>
+          Binary BCH codes work on bits and are used for short words. A word that has errors can be
+          corrected up to a limit.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>hex:decode</code></li>
+          <li><code>bch:decode</code> with <code>preset</code> = <code>15-7</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/hex/decode/"><code>hex:decode</code></a>
+          </li>
+          <li>
+            <a href="/ops/bch/decode/"><code>bch:decode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY49bsRACEbvQu1IMP_MVaIUeIZZr1aJLXuLSJbvHlJEabZB8BB874Sx7jeFShMcT90OqO8nPO5fHSqsG0y_pcKi37VrW7saWeRYjLngiw6OIcbkhMLIRMTRocGODVMiQWtJEovvNhbKeVZmPxqGAtf0Imluy3_SJrt8mtIJ266HPm1P8S3b5Z8EjtZSd02UfRZuWe25Mhbh3qjMIZHPSL1EZJKITs2ZwkwYKYgMuD6uHw&amp;i=0YTRjMAo&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">a4c0</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the corrected message and the error positions</figcaption>
+          <pre class="code">
+{
+  &quot;message&quot;: &lt;1 bytes&gt;
+  &quot;codeword&quot;: &lt;2 bytes&gt;
+  &quot;positions&quot;: [
+    6
+    10
+  ]
+  &quot;count&quot;: 2
+}</pre>
+        </figure>
+        <p>
+          The word is two bytes, as the code is 15 bits long and is padded with zeros. The result
+          gives the positions of the bits that were flipped, counted from 0, here 6 and 10, and
+          <code>count</code> is 2. The corrected word and the message are shown by their size only.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the decoder finds the errors, the data is a BCH word of that preset. If it says that
+          there are too many errors, try another preset. That ends the guide.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

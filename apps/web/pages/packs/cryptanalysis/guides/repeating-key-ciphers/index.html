@@ -1,0 +1,966 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I break a repeating-key cipher? | Forge guides</title>
+    <meta
+      name="description"
+      content="Find the length of the key from the ciphertext alone, split the text into columns that are each a shift cipher, and read the key off the letter counts."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/cryptanalysis/guides/repeating-key-ciphers/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/cryptanalysis/">Cryptanalysis</a>
+      </p>
+      <h1>How do I break a repeating-key cipher?</h1>
+      <p class="lead">
+        Find the length of the key from the ciphertext alone, split the text into columns that are
+        each a shift cipher, and read the key off the letter counts.
+      </p>
+      <p class="tags"><span class="tag">Cryptanalysis pack</span></p>
+      <p>
+        Uses the Cryptanalysis pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        A repeating-key cipher, such as the Vigenere cipher or a repeating XOR, uses a short key
+        over and over. If the key is seven long, every seventh letter is shifted by the same amount.
+        Once you know the length, the text falls apart into columns that are each an easy shift
+        cipher.
+      </p>
+      <p>
+        The sample is a made-up English text about a ferry, in capital letters with no spaces. It
+        was made in Forge with the Vigenere encrypt operation and a keyword that this guide finds.
+        The guide first finds the length of the key, then each letter of it.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Does the text come from more than one alphabet?</a></li>
+        <li><a href="#stage-2">Which pieces of the ciphertext repeat?</a></li>
+        <li><a href="#stage-3">At which shifts does the text agree with itself?</a></li>
+        <li><a href="#stage-4">Which key lengths are the likeliest?</a></li>
+        <li><a href="#stage-5">What does one column of the text look like?</a></li>
+        <li>
+          <a href="#stage-6">Which letter is the commonest in the column, and so which shift?</a>
+        </li>
+        <li><a href="#stage-7">Does the key give text?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Does the text come from more than one alphabet?</h2>
+        <p>
+          A plain English text agrees with itself often: its common letters come up again and again.
+          A text enciphered with several alphabets agrees less often. The index of coincidence
+          measures this.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>analysis:index-of-coincidence</code> with <code>scope</code> =
+            <code>letters</code>, <code>normalise</code> = <code>false</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/analysis/index-of-coincidence/"
+              ><code>analysis:index-of-coincidence</code></a
+            >
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYxNDoMgEIXvMmtNQEp1uErTxQBDJUUw4KKN8e6lm5e8v--EUOqLwcgB2sF7A_M44R2zBwNlh-EvBihT-rbYTC_4M5YwuhKzi56z4z7aqdLWvyfkUjdKsXVkoNS4Y13Zu4PEx8G1wTXASm3tiUYhtXUOpylIccMFCW1gVMgqWCXFfXaOvNQa5RSEItTC-1lrG4ScFwXX8_oB&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the index of coincidence</figcaption>
+          <pre class="code">0.0460984134838018</pre>
+        </figure>
+        <p>
+          English gives about sixty-seven thousandths and random letters about thirty-eight
+          thousandths. The value here is 0.0460984134838018. It is well below English and nearer to
+          random, so more than one alphabet is in use.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A low value means that a repeating key is likely, so go on. A value like English means
+          that one alphabet is used, which is the substitution guide. If your data is bytes and not
+          letters, the XOR guide covers the same idea for bytes.
+        </p>
+        <p>Be careful with a short text. A few dozen letters give a value that jumps about.</p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">The value is low, near that of random letters</a> (stage 2: Which
+            pieces of the ciphertext repeat?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/substitution/"
+              >The value is high, near that of English</a
+            >
+            (the guide How do I break a substitution cipher?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/xor-and-known-plaintext/"
+              >The data is bytes, not letters</a
+            >
+            (the guide How do I break XOR when I know part of the plaintext?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Which pieces of the ciphertext repeat?</h2>
+        <p>
+          If the same piece of plain text falls at two places that are a multiple of the key length
+          apart, it is enciphered the same way both times, so the ciphertext repeats. The distances
+          between repeats are multiples of the key length.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>keylength:kasiski</code> with <code>min-length</code> = <code>5</code>,
+            <code>max-factor</code> = <code>40</code>, <code>letters-only</code> = <code>true</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/keylength/kasiski/"><code>keylength:kasiski</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1JYzbCoMwGIPfJdcKaqvWvsrYRQ9_VXSttB1MxHdfx25C8iXkggtxJsi2Qsp0JMjHhW31FhLhQPUTiY3OnfycF7mptKZtLcWhonqV_YWdcqaY6uD3EzLHN1V4qU_tlMkhQvKm5NXX_wvI_q6wqFQcnBId652btB6JrOZCGMe7kVsj-mboJtKWjwNzvCmIsc6I1qrBFGg0swL38_4C&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the repeats and the factors of their distances</figcaption>
+          <pre class="code">
+{
+  &quot;repeats&quot;: [
+    {
+      &quot;gram&quot;: &quot;OEXXY&quot;
+      &quot;position&quot;: 50
+      &quot;next&quot;: 148
+      &quot;distance&quot;: 98
+    }
+    {
+      &quot;gram&quot;: &quot;EXXYR&quot;
+      &quot;position&quot;: 51
+      &quot;next&quot;: 149
+      &quot;distance&quot;: 98
+    }
+    {
+      &quot;gram&quot;: &quot;TBMLV&quot;
+      &quot;position&quot;: 127
+      &quot;next&quot;: 365
+      &quot;distance&quot;: 238
+    }
+    {
+      &quot;gram&quot;: &quot;PSGAI&quot;
+      &quot;position&quot;: 189
+      &quot;next&quot;: 266
+      &quot;distance&quot;: 77
+    }
+  ]
+  &quot;factors&quot;: [
+    {
+      &quot;factor&quot;: 7
+      &quot;count&quot;: 4
+    }
+    {
+      &quot;factor&quot;: 2
+      &quot;count&quot;: 3
+    }
+    {
+      &quot;factor&quot;: 14
+      &quot;count&quot;: 3
+    }
+    {
+      &quot;factor&quot;: 11
+      &quot;count&quot;: 1
+    }
+    {
+      &quot;factor&quot;: 17
+      &quot;count&quot;: 1
+    }
+    {
+      &quot;factor&quot;: 34
+      &quot;count&quot;: 1
+    }
+  ]
+}</pre>
+        </figure>
+        <p>
+          The first list holds the repeats: the group of letters, where it starts, where it comes
+          again and the distance. Groups of five letters are used, because short groups repeat by
+          chance. The first two rows are one repeat, seen twice because the groups overlap. The
+          distances are 98, 238 and 77.
+        </p>
+        <p>
+          The second list tallies the factors of the distances. The factor 7 divides all four of
+          them, and the next highest counts are 2 and 14, with 3 each. 14 is a multiple of 7. Small
+          factors such as 2 divide many numbers by chance, so look for the largest factor that has a
+          high count.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          One factor that is shared by most of the distances is a good guess for the key length,
+          here 7. If the lists are empty, the text is too short for repeats of this size, or the key
+          is long. Try shorter groups, or go on to the next views, which do not need repeats.
+        </p>
+        <p>If the key is as long as the text, nothing repeats and this method gives nothing.</p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">One factor is shared by most of the distances</a> (stage 3: At which
+            shifts does the text agree with itself?)
+          </li>
+          <li>
+            <a href="#stage-3">There are no repeats, or no factor stands out</a> (stage 3: At which
+            shifts does the text agree with itself?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: At which shifts does the text agree with itself?</h2>
+        <p>
+          Line the text up against itself, moved along by some shift, and count how many places
+          agree. At a shift that is a multiple of the key length the same key letters meet, so the
+          text agrees with itself at about the rate of English with itself. At other shifts it does
+          not.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>keylength:autocorrelation</code> with <code>max-shift</code> = <code>30</code>,
+            <code>letters-only</code> = <code>true</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/keylength/autocorrelation/"><code>keylength:autocorrelation</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYxLDoMgFADv8tY0EUFBrtJ08YCHGD8YwKTGePfazaxm5oKQ8khgOINSaS9g3hfM0-bBQNqB_WFgpnOhbazR4FGTSznTgnVK2yPsmHF9ugsWqpVyeaVtOcHUfBCDFb-vEqdQwYjmZhCxxGfYWRqEE7pBMcjQaiU6hRy1452X2llpe6et6NEqOfg2OC-5HZTXTqCQXsP9uX8&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the coincidences at each shift</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;shift&quot;: 1
+    &quot;count&quot;: 27
+    &quot;compared&quot;: 561
+    &quot;rate-ppm&quot;: 48128
+  }
+  {
+    &quot;shift&quot;: 2
+    &quot;count&quot;: 21
+    &quot;compared&quot;: 560
+    &quot;rate-ppm&quot;: 37500
+  }
+  {
+    &quot;shift&quot;: 3
+    &quot;count&quot;: 32
+    &quot;compared&quot;: 559
+    &quot;rate-ppm&quot;: 57245
+  }
+  {
+    &quot;shift&quot;: 4
+    &quot;count&quot;: 30
+    &quot;compared&quot;: 558
+    &quot;rate-ppm&quot;: 53763
+  }
+  {
+    &quot;shift&quot;: 5
+    &quot;count&quot;: 19
+    &quot;compared&quot;: 557
+    &quot;rate-ppm&quot;: 34111
+  }
+  {
+    &quot;shift&quot;: 6
+    &quot;count&quot;: 25
+    &quot;compared&quot;: 556
+    &quot;rate-ppm&quot;: 44964
+  }
+  {
+    &quot;shift&quot;: 7
+    &quot;count&quot;: 39
+    &quot;compared&quot;: 555
+    &quot;rate-ppm&quot;: 70270
+  }
+  {
+    &quot;shift&quot;: 8
+    &quot;count&quot;: 23
+    &quot;compared&quot;: 554
+    &quot;rate-ppm&quot;: 41516
+  }
+  {
+    &quot;shift&quot;: 9
+    &quot;count&quot;: 24
+    &quot;compared&quot;: 553
+    &quot;rate-ppm&quot;: 43400
+  }
+  {
+    &quot;shift&quot;: 10
+    &quot;count&quot;: 27
+    &quot;compared&quot;: 552
+    &quot;rate-ppm&quot;: 48913
+  }
+  {
+    &quot;shift&quot;: 11
+    &quot;count&quot;: 23
+    &quot;compared&quot;: 551
+    &quot;rate-ppm&quot;: 41742
+  }
+  {
+    &quot;shift&quot;: 12
+    &quot;count&quot;: 16
+    &quot;compared&quot;: 550
+    &quot;rate-ppm&quot;: 29091
+  }
+  {
+    &quot;shift&quot;: 13
+    &quot;count&quot;: 20
+    &quot;compared&quot;: 549
+    &quot;rate-ppm&quot;: 36430
+  }
+  {
+    &quot;shift&quot;: 14
+    &quot;count&quot;: 26
+    &quot;compared&quot;: 548
+    &quot;rate-ppm&quot;: 47445
+  }
+  {
+    &quot;shift&quot;: 15
+    &quot;count&quot;: 18
+    &quot;compared&quot;: 547
+    &quot;rate-ppm&quot;: 32907
+  }
+  {
+    &quot;shift&quot;: 16
+    &quot;count&quot;: 14
+    &quot;compared&quot;: 546
+    &quot;rate-ppm&quot;: 25641
+  }
+  {
+    &quot;shift&quot;: 17
+    &quot;count&quot;: 26
+    &quot;compared&quot;: 545
+    &quot;rate-ppm&quot;: 47706
+  }
+  {
+    &quot;shift&quot;: 18
+    &quot;count&quot;: 24
+    &quot;compared&quot;: 544
+    &quot;rate-ppm&quot;: 44118
+  }
+  {
+    &quot;shift&quot;: 19
+    &quot;count&quot;: 25
+    &quot;compared&quot;: 543
+    &quot;rate-ppm&quot;: 46041
+  }
+  {
+    &quot;shift&quot;: 20
+    &quot;count&quot;: 15
+    &quot;compared&quot;: 542
+    &quot;rate-ppm&quot;: 27675
+  }
+  {
+    &quot;shift&quot;: 21
+    &quot;count&quot;: 34
+    &quot;compared&quot;: 541
+    &quot;rate-ppm&quot;: 62847
+  }
+  {
+    &quot;shift&quot;: 22
+    &quot;count&quot;: 24
+    &quot;compared&quot;: 540
+    &quot;rate-ppm&quot;: 44444
+  }
+  {
+    &quot;shift&quot;: 23
+    &quot;count&quot;: 18
+    &quot;compared&quot;: 539
+    &quot;rate-ppm&quot;: 33395
+  }
+  {
+    &quot;shift&quot;: 24
+    &quot;count&quot;: 32
+    &quot;compared&quot;: 538
+    &quot;rate-ppm&quot;: 59480
+  }
+  {
+    &quot;shift&quot;: 25
+    &quot;count&quot;: 19
+    &quot;compared&quot;: 537
+    &quot;rate-ppm&quot;: 35382
+  }
+  {
+    &quot;shift&quot;: 26
+    &quot;count&quot;: 16
+    &quot;compared&quot;: 536
+    &quot;rate-ppm&quot;: 29851
+  }
+  {
+    &quot;shift&quot;: 27
+    &quot;count&quot;: 23
+    &quot;compared&quot;: 535
+    &quot;rate-ppm&quot;: 42991
+  }
+  {
+    &quot;shift&quot;: 28
+    &quot;count&quot;: 37
+    &quot;compared&quot;: 534
+    &quot;rate-ppm&quot;: 69288
+  }
+  {
+    &quot;shift&quot;: 29
+    &quot;count&quot;: 24
+    &quot;compared&quot;: 533
+    &quot;rate-ppm&quot;: 45028
+  }
+  {
+    &quot;shift&quot;: 30
+    &quot;count&quot;: 15
+    &quot;compared&quot;: 532
+    &quot;rate-ppm&quot;: 28195
+  }
+]</pre>
+        </figure>
+        <p>
+          There is one record for each shift. The rate is in parts per million, so 70270 is about
+          seven percent. The highest rate is at shift 7, with 70270. The shifts 28 and 21 follow,
+          with 69288 and 62847, and both are multiples of 7.
+        </p>
+        <p>
+          Not every multiple stands out. Shift 14 has only 47445. Some other shifts are high by
+          chance, such as 24 with 59480 and 3 with 57245. A text of a few hundred letters is noisy,
+          so look for the peaks that are multiples of one number.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the high shifts are multiples of one number, that number is the key length or a divisor
+          of it. If no shift stands out, the text may be too short, or the key may be as long as the
+          text. This view agrees with the last one here: 7 again.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-4">The high shifts are multiples of one number</a> (stage 4: Which key
+            lengths are the likeliest?)
+          </li>
+          <li>
+            <a href="#stage-4">No shift stands out</a> (stage 4: Which key lengths are the
+            likeliest?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: Which key lengths are the likeliest?</h2>
+        <p>
+          The pack can combine the last two views. It scores each length by the autocorrelation and
+          by the mean index of coincidence of the columns, and ranks them.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>keylength:estimate</code> with <code>max-length</code> = <code>20</code>,
+            <code>top</code> = <code>5</code>, <code>letters-only</code> = <code>true</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/keylength/estimate/"><code>keylength:estimate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1JYzLDoMgFAX_5axpQhFB-ZWmi6tc1PgM0KTG-O_VdHMWM5lzIKyxY7inQMq8JbjXgXFYPBzWDeIeh5H3iZcu945THmbKfJmNIs1XcGDinDmmx7pMO1yOHxaY6fv4N3BKCuT7qDwFekoXgmTLjZW-VlVBWgemVteGQmhUZQvPhqVUXrVaW7JtLSvvWUlfmlBwVZiA833-AA&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the likeliest key lengths, best first</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;length&quot;: 7
+    &quot;score&quot;: 70443
+    &quot;ioc&quot;: 70615
+    &quot;autocorrelation&quot;: 70270
+  }
+  {
+    &quot;length&quot;: 3
+    &quot;score&quot;: 51611
+    &quot;ioc&quot;: 45976
+    &quot;autocorrelation&quot;: 57245
+  }
+  {
+    &quot;length&quot;: 17
+    &quot;score&quot;: 45722
+    &quot;ioc&quot;: 43738
+    &quot;autocorrelation&quot;: 47706
+  }
+  {
+    &quot;length&quot;: 19
+    &quot;score&quot;: 45253
+    &quot;ioc&quot;: 44465
+    &quot;autocorrelation&quot;: 46041
+  }
+  {
+    &quot;length&quot;: 11
+    &quot;score&quot;: 42791
+    &quot;ioc&quot;: 43839
+    &quot;autocorrelation&quot;: 41742
+  }
+]</pre>
+        </figure>
+        <p>
+          Each record has the length, a score, the index of the columns and the autocorrelation, all
+          in parts per million. Length 7 scores 70443 and the next best, length 3, scores 51611. The
+          columns of length 7 have an index of 70615, close to that of English, which is what the
+          right length gives. A length that is a multiple of a shorter good one is ranked below it,
+          so a multiple of 7 does not take the first place.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A clear gap between the first length and the rest, as here, is a good sign. If the scores
+          are close together, the text is too short for the statistics, and you will need more text.
+          If the first length is doubtful, the three views of the last stages should agree.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-5">One length scores well above the others</a> (stage 5: What does one
+            column of the text look like?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/what-kind-of-ciphertext/"
+              >No length scores well, or the text is short</a
+            >
+            (the guide What kind of ciphertext do I have?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: What does one column of the text look like?</h2>
+        <p>
+          With the length known, write the text in rows of that length. Each column was enciphered
+          with one key letter, so each is a simple shift of English. Take the third column, which
+          has every seventh letter starting from the third.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>bytes-slice:take-nth</code> with <code>n</code> = <code>7</code>,
+            <code>start</code> = <code>2</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bytes-slice/take-nth/"><code>bytes-slice:take-nth</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYxBDoMgFAXv8taaIBig_ypNFx_4VGOrRtg0xLtXN7OZzDTk7XgLaOhQquwF9GxY5jWBsO3obhDCr0rpy2eOQpUX6dc6XW7ng79X0rCC3H3go4L02WHiMl1helhjJGvHQ-bRZM0mqjDoqJ2KPPqgkskqifVWWaeCeE7Ru1Gn7JXxAefr_AM&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: every 7th letter, from the third</figcaption>
+          <pre class="code">
+RRRFZNEEQZUARFEGUABXRECRYARGUHGRAEURVFGBVFUGNRGBROERBNRAAPURGVUVNNHRRRGAORGEJYVR</pre>
+        </figure>
+        <p>
+          The result is that column. In the pipeline the start is counted from 0, so a start of 2 is
+          the third letter. Every letter shown was moved by the same key letter. The next stage
+          counts them.
+        </p>
+        <h3>Decide</h3>
+        <p>Go on and count the letters of the column.</p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-6">Go on to count the letters of the column</a> (stage 6: Which letter
+            is the commonest in the column, and so which shift?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">
+          Stage 6: Which letter is the commonest in the column, and so which shift?
+        </h2>
+        <p>
+          In a column that was shifted by one key letter, the commonest letter stands for the
+          commonest letter of English, which is e. The distance between the two is the shift, so it
+          gives the key letter.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>bytes-slice:take-nth</code> with <code>n</code> = <code>7</code>,
+            <code>start</code> = <code>2</code>
+          </li>
+          <li><code>analysis:frequency</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bytes-slice/take-nth/"><code>bytes-slice:take-nth</code></a>
+          </li>
+          <li>
+            <a href="/ops/analysis/frequency/"><code>analysis:frequency</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY47bsNADETvwloGuP_PVYIU3F0yEuzIslYpBEF3j9ykSjPN4M2bA-S5fjFkNUDfeOmQPw64T3ODDM8FhndkKPvG_dYfU-W80Z1v8zZe3UIrfV_IATPk8F6gdYOszwFG6uMFtuSNYdGBlJA1oslULEpXHbCSjQWbEWzso0cfsHCkVmOwuklEEwucwz93aKbH3qeeZeXXD891hz9jpUTapeZj9ILCbIkboXOhKcFi2AVbL5UtVkxKFX00rK1TFC5IeTg_z18&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the letter counts of the column</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;byte&quot;: 82
+    &quot;count&quot;: 19
+    &quot;percent&quot;: 23.45679012345679
+  }
+  {
+    &quot;byte&quot;: 71
+    &quot;count&quot;: 9
+    &quot;percent&quot;: 11.11111111111111
+  }
+  {
+    &quot;byte&quot;: 65
+    &quot;count&quot;: 7
+    &quot;percent&quot;: 8.641975308641975
+  }
+  {
+    &quot;byte&quot;: 69
+    &quot;count&quot;: 7
+    &quot;percent&quot;: 8.641975308641975
+  }
+  {
+    &quot;byte&quot;: 85
+    &quot;count&quot;: 7
+    &quot;percent&quot;: 8.641975308641975
+  }
+  {
+    &quot;byte&quot;: 78
+    &quot;count&quot;: 5
+    &quot;percent&quot;: 6.172839506172839
+  }
+  {
+    &quot;byte&quot;: 86
+    &quot;count&quot;: 5
+    &quot;percent&quot;: 6.172839506172839
+  }
+  {
+    &quot;byte&quot;: 66
+    &quot;count&quot;: 4
+    &quot;percent&quot;: 4.938271604938271
+  }
+  {
+    &quot;byte&quot;: 70
+    &quot;count&quot;: 4
+    &quot;percent&quot;: 4.938271604938271
+  }
+  {
+    &quot;byte&quot;: 72
+    &quot;count&quot;: 2
+    &quot;percent&quot;: 2.4691358024691357
+  }
+  {
+    &quot;byte&quot;: 79
+    &quot;count&quot;: 2
+    &quot;percent&quot;: 2.4691358024691357
+  }
+  {
+    &quot;byte&quot;: 89
+    &quot;count&quot;: 2
+    &quot;percent&quot;: 2.4691358024691357
+  }
+  {
+    &quot;byte&quot;: 90
+    &quot;count&quot;: 2
+    &quot;percent&quot;: 2.4691358024691357
+  }
+  {
+    &quot;byte&quot;: 10
+    &quot;count&quot;: 1
+    &quot;percent&quot;: 1.2345679012345678
+  }
+  {
+    &quot;byte&quot;: 67
+    &quot;count&quot;: 1
+    &quot;percent&quot;: 1.2345679012345678
+  }
+  {
+    &quot;byte&quot;: 74
+    &quot;count&quot;: 1
+    &quot;percent&quot;: 1.2345679012345678
+  }
+  {
+    &quot;byte&quot;: 80
+    &quot;count&quot;: 1
+    &quot;percent&quot;: 1.2345679012345678
+  }
+  {
+    &quot;byte&quot;: 81
+    &quot;count&quot;: 1
+    &quot;percent&quot;: 1.2345679012345678
+  }
+  {
+    &quot;byte&quot;: 88
+    &quot;count&quot;: 1
+    &quot;percent&quot;: 1.2345679012345678
+  }
+]</pre>
+        </figure>
+        <p>
+          The letter with byte 82 is R, and it comes 19 times, 23.45679012345679 percent. The next
+          is byte 71, G, with 9. R is far ahead. If R stands for e, the shift from e to R is
+          thirteen places, and the key letter is N.
+        </p>
+        <p>
+          Do the same for the other starts, 0, 1, 3, 4, 5 and 6. Some columns are less clear than
+          this one. In this sample the first column has two letters that tie for the top, so try
+          each.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          One letter far ahead gives you the key letter at once. If two letters are close, try each
+          and judge by the text it gives. If the counts are flat, the length may be wrong, or the
+          column too short: a key of the right length gives a few dozen letters or more for each
+          column.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-7">One letter stands out well above the rest</a> (stage 7: Does the key
+            give text?)
+          </li>
+          <li>
+            <a href="/packs/cryptanalysis/guides/what-kind-of-ciphertext/">The counts are flat</a>
+            (the guide What kind of ciphertext do I have?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: Does the key give text?</h2>
+        <p>Put the key letters together and decrypt the whole text.</p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>classical:vigenere-decrypt</code> with <code>key</code> = <code>LANTERN</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/classical/vigenere-decrypt/"><code>classical:vigenere-decrypt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYs9C4MwFEX_y5stPBNtTLYO3YpD6VY6vHypaDUkUhDxvzfC5Q73nrODX2LnQJUFpNWFBOq9wzjMFhQsAYqzFJiJUhoMTeo3dG520V2sM3ELayYCRfpmMXtuy_Dj1r7uzxaOAnpKfV4YMSa0wZIbxq1ELFEKzSqhvTeV8LaySPJM_hFrLWtufXNl2GjyvIHjc_wB&amp;i=1JZFZksAgCET_51aagBpxCSou9z_IkJkqv6zuftCA5x0CPMT9CILnZzNRR2slZ3-8gGyXnQ8MA9xs_BZYazOEdy2C3Y6f0b59rM54gzkhIDEn4bcyVtLHwMgo4KjN1tuQiq4ZMydv6DaRHOK1FhqlbwjY_gnZXAmOEeAwGZfZgGglmEqnNs9VjqvNmZCZlC5x1OxRMQddhMSTOE42xRgWuSgArZ1BlYgZMi__2D3F-frSRhOi_IX1fDk7WzYwRcJnx3tq9DVsHVC1iHnchhx1wLtz5KxY9U3Ll8XwyPYcE_TblFUvdgD8HoOdqcVBf9tCKjnNnlXZZcsKRj9VaSwv16DGkB9qY33Ym6V0i9nRV0gR923URhdBaoL94gUZ2iwX5Anw3sUHlHb0ACR0a699sq_sVXm-OQ9ObV7k1FSWUnvimuI4w6mhVT2VprzwLHlcp10b7UJyh2hvYLsed-rPLw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+EHRYIIEJLRTZVFEHRJYRLLTFBBVNNHZHVEVYGNGHIREUEGWSRQOEXXYREIQXXLEYSZHWKBQTUXTRFDEAZIIFLRRMVRQPRFPLFPLRERFRFVEGLSWSTSUVPFGSAAWWRYETBMLVZLRXXXFAEHRYEIFSOEXXYRNACMEZAVERIWRFXAYEFFBVIAPLZPSHRPVZGPSGAINRLTUXVKUPNHFFVEZFGKEMRWLRKWRAOAARVVCLIELXYNETUXFFNENRXHJBYWVGHPQLYFAIKVPSGAITNCGBWSNAEWVVIRAOAFDWKUPCUBPUEPNGHWZGYENKXYRDTRKRNUPNGAIWBRCBFIJVYHRKMETDAOXPCRGEERQZAFTRLSKULTBMLVEMONMWTNYHRTVYVXIAMLVRGEABRXGSEPKINJLSUXWKUPDRVOTBFNGLXYRNOVGWRAOSUTVVFLSVFTCRXENESWOCENWEEQDOHIFVSZRRMLVLDLRXTWRHPRHTCRZNGAIZFWAAWVVZPMOXVRGTMRPMKUZUGMLVSPREREEQQEJXVJGTLYPSLYOLVDIKBDERBXJGZP</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the text under the key</figcaption>
+          <pre class="code">
+THEFERRYLEAVESTHEQUAYATSIXEACHMORNINGANDRETURNSBEFORETHETIDETURNSMOSTOFTHEPASSENGERSARETRADERSWHOCARRYBASKETSOFFISHCLOTHANDSALTTOTHEMARKETONTHEFARSHORETHECAPTAINKEEPSASMALLBOOKINWHICHHEWRITESTHEWEATHERTHENUMBEROFTRAVELLERSANDANYREPAIRSTHATTHEBOATNEEDSONWINDYDAYSHETIESTHECARGODOWNTWICEANDASKSTHECHILDRENTOSITNEARTHESTERNWHENTHEFOGCOMESINHERINGSABELLEVERYMINUTESOTHATOTHERBOATSCANHEARHIMINTHEEVENINGTHECREWWASHESTHEDECKCOUNTSTHECOINSANDSHARESASIMPLEMEALOFBREADANDSOUPBEFORETHEYSLEEPFEWPEOPLEONTHEISLANDREMEMBERATIMEWITHOUTTHEFERRYANDFEWERSTILLWOULDLIKETOSEEITSTOP</pre>
+        </figure>
+        <p>
+          The key found from the seven columns is LANTERN. The result reads as English with the
+          spaces left out: THE FERRY LEAVES THE QUAY. If one key letter were wrong, every seventh
+          letter would be wrong, and the text would be broken at that rhythm.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If it reads as English, you are done. If it is broken at a regular rhythm, check the key
+          letter at that place. If the data was bytes and not letters, a repeating XOR works the
+          same way and the XOR guide takes it from here.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/cryptanalysis/guides/xor-and-known-plaintext/"
+              >The text is nonsense and the data is bytes, not letters</a
+            >
+            (the guide How do I break XOR when I know part of the plaintext?)
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>
