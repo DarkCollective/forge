@@ -154,16 +154,29 @@ test.describe("the search", () => {
     }
   });
 
-  test("the box is on the pack pages and finds an operation, with no guide list when nothing matches", async ({
+  test("the box is on the pack pages and finds an operation, with no guide list when no guide matches", async ({
     page,
+    request,
   }) => {
+    // The query is an operation name that no guide's title, summary or question contains, taken from the built index, so it
+    // does not depend on which guides exist.
+    const index = (await (await request.get("/ops/search-index.json")).json()) as {
+      ops: { name: string; path: string; source: string }[];
+      guides: { title: string; summary: string; stages: { question: string }[] }[];
+    };
+    const text = index.guides
+      .flatMap((g) => [g.title, g.summary, ...g.stages.map((s) => s.question)])
+      .join("\n")
+      .toLowerCase();
+    const op = index.ops.find(
+      (o) => o.source !== "core" && /^[a-z0-9]{5,}$/.test(o.name) && !text.includes(o.name),
+    );
+    if (op === undefined) throw new Error("every operation name occurs in a guide");
     await page.goto("/packs/");
-    await box(page).fill("enigma");
+    await box(page).fill(op.name);
     await expect(page.locator("#site-search-scope-button")).toBeVisible();
     await expect(page.locator("[data-site-search-status]")).toHaveText(/^\d+ operations? found/);
-    await expect(
-      page.locator('[data-site-search-results] a[href="/ops/enigma/encrypt/"]'),
-    ).toBeVisible();
+    await expect(page.locator(`[data-site-search-results] a[href="${op.path}"]`)).toBeVisible();
     await expect(page.locator("[data-site-search-guides]")).toBeHidden();
     await box(page).fill("zzzzqqqq");
     await expect(page.locator("[data-site-search-status]")).toHaveText(

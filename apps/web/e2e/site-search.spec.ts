@@ -64,7 +64,8 @@ test.describe("search on the reference site", () => {
     await expect(row).toHaveCount(1);
     await expect(row.locator("code")).toHaveText("enigma:encrypt");
     await expect(row).toContainText("in the Cipher machines pack");
-    await expect(status(page)).toHaveText(/^\d+ operations? found/);
+    // guides may match the word too, and are counted in the same line
+    await expect(status(page)).toHaveText(/^\d+ operations?( and \d+ guides?)? found/);
   });
 
   test("a core operation has no pack note", async ({ page }) => {
