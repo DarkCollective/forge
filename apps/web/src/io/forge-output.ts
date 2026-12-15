@@ -57,7 +57,15 @@ import {
   viewerState,
 } from "./viewers.js";
 import type { ExtOutput, Viewer, ViewerPlace } from "./viewers.js";
-import { ROOT_PATH, fitsPathLimit, indexPath, keyPath, registerBase } from "./value-path.js";
+import {
+  ROOT_PATH,
+  TABLE_ACTION_EVENT,
+  fitsPathLimit,
+  indexPath,
+  keyPath,
+  registerBase,
+} from "./value-path.js";
+import type { TableActionDetail } from "./value-path.js";
 import "./forge-hex-view.js";
 import "../shell/forge-menu.js";
 import type { MenuItem } from "../shell/forge-menu.js";
@@ -504,6 +512,15 @@ export class ForgeOutput extends LitElement {
       { place, compact, signal: controller.signal },
       { announce: (text) => queueMicrotask(() => actions.announce(text)) },
     );
+    // A table of the output offers Extract, Save as register and Copy path on its cells and rows (table-view.ts).
+    if (place === "output") {
+      node.addEventListener(TABLE_ACTION_EVENT, (e) => {
+        const { action, path, lastKey } = (e as CustomEvent<TableActionDetail>).detail;
+        if (action === "extract") this.extractEntry(path);
+        else if (action === "register") this.saveEntryAsRegister(path, lastKey);
+        else void this.copyPath(path);
+      });
+    }
     this.extNodes.set(value, { viewer, state, compact, place, node, controller });
     return html`${node}`;
   }

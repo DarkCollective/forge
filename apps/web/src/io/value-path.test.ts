@@ -14,7 +14,16 @@
  * limitations under the License.
  */
 import { describe, expect, it } from "vitest";
-import { ROOT_PATH, fitsPathLimit, indexPath, keyPath, registerBase } from "./value-path.js";
+import {
+  ROOT_PATH,
+  TABLE_ROW_KEY,
+  fitsPathLimit,
+  indexPath,
+  keyPath,
+  registerBase,
+  tableCellPath,
+  tableRowPath,
+} from "./value-path.js";
 
 describe("keyPath / indexPath", () => {
   it("writes names with a dot, from the root on", () => {
@@ -72,5 +81,34 @@ describe("registerBase", () => {
     const b = registerBase("a".repeat(31) + "-b");
     expect(b).toMatch(rule);
     expect(b.length).toBeLessThanOrEqual(32);
+  });
+});
+
+describe("tableRowPath / tableCellPath", () => {
+  it("writes a row as an index and a cell as a key of the row", () => {
+    expect(tableRowPath(0)).toBe("$[0]");
+    expect(tableRowPath(12)).toBe("$[12]");
+    expect(tableCellPath(2, "name")).toBe("$[2].name");
+    expect(tableCellPath(0, "_id-1")).toBe("$[0]._id-1");
+  });
+  it("writes odd column names as JSON strings", () => {
+    expect(tableCellPath(1, "first name")).toBe('$[1]["first name"]');
+    expect(tableCellPath(1, "")).toBe('$[1][""]');
+    expect(tableCellPath(1, 'say "hi"')).toBe('$[1]["say \\"hi\\""]');
+    expect(tableCellPath(1, "a.b")).toBe('$[1]["a.b"]');
+    expect(tableCellPath(3, "prénom")).toBe('$[3]["prénom"]');
+    expect(tableCellPath(3, "名前")).toBe('$[3]["名前"]');
+    expect(tableCellPath(3, "😀")).toBe('$[3]["😀"]');
+  });
+  it("keeps numeric-looking column names as strings, never as indexes", () => {
+    expect(tableCellPath(0, "0")).toBe('$[0]["0"]');
+    expect(tableCellPath(0, "2024")).toBe('$[0]["2024"]');
+    expect(tableCellPath(0, "-1")).toBe('$[0]["-1"]');
+    expect(tableCellPath(0, "1e3")).toBe('$[0]["1e3"]');
+  });
+  it("gives register names by the same rule", () => {
+    expect(registerBase(TABLE_ROW_KEY)).toBe("row");
+    expect(registerBase("First Name")).toBe("first-name");
+    expect(registerBase("2024")).toBe("value");
   });
 });

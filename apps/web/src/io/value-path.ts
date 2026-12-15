@@ -61,3 +61,31 @@ export function registerBase(lastKey: string | null): string {
     .replace(/-+$/, "");
   return dashed === "" ? "value" : dashed;
 }
+
+// ---- tables ---------------------------------------------------------------------------------------
+// `value:get` reads a table as a list of records, one per row, keyed by column name (packages/ops/README.md), so a
+// cell is `$[row].column` and a row is `$[row]`. The row is the index in the table's data (from 0): the view never
+// sorts, and the number in its row header is that index plus one.
+
+/** The base of the register name of a whole row. */
+export const TABLE_ROW_KEY = "row";
+
+/** The path of row `row` (from 0) of a table. */
+export function tableRowPath(row: number): string {
+  return indexPath(ROOT_PATH, row);
+}
+
+/** The path of the cell of column `column` (by name) in row `row` (from 0) of a table. */
+export function tableCellPath(row: number, column: string): string {
+  return keyPath(tableRowPath(row), column);
+}
+
+/** The event with which the table view asks the output pane for an action on a cell or a row. */
+export const TABLE_ACTION_EVENT = "forge-table-action";
+
+/** What the event carries: the action, the path, and the base of the register name (the column name, or `row`). */
+export interface TableActionDetail {
+  readonly action: "extract" | "register" | "copy";
+  readonly path: string;
+  readonly lastKey: string;
+}

@@ -41,6 +41,11 @@ import {
   windowRange,
 } from "./table-model.js";
 import type { GridPos, TableViewData } from "./table-model.js";
+import "../shell/forge-menu.js";
+import type { MenuItem } from "../shell/forge-menu.js";
+import type { MenuSelectDetail } from "../state/events.js";
+import { TABLE_ACTION_EVENT, TABLE_ROW_KEY, tableCellPath, tableRowPath } from "./value-path.js";
+import type { TableActionDetail } from "./value-path.js";
 import { registerViewer } from "./viewers.js";
 import type { ExtOutput, Viewer, ViewerContext } from "./viewers.js";
 
@@ -58,6 +63,17 @@ const SHEET_TEXT = `
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.tools[hidden], forge-menu[hidden] { display: none; }
+.where { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); color: var(--text); }
 .hint {
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
@@ -186,12 +202,16 @@ class TableGrid {
   private first = -1;
   private end = -1;
   private viewport = 28 * 16;
+  /** The actions of the active cell or row (the output of a successful run only), else null. */
+  private readonly menu: HTMLElementTagNameMap["forge-menu"] | null;
+  private readonly where: HTMLElement | null;
 
   constructor(
     private readonly view: TableViewData,
     /** Per column: true when it holds a decimal kept as text (`str`, origin `NUMBER`). */
     private readonly decimal: readonly boolean[],
     signal: AbortSignal,
+    withActions = false,
   ) {
     this.rows = view.rows.length;
     this.cols = view.columns.length;
@@ -229,6 +249,25 @@ class TableGrid {
       const note = el("p", "note", DECIMAL_NOTE);
       note.id = DECIMAL_NOTE_ID;
       root.append(note);
+    }
+    if (withActions && this.rows > 0 && this.cols > 0) {
+      const tools = el("div", "tools");
+      this.where = el("span", "where");
+      this.menu = document.createElement("forge-menu");
+      this.menu.align = "start";
+      const trigger = el("span", undefined, "Actions");
+      trigger.slot = "trigger";
+      this.menu.append(trigger);
+      this.menu.addEventListener("forge-menu-select", (e) => {
+        e.stopPropagation();
+        this.onAction((e as CustomEvent<MenuSelectDetail>).detail.id);
+      });
+      tools.append(this.menu, this.where);
+      root.append(tools);
+      this.refreshActions();
+    } else {
+      this.menu = null;
+      this.where = null;
     }
     root.append(this.scroll);
     const hint = limitHint(view);
@@ -353,6 +392,60 @@ class TableGrid {
     if (prev !== null && prev !== target) prev.tabIndex = -1;
     this.active = { row: Number(r), col: Number(c) };
     if (target !== null && target !== undefined) target.tabIndex = 0;
+    this.refreshActions();
+  }
+
+  /** The path and register base of the active cell (`$[r].column`) or row header (`$[r]`), else null. */
+  private activeTarget(): { path: string; lastKey: string } | null {
+    const { row, col } = this.active;
+    if (row < 1) return null;
+    // `row` counts from 1 and the header is row 0; the data index is `row - 1` (the view never sorts or pages).
+    if (col === 0) return { path: tableRowPath(row - 1), lastKey: TABLE_ROW_KEY };
+    const name = this.view.columns[col - 1]?.name;
+    return name === undefined ? null : { path: tableCellPath(row - 1, name), lastKey: name };
+  }
+
+  /** Points the actions button at the active cell or row: its label, its path, and whether it shows at all. */
+  private refreshActions(): void {
+    if (this.menu === null || this.where === null) return;
+    const target = this.activeTarget();
+    this.menu.hidden = target === null;
+    if (target === null) {
+      this.where.textContent = "Select a cell or a row number for its actions";
+      return;
+    }
+    const items: MenuItem[] = [
+      { id: "extract", label: "Extract" },
+      { id: "register", label: "Save as register" },
+      { id: "copy", label: "Copy path" },
+    ];
+    this.menu.label = `Actions for ${target.path}`;
+    this.menu.items = items;
+    this.where.textContent = `${target.path} (Enter opens the actions)`;
+  }
+
+  private onAction(id: string): void {
+    const target = this.activeTarget();
+    if (target === null) return;
+    if (id !== "extract" && id !== "register" && id !== "copy") return;
+    this.host.dispatchEvent(
+      new CustomEvent<TableActionDetail>(TABLE_ACTION_EVENT, {
+        bubbles: true,
+        composed: true,
+        detail: { action: id, path: target.path, lastKey: target.lastKey },
+      }),
+    );
+    // The menu gave the focus back to its button: the grid keeps the place the user was at.
+    (this.cellAt(this.active) ?? this.scroll).focus({ preventScroll: true });
+  }
+
+  /** Opens the actions of the active cell or row by keyboard. False when there are none. */
+  private openActions(): boolean {
+    if (this.menu === null || this.menu.hidden) return false;
+    const button = this.menu.shadowRoot?.querySelector<HTMLButtonElement>("button[aria-haspopup]");
+    if (button === null || button === undefined) return false;
+    button.click();
+    return true;
   }
 
   /** Scrolls so that the data row is fully visible between the sticky header and the bottom edge. */
@@ -368,6 +461,15 @@ class TableGrid {
 
   private onKey(e: KeyboardEvent): void {
     if (e.altKey || e.metaKey) return;
+    // Enter, the context-menu key and Shift+F10 open the actions of the cell, as they do for a native grid.
+    if (
+      (e.key === "Enter" && !e.ctrlKey && !e.shiftKey) ||
+      e.key === "ContextMenu" ||
+      (e.key === "F10" && e.shiftKey)
+    ) {
+      if (this.openActions()) e.preventDefault();
+      return;
+    }
     if ((e.key === "c" || e.key === "C") && e.ctrlKey) {
       const cell = this.cellAt(this.active);
       const r = this.active.row;
@@ -409,7 +511,12 @@ class TableGrid {
 export function renderTable(output: ExtOutput, ctx: ViewerContext): HTMLElement {
   if (!isTableView(output.view)) throw new TypeError("the table has no view data");
   const origins = columnOrigins(output.text);
-  return new TableGrid(output.view, decimalColumns(output.view.columns, origins), ctx.signal).host;
+  return new TableGrid(
+    output.view,
+    decimalColumns(output.view.columns, origins),
+    ctx.signal,
+    ctx.place === "output",
+  ).host;
 }
 
 export const tableViewer: Viewer = {
