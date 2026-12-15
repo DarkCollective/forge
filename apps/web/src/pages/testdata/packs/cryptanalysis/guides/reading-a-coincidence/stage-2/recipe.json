@@ -1,0 +1,4 @@
+{
+  "forge": 1,
+  "steps": [{ "kind": "op", "op": "subsolve:score", "params": {} }]
+}

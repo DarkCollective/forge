@@ -20,7 +20,7 @@
 // Everything that is data (titles, tab contents, results, op names) goes through `escapeText`. The only unescaped
 // markup is the prose of an example (prose.html), which the repository's authors write, and the template.
 import { escapeText } from "./html.js";
-import { SITE_ORIGIN, opNames } from "./examples-fs.js";
+import { SITE_ORIGIN, flCalls, opNames } from "./examples-fs.js";
 import type { ExampleFiles, InputMeta, ProseSection, ResultFile } from "./examples-fs.js";
 import { relixReferenceUrl } from "./relix-links.js";
 import { slugSegment } from "./slug.js";
@@ -42,14 +42,6 @@ export interface UsedOp {
   readonly via: readonly ("step" | "fl")[];
 }
 
-function strings(node: unknown, out: string[]): void {
-  if (typeof node === "string") out.push(node);
-  else if (Array.isArray(node)) for (const x of node) strings(x, out);
-  else if (node !== null && typeof node === "object") {
-    for (const v of Object.values(node)) strings(v, out);
-  }
-}
-
 /**
  * The operations of a recipe: its steps (`op`, lanes included) and the Forge words that Relix text calls as
  * `fl.<vocab>.<name>`, in order of first use, each once. Fails when a name is not an operation of the catalogue.
@@ -65,18 +57,7 @@ export function usedOps(recipe: unknown, env: PageEnv, slug = "?"): UsedOp[] {
     found.set(qname, (found.get(qname) ?? new Set()).add(via));
   };
   for (const qname of opNames(recipe)) add(qname, "step");
-  const texts: string[] = [];
-  strings((recipe as { steps?: unknown } | null)?.steps, texts);
-  for (const t of texts) {
-    // `fl.<vocab>.<word>` writes a hyphen as an underscore (RELIX.md section 6.2); names of operations have no underscore, so
-    // turning every `_` back into `-` is the reverse.
-    for (const m of t.matchAll(/\bfl\.([a-z0-9_-]+)\.([a-z0-9_-]+)/g)) {
-      add(
-        `${(m[1] as string).replaceAll("_", "-")}:${(m[2] as string).replaceAll("_", "-")}`,
-        "fl",
-      );
-    }
-  }
+  for (const qname of flCalls(recipe)) add(qname, "fl");
   return [...found].map(([qname, via]) => {
     const at = qname.indexOf(":");
     return {
@@ -91,6 +72,17 @@ export function usedOps(recipe: unknown, env: PageEnv, slug = "?"): UsedOp[] {
 /** Whether the recipe has steps of the Relix vocabulary. */
 export function usesRelix(recipe: unknown): boolean {
   return opNames(recipe).some((q) => q.startsWith("relix:"));
+}
+
+/** The path of the page of an example: `/examples/<slug>/`, or `/packs/<id>/examples/<slug>/` for the example of a pack. */
+export function examplePath(ex: Pick<ExampleFiles, "pack" | "slug">): string {
+  return ex.pack === null ? `/examples/${ex.slug}/` : `/packs/${ex.pack}/examples/${ex.slug}/`;
+}
+
+/** "the Relix pack", "the A and B packs", "the A, B and C packs". */
+export function packsPhrase(names: readonly string[]): string {
+  if (names.length === 1) return `the ${names[0]} pack`;
+  return `the ${names.slice(0, -1).join(", ")} and ${names.at(-1)} packs`;
 }
 
 /** The label of the tag: "Forge", or "Forge + Relix". */
@@ -333,8 +325,8 @@ export function exampleMain(ex: ExampleFiles, fragment: string, env: PageEnv): s
     `<p class="lead">${escapeText(ex.meta.summary)}</p>`,
     `<p class="tags"><span class="tag">${escapeText(tagLabel(ex.meta.tags))}</span></p>`,
     prose(ex, "intro", true),
-    relix
-      ? `<p>The pipeline uses the Relix pack, which Forge asks to turn on when you open it. Everything runs in your browser.</p>`
+    ex.meta.tags.length > 1
+      ? `<p>The pipeline uses ${escapeText(packsPhrase(ex.meta.tags.slice(1)))}, which Forge asks to turn on when you open it. Everything runs in your browser.</p>`
       : `<p>The pipeline uses only Forge's own operations, so no pack is needed. Everything runs in your browser.</p>`,
     `<p class="action"><a class="button" href="/#${escapeText(fragment)}">Open in Forge</a></p>`,
     clearNotice(ex.meta.input !== undefined, ex.meta.tabs.length),
@@ -370,7 +362,7 @@ export function indexMain(examples: readonly ExampleFiles[], env: PageEnv): stri
     const uses = usedOps(ex.recipe, env, ex.slug)
       .map((o) => `<code>${escapeText(o.qname)}</code>`)
       .join(", ");
-    return `<li class="card"><h2><a href="/examples/${ex.slug}/">${escapeText(ex.meta.title)}</a></h2><p>${escapeText(ex.meta.summary)}</p><p class="tags"><span class="tag">${escapeText(tagLabel(ex.meta.tags))}</span> <span class="uses">Uses: ${uses}</span></p></li>`;
+    return `<li class="card"><h2><a href="${examplePath(ex)}">${escapeText(ex.meta.title)}</a></h2><p>${escapeText(ex.meta.summary)}</p><p class="tags"><span class="tag">${escapeText(tagLabel(ex.meta.tags))}</span> <span class="uses">Uses: ${uses}</span></p></li>`;
   });
   return [
     `<main id="main" class="page examples">`,
@@ -407,7 +399,7 @@ export function fillTemplate(template: string, parts: PageParts): string {
     `<meta name="description" content="${escapeText(parts.description)}" />`,
     `<link rel="canonical" href="${escapeText(SITE_ORIGIN + parts.path)}" />`,
   ].join("\n    ");
-  const current = `aria-current="${parts.path === "/examples/" ? "page" : "true"}"`;
+  const current = `aria-current="${parts.path === "/examples/" || parts.path === "/packs/" ? "page" : "true"}"`;
   return template
     .split(HEAD_MARKER)
     .join(head)
@@ -427,7 +419,7 @@ export function examplePage(
   return fillTemplate(template, {
     title: `${ex.meta.title} | Forge examples`,
     description: ex.meta.description ?? ex.meta.summary,
-    path: `/examples/${ex.slug}/`,
+    path: examplePath(ex),
     main: exampleMain(ex, fragment, env),
   });
 }

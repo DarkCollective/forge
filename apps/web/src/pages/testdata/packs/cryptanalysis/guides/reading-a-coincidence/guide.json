@@ -1,0 +1,22 @@
+{
+  "title": "How do I tell a shifted text from a plain one?",
+  "summary": "Count how often two letters of a text agree, then score the text for English.",
+  "order": 10,
+  "packs": ["cryptanalysis"],
+  "stages": [
+    {
+      "question": "How often do two letters of this text agree?",
+      "input": { "file": "sample.txt", "format": "text" },
+      "pipeline": "stage-1/recipe.json",
+      "result": { "view": "text", "caption": "The result: the index of coincidence" },
+      "next": [{ "when": "Read the English score next", "to": "stage-2" }]
+    },
+    {
+      "question": "Does the text score as English?",
+      "input": { "file": "sample.txt", "format": "text" },
+      "pipeline": "stage-2/recipe.json",
+      "result": { "view": "text", "caption": "The result: the English score" },
+      "next": []
+    }
+  ]
+}

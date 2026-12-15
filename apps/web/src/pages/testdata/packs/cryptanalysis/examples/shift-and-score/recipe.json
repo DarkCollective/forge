@@ -1,0 +1,7 @@
+{
+  "forge": 1,
+  "steps": [
+    { "kind": "op", "op": "classical:rot", "params": { "amount": 23 } },
+    { "kind": "op", "op": "subsolve:score", "params": {} }
+  ]
+}

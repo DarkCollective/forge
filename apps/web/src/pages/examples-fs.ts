@@ -62,8 +62,8 @@ export interface ExampleMeta {
   readonly description?: string;
   /** Position on the index, smallest first; ties go by slug. */
   readonly order: number;
-  /** "Forge" and, when the recipe has Relix steps, "Relix". */
-  readonly tags: readonly ("Forge" | "Relix")[];
+  /** "Forge" and the name of each pack the pipeline needs, in id order (`["Forge", "Relix"]`). Derived and checked. */
+  readonly tags: readonly string[];
   readonly input?: InputMeta;
   readonly tabs: readonly TabMeta[];
   readonly result: { readonly view: ResultView; readonly caption: string };
@@ -84,7 +84,12 @@ export type ProseSection = (typeof PROSE_SECTIONS)[number];
 
 export interface ExampleFiles {
   readonly slug: string;
+  /** The id of the pack the example lives in (`packs/<id>/examples/<slug>/`), or null for a core example. */
+  readonly pack: string | null;
+  /** The directory of the files the author writes. */
   readonly dir: string;
+  /** The directory of the generated files (result.json, relix.txt, index.html): `dir` for a core example. */
+  readonly outDir: string;
   readonly meta: ExampleMeta;
   readonly recipe: unknown;
   readonly prose: Readonly<Partial<Record<ProseSection, string>>>;
@@ -114,6 +119,28 @@ export function opNames(recipe: unknown): string[] {
   return out;
 }
 
+/**
+ * The operations that the text of a recipe calls as `fl.<vocab>.<name>` (inside a Relix expression), in order, with repeats.
+ * An underscore in the call is a hyphen in the name (RELIX.md section 6.2): `fl.datetime.from_unix` is `datetime:from-unix`.
+ */
+export function flCalls(recipe: unknown): string[] {
+  const texts: string[] = [];
+  const walk = (node: unknown): void => {
+    if (typeof node === "string") texts.push(node);
+    else if (Array.isArray(node)) for (const x of node) walk(x);
+    else if (node !== null && typeof node === "object")
+      for (const v of Object.values(node)) walk(v);
+  };
+  walk((recipe as { steps?: unknown } | null)?.steps);
+  const out: string[] = [];
+  for (const t of texts) {
+    for (const m of t.matchAll(/\bfl\.([a-z0-9_-]+)\.([a-z0-9_-]+)/g)) {
+      out.push(`${(m[1] as string).replaceAll("_", "-")}:${(m[2] as string).replaceAll("_", "-")}`);
+    }
+  }
+  return out;
+}
+
 /** Whether the recipe has a step of a vocabulary (`relix:project`). */
 export function recipeUsesVocab(recipe: unknown, vocab: string): boolean {
   return opNames(recipe).some((qname) => qname.startsWith(`${vocab}:`));
@@ -135,40 +162,91 @@ export function countSteps(recipe: unknown): number {
   return n;
 }
 
-function fail(slug: string, message: string): never {
-  throw new Error(`examples/${slug}: ${message}`);
+/** Where a message comes from: `examples/<slug>` and `example.json`, or `guides/<slug>` and `guide.json`. */
+export interface Scope {
+  readonly dir: string;
+  readonly file: string;
 }
 
-function isRecord(x: unknown): x is Record<string, unknown> {
+function fail(slug: string, message: string, scope: Scope = EXAMPLE_SCOPE): never {
+  throw new Error(`${scope.dir}/${slug}: ${message}`);
+}
+
+const EXAMPLE_SCOPE: Scope = { dir: "examples", file: "example.json" };
+export const GUIDE_SCOPE: Scope = { dir: "guides", file: "guide.json" };
+
+export function isRecord(x: unknown): x is Record<string, unknown> {
   return x !== null && typeof x === "object" && !Array.isArray(x);
 }
 
-function str(slug: string, where: string, v: unknown): string {
+/** A non-empty string of a JSON file. */
+export function str(slug: string, where: string, v: unknown, scope: Scope = EXAMPLE_SCOPE): string {
   if (typeof v !== "string" || v.trim() === "") {
-    return fail(slug, `example.json: ${where} must be a non-empty string`);
+    return fail(slug, `${scope.file}: ${where} must be a non-empty string`, scope);
   }
   return v;
 }
 
-function inputMeta(slug: string, where: string, v: unknown): InputMeta {
-  if (!isRecord(v)) return fail(slug, `example.json: ${where} must be an object`);
-  const file = str(slug, `${where}.file`, v["file"]);
-  if (!/^[A-Za-z0-9._-]+$/.test(file) || file === "example.json") {
-    fail(slug, `example.json: ${where}.file must be a plain file name of the directory`);
+/** An input or a tab of example.json or guide.json: `{ file, format, limit?, caption? }`. */
+export function inputMeta(
+  slug: string,
+  where: string,
+  v: unknown,
+  scope: Scope = EXAMPLE_SCOPE,
+): InputMeta {
+  if (!isRecord(v)) return fail(slug, `${scope.file}: ${where} must be an object`, scope);
+  const file = str(slug, `${where}.file`, v["file"], scope);
+  if (!/^[A-Za-z0-9._-]+$/.test(file) || file === scope.file) {
+    fail(slug, `${scope.file}: ${where}.file must be a plain file name of the directory`, scope);
   }
   const format = v["format"] as SampleFormat;
   if (!SAMPLE_FORMATS.includes(format)) {
-    fail(slug, `example.json: ${where}.format must be one of ${SAMPLE_FORMATS.join(", ")}`);
+    fail(slug, `${scope.file}: ${where}.format must be one of ${SAMPLE_FORMATS.join(", ")}`, scope);
   }
   const limit = v["limit"];
   if (limit !== undefined && (!Number.isInteger(limit) || (limit as number) < 1)) {
-    fail(slug, `example.json: ${where}.limit must be a positive integer`);
+    fail(slug, `${scope.file}: ${where}.limit must be a positive integer`, scope);
   }
   return {
     file,
     format,
     ...(limit === undefined ? {} : { limit: limit as number }),
-    ...(v["caption"] === undefined ? {} : { caption: str(slug, `${where}.caption`, v["caption"]) }),
+    ...(v["caption"] === undefined
+      ? {}
+      : { caption: str(slug, `${where}.caption`, v["caption"], scope) }),
+  };
+}
+
+/** The tabs of example.json or guide.json: a list of `{ name, file, format, ... }` with distinct names. */
+export function tabsMeta(slug: string, value: unknown, scope: Scope = EXAMPLE_SCOPE): TabMeta[] {
+  const tabsIn = value ?? [];
+  if (!Array.isArray(tabsIn)) return fail(slug, `${scope.file}: tabs must be a list`, scope);
+  const tabs: TabMeta[] = tabsIn.map((t: unknown, i: number) => ({
+    ...inputMeta(slug, `tabs[${i}]`, t, scope),
+    name: str(slug, `tabs[${i}].name`, (t as Record<string, unknown>)["name"], scope),
+  }));
+  if (new Set(tabs.map((t) => t.name)).size !== tabs.length) {
+    fail(slug, `${scope.file}: two tabs have the same name`, scope);
+  }
+  return tabs;
+}
+
+/** `result: { view, caption }` of example.json or guide.json. */
+export function resultMeta(
+  slug: string,
+  result: unknown,
+  scope: Scope = EXAMPLE_SCOPE,
+): { view: ResultView; caption: string } {
+  if (!isRecord(result) || !RESULT_VIEWS.includes(result["view"] as ResultView)) {
+    return fail(
+      slug,
+      `${scope.file}: result.view must be one of ${RESULT_VIEWS.join(", ")}`,
+      scope,
+    );
+  }
+  return {
+    view: result["view"] as ResultView,
+    caption: str(slug, "result.caption", result["caption"], scope),
   };
 }
 
@@ -198,25 +276,20 @@ export function parseMeta(slug: string, value: unknown): ExampleMeta {
   const okTags =
     Array.isArray(tags) &&
     tags[0] === "Forge" &&
-    (tags.length === 1 || (tags.length === 2 && tags[1] === "Relix"));
-  if (!okTags) fail(slug, 'example.json: tags must be ["Forge"] or ["Forge", "Relix"]');
-  const tabsIn = value["tabs"] ?? [];
-  if (!Array.isArray(tabsIn)) return fail(slug, "example.json: tabs must be a list");
-  const tabs: TabMeta[] = tabsIn.map((t: unknown, i: number) => ({
-    ...inputMeta(slug, `tabs[${i}]`, t),
-    name: str(slug, `tabs[${i}].name`, (t as Record<string, unknown>)["name"]),
-  }));
-  if (new Set(tabs.map((t) => t.name)).size !== tabs.length) {
-    fail(slug, "example.json: two tabs have the same name");
+    tags.every((t) => typeof t === "string" && t.trim() !== "") &&
+    new Set(tags).size === tags.length;
+  if (!okTags) {
+    fail(
+      slug,
+      'example.json: tags must be ["Forge"] and then the name of each pack, as in ["Forge", "Relix"]',
+    );
   }
+  const tabs = tabsMeta(slug, value["tabs"]);
   const input = value["input"] === undefined ? undefined : inputMeta(slug, "input", value["input"]);
   if (input === undefined && tabs.length === 0) {
     fail(slug, "example.json: the example has no input and no tabs");
   }
-  const result = value["result"];
-  if (!isRecord(result) || !RESULT_VIEWS.includes(result["view"] as ResultView)) {
-    return fail(slug, `example.json: result.view must be one of ${RESULT_VIEWS.join(", ")}`);
-  }
+  const result = resultMeta(slug, value["result"]);
   return {
     title,
     summary,
@@ -227,24 +300,33 @@ export function parseMeta(slug: string, value: unknown): ExampleMeta {
     tags: tags as ExampleMeta["tags"],
     ...(input === undefined ? {} : { input }),
     tabs,
-    result: {
-      view: result["view"] as ResultView,
-      caption: str(slug, "result.caption", result["caption"]),
-    },
+    result,
   };
 }
 
-/** The sections of prose.html: each starts at a `<!--prose:NAME-->` line. Text before the first marker is an error. */
-export function parseProse(slug: string, text: string): Partial<Record<ProseSection, string>> {
-  const out: Partial<Record<ProseSection, string>> = {};
-  const parts = text.split(/^<!--prose:([a-z]+)-->[ \t]*$/m);
+/**
+ * The sections of prose.html: each starts at a `<!--prose:NAME-->` line. Text before the first marker is an error, and so is
+ * a name that is not in `allowed` or a section twice. `scope` names the kind of directory in the messages.
+ */
+export function parseProse(
+  slug: string,
+  text: string,
+  allowed: readonly string[] = PROSE_SECTIONS,
+  scope = "examples",
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  const parts = text.split(/^<!--prose:([a-z0-9:-]+)-->[ \t]*$/m);
   if ((parts[0] ?? "").trim() !== "") {
-    fail(slug, "prose.html: text before the first <!--prose:NAME--> marker");
+    throw new Error(`${scope}/${slug}: prose.html: text before the first <!--prose:NAME--> marker`);
   }
   for (let i = 1; i < parts.length; i += 2) {
-    const name = parts[i] as ProseSection;
-    if (!PROSE_SECTIONS.includes(name)) fail(slug, `prose.html: unknown section "${name}"`);
-    if (out[name] !== undefined) fail(slug, `prose.html: section "${name}" twice`);
+    const name = parts[i] as string;
+    if (!allowed.includes(name)) {
+      throw new Error(`${scope}/${slug}: prose.html: unknown section "${name}"`);
+    }
+    if (out[name] !== undefined) {
+      throw new Error(`${scope}/${slug}: prose.html: section "${name}" twice`);
+    }
     out[name] = (parts[i + 1] ?? "").trim();
   }
   return out;
@@ -262,6 +344,13 @@ function optional(dir: string, file: string): string | null {
   return existsSync(join(dir, file)) ? readFileSync(join(dir, file), "utf8") : null;
 }
 
+/** Where the generated files of the examples of a pack are, and which pack they belong to. */
+export interface ExampleOrigin {
+  /** The directory of the generated files, `<generated>/<slug>/`; the example's own directory when absent. */
+  readonly generatedRoot?: string;
+  readonly pack?: string;
+}
+
 /** The slugs of the examples (directories with an example.json), in index order. */
 export function listExamples(root: string = EXAMPLES_ROOT): string[] {
   const slugs = readdirSync(root, { withFileTypes: true })
@@ -275,7 +364,11 @@ export function listExamples(root: string = EXAMPLES_ROOT): string[] {
 }
 
 /** Reads one example. Throws, naming the file, when something is missing or malformed. */
-export function readExample(slug: string, root: string = EXAMPLES_ROOT): ExampleFiles {
+export function readExample(
+  slug: string,
+  root: string = EXAMPLES_ROOT,
+  origin: ExampleOrigin = {},
+): ExampleFiles {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
     fail(slug, "the directory name must be a slug (a-z, 0-9, -)");
   }
@@ -289,18 +382,21 @@ export function readExample(slug: string, root: string = EXAMPLES_ROOT): Example
       return fail(slug, `${file} is missing (example.json names it)`);
     return new Uint8Array(readFileSync(join(dir, file)));
   };
-  const resultText = optional(dir, "result.json");
+  const outDir = origin.generatedRoot === undefined ? dir : join(origin.generatedRoot, slug);
+  const resultText = optional(outDir, "result.json");
   return {
     slug,
+    pack: origin.pack ?? null,
     dir,
+    outDir,
     meta,
     recipe,
-    prose: parseProse(slug, proseText),
+    prose: parseProse(slug, proseText) as Partial<Record<ProseSection, string>>,
     input: meta.input === undefined ? null : read(meta.input.file),
     tabs: meta.tabs.map((t) => ({ name: t.name, bytes: read(t.file) })),
     result: resultText === null ? null : (JSON.parse(resultText) as ResultFile),
-    relixText: optional(dir, "relix.txt"),
-    pageHtml: optional(dir, "index.html"),
+    relixText: optional(outDir, "relix.txt"),
+    pageHtml: optional(outDir, "index.html"),
   };
 }
 

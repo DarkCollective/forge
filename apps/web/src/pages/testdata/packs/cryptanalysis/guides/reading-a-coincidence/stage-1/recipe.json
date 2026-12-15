@@ -1,0 +1,10 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "analysis:index-of-coincidence",
+      "params": { "scope": "letters", "normalise": true }
+    }
+  ]
+}

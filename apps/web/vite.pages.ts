@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { generatedPageEntries } from "./src/pages/content-fs.js";
 import { listExamples } from "./src/pages/examples-fs.js";
 
 // Extra HTML entry points of the build (UI.md section 2.3). Owned by the "site pages" work package:
@@ -26,10 +27,17 @@ const examplePages: Record<string, string> = Object.fromEntries(
   listExamples().map((slug) => [`examples/${slug}`, `./pages/examples/${slug}/index.html`]),
 );
 
+// The examples and the guides of the packs (UI.md section 8.4) are entries too, `packs/<id>/{guides,examples}/<slug>`, found from
+// the generated directories under pages/packs/ whose pack is in the build. A directory of a pack that is not in the build is
+// skipped with a warning (the unit test fails on it as an orphan).
+const packPages = generatedPageEntries();
+for (const warning of packPages.warnings) console.warn(`vite.pages: ${warning}`);
+
 export const pageInputs: Record<string, string> = {
   about: "./pages/about/index.html",
   examples: "./pages/examples/index.html",
   ...examplePages,
+  ...packPages.entries,
   privacy: "./pages/privacy/index.html",
   terms: "./pages/terms/index.html",
   security: "./pages/security/index.html",

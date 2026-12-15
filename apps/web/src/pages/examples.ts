@@ -30,11 +30,19 @@ export interface ExampleSources {
 }
 
 /**
- * The catalogue the app encodes a share link against when the Relix pack is on: the core catalogue merged with the
- * pack's fragment, carrying the core version (PACKS.md decision PK9), as `recipeCatalogue` of the app does.
+ * The catalogue the app encodes a share link against when packs are on: the core catalogue merged with the fragments of the
+ * packs (the pipeline's packs and their `requires` closure), carrying the core version (PACKS.md decision PK9), as
+ * `recipeCatalogue` of the app does. With no fragment it is the core catalogue.
  */
+export function catalogueWithPacks(core: Catalogue, fragments: readonly Catalogue[]): Catalogue {
+  return fragments.length === 0
+    ? core
+    : { ...mergeCatalogues(core, fragments), version: core.version };
+}
+
+/** `catalogueWithPacks` for one pack's fragment, as the Relix pack's own link tests call it. */
 export function catalogueWithPack(core: Catalogue, fragment: Catalogue): Catalogue {
-  return { ...mergeCatalogues(core, [fragment]), version: core.version };
+  return catalogueWithPacks(core, [fragment]);
 }
 
 /** The share fragment (no leading `#`) that opens the example: the recipe, its main input if any and its tabs. */

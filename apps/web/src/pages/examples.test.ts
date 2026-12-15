@@ -13,82 +13,112 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// The Examples pages (UI.md section 8.3), checked against real runs. Every directory under pages/examples/ that has an
-// example.json is an example: this test bakes its recipe in node (through the Relix pack's worker when the recipe has
-// Relix steps), asks the pack's viewer for the Relix text, and checks that every generated file of the directory is what
-// those runs and the example's own files give: result.json, relix.txt, the page index.html (made from the one template and
-// the files, and its Open in Forge link, compared by what it opens) and the index page, and that the sitemap lists them.
-// Adding an example needs no change here. To write the generated files after a change to an example, the catalogue or the
-// engine (after `npm run build`, which the pack's worker and the catalogues come from):
+// The Examples pages (UI.md sections 8.3 and 8.4), checked against real runs. Every directory under pages/examples/ that has
+// an example.json is an example, and so is every directory `packs/<id>/examples/<slug>/` of a stable pack (and of the fixture
+// pack under testdata/): this test runs its pipeline in node with the workers of the packs the pipeline needs and their
+// closure (content-harness.ts), asks the Relix pack's viewer for the Relix text when the pipeline has Relix steps, and checks
+// that every generated file of the example is what those runs and the example's own files give: result.json, relix.txt, the
+// page index.html (made from the one template and the files, and its Open in Forge link, compared by what it opens) and, for
+// the core examples, the index page, and that the sitemap lists them. The generated files of a pack's example are in
+// apps/web/pages/packs/<id>/examples/<slug>/, never in the pack. Adding an example needs no change here. To write the
+// generated files after a change to an example, the catalogue or the engine (after `npm run build`, which the pack workers and
+// the catalogues come from):
 //
-//   FORGE_EXAMPLES_WRITE=1 npx vitest run --project web examples
+//   FORGE_EXAMPLES_WRITE=1 npx vitest run --project web examples guides
 //
 // The test then writes the files and passes; run it again without the variable to check.
-import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createPackLoader } from "@forge/packs";
-import { generate } from "../../../../packages/packs/dist/gen/generate.js";
-import type { PackManifest, WorkerPackEntry } from "@forge/packs";
 import type { Catalogue } from "@forge/ops";
-import { createNodeProvider } from "@forge/ops/node";
 import type { Recipe } from "@forge/recipe";
-import { createBakerCore } from "@forge/worker";
-import type { Baker } from "@forge/worker";
 import * as prettier from "prettier";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { catalogueWithPack, exampleFragment, fragmentDiffers } from "./examples.js";
+import { createHarness, treeDigest, writeGenerated } from "./content-harness.js";
+import type { Run } from "./content-harness.js";
+import { CONTENT_ROOTS, generatedOrphans, packExamples, readPacks } from "./content-fs.js";
+import type { ContentRoots } from "./content-fs.js";
+import { exampleFragment, fragmentDiffers } from "./examples.js";
 import type { ExampleSources } from "./examples.js";
 import { listExamples, readExample } from "./examples-fs.js";
 import type { ExampleFiles, ResultFile } from "./examples-fs.js";
 import {
   clearNotice,
   examplePage,
+  examplePath,
   indexPage,
   sitemapWith,
   usedOps,
   usesRelix,
 } from "./examples-page.js";
-import type { PageEnv } from "./examples-page.js";
+import { generatedPageEntries } from "./content-fs.js";
 import { pageInputs } from "../../vite.pages.js";
 import { escapeText } from "./html.js";
 import { relixReferenceUrl } from "./relix-links.js";
 import { slugSegment } from "./slug.js";
 
-const requireFromHere = createRequire(import.meta.url);
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 const examplesDir = here("../../pages/examples/");
 const sitemapFile = here("../../public/sitemap.xml");
 const WRITE = process.env["FORGE_EXAMPLES_WRITE"] === "1";
 
-const core = JSON.parse(
-  readFileSync(requireFromHere.resolve("@forge/ops/catalogue.json"), "utf8"),
-) as Catalogue;
-// The pack's catalogue fragment is made here, by the generator `npm run packs:gen` runs, so that this test needs no
+/** The fixture pack (testdata/packs/<id>/): a guide and an example, with their generated files in testdata/generated/. */
+const FIXTURE: ContentRoots = {
+  packsDir: here("./testdata/packs"),
+  generatedDir: here("./testdata/generated"),
+};
+const SOURCE_DIRS = [CONTENT_ROOTS.packsDir, FIXTURE.packsDir];
+const sourcesDigest = (): string =>
+  treeDigest(
+    SOURCE_DIRS.flatMap((root) =>
+      readPacks({ packsDir: root, generatedDir: "" }).flatMap((p) => [
+        `${root}/${p.id}/examples`,
+        `${root}/${p.id}/guides`,
+      ]),
+    ),
+  );
+const digestBefore = sourcesDigest();
+
+// The catalogues and the workers are made here, by the generator `npm run packs:gen` runs, so that this test needs no
 // `npm run build` (CI runs the tests before it): only the built packages and packs that `npm run typecheck` leaves.
-const repoRoot = here("../../../../").replace(/\/$/, "");
-const generated = await generate({ repoRoot, corePinsRoot: `${repoRoot}/packages/ops` });
-const relixFragment = generated.fragments.find((f) => f.id === "relix");
-if (relixFragment === undefined) {
-  throw new Error(`no relix fragment: ${JSON.stringify(generated.problems)}`);
-}
-const fragment = JSON.parse(relixFragment.catalogue) as Catalogue;
-const withRelix = catalogueWithPack(core, fragment);
-const reference = JSON.parse(
-  readFileSync(here("../../../../packs/relix/gen/relix-reference.json"), "utf8"),
-) as { words: Record<string, string[]> };
+const harness = await createHarness();
+const packNames = new Map(readPacks(CONTENT_ROOTS).map((p) => [p.id, p.name]));
 const template = readFileSync(`${examplesDir}template.html`, "utf8");
 
-const qnames = (c: Catalogue): Set<string> => new Set(c.ops.map((o) => `${o.vocab}:${o.name}`));
-const env: PageEnv = { knownOps: qnames(withRelix), relixWords: reference.words };
+/** An example and where it lives: the core directory, the packs of this checkout, or the fixture. */
+interface Item {
+  readonly ex: ExampleFiles;
+  /** The pack roots it was read from; null for a core example. */
+  readonly roots: ContentRoots | null;
+}
+const key = (ex: ExampleFiles): string => `${ex.pack ?? "core"}/${ex.slug}`;
 
-/** The catalogue that the link of an example is encoded against: the core one, plus the Relix fragment when it needs it. */
-const catalogueOf = (ex: ExampleFiles): Catalogue => (usesRelix(ex.recipe) ? withRelix : core);
+const coreSlugs = listExamples();
+const load = (): Item[] => [
+  ...coreSlugs.map((s) => ({ ex: readExample(s), roots: null })),
+  ...packExamples(CONTENT_ROOTS).map((ex) => ({ ex, roots: CONTENT_ROOTS })),
+  ...packExamples(FIXTURE).map((ex) => ({ ex, roots: FIXTURE })),
+];
+/** The examples that the index of /examples/ lists: the core ones and those of the packs of this checkout, not the fixture. */
+const listed = (): ExampleFiles[] =>
+  load()
+    .filter((i) => i.roots !== FIXTURE)
+    .map((i) => i.ex);
+const keys = load().map((i) => key(i.ex));
+
+/** The packs a pipeline needs (its operations' packs), the catalogue its link is encoded against and the page facts. */
+const packsOf = (ex: ExampleFiles): string[] => harness.packsOf(ex.recipe);
+const catalogueOf = (ex: ExampleFiles): Catalogue => harness.catalogueFor(packsOf(ex));
+const envOf = (ex: ExampleFiles) => harness.pageEnv(packsOf(ex));
 const sourcesOf = (ex: ExampleFiles): ExampleSources => ({
   recipe: ex.recipe as Recipe,
   input: ex.input,
   tabs: ex.tabs,
 });
+/** The tags an example must have: "Forge" and the name of each pack its pipeline needs, in id order. */
+const derivedTags = (ex: ExampleFiles): string[] => [
+  "Forge",
+  ...packsOf(ex).map((id) => packNames.get(id) ?? id),
+];
 
 /** The text a file has after the formatter of the repository (`npm run lint` checks it). */
 async function formatted(text: string, file: string): Promise<string> {
@@ -96,104 +126,11 @@ async function formatted(text: string, file: string): Promise<string> {
   return prettier.format(text, { ...config, filepath: file });
 }
 
-const slugs = listExamples();
-const load = (): ExampleFiles[] => slugs.map((s) => readExample(s));
-
 // ---------------------------------------------------------------------------------------------
-// Real runs: the bakers and what they give
+// Real runs: what each pipeline gives
 // ---------------------------------------------------------------------------------------------
 
-let relixBaker: Baker | null = null;
-let coreBaker: Baker | null = null;
-
-async function makeBaker(packs: string[]): Promise<Baker> {
-  const manifest = JSON.parse(
-    readFileSync(here("../../../../packs/relix/manifest.json"), "utf8"),
-  ) as PackManifest;
-  const entry: WorkerPackEntry = {
-    requires: [],
-    vocabularies: ["relix"],
-    kinds: ["relation", "relix-expr"],
-    effects: [],
-    conversions: manifest.conversions ?? [],
-    load: () => import("@forge/pack-relix/worker"),
-  };
-  const loader = createPackLoader({
-    core: createNodeProvider(here("../../../../packages/ops")),
-    packs: { relix: entry },
-  });
-  const baker = createBakerCore({ packLoader: loader, hardKill: true });
-  await baker.init({ packs });
-  return baker;
-}
-
-/** What an example's recipe gives when it runs, and the text of its Relix view. */
-interface Run {
-  readonly result: ResultFile;
-  readonly relixText: string | null;
-}
 const runs = new Map<string, Run>();
-/** Whether the final value of an example is a str, int, num or bool: it has no bytes view in the app. */
-const scalar = new Map<string, boolean>();
-
-async function run(ex: ExampleFiles): Promise<Run> {
-  const relix = usesRelix(ex.recipe);
-  let baker: Baker;
-  if (relix) baker = relixBaker ??= await makeBaker(["relix"]);
-  else baker = coreBaker ??= await makeBaker([]);
-  // The first bake of a process loads the engine and the ops it calls lazily, which on a busy machine can use up the
-  // time limit of the bake itself. That is a slow start and not a fault of the example: a bake that ends on the time
-  // limit is run again, the second time with everything loaded.
-  const bakeOnce = (): ReturnType<Baker["bake"]> =>
-    baker.bake(ex.recipe, ex.input ?? new Uint8Array(), {
-      inputs: ex.tabs.map((t) => ({ name: t.name, bytes: t.bytes })),
-    });
-  let baked = await bakeOnce();
-  for (let again = 0; again < 2 && !baked.ok && baked.error.code === "E_LIMIT_TIME"; again++) {
-    baked = await bakeOnce();
-  }
-  expect(baked.ok ? null : baked.error, `${ex.slug}: the pipeline runs`).toBeNull();
-  const output = (baked as { output: Record<string, unknown> }).output;
-  // What the output pane shows for each type of final value: bytes as text or hex, a str, int, num or bool as its text, and
-  // a relation as a table. A value that is not bytes is written to result.json as the UTF-8 bytes of its text, so that one
-  // file shape serves the page and the end-to-end spec (the view of such a result is `text`).
-  let result: ResultFile;
-  const kind = output["kind"];
-  if (kind === "bytes") {
-    result = {
-      kind: "bytes",
-      hex: Buffer.from(output["bytes"] as Uint8Array).toString("hex"),
-      text: output["text"] as string | null,
-    };
-  } else if (kind === "str" || kind === "int" || kind === "num" || kind === "bool") {
-    const text =
-      kind === "str" || kind === "int" ? (output["text"] as string) : String(output["value"]);
-    result = { kind: "bytes", hex: Buffer.from(text, "utf8").toString("hex"), text };
-  } else {
-    const table = JSON.parse(output["text"] as string) as {
-      columns: { name: string }[];
-      rows: unknown[][];
-    };
-    result = { kind: "table", columns: table.columns, rows: table.rows };
-  }
-  scalar.set(ex.slug, kind !== "bytes" && kind !== "ext");
-  let relixText: string | null = null;
-  if (relix) {
-    // The text of "View as text" > Relix: the request the dialog sends, answered by the pack's viewer in the worker.
-    const view = await baker.extView?.({
-      kind: "relix",
-      payload: JSON.stringify({
-        recipe: ex.recipe,
-        spelling: "keywords",
-        includeData: false,
-        tabs: [],
-      }),
-    });
-    expect(view?.status, `${ex.slug}: the Relix view`).toBe("ok");
-    relixText = view?.status === "ok" ? view.text : null;
-  }
-  return { result, relixText };
-}
 
 const resultText = (r: ResultFile, file: string): Promise<string> =>
   formatted(JSON.stringify(r), file);
@@ -239,31 +176,34 @@ async function fragmentFor(ex: ExampleFiles): Promise<string> {
 }
 
 beforeAll(async () => {
-  // Bake every example. With the write switch, write what the runs gave and the pages made from it.
-  for (const ex of load()) runs.set(ex.slug, await run(ex));
+  // Run every example. With the write switch, write what the runs gave and the pages made from it.
+  for (const { ex } of load()) runs.set(key(ex), await harness.runPipeline(key(ex), ex));
   if (!WRITE) return;
-  for (const ex of load()) {
-    const done = runs.get(ex.slug) as Run;
-    const resultFile = `${ex.dir}/result.json`;
-    writeFileSync(resultFile, await resultText(done.result, resultFile));
-    if (done.relixText !== null) writeFileSync(`${ex.dir}/relix.txt`, done.relixText);
+  for (const { ex } of load()) {
+    const done = runs.get(key(ex)) as Run;
+    const resultFile = `${ex.outDir}/result.json`;
+    writeGenerated(resultFile, await resultText(done.result, resultFile), SOURCE_DIRS);
+    if (done.relixText !== null) {
+      writeGenerated(`${ex.outDir}/relix.txt`, done.relixText, SOURCE_DIRS);
+    }
   }
-  const written = load();
-  for (const ex of written) {
-    const file = `${ex.dir}/index.html`;
-    writeFileSync(
-      file,
-      await formatted(examplePage(template, ex, await fragmentFor(ex), env), file),
-    );
+  for (const { ex } of load()) {
+    const file = `${ex.outDir}/index.html`;
+    const page = examplePage(template, ex, await fragmentFor(ex), envOf(ex));
+    writeGenerated(file, await formatted(page, file), SOURCE_DIRS);
   }
   const indexFile = `${examplesDir}index.html`;
-  writeFileSync(indexFile, await formatted(indexPage(template, written, env), indexFile));
-  writeFileSync(sitemapFile, sitemapWith(readFileSync(sitemapFile, "utf8"), slugs));
+  const index = indexPage(template, listed(), harness.pageEnv(harness.packIds));
+  writeGenerated(indexFile, await formatted(index, indexFile), SOURCE_DIRS);
+  writeGenerated(
+    sitemapFile,
+    sitemapWith(readFileSync(sitemapFile, "utf8"), coreSlugs),
+    SOURCE_DIRS,
+  );
 }, 300_000);
 
 afterAll(async () => {
-  await relixBaker?.dispose();
-  await coreBaker?.dispose();
+  await harness.dispose();
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -284,33 +224,37 @@ const FORBIDDEN =
   /<script|<style|<iframe|<object|<embed|\sstyle\s*=|\son[a-z]+\s*=|javascript:|<form|<link|<meta/i;
 
 test("there is at least one example, and each directory has the files an example needs", () => {
-  expect(slugs.length).toBeGreaterThan(0);
-  for (const ex of load()) {
-    expect(ex.pageHtml, `${ex.slug}: index.html is missing: run the refresh`).not.toBeNull();
-    expect(ex.result, `${ex.slug}: result.json is missing: run the refresh`).not.toBeNull();
+  expect(coreSlugs.length).toBeGreaterThan(0);
+  for (const { ex } of load()) {
+    expect(ex.pageHtml, `${key(ex)}: index.html is missing: run the refresh`).not.toBeNull();
+    expect(ex.result, `${key(ex)}: result.json is missing: run the refresh`).not.toBeNull();
   }
 });
 
-describe.each(slugs)("the example %s", (slug) => {
-  const ex = (): ExampleFiles => readExample(slug);
+test("the fixture pack has an example, so that the examples of a pack are tested", () => {
+  expect(packExamples(FIXTURE).length).toBeGreaterThan(0);
+});
 
-  test("the tags say whether the pipeline has Relix steps, and the Relix text exists only then", () => {
+describe.each(keys)("the example %s", (name) => {
+  const ex = (): ExampleFiles => load().find((i) => key(i.ex) === name)?.ex as ExampleFiles;
+
+  test("the tags are Forge and the packs the pipeline needs, and the Relix text exists only for Relix steps", () => {
     const e = ex();
-    expect(e.meta.tags.includes("Relix")).toBe(usesRelix(e.recipe));
+    expect(e.meta.tags).toEqual(derivedTags(e));
     expect(e.relixText === null).toBe(!usesRelix(e.recipe));
   });
 
   test("the prose is trusted markup without scripts, styles or handlers", () => {
-    for (const [name, text] of Object.entries(ex().prose)) {
-      expect(text, `${slug}: prose section ${name}`).not.toMatch(FORBIDDEN);
-      expect(text, `${slug}: prose section ${name} is empty`).not.toBe("");
+    for (const [section, text] of Object.entries(ex().prose)) {
+      expect(text, `${name}: prose section ${section}`).not.toMatch(FORBIDDEN);
+      expect(text, `${name}: prose section ${section} is empty`).not.toBe("");
     }
   });
 
   test("the pipeline runs to the result that result.json holds", async () => {
     const e = ex();
-    const done = runs.get(slug) as Run;
-    const file = `${e.dir}/result.json`;
+    const done = runs.get(name) as Run;
+    const file = `${e.outDir}/result.json`;
     expect(
       readFileSync(file, "utf8"),
       "result.json is stale: FORGE_EXAMPLES_WRITE=1 refreshes it",
@@ -319,7 +263,7 @@ describe.each(slugs)("the example %s", (slug) => {
 
   test("the Relix text is the printer's text of the pipeline", () => {
     const e = ex();
-    const done = runs.get(slug) as Run;
+    const done = runs.get(name) as Run;
     expect(e.relixText, "relix.txt is stale: FORGE_EXAMPLES_WRITE=1 refreshes it").toBe(
       done.relixText,
     );
@@ -327,8 +271,11 @@ describe.each(slugs)("the example %s", (slug) => {
 
   test("the page is what the template, the files and the runs give", async () => {
     const e = ex();
-    const file = `${e.dir}/index.html`;
-    const expected = await formatted(examplePage(template, e, await fragmentFor(e), env), file);
+    const file = `${e.outDir}/index.html`;
+    const expected = await formatted(
+      examplePage(template, e, await fragmentFor(e), envOf(e)),
+      file,
+    );
     expect(e.pageHtml, "the page is stale: FORGE_EXAMPLES_WRITE=1 refreshes it").toBe(expected);
   });
 
@@ -346,7 +293,7 @@ describe.each(slugs)("the example %s", (slug) => {
     const e = ex();
     const html = e.pageHtml as string;
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(hasCanonical(html, `https://forge.darkcollective.com/examples/${slug}/`)).toBe(true);
+    expect(hasCanonical(html, `https://forge.darkcollective.com${examplePath(e)}`)).toBe(true);
     expect(html).toMatch(/<meta\s+name="description"\s+content="[^"]+"/);
     expect(html).toMatch(/in the clear/);
     expect(html).toContain('<main id="main"');
@@ -362,7 +309,8 @@ describe.each(slugs)("the example %s", (slug) => {
     const e = ex();
     const main = mainOf(e.pageHtml as string);
     const found = anchors(main);
-    const ops = usedOps(e.recipe, env, slug);
+    const env = envOf(e);
+    const ops = usedOps(e.recipe, env, name);
     expect(ops.length).toBeGreaterThan(0);
     for (const op of ops) {
       const here = `/ops/${slugSegment(op.vocab)}/${slugSegment(op.name)}/`;
@@ -372,9 +320,9 @@ describe.each(slugs)("the example %s", (slug) => {
       ).toContain(here);
       expect(found.find((a) => a.href === here)?.text).toBe(op.qname);
       if (op.vocab !== "relix") continue;
-      for (const key of reference.words[op.name] ?? []) {
-        const url = relixReferenceUrl(key);
-        expect(url, `${op.qname}: a reference link for ${key}`).not.toBeNull();
+      for (const docKey of env.relixWords[op.name] ?? []) {
+        const url = relixReferenceUrl(docKey);
+        expect(url, `${op.qname}: a reference link for ${docKey}`).not.toBeNull();
         expect(url).toMatch(/^https:\/\/relix\.darkcollective\.com\/reference\/.+\.html$/);
         const link = found.find((a) => a.href === url);
         expect(link, `${op.qname}: the link to ${url}`).toBeDefined();
@@ -394,7 +342,7 @@ describe.each(slugs)("the example %s", (slug) => {
     expect(html).toContain(escapeText(e.meta.result.caption));
     expect(e.result?.kind).toBe(e.meta.result.view === "table" ? "table" : "bytes");
     // The pane has a hex view for bytes only; a str, int, num or bool is shown as its text.
-    if (scalar.get(slug) === true) expect(e.meta.result.view).toBe("text");
+    if ((runs.get(name) as Run).scalar) expect(e.meta.result.view).toBe("text");
   });
 });
 
@@ -405,7 +353,10 @@ describe.each(slugs)("the example %s", (slug) => {
 describe("the index of the examples", () => {
   test("is what the template and the examples give", async () => {
     const file = `${examplesDir}index.html`;
-    const expected = await formatted(indexPage(template, load(), env), file);
+    const expected = await formatted(
+      indexPage(template, listed(), harness.pageEnv(harness.packIds)),
+      file,
+    );
     expect(
       readFileSync(file, "utf8"),
       "the index is stale: FORGE_EXAMPLES_WRITE=1 refreshes it",
@@ -420,31 +371,63 @@ describe("the index of the examples", () => {
     const hrefs = [...html.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map(
       (m) => anchors(m[1] as string)[0]?.href,
     );
-    expect(hrefs).toEqual(slugs.map((s) => `/examples/${s}/`));
-    for (const ex of load()) {
-      expect(html).toContain(escapeText(ex.meta.title));
-      expect(html).toContain(escapeText(ex.meta.tags.join(" + ")));
-      for (const op of usedOps(ex.recipe, env, ex.slug)) expect(html).toContain(op.qname);
+    expect(hrefs).toEqual(listed().map(examplePath));
+    for (const e of listed()) {
+      expect(html).toContain(escapeText(e.meta.title));
+      expect(html).toContain(escapeText(e.meta.tags.join(" + ")));
+      for (const op of usedOps(e.recipe, envOf(e), key(e))) expect(html).toContain(op.qname);
     }
   });
 
-  test("the build has an entry for the index and for every example", () => {
-    expect(
-      Object.keys(pageInputs).filter((k) => k === "examples" || k.startsWith("examples/")),
-    ).toEqual(["examples", ...slugs.map((s) => `examples/${s}`)]);
-    for (const [key, file] of Object.entries(pageInputs)) {
-      if (key.startsWith("examples/")) expect(file).toBe(`./pages/${key}/index.html`);
+  test("the build has an entry for the index and for every example, core and pack", () => {
+    const entries = Object.keys(pageInputs).filter(
+      (k) => k === "examples" || k.startsWith("examples/") || /^packs\/[^/]+\/examples\//.test(k),
+    );
+    const wanted = [
+      "examples",
+      ...coreSlugs.map((s) => `examples/${s}`),
+      ...packExamples(CONTENT_ROOTS).map((e) => `packs/${e.pack}/examples/${e.slug}`),
+    ];
+    expect([...entries].sort()).toEqual([...wanted].sort());
+    for (const [k, file] of Object.entries(pageInputs)) {
+      if (k.startsWith("examples/")) expect(file).toBe(`./pages/${k}/index.html`);
     }
+    // The same rule for the fixture: each example with a generated page is an entry.
+    const fixture = Object.keys(generatedPageEntries(FIXTURE).entries).filter((k) =>
+      k.includes("/examples/"),
+    );
+    expect(fixture).toEqual(packExamples(FIXTURE).map((e) => `packs/${e.pack}/examples/${e.slug}`));
   });
 
-  test("the sitemap lists the index and every example", () => {
+  test("the sitemap lists the index and every core example", () => {
     const sitemap = readFileSync(sitemapFile, "utf8");
     expect(sitemap, "the sitemap is stale: FORGE_EXAMPLES_WRITE=1 refreshes it").toBe(
-      sitemapWith(sitemap, slugs),
+      sitemapWith(sitemap, coreSlugs),
     );
-    for (const s of slugs) {
+    for (const s of coreSlugs) {
       expect(sitemap).toContain(`<loc>https://forge.darkcollective.com/examples/${s}/</loc>`);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The tree: no orphan, and the refresh leaves the packs alone
+// ---------------------------------------------------------------------------------------------
+
+describe("the generated files of the packs", () => {
+  test("every generated directory has its source: no orphan", () => {
+    expect(generatedOrphans(CONTENT_ROOTS)).toEqual([]);
+    expect(generatedOrphans(FIXTURE)).toEqual([]);
+  });
+
+  test("the refresh never writes a file of a pack", () => {
+    // What the refresh wrote, if it ran, is in the generated directories; the sources are as they were at the start.
+    expect(sourcesDigest()).toBe(digestBefore);
+    const inPack = `${FIXTURE.packsDir}/cryptanalysis/examples/x/result.json`;
+    expect(() => writeGenerated(inPack, "{}", SOURCE_DIRS)).toThrow(/never writes into a pack/);
+    expect(() =>
+      writeGenerated(`${CONTENT_ROOTS.packsDir}/relix/guides/x/index.html`, "", SOURCE_DIRS),
+    ).toThrow(/never writes into a pack/);
   });
 });
 
@@ -452,9 +435,9 @@ describe("the index of the examples", () => {
 // What the two first examples are meant to show
 // ---------------------------------------------------------------------------------------------
 
-describe.skipIf(!slugs.includes("webhook-bursts"))("the example webhook-bursts", () => {
+describe.skipIf(!coreSlugs.includes("webhook-bursts"))("the example webhook-bursts", () => {
   test("runs, with its fl.* calls, to the two worst bursts of each region, the customers pseudonymised", () => {
-    const r = (runs.get("webhook-bursts") as Run).result;
+    const r = (runs.get("core/webhook-bursts") as Run).result;
     expect(r.kind).toBe("table");
     const table = r as Extract<ResultFile, { kind: "table" }>;
     expect(table.columns.map((c) => c.name)).toEqual([
@@ -478,24 +461,27 @@ describe.skipIf(!slugs.includes("webhook-bursts"))("the example webhook-bursts",
   test("a customer is a pseudonym: the first 12 hex digits of the SHA-256 of the address", async () => {
     const { createHash } = await import("node:crypto");
     const wanted = createHash("sha256").update("ada@example.com").digest("hex").slice(0, 12);
-    const r = (runs.get("webhook-bursts") as Run).result as Extract<ResultFile, { kind: "table" }>;
+    const r = (runs.get("core/webhook-bursts") as Run).result as Extract<
+      ResultFile,
+      { kind: "table" }
+    >;
     expect(r.rows.map((x) => x[1])).toContain(wanted);
     expect(JSON.stringify(r)).not.toContain("example.com");
   });
 
   test("the Relix text is the printer's: one query, no FL calls lost", () => {
-    const text = (runs.get("webhook-bursts") as Run).relixText ?? "";
+    const text = (runs.get("core/webhook-bursts") as Run).relixText ?? "";
     expect(text).toMatch(/^(--.*\n)*query \{/m);
     expect(text).toContain("SESSIONIZE");
     expect(text).toContain("fl.sha2.digest");
   });
 });
 
-describe.skipIf(!slugs.includes("gunzip-log"))("the example gunzip-log", () => {
+describe.skipIf(!coreSlugs.includes("gunzip-log"))("the example gunzip-log", () => {
   test("is Forge only and gives the log text", () => {
     const e = readExample("gunzip-log");
     expect(e.meta.tags).toEqual(["Forge"]);
-    const r = (runs.get("gunzip-log") as Run).result as Extract<ResultFile, { kind: "bytes" }>;
+    const r = (runs.get("core/gunzip-log") as Run).result as Extract<ResultFile, { kind: "bytes" }>;
     expect(r.text).toBe(
       [
         "2026-12-01T09:00:01Z INFO  api started on port 8080",

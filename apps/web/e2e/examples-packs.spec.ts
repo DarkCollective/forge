@@ -14,15 +14,17 @@
  * limitations under the License.
  */
 import type { Page } from "@playwright/test";
+import { packExamples } from "../src/pages/content-fs";
 import { countSteps, listExamples, readExample } from "../src/pages/examples-fs";
 import type { ExampleFiles } from "../src/pages/examples-fs";
+import { examplePath } from "../src/pages/examples-page";
 import { audit } from "./audit";
 import { cards, expect, openApp, outputText, test } from "./fixtures";
 
-// The Examples pages (UI.md section 8.3), in the project `packs`: the pages are static, but the link of an example opens a
-// recipe that may need the Relix pack, so the whole path is followed for every example directory (there is no list of
-// examples here: adding a directory adds its tests): the index, the page, Open in Forge, the offer to turn the pack on
-// (only for an example with Relix steps), the bake and the result. The rows and the text expected are those of result.json,
+// The Examples pages (UI.md sections 8.3 and 8.4), in the project `packs`: the pages are static, but the link of an example
+// opens a recipe that may need packs, so the whole path is followed for every example directory, core and pack (there is no
+// list of examples here: adding a directory adds its tests): the index, the page, Open in Forge, the offer to turn the packs
+// on (only for an example whose pipeline needs packs, and naming exactly those), the bake and the result. The rows and the text expected are those of result.json,
 // which examples.test.ts checks against a run in node.
 
 const THEMES = [
@@ -31,9 +33,15 @@ const THEMES = [
   ["High contrast", "contrast"],
 ] as const;
 
-const EXAMPLES: ExampleFiles[] = listExamples().map((slug) => readExample(slug));
+const EXAMPLES: ExampleFiles[] = [
+  ...listExamples().map((slug) => readExample(slug)),
+  ...packExamples(),
+];
+// The tags are "Forge" and the name of each pack the pipeline needs (examples.test.ts derives and checks them).
+const packsNeeded = (ex: ExampleFiles): readonly string[] => ex.meta.tags.slice(1);
+const needsPack = (ex: ExampleFiles): boolean => packsNeeded(ex).length > 0;
 const needsRelix = (ex: ExampleFiles): boolean => ex.meta.tags.includes("Relix");
-const pathOf = (ex: ExampleFiles): string => `/examples/${ex.slug}/`;
+const pathOf = examplePath;
 
 const grid = (page: Page) => page.locator("forge-output [role=grid]");
 
@@ -48,7 +56,9 @@ async function openExample(page: Page, ex: ExampleFiles, packOn = false): Promis
   await page.goto(pathOf(ex));
   await page.getByRole("link", { name: "Open in Forge" }).click();
   const offer = page.locator("forge-pack-offer-dialog");
-  if (needsRelix(ex) && !packOn) {
+  if (needsPack(ex) && !packOn) {
+    // The offer names exactly the packs the pipeline needs.
+    for (const name of packsNeeded(ex)) await expect(offer).toContainText(name);
     await offer.getByRole("button", { name: "Turn on and open" }).click();
   }
   await expect(cards(page)).toHaveCount(countSteps(ex.recipe));
@@ -163,7 +173,7 @@ test.describe("the Examples pages", () => {
     });
   }
 
-  const first = EXAMPLES.find(needsRelix);
+  const first = EXAMPLES.find(needsPack);
   test("with the pack already on, the link opens straight away", async ({ page }) => {
     test.skip(first === undefined, "no example needs the pack");
     const ex = first as ExampleFiles;
@@ -173,8 +183,8 @@ test.describe("the Examples pages", () => {
   });
 
   test("an example that needs no pack never offers one", async ({ page }) => {
-    const forgeOnly = EXAMPLES.find((ex) => !needsRelix(ex));
-    test.skip(forgeOnly === undefined, "every example needs the pack");
+    const forgeOnly = EXAMPLES.find((ex) => !needsPack(ex));
+    test.skip(forgeOnly === undefined, "every example needs a pack");
     await openExample(page, forgeOnly as ExampleFiles);
     await expect(page.locator("forge-pack-offer-dialog dialog[open]")).toHaveCount(0);
   });
