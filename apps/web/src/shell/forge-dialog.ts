@@ -91,16 +91,37 @@ export abstract class ForgeDialog extends LitElement {
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog === null) return;
     if (this.isOpen && !dialog.open) dialog.showModal();
-    else if (!this.isOpen && dialog.open) dialog.close();
+    else if (!this.isOpen && dialog.open) {
+      // The browser fires the `close` event of this call later, as its own task. By then the state may name this dialog
+      // again and it may be open again, and onClose must not close that new dialog. Counting the calls tells the
+      // app's own close events from a close the browser made (a form with method=dialog). Counting rather than a flag
+      // because the dialog can be closed, reopened and closed again before the first event is delivered.
+      this.appCloses++;
+      dialog.close();
+    }
   }
 
-  private readonly onClose = (): void => {
+  private appCloses = 0;
+
+  /** `close`: the dialog is closed. Ours (see updated) leave the state alone; any other means the state must follow. */
+  private readonly onClose = (e: Event): void => {
+    if (this.appCloses > 0) {
+      this.appCloses--;
+      return;
+    }
+    // Defensive: a close that arrives while the dialog is open again is stale whatever its origin.
+    if ((e.currentTarget as HTMLDialogElement).open) return;
+    if (store.get().ui.dialog === this.dialogId) actions.closeDialog();
+  };
+
+  /** `cancel` (Escape) fires while the dialog is still open, before the browser closes it, so it is never stale. */
+  private readonly onCancel = (): void => {
     if (store.get().ui.dialog === this.dialogId) actions.closeDialog();
   };
 
   protected override render() {
     const titleId = `${this.dialogId}-title`;
-    return html`<dialog aria-labelledby=${titleId} @close=${this.onClose} @cancel=${this.onClose}>
+    return html`<dialog aria-labelledby=${titleId} @close=${this.onClose} @cancel=${this.onCancel}>
       <header>
         <h2 id=${titleId} tabindex=${this.headingFocusable ? "-1" : nothing}>${this.heading}</h2>
         <button
