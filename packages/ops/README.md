@@ -1,6 +1,6 @@
 # @forge/ops
 
-The operation vocabularies of Forge: 461 ops in 191 vocabularies, written in FL (the Forth-like Forge language), plus the build-time catalogue and the loaders that make them available in Node and in the browser.
+The operation vocabularies of Forge: 463 ops in 191 vocabularies, written in FL (the Forth-like Forge language), plus the build-time catalogue and the loaders that make them available in Node and in the browser.
 
 The package holds:
 
@@ -73,6 +73,7 @@ The private primitives, each in `src/prims/<v>.ts`:
 
 - `jwk:_public` and `jwk:_on-curve`: the public key of a private key (the uncompressed point for P-256, P-384, P-521 and secp256k1, the key bytes for Ed25519, X25519, Ed448 and X448) and the on-curve check of a point, over `@noble/curves` (`nist.js`, `secp256k1.js`, `ed25519.js`, `ed448.js`; the library never reads the random generator). Elliptic curve arithmetic cannot be done in FL at any useful speed, and a PKCS #8 Ed25519 key carries no public key, so PEM to JWK has to derive it. The containers, base64url, JSON and every check are FL. `x509` has no primitive.
 
+- `value:_records`: a table as a list of records, for the `value` ops, so that `value` does not depend on `table` and its bridges (the closure paragraph of "Structured values"); the same as `table:to-records` in FL.
 - `filetype:detect-list`, `filetype:scan-list` and `filetype:carve`: the signature matcher and the end finders behind Detect File Type, Scan for Embedded Files and Extract Files (table in `src/filetype-sigs.ts`). Public words because `filetype:scan-list` is the reusable scanner (WP 5.58, YARA); none is an op, as each takes a `list`. A bare FL scan costs about 5.5 VM steps a byte for each of 150 signatures (a 64 KiB scan would be 50 million steps); the primitive is one VM step and about 5 ms.
 - `audio-meta:_read`: the container walks of FLAC, Ogg, WAV, MP4 and MPEG audio (bit fields, Ogg lacing sums, nested 32/64-bit boxes). **A deviation from FL first:** no FL prototype was written; the ID3 FL code costs 1,000 to 2,000 VM steps a frame and 80 a UTF-16 unit, and these walks have the same cost a field with more nesting. The orchestrator can ask for an FL version. The report layout is FL.
 
@@ -89,7 +90,7 @@ Typed errors come from the core words `fail-coerce ( reason:str -- )`, which rai
 
 ## Vocabularies
 
-201 vocabularies, 461 ops (two ops each unless noted or listed). Vocabulary names are lower-kebab-case.
+201 vocabularies, 463 ops (two ops each unless noted or listed). Vocabulary names are lower-kebab-case.
 
 | Vocabulary         | Ops                                                                                                                                                                                                |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -255,6 +256,7 @@ Typed errors come from the core words `fail-coerce ( reason:str -- )`, which rai
 | `ssdeep`           | ssdeep context triggered piecewise hash (also ctph) and its comparison (2 ops)                                                                                                                     |
 | `streebog`         | GOST R 34.11-2012, 256 or 512 bits (1 op)                                                                                                                                                          |
 | `string-escape`    | escape and unescape text as the body of a JavaScript string literal: levels, quotes, JSON, ES6 and hex case (2 ops)                                                                                |
+| `table`            | the table value (typed columns, nulls): from-rows, from-records, from-text, from-json, from-ndjson, yaml, msgpack, cbor, avro; to-records, to-json, to-csv (14 ops)                                |
 | `tar`              | tar archives (ustar): Tar writes one file, Untar lists records (name, size, dir, mtime, mode, data), tar:entry takes one file by name; v7 and GNU long names read (3 ops)                          |
 | `tcpip`            | Internet checksum (RFC 1071) (1 op)                                                                                                                                                                |
 | `tea`              | TEA encrypt and decrypt: ECB, CBC, CFB, OFB, CTR (2 ops)                                                                                                                                           |
@@ -271,7 +273,7 @@ Typed errors come from the core words `fail-coerce ( reason:str -- )`, which rai
 | `url`              | percent-encode and decode (RFC 3986)                                                                                                                                                               |
 | `user-agent`       | Parse User Agent from a table of about 70 rules, no library (1 op)                                                                                                                                 |
 | `uuid`             | UUID versions 1, 3, 4, 5, 6, 7, nil and max (RFC 9562), and an analyser (2 ops, `+random`, `+time`)                                                                                                |
-| `value`            | read a record, a list or JSON text: Get a part by path, Keys, Length, To text, To JSON, From JSON (6 ops, in FL on the `json` words, no primitive)                                                 |
+| `value`            | read a record, a list, a table or JSON text: Get a part by path, Keys, Length, To text, To JSON, From JSON (6 ops, in FL on the `json` words; one private primitive reads a table as records)      |
 | `varint`           | VarInt Encode and Decode: the base-128 integer of Protocol Buffers, 64 bits, exact, with an added zigzag option (2 ops)                                                                            |
 | `whirlpool`        | Whirlpool (ISO/IEC 10118-3) (1 op)                                                                                                                                                                 |
 | `x509`             | Parse X.509 certificate, Parse X.509 certificate bundles, Parse X.509 CRL, Parse CSR (text reports, extensions as OpenSSL writes them), Public Key from Certificate and Parse SSH Host Key (6 ops) |
@@ -900,7 +902,7 @@ The `json` vocabulary is the one place where JSON text and FL values meet. Later
 
 ## Structured values (WP V1: `value`)
 
-An op can return a `record` or a `list` (`subsolve:solve` returns `record{ key plaintext score seed }`, `cbor:decode` a list or a record). Before WP V1 no public op read one: JSON existed only as text (`jsonpath:query` and `jsonata:query` take and return `str`) and the shared words `json:parse`, `json:compact` and `json:pretty` are in the internal `json` vocabulary. The `value` vocabulary is the public way to reach into any value. It is written in FL over the `json` words (no primitive): a 64 KiB JSON text costs about 2,000 VM steps and 5 ms for `value:get rows[-1].name` (the text is parsed by the one `json:parse` primitive call), and each path segment costs about 320 steps (a path is at most 4,096 characters, so at most about 0.45 million steps).
+An op can return a `record` or a `list` (`subsolve:solve` returns `record{ key plaintext score seed }`, `cbor:decode` a list or a record). Before WP V1 no public op read one: JSON existed only as text (`jsonpath:query` and `jsonata:query` take and return `str`) and the shared words `json:parse`, `json:compact` and `json:pretty` are in the internal `json` vocabulary. The `value` vocabulary is the public way to reach into any value. It is written in FL over the `json` words (one private primitive, `value:_records`, for a table, see "A table as a list of records"): a 64 KiB JSON text costs about 2,000 VM steps and 5 ms for `value:get rows[-1].name` (the text is parsed by the one `json:parse` primitive call), and each path segment costs about 320 steps (a path is at most 4,096 characters, so at most about 0.45 million steps).
 
 All six ops have `any` or `str` as data input and one output, so they are catalogue ops and chain in a pipeline. An op whose data input is `any` is not a source in the UI (that is only the named-input ops of `slots.ts`): the data above it is the value it works on, and a value of any tag arrives unchanged (a `str` or `bytes` is not turned into anything before the op sees it).
 
@@ -970,12 +972,22 @@ The text after `at` is the **canonical path** of the part that was being read wh
 
 A `str` inside a record or list is a JSON string (quoted, escaped), only a top-level `str` is returned unchanged. `value:to-json` is `json:stringify` on any value: the `str` `hi` is `"hi"`, a `bytes` value is `E_TYPE` (a recipe input is `bytes`, so put `value:from-json` or a text op before it), and an indent outside 0 to 8 is `E_PARAM_INVALID`. `value:keys` of anything that is not an object (a list, a scalar, a JSON string, JSON null) is `E_TYPE`, and so is `value:length` of a scalar, of a JSON string or of JSON null: those errors come from the core `keys` word, so their message names the tag.
 
+### A table as a list of records
+
+A table (an ext value of kind `table`, made by `csv:parse`, `table:from-json`, `table:from-records` and the like, or by `relix:run` from a query) is read by `value:get`, `value:keys`, `value:length`, `value:to-text` and `value:to-json` as **the list of records that `table:to-records` gives**: one record for each row, keyed by the column names in order, a null cell as JSON null (not the empty string), and the types of the columns kept (`int`, `num`, `bool`, `str`). So `value:get [1].name` is the name of the second row, `[-1].id` the id of the last, `value:length` the number of rows, and `value:to-json` and `value:to-text` write `[{"id":1,...},...]` (a `num` as `json:stringify` writes it, `2.0`; `table:to-json` writes `2`). A path or row that is not there is `E_RANGE` as for any list. Because the list is a list, `value:keys` of a whole table is `E_TYPE`: read a row first (`value:get [0]`) and ask that for its keys. A table too large for the value limit is `E_LIMIT_VALUE`, as `table:rows` is. The empty path returns the list itself.
+
+Any other ext kind is unchanged: `value:get` with the empty path returns it, a path that reads into it is `E_RANGE` (`cannot read the index [0] of the ext at $`), and `value:keys`, `value:length`, `value:to-text` and `value:to-json` are `E_TYPE`. A relation is not read by these ops directly: the compiler runs it first (`relix:run`, RECIPES.md section 5.3 and Appendix D.4).
+
+**Closure cost.** The obvious FL (`table:records`) makes `value` depend on `table`, and `table` on `list`, `yaml`, `msgpack`, `cbor` and `avro` (the bridges) and so on `deflate`, `adler32`, `crc`, `fletcher`, `random` and others: measured with `loadBundleNode`, `["value"]` alone is 11 vocabularies and 72.6 KB of FL source, and with `table` it would be 22 vocabularies and 129 KB (11 more, 56.5 KB: `adler32`, `avro`, `cbor`, `crc`, `deflate`, `fletcher`, `list`, `msgpack`, `random`, `table`, `yaml`), in every pipeline that reads a value; after `csv:parse` (which needs `csv`, `list` and `random`) the pipeline would still gain 9 (140 KB against 88.5 KB). `value` therefore uses its own small primitive, `value:_records ( t:ext{table} -- list )` (`src/prims/value.ts`, 20 lines over the table payload, sharing the cell conversion of `src/prims/table.ts`), which does what `table:records` does in FL (`value-table.test.ts` holds the two equal) and keeps the closure of `value` at its 11 vocabularies; the test also checks that `table`, `yaml`, `msgpack`, `cbor`, `avro`, `deflate` and `list` are not in it.
+
+**The table ops that make and read records.** `table:to-records ( t:ext{table} -- list )` is the list above as an op: no rows is the empty list. `table:from-records ( records:list -- ext{table} )` is its inverse: one row for each record; the columns are every key of every record, each once, in the order they are first seen; a record that lacks a key has a null cell; a column takes the type of `table:from-rows` (all `str`, `int`, `num` or `bool`; an `int` and a `num` together make a `num`; a null fits any; a column of nulls only is `str`). An empty list is a table with no columns and no rows. An element that is not a record, and a cell that is a list, a record or bytes, are `E_TYPE`; a column that mixes types or an integer beyond 64 bits is `E_COERCE`. The old helper `table:records` stays, and is the same word. Their vectors are in `vocab/table.test.json` (through `csv:parse` and `value:from-json` set up as earlier steps).
+
 ### Notes for the work that builds on it
 
-- **No primitive.** The path scanner, the walk and the messages are FL (`_segments`, `_walk`); the measured cost is above. The word names `get` and `keys` are also core words: inside `value` the core ones are written `core:get` and `core:keys`.
+- **One small primitive.** The path scanner, the walk and the messages are FL (`_segments`, `_walk`); the measured cost is above. Only the reading of a table is TypeScript (`value:_records`, measured in the closure paragraph above). The word names `get` and `keys` are also core words: inside `value` the core ones are written `core:get` and `core:keys`.
 - **Categories.** `value:get`, `value:keys` and `value:length` are "Extractors"; `value:to-text`, `value:to-json` and `value:from-json` are "Data format".
 - **Not an op parameter.** A path is a `str` parameter, so every UI and every pipeline can set it. A register reference as a path source (V3) and the "Extract" action of the output tree (V4) write the same `path` text, validated against the grammar above.
-- **Vectors.** `vocab/value.test.json` and `src/value.test.ts`: the path forms, every error message, negative indexes, the fallback, null, the display forms of numbers, and a pipeline that bakes JSON text into `value:get` into `text:upper`, and one that builds a record in FL and reads a field. Expected values are worked out from the grammar and RFC 8259, not copied from another tool.
+- **Vectors.** `vocab/value.test.json` and `src/value.test.ts`: the path forms, every error message, negative indexes, the fallback, null, the display forms of numbers, and a pipeline that bakes JSON text into `value:get` into `text:upper`, and one that builds a record in FL and reads a field. A table through `csv:parse` is covered by vectors and by `src/value-table.test.ts`, and a query result by `packs/relix/test/value-after-relation.test.ts`. Expected values are worked out from the grammar and RFC 8259, not copied from another tool.
 
 ## Running the vectors
 

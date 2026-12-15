@@ -100,7 +100,7 @@ compile without loading any operation code.
 | R33 | **An ext parameter is a JSON string** holding the text form of a value of an ext kind. `@forge/recipe` never parses it: the runner coerces it with the kind's `fromText`. | The pipeline layer stays kind-blind (§3.4). |
 | R34 | **A pipeline names a pack op by its qualified name.** There is no `pack` field. `PackIndex` tells the validator which vocabularies belong to a pack that is off (`pack-not-enabled`), and a link that needs a pack is a `packs-needed` failure that carries the pipeline. | The vocabulary already identifies the pack; a header list would be a second source of truth (§8.2, §7.3). |
 | R36 | **A reference may carry a path**, `{ "ref": name, "path": text }`, and `forge` stays 1. The path is the one of `value:get`, checked statically against its grammar, and the reference compiles to `$name "path" "error" "" value:get`, made text with `value:to-text` for a text parameter. | A register can hold a record (`subsolve:solve`) or a list; a path reaches one field without an op step of its own, and the grammar is the one the `value` vocabulary already documents (§3.4.1, Appendix C). |
-| R37 | **The compiler writes a number, a bool, a record or a list as text** before a step that takes `str` or `bytes` and before a container, by the internal word `recipe:as-data`, marked `@implicit`; a `str`, `bytes` or other value passes through unchanged. | A text op after `value:get` or a solver result should just work. A VM coercion cannot do it (`@forge/lang` coerces only `str` and `bytes`), and a word in the text is visible and debuggable like the Relix conversions (R35). It uses the same code as `value:to-text` (`json:compact`), so a reference path and this rule give the same text (§5.3, Appendix D). |
+| R37 | **The compiler writes a number, a bool, a record or a list as text** before a step that takes `str` or `bytes` and before a container, by the internal word `recipe:as-data`, marked `@implicit`; a `str`, `bytes` or other value passes through unchanged. | A text op after `value:get` or a solver result should just work. A relation before a generic op is run by the same kind of line (D.4). A VM coercion cannot do it (`@forge/lang` coerces only `str` and `bytes`), and a word in the text is visible and debuggable like the Relix conversions (R35). It uses the same code as `value:to-text` (`json:compact`), so a reference path and this rule give the same text (§5.3, Appendix D). |
 | R35 | **The compiler inserts the conversions between ext kinds** that the catalogue declares (`relix:from`, `relix:run`), writes them as lines marked `@implicit`, and the parser drops them. | A conversion that is a word in the text is visible and debuggable; the VM cannot await (§5.3). |
 
 ---
@@ -2026,7 +2026,7 @@ only** (a disabled step gets none, and a conversion is never written as a disabl
 - After an op step the kind is that op's `outputKind` (when `output` is `ext`), else its `output` tag.
 - A `register` or a `comment` leaves the kind unchanged. A `fork`, `subsection`, `repeat` or `if` leaves it **unknown**, and
   so does a `return`. With an unknown kind no conversion is inserted at the next step, and a mismatch is `E_TYPE` at run time.
-- A source op (data input `any`) accepts every kind, so no conversion is inserted before it.
+- A source op (`input:tab`, `relix:input`, `relix:recur`) ignores the data above it, so no conversion is inserted before it. Any other op whose data input is `any` (a generic op) gets the conversion that the catalogue applies at the end of a recipe for the kind it receives (§5.3, "A relation before a generic op", Appendix D.4).
 
 A conversion is inserted **before** an op step whose data input has a kind (`inputKind`) different from the current kind, when a
 conversion `(from = current, to = inputKind)` exists. Before a slot step the same test is made for its data input, but **only
@@ -2087,6 +2087,27 @@ There is no line before `value:get`, which takes `any`. A container entered with
     text:upper
   ] recipe:repeat
 ```
+
+**A relation before a generic op** (Appendix D.4). A relation is a query that has not run, so it has no value that an op can read. An op
+whose data input is `any` (`value:get`, `value:length`, `value:to-json`, the generic ops of a catalogue) reads whatever it gets, so
+when the data above it has a kind with a conversion declared `atEnd` (for Relix, `relation` to `table` by `relix:run`), the compiler
+inserts that conversion before the op, with the defaults of its parameters, as a line marked `@implicit`:
+
+```forth
+  csv:parse
+  "" relix:from  \ @implicit
+  "id > 1" relix:select
+  0 relix:run  \ @implicit
+  "[0].name" "error" "" value:get
+```
+
+`planConversions` finds it from the declared conversions (`CatalogueConversion.atEnd`) and never from a name. It is planned only
+for an enabled op step that is not a slot step with lanes, whose `input` is `any`, whose qualified name is not in
+`NAMED_INPUT_OPS` and is not `RECUR_OP`, and whose output is not of the kind it receives (`relix:inline`, `relix:empty` and the other
+sources take `any` but ignore the data, and give a relation). After the conversion the tracked kind is the
+`to` of the conversion (`table`), so a second generic op, and the end of the recipe, add nothing. A table is then read by the
+`value` ops as a list of records, one for each row, keyed by the column names. Nothing else changes: a text op after a table or a
+relation is still `E_TYPE` (`recipe:as-data` leaves an ext value as it is), and a catalogue with no `atEnd` conversion gets no line.
 
 ### 5.4 Disabled steps, comments, breakpoints
 
@@ -6513,3 +6534,24 @@ changes. The rule is in §3.3 and §5.3; this appendix is the checklist for an i
 | D3 | A number or a bool is its display form and a record or a list is compact JSON, the text of `value:to-text`; null is `null`. |
 | D4 | Containers get the same conversion, by the same word, in front of their `recipe:as-bytes`. |
 | D5 | Not at the end of the pipeline: the output pane already shows records and lists. |
+
+### D.4 A relation before a generic op, and a table as a list of records
+
+A second change that adds no field, step kind, issue code or limit; only the compiled text of some pipelines changes.
+
+- **The rule** (§5.3, "A relation before a generic op"). In `planConversions`, an enabled op step that is not a slot step with
+  lanes, whose catalogue `input` is `any`, whose name is neither in `NAMED_INPUT_OPS` nor `RECUR_OP` and whose output kind is not the tracked kind (a source that gives a relation, such as `relix:inline`, is left as it is), gets
+  `{ at: "before", path, op: <the conversion>, from: <the tracked kind>, to }` where the conversion is the one that the catalogue
+  declares with `atEnd: true` and `from` equal to the tracked kind. The tracked kind then becomes `to`. It is read from
+  `Catalogue.conversions` only, so the package stays kind-blind. For the Relix pack this is `relix:run` (`0 relix:run  \ @implicit`).
+- **What it makes possible.** `relix:select … → value:get "[0].name"` reads a cell of a query result, and `value:length` gives its rows.
+  The `value` ops read a table (an ext value of kind `table`, which `relix:run` gives) as the list of records `table:to-records` gives:
+  one record for each row, keyed by the column names, a null cell as JSON null. `value:get`, `value:length`, `value:to-text` and
+  `value:to-json` work on it; `value:keys` of a table is `E_TYPE` (a list has no keys), so take a row first (`[0]`). Any other ext
+  kind is as before: `value:get` reads nothing into it (`E_RANGE`; the whole value with an empty path), and the other `value` ops
+  are `E_TYPE`.
+- **What did not change.** Every existing plan: the Relix conversions (`relix:from`, `relix:run` at the end), `recipe:as-data`, slot
+  steps and containers. A table or a relation is not written as text before a text step (`recipe:as-data` leaves an ext value as it
+  is), so the "Suggested next" ranking after a table is unchanged. A pipeline that has no generic op after a relation compiles to
+  the text it has today, and one that had a generic op after a relation, which failed with `E_TYPE` at run time, now runs.
+- **Type fit** (UI.md). A generic op still fits any data and still ranks last after a relation, as after any other kind.

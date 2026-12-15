@@ -148,7 +148,7 @@ function fromRows(names: readonly Value[], rowValues: readonly Value[]): TablePa
 }
 
 /** A cell as an FL value: null is `ext{null}`. */
-function valueOf(cell: Cell): Value {
+export function valueOf(cell: Cell): Value {
   if (cell === null) return nullValue();
   switch (typeof cell) {
     case "string":

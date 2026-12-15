@@ -8,12 +8,20 @@ IN: value
 
 \ ---- reading a value ----
 
+\ An ext value as the ops read it: a table is the list of records `table:records` gives (one record per row, keyed by
+\ the column names, a null cell is null); any other ext value, and any value that is not ext, as it is. The word is a
+\ primitive of this vocabulary, not `table:records`, so that value does not pull the table vocabulary and its yaml,
+\ msgpack, cbor and avro bridges into a pipeline (the closure is 11 vocabularies and 56 KB of FL larger).
+: _ext ( v:any -- any )
+  v type "ext" = [ v ext-kind "table" = [ v value:_records ] [ v ] if ] [ v ] if ;
+
 \ The value to work on: a str or bytes input is JSON text (bytes as strict UTF-8) and is read by the shared strict
-\ parser; any other value is used as it is.
+\ parser; a table is its list of records; any other value is used as it is.
 : _read ( v:any -- any )
   v type {
     "str" [ v json:parse ]
     "bytes" [ v bytes>str json:parse ]
+    "ext" [ v _ext ]
     [ v ]
   } case ;
 
@@ -176,7 +184,7 @@ IN: value
 \ ---- the ops ----
 
 : get ( value:any path:str[0..4096] missing:choice{error|default}=error default:str="" -- any )
-  "The part of a value at a path, so a result that is a record or a list can be read. A record is indexed by key, a list by index; text (str or bytes, as strict UTF-8) is read as JSON first, so the op also works after jsonpath:query, cbor:decode or yaml:to-json. The path is an optional leading $ and then segments: a name or .name (letters, digits, _ and -, not starting with a digit or -; the first one needs no dot), [n] with an integer n (negative counts from the end, [-1] is the last element), or a JSON string literal in square brackets for a key with other characters. The empty path or $ is the whole value; examples are plaintext, items[0].name, [-1] and $.a.b. JSON null is returned as the null value. A malformed path is E_RANGE naming the position (counted from 0). A path that does not reach anything (a missing key, an index out of range, a key on a list, an index on a record or on a scalar) is E_RANGE naming the part that failed, such as: no key plain at $; with missing set to default the text of default is returned instead. Text that is not JSON is E_COERCE." doc
+  "The part of a value at a path, so a result that is a record or a list can be read. A record is indexed by key, a list by index; text (str or bytes, as strict UTF-8) is read as JSON first, so the op also works after jsonpath:query, cbor:decode or yaml:to-json. The path is an optional leading $ and then segments: a name or .name (letters, digits, _ and -, not starting with a digit or -; the first one needs no dot), [n] with an integer n (negative counts from the end, [-1] is the last element), or a JSON string literal in square brackets for a key with other characters. The empty path or $ is the whole value; examples are plaintext, items[0].name, [-1] and $.a.b. A table is read as the list of its rows, each a record keyed by the column names (a null cell is JSON null), so [0].name is the name of the first row and [-1] the last row. JSON null is returned as the null value. A malformed path is E_RANGE naming the position (counted from 0). A path that does not reach anything (a missing key, an index out of range, a key on a list, an index on a record, on a scalar or on an ext value that is not a table) is E_RANGE naming the part that failed, such as: no key plain at $; with missing set to default the text of default is returned instead. Text that is not JSON is E_COERCE." doc
   "Extractors" category
   path _segments :> segs
   value _read segs _walk :> ok :> found
@@ -195,12 +203,12 @@ META: get
 ;
 
 : to-text ( value:any -- str )
-  "The text form of any value, so it can go into a text op. A str stays as it is; bytes are read as strict UTF-8 (E_COERCE if they are not); an int, a num or a bool is written as its display form (7, 2.5, 100.0, true); a record or a list is compact JSON; JSON null is null. Any other value, or bytes inside a record or a list, is E_TYPE. The pipeline calls this op by itself where a text op receives a value that is not text." doc
+  "The text form of any value, so it can go into a text op. A str stays as it is; bytes are read as strict UTF-8 (E_COERCE if they are not); an int, a num or a bool is written as its display form (7, 2.5, 100.0, true); a record or a list is compact JSON; JSON null is null. A table is the JSON array of its rows (the same text as table:to-json with an indent of 0). Any other value, an ext value that is not a table, or bytes inside a record or a list, is E_TYPE. The pipeline calls this op by itself where a text op receives a value that is not text." doc
   "Data format" category
   value type {
     "str" [ value ]
     "bytes" [ value bytes>str ]
-    [ value json:compact ]
+    [ value _ext json:compact ]
   } case ;
 
 META: to-text
@@ -209,9 +217,9 @@ META: to-text
 ;
 
 : to-json ( value:any indent:int[0..8]=0 -- str )
-  "A value as JSON text: compact for an indent of 0, else that many spaces per level (0 to 8). A str becomes a quoted JSON string, an int or a num a JSON number, JSON null stays null. Bytes anywhere in the value, and any other value that JSON cannot hold, is E_TYPE." doc
+  "A value as JSON text: compact for an indent of 0, else that many spaces per level (0 to 8). A str becomes a quoted JSON string, an int or a num a JSON number, JSON null stays null. A table is a JSON array with an object for each row, keyed by the column names (a null cell is null). Bytes anywhere in the value, an ext value that is not a table, and any other value that JSON cannot hold, is E_TYPE." doc
   "Data format" category
-  value indent json:stringify ;
+  value _ext indent json:stringify ;
 
 META: to-json
   use-when "You have a record or a list, such as a solver result, and want it as JSON text to read, copy or save." ;
@@ -234,7 +242,7 @@ META: from-json
 ;
 
 : keys ( value:any -- list )
-  "The keys of a record, in order, as a list of text. Text (str or bytes) is read as JSON first, so a JSON object gives its keys. Anything that is not an object (a list, a scalar, JSON null) is E_TYPE." doc
+  "The keys of a record, in order, as a list of text. Text (str or bytes) is read as JSON first, so a JSON object gives its keys. Anything that is not an object (a list, a scalar, JSON null, an ext value) is E_TYPE; a table is read as a list of records, so it has no keys itself: take a row first with value:get, as in [0], and ask that for its keys." doc
   "Extractors" category
   value _read :> v
   v _kind "record" = [ v core:keys ] [ v _not-object ] if ;
@@ -245,7 +253,7 @@ META: keys
 ;
 
 : length ( value:any -- int )
-  "The number of elements of a list or of keys of a record. Text (str or bytes) is read as JSON first, so a JSON array or object text is counted; a JSON string, a number, a bool and JSON null are E_TYPE, and so is any other value." doc
+  "The number of elements of a list or of keys of a record. Text (str or bytes) is read as JSON first, so a JSON array or object text is counted; a table is counted by its rows; a JSON string, a number, a bool and JSON null are E_TYPE, and so is any other value (an ext value that is not a table too)." doc
   "Extractors" category
   value _read :> v
   {

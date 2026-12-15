@@ -682,5 +682,323 @@
     "expect": {
       "error": "E_TYPE"
     }
+  },
+  {
+    "name": "get: a field of the third row of a table",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "[2].name",
+      "missing": "error",
+      "default": ""
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n3,Grace,true\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Grace",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "get: a field of the first row of a table",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "[0].name",
+      "missing": "error",
+      "default": ""
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n3,Grace,true\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Ada",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "get: [-1] is the last row of a table, and a column of it reads as its type",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "[-1].id",
+      "missing": "error",
+      "default": ""
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n3,Grace,true\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 3
+    }
+  },
+  {
+    "name": "get: a row beyond the last is E_RANGE",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "[3].id",
+      "missing": "error",
+      "default": ""
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n3,Grace,true\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "get: a column that is not there is E_RANGE",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:get",
+    "params": {
+      "path": "[0].age",
+      "missing": "error",
+      "default": ""
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n3,Grace,true\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "length: the number of rows of a table",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:length",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n3,Grace,true\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 3
+    },
+    "example": {
+      "title": "Count the rows of a table",
+      "note": "The header row is not a row of the table."
+    }
+  },
+  {
+    "name": "length: a table with no rows",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:length",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 0
+    }
+  },
+  {
+    "name": "keys: the columns of a row of a table",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:keys",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      },
+      {
+        "kind": "op",
+        "op": "value:get",
+        "params": {
+          "path": "[0]",
+          "missing": "error",
+          "default": ""
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n3,Grace,true\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": ["id", "name", "ok"]
+    }
+  },
+  {
+    "name": "keys: a table is a list, so it has no keys itself",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:keys",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n3,Grace,true\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "to-json: a table as an array of objects, a null cell as null",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:to-json",
+    "params": {
+      "indent": 0
+    },
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n3,Grace,true\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\",\"ok\":true},{\"id\":2,\"name\":null,\"ok\":false},{\"id\":3,\"name\":\"Grace\",\"ok\":true}]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Write a table as JSON",
+      "note": "The same text as table:to-json gives with an indent of 0: one object for each row, keyed by the column names."
+    }
+  },
+  {
+    "name": "to-text: a table as compact JSON",
+    "ref": "hand-computed from the rows of the CSV text and the table rules in README.md, Structured values (WP V1: value)",
+    "op": "value:to-text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "input": {
+      "value": "a,b\r\n1,x\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"a\":1,\"b\":\"x\"}]",
+      "enc": "utf8"
+    }
   }
 ]

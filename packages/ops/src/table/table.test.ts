@@ -627,13 +627,25 @@ describe("the catalogue", () => {
       "table:from-json",
       "table:from-msgpack",
       "table:from-ndjson",
+      "table:from-records",
       "table:from-text",
       "table:from-yaml",
       "table:to-cbor",
       "table:to-csv",
       "table:to-json",
       "table:to-msgpack",
+      "table:to-records",
       "table:to-yaml",
     ]);
+    expect(by("table:to-records")).toMatchObject({
+      input: "ext",
+      inputKind: "table",
+      output: "list",
+    });
+    expect(by("table:from-records")).toMatchObject({
+      input: "list",
+      output: "ext",
+      outputKind: "table",
+    });
   });
 });

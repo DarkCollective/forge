@@ -1095,5 +1095,259 @@
       "title": "Write a table as CBOR",
       "note": "The table is an array of maps keyed by the column names."
     }
+  },
+  {
+    "name": "to-records: one record for each row, a null cell is null",
+    "ref": "hand-computed from the rows of the CSV text; the column order and the null rule are those of table:rows and the README, Structured values",
+    "op": "table:to-records",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "value:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name,ok\r\n1,Ada,true\r\n2,,false\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"id\":1,\"name\":\"Ada\",\"ok\":true},{\"id\":2,\"name\":null,\"ok\":false}]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Read the rows of a table as records",
+      "note": "Each row is a record keyed by the column names, an empty CSV cell is null and the types of the columns stay."
+    }
+  },
+  {
+    "name": "to-records: a table with no rows is an empty list",
+    "ref": "hand-computed from the rows of the CSV text; the column order and the null rule are those of table:rows and the README, Structured values",
+    "op": "table:to-records",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "csv:parse",
+        "params": {
+          "cell-delimiter": ",",
+          "row-delimiter": "\\r\\n",
+          "quote": "\"",
+          "header": true
+        }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "value:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "id,name\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-records: a table needs an earlier step, a recipe input is bytes",
+    "ref": "hand-computed from the rows of the CSV text; the column order and the null rule are those of table:rows and the README, Structured values",
+    "op": "table:to-records",
+    "params": {},
+    "input": {
+      "value": "id,name\r\n1,Ada\r\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "from-records: the columns are every key, first seen first, and a missing key is null",
+    "ref": "hand-computed from the rule in table.fth: every key, first seen first, null for a missing key",
+    "op": "table:from-records",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "[\n  {\"a\":1,\"b\":\"x\"},\n  {\"b\":\"y\",\"c\":true},\n  {}\n]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"a\":1,\"b\":\"x\",\"c\":null},{\"a\":null,\"b\":\"y\",\"c\":true},{\"a\":null,\"b\":null,\"c\":null}]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Make a table from records",
+      "note": "The columns are a, b and c, in the order the keys first appear; a record without a key has a null cell there, and an int and a num in one column make a num."
+    }
+  },
+  {
+    "name": "from-records: an int and a num in one column make a num column",
+    "ref": "hand-computed from the rule in table.fth: every key, first seen first, null for a missing key",
+    "op": "table:from-records",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "[\n  {\"n\":1},\n  {\"n\":2.5}\n]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[{\"n\":1},{\"n\":2.5}]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from-records: no records is a table with no rows",
+    "ref": "hand-computed from the rule in table.fth: every key, first seen first, null for a missing key",
+    "op": "table:from-records",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-json",
+        "params": {
+          "indent": 0
+        }
+      }
+    ],
+    "input": {
+      "value": "[\n]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from-records: an element that is not a record is E_TYPE",
+    "ref": "hand-computed from the rule in table.fth: every key, first seen first, null for a missing key",
+    "op": "table:from-records",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "[1]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "from-records: a column that mixes types is E_COERCE",
+    "ref": "hand-computed from the rule in table.fth: every key, first seen first, null for a missing key",
+    "op": "table:from-records",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "[{\"a\":1},{\"a\":\"x\"}]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "from-records: a list in a cell is E_TYPE",
+    "ref": "hand-computed from the rule in table.fth: every key, first seen first, null for a missing key",
+    "op": "table:from-records",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "value:from-json",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "[{\"a\":[1]}]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "from-records: text is not a list of records",
+    "ref": "hand-computed from the rule in table.fth: every key, first seen first, null for a missing key",
+    "op": "table:from-records",
+    "params": {},
+    "input": {
+      "value": "[{\"a\":1}]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
   }
 ]

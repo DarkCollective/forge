@@ -1,14 +1,14 @@
 {
-  "catalogueVersion": "c8964f75acedde74",
+  "catalogueVersion": "9055af7680d56342",
   "symbolic": false,
   "counts": {
-    "ops": 526,
+    "ops": 528,
     "exposed": 377,
-    "excluded": 149,
+    "excluded": 151,
     "byReason": {
       "effect-random": 15,
       "effect-time": 6,
-      "input-type": 76,
+      "input-type": 78,
       "name": 1,
       "output-type": 62,
       "param-key": 90,
@@ -1698,6 +1698,15 @@
       ]
     },
     {
+      "qname": "table:from-records",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is list"
+        }
+      ]
+    },
+    {
       "qname": "table:to-cbor",
       "reasons": [
         {
@@ -1726,6 +1735,15 @@
     },
     {
       "qname": "table:to-msgpack",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is ext{table}"
+        }
+      ]
+    },
+    {
+      "qname": "table:to-records",
       "reasons": [
         {
           "code": "input-type",

@@ -6,13 +6,14 @@
 \
 \   table:from-rows ( names:list rows:list -- table )   a table from column names and a list of rows (lists of cells)
 \   table:from-records ( records:list -- table )        a table from records; its columns are every key, first seen first
+\   table:to-records ( t -- list )                      the rows as records keyed by the column names (table:records is the same word)
 \   table:from-text ( text:str -- table )               a table from its text form (what ext>text writes)
 \   table:from-json ( data header -- table )            JSON text: an array of records, an array of arrays or one record
 \   table:from-ndjson ( data header -- table )          one record or array on each line (NDJSON, JSON Lines)
 \   table:columns ( t -- list )                         the column names
 \   table:types ( t -- list )                           the column types: str, int, num or bool
 \   table:rows ( t -- list )                            the rows, each a list of cells (null for a null cell)
-\   table:records ( t -- list )                         the rows as records keyed by the column names
+\   table:records ( t -- list )                         the rows as records keyed by the column names (helper; the op is to-records)
 \   table:column ( t name:str -- list )                 the cells of one column
 \   table:count ( t -- int )                            the number of rows
 \   table:to-json ( t indent:int -- str )               a JSON array of objects, null cells as null
@@ -42,14 +43,22 @@ META: from-rows
 : _names ( records:list -- list )
   records { } [ keys cat ] reduce list:unique ;
 
+\ The rows of a table as records: also the list that value:* reads a table as (value:_records, the same in TypeScript).
+: _records ( t:ext{table} -- list )
+  t table:_columns :> names
+  t table:_rows [ names swap zip >record ] map ;
+
 : from-records ( records:list -- ext{table} )
-  "Build a table from a list of records. The columns are every key of every record, each once, in the order they are first seen; a record that lacks a key has null there. The types are those of from-rows." doc
+  "Build a table from a list of records, one row for each record. The columns are every key of every record, each once, in the order they are first seen, and a record that lacks a key has null there. A column takes the type of from-rows: its cells are all str, int, num or bool (an int and a num together make a num), a null cell fits any type, and a column of nulls only is a str column. An empty list gives a table with no columns and no rows. A list element that is not a record, and a cell that is not a str, int, num, bool or null (a list, a record or bytes), is E_TYPE; an int beyond 64 bits or a column that mixes other types is E_COERCE." doc
+  "Data format" category
   records _names :> names
   names records [ :> r names [ r swap _field ] map ] map
   table:_from-rows ;
 
 META: from-records
-  helper ;
+  use-when "You have a list of records, such as rows read with value:get or a solver result, and want a table with typed columns to write as CSV or JSON." ;
+  expects "A list of records, one for each row" ;
+  see-also to-records from-json to-csv ;
 ;
 
 : from-text ( text:str -- ext{table} )
@@ -115,10 +124,21 @@ META: rows
   helper ;
 ;
 
+: to-records ( t:ext{table} -- list )
+  "The rows of a table as a list of records, one for each row, keyed by the column names in order; a null cell is null (not the empty string) and an int, num, bool and str keep their type. A table with no rows gives an empty list. This is the list that the value ops (value:get, value:length and the others) read a table as." doc
+  "Data format" category
+  t _records ;
+
+META: to-records
+  use-when "You have a table, such as one read from a CSV file, and want its rows as records, one for each row, to read fields from or to pass on as values." ;
+  expects "A table" ;
+  see-also from-records to-json value:get ;
+;
+
+\ The old name of to-records, kept for callers of the helper.
 : records ( t:ext{table} -- list )
-  "The rows of a table as records keyed by the column names." doc
-  t table:_columns :> names
-  t table:_rows [ names swap zip >record ] map ;
+  "The rows of a table as records keyed by the column names; the same as to-records." doc
+  t _records ;
 
 META: records
   helper ;

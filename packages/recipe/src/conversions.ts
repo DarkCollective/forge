@@ -20,7 +20,7 @@
  */
 import { childLists } from "./children.js";
 import { opIndex } from "./opindex.js";
-import { SLOT_FAMILIES } from "./types.js";
+import { NAMED_INPUT_OPS, RECUR_OP, SLOT_FAMILIES } from "./types.js";
 import type {
   CatalogueConversionView,
   CatalogueView,
@@ -46,6 +46,15 @@ type Kind = string | null;
  */
 export const AS_DATA_WORD = "recipe:as-data";
 
+/**
+ * Whether an op is one of the named sources, which take `any` but ignore the data above them, so a conversion before
+ * them would only waste a run: the ops that name an input tab, and `relix:recur`. Other sources are told by their
+ * output (see `planConversions`).
+ */
+function isSource(qname: string): boolean {
+  return NAMED_INPUT_OPS.includes(qname) || qname === RECUR_OP;
+}
+
 /** The static types after which the value may be a structured or numeric value: the five tags, and `any`. */
 const MAY_BE_DATA: ReadonlySet<string> = new Set(["int", "num", "bool", "record", "list", "any"]);
 
@@ -65,13 +74,17 @@ export function planConversions(recipe: Recipe, catalogue: CatalogueView): Conve
   const usable = (catalogue.conversions ?? []).filter((c) => index.find(c.op) !== undefined);
   const out: Conversion[] = [];
 
+  /** The conversion that the catalogue applies to a value of this kind at the end of a recipe, if any. */
+  const endConversion = (current: string): CatalogueConversionView | undefined =>
+    usable.find((c) => c.atEnd === true && c.from === current);
+
   const bridge = (
     current: Kind,
     wanted: string | undefined,
     atEnd: boolean,
   ): CatalogueConversionView | undefined => {
     if (current === null || current === wanted) return undefined;
-    if (atEnd) return usable.find((c) => c.atEnd === true && c.from === current);
+    if (atEnd) return endConversion(current);
     if (wanted === undefined || wanted === "any") return undefined;
     return usable.find((c) => c.from === current && c.to === wanted);
   };
@@ -108,6 +121,19 @@ export function planConversions(recipe: Recipe, catalogue: CatalogueView): Conve
               current = conv.to;
             } else if (takesText(op.input)) {
               current = asData(current, path);
+            } else if (op.input === "any" && !isSource(op.qname)) {
+              // A generic op reads whatever it is given, so a kind that the catalogue converts at the end of a
+              // recipe (a relation, which has no value to read before it is run) is converted before it too. An op
+              // that gives the very kind it is given (`relix:inline`, `relix:empty`: a source that takes `any` and
+              // ignores the data) is left alone, like the named sources.
+              const fix =
+                current === null || typeName(op.output, op.outputKind) === current
+                  ? undefined
+                  : endConversion(current);
+              if (fix !== undefined) {
+                out.push({ at: "before", path, op: qnameOf(fix), from: fix.from, to: fix.to });
+                current = fix.to;
+              }
             }
           } else {
             // The data above is used only when `pipe` names a slot. It feeds the data input or, for `pipe: "right"`,
