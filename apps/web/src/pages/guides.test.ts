@@ -60,7 +60,6 @@ import { exampleFragment, fragmentDiffers } from "./examples.js";
 import { BODY_MARKER, HEAD_MARKER } from "./build.js";
 import { buildPackPages, packFacts, packSitemapPaths, renderPackPage } from "./packs-page.js";
 import type { PackContent } from "./packs-page.js";
-import { readPackContent } from "../../vite.packs.js";
 import { parseProse } from "./examples-fs.js";
 import type { ResultFile } from "./examples-fs.js";
 import { examplePath, usedOps } from "./examples-page.js";
@@ -442,10 +441,13 @@ describe("the guides of the packs, across the tree", () => {
 
 const PACK_TEMPLATE = `<!doctype html><html><head>${HEAD_MARKER}</head><body>${BODY_MARKER}</body></html>`;
 
-/** The content of the fixture pack, for its page: its manifest, no operations, its guides and examples. */
-function packContentOf(roots: ContentRoots): PackContent {
+/**
+ * The content of a pack for its page, from what exists before a build: its manifest, its guides and examples, and a catalogue
+ * with no operations (the operations of a pack come from its build output, which this test does not read).
+ */
+function packContentOf(roots: ContentRoots, id: string): PackContent {
   const manifest = JSON.parse(
-    readFileSync(join(roots.packsDir, FIXTURE_PACK, "manifest.json"), "utf8"),
+    readFileSync(join(roots.packsDir, id, "manifest.json"), "utf8"),
   ) as unknown;
   return {
     facts: packFacts(manifest),
@@ -456,15 +458,15 @@ function packContentOf(roots: ContentRoots): PackContent {
       ops: [],
     } as unknown as PackContent["catalogue"],
     help: { catalogue: "x", ops: [] } as unknown as PackContent["help"],
-    guides: listPackGuides(roots, FIXTURE_PACK).map((s) => readPackGuide(roots, FIXTURE_PACK, s)),
-    examples: listPackExamples(roots, FIXTURE_PACK).map((s) =>
-      readPackExample(roots, FIXTURE_PACK, s),
-    ),
+    guides: listPackGuides(roots, id).map((s) => readPackGuide(roots, id, s)),
+    examples: listPackExamples(roots, id).map((s) => readPackExample(roots, id, s)),
   };
 }
 
 describe("the pack pages (check 5 of UI.md section 8.4, WP G2)", () => {
-  const packs = readPackContent();
+  const packs = readPacks(CONTENT_ROOTS)
+    .filter((p) => p.channel === "stable")
+    .map((p) => packContentOf(CONTENT_ROOTS, p.id));
   const pages = new Map(buildPackPages(PACK_TEMPLATE, packs).map((p) => [p.path, p.html] as const));
 
   test("there is a page for every stable pack and the index, and an internal pack has none", () => {
@@ -488,7 +490,7 @@ describe("the pack pages (check 5 of UI.md section 8.4, WP G2)", () => {
   });
 
   test("the page of the fixture pack links to its guide and its example", () => {
-    const fixture = packContentOf(FIXTURE);
+    const fixture = packContentOf(FIXTURE, FIXTURE_PACK);
     const html = renderPackPage(fixture, [fixture]).body.toString();
     expect(html).toContain(`href="${guidePath(FIXTURE_PACK, FIXTURE_GUIDE)}"`);
     for (const e of fixture.examples) expect(html).toContain(`href="${examplePath(e)}"`);
