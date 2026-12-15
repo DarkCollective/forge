@@ -13,12 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { packExamples, packGuides, readPacks, stablePackIds } from "../src/pages/content-fs";
 import { exampleSummaries } from "../src/pages/examples-fs";
+import { examplePath } from "../src/pages/examples-page";
 import { test, expect } from "./fixtures";
+
+const escape = (text: string): RegExp => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+const STABLE = new Set(stablePackIds());
+// The pack pages, the guides and the examples of the packs (UI.md section 8.4) come from the packs of the checkout.
+const PACK_PAGES = [
+  ["/packs/", /^Packs$/] as const,
+  ...readPacks()
+    .filter((p) => STABLE.has(p.id))
+    .map((p) => [`/packs/${p.id}/`, escape(p.name)] as const),
+  ...packGuides().map((g) => [`/packs/${g.pack}/guides/${g.slug}/`, escape(g.meta.title)] as const),
+  ...packExamples().map((e) => [examplePath(e), escape(e.meta.title)] as const),
+];
 
 const PAGES = [
   ["/about/", /About/i],
   ["/examples/", /Examples/i],
+  ...PACK_PAGES,
   ...exampleSummaries().map(
     (e) => [e.path, new RegExp(e.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))] as const,
   ),

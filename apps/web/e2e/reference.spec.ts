@@ -20,7 +20,9 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
+import { packExamples, packGuides, stablePackIds } from "../src/pages/content-fs";
 import { exampleSummaries } from "../src/pages/examples-fs";
+import { examplePath } from "../src/pages/examples-page";
 import { test, expect, openApp, cards, expectOutput, input, opSearch } from "./fixtures";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -92,6 +94,7 @@ test("a reference page renders its content", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link")).toHaveText([
     "Operations",
     "Examples",
+    "Guides",
     "About",
     "Privacy",
     "Terms",
@@ -163,13 +166,15 @@ test("no script runs except the theme and search modules, and nothing needs Java
   await p.goto(PAGE);
   await expect(p.getByRole("heading", { level: 1 })).toBeVisible();
   expect(scripts.length).toBeGreaterThan(0);
-  // The template's two modules (theme.ts and site-search.ts) are built into one entry chunk, `opsTemplate`, which shares `scope`.
+  // The template's two modules (theme.ts and site-search.ts) are built into entry chunks (`opsTemplate`, `packsTemplate`, `site-search`) that share `scope`.
   for (const s of scripts)
     expect(s, "only the theme and search modules").toMatch(
-      /^\/assets\/(theme|opsTemplate|scope)-[\w-]+\.js$/,
+      /^\/assets\/(theme|opsTemplate|packsTemplate|site-search|scope)-[\w-]+\.js$/,
     );
   expect(await p.locator("script:not([src])").count()).toBe(0);
-  expect(await p.locator("script[src]").count()).toBeLessThanOrEqual(2);
+  // Two templates (the operation pages and the pack pages) share the search module, so the build splits it into chunks:
+  // at most four module scripts, all from our own origin and all of the names above.
+  expect(await p.locator("script[src]").count()).toBeLessThanOrEqual(4);
   expect(await p.locator("[style]").count()).toBe(0);
   expect(violations).toEqual([]);
   await ctx.close();
@@ -263,9 +268,10 @@ test("the generated tree has no broken internal link", () => {
   const broken: string[] = [];
   for (const file of [
     ...files,
-    ...["about", "privacy", "terms", "security", "accessibility"].map((n) =>
+    ...["about", "privacy", "terms", "security", "accessibility", "packs"].map((n) =>
       join(dist, n, "index.html"),
     ),
+    ...stablePackIds().map((id) => join(dist, "packs", id, "index.html")),
   ]) {
     const html = readFileSync(file, "utf8");
     const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
@@ -356,6 +362,10 @@ test("the sitemap lists the pages and keeps the existing entries", async ({ requ
     "/security/",
     "/accessibility/",
     "/ops/",
+    "/packs/",
+    ...stablePackIds().map((id) => `/packs/${id}/`),
+    ...packGuides().map((g) => `/packs/${g.pack}/guides/${g.slug}/`),
+    ...packExamples().map((e) => examplePath(e)),
   ]) {
     expect(xml).toContain(`<loc>https://forge.darkcollective.com${p}</loc>`);
   }
@@ -364,8 +374,10 @@ test("the sitemap lists the pages and keeps the existing entries", async ({ requ
       `<loc>https://forge.darkcollective.com/ops/${slug(op.vocab)}/${slug(op.name)}/</loc>`,
     );
   }
-  // The index of the examples is one of the pages above; each example directory adds one page of its own.
-  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 8 + exampleSummaries().length);
+  // The index of the examples is one of the pages above; each example directory adds one page of its own. The packs add the index,
+  // a page for each stable pack, and each guide and pack example (UI.md section 8.4); the pages of packs are not in public/.
+  const packPages = 1 + stablePackIds().length + packGuides().length + packExamples().length;
+  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 8 + exampleSummaries().length + packPages);
 });
 
 test("the site navigation and the More menu reach the index", async ({ page }) => {

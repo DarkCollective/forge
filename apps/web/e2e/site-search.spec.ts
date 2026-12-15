@@ -88,7 +88,7 @@ test.describe("search on the reference site", () => {
     await menu.getByRole("radio", { name: "Turned on" }).check();
     await expect(scopeButton(page)).toContainText("Turned on");
     await expect(results(page)).toHaveCount(0);
-    await expect(status(page)).toContainText('No operations match "enigma"');
+    await expect(status(page)).toContainText('No operations or guides match "enigma"');
 
     await page.reload();
     await search(page, "enigma");
@@ -151,7 +151,7 @@ test.describe("search on the reference site", () => {
     await expect(results(page).filter({ hasText: "enigma:encrypt" })).toHaveCount(1);
     // another pack, which is off in this browser, stays out
     await box(page).fill("bip39");
-    await expect(page.getByText("No operations match")).toBeVisible();
+    await expect(page.getByText("No operations or guides match")).toBeVisible();
     await expect(results(page)).toHaveCount(0);
   });
 
@@ -282,7 +282,7 @@ test.describe("search on the reference site", () => {
     await expect(page.locator("ul[data-site-search-results]")).toBeVisible();
     await expect(status(page)).toHaveAttribute("role", "status");
     await box(page).fill("zzzzqqqq");
-    await expect(status(page)).toHaveText('No operations match "zzzzqqqq".');
+    await expect(status(page)).toHaveText('No operations or guides match "zzzzqqqq".');
     await expect(page.locator("ul[data-site-search-results]")).toBeHidden();
     await box(page).fill("");
     await expect(status(page)).toHaveText("");
@@ -291,7 +291,7 @@ test.describe("search on the reference site", () => {
   test("hostile text in a query is shown as text, never as markup", async ({ page }) => {
     await page.goto("/ops/");
     await search(page, '<img src=x onerror="alert(1)">');
-    await expect(status(page)).toContainText("No operations match");
+    await expect(status(page)).toContainText("No operations or guides match");
     await expect(page.locator("[data-site-search] img")).toHaveCount(0);
   });
 });

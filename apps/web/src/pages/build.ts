@@ -26,7 +26,10 @@ import { escapeText, h } from "./html.js";
 import type { SafeHtml } from "./html.js";
 import { RELIX_HOST, relixReferenceUrl } from "./relix-links.js";
 import { CORE } from "../ops/scope.js";
-import type { SearchIndex } from "./site-search.js";
+import type { SearchIndex, SiteGuide } from "./site-search.js";
+import { guidePath } from "./content-fs.js";
+import type { GuideFiles } from "./guides-fs.js";
+import { recipeOps } from "./guides.js";
 import { INDEX_PATH, assertUniquePaths, fileOfPath, opPath } from "./slug.js";
 
 /** The markers a template (pages/ops/template/index.html) holds exactly once each. */
@@ -248,6 +251,7 @@ export function buildSearchIndex(
   core: Catalogue,
   coreHelp: HelpDoc,
   packs: readonly PackPages[] = [],
+  guides: readonly GuideFiles[] = [],
 ): SearchIndex {
   const { catalogue, help } = withPacks(core, coreHelp, packs);
   assertUniquePaths(catalogue);
@@ -267,11 +271,69 @@ export function buildSearchIndex(
   const list = packs
     .map((p) => ({ id: p.id, name: p.name }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { v: 1, packs: list, ops };
+  return { v: 2, packs: list, ops, guides: guides.map(searchGuide) };
+}
+
+/** The entry of a guide in the search index: its page, its pack, its title and summary and the question of each stage. */
+export function searchGuide(g: GuideFiles): SiteGuide {
+  return {
+    path: guidePath(g.pack, g.slug),
+    pack: g.pack,
+    title: g.meta.title,
+    summary: g.meta.summary,
+    stages: g.stages.map((s) => ({ n: s.n, question: s.meta.question })),
+  };
+}
+
+/** Where the build writes the file of the operations that guides use, relative to the site root, and where it is served. */
+export const USED_IN_FILE = "packs/used-in.json";
+export const USED_IN_PATH = "/packs/used-in.json";
+
+/** One use of an operation: a stage of a guide (UI.md section 8.4 (b)). */
+export interface UsedInEntry {
+  readonly pack: string;
+  readonly guide: string;
+  readonly title: string;
+  readonly stage: number;
+  readonly question: string;
+}
+
+export interface UsedInFile {
+  readonly v: 1;
+  readonly ops: Readonly<Record<string, readonly UsedInEntry[]>>;
+}
+
+/**
+ * The file `/packs/used-in.json`: for each operation that a stage of a guide uses (steps, lanes and the Forge words that a
+ * Relix text calls), the stages that use it, in the order of the guides given (pack, then page order) and then the stage
+ * number. It is made from the pipelines alone, with no engine run, and holds only operations that occur. Keys are in
+ * qualified-name order, so the same guides give the same bytes.
+ */
+export function buildUsedIn(guides: readonly GuideFiles[]): UsedInFile {
+  const found = new Map<string, UsedInEntry[]>();
+  for (const g of guides) {
+    for (const s of g.stages) {
+      for (const qname of recipeOps(s.recipe)) {
+        const entry: UsedInEntry = {
+          pack: g.pack,
+          guide: g.slug,
+          title: g.meta.title,
+          stage: s.n,
+          question: s.meta.question,
+        };
+        const list = found.get(qname);
+        if (list === undefined) found.set(qname, [entry]);
+        else list.push(entry);
+      }
+    }
+  }
+  const ops: Record<string, readonly UsedInEntry[]> = {};
+  for (const qname of [...found.keys()].sort()) ops[qname] = found.get(qname) as UsedInEntry[];
+  return { v: 1, ops };
 }
 
 /** The sitemap with the reference pages added before the closing tag; the existing entries are kept. */
-export function addToSitemap(sitemap: string, pages: readonly ReferencePage[]): string {
+export function addToSitemap(sitemap: string, pages: readonly { readonly path: string }[]): string {
   const close = "</urlset>";
   const at = sitemap.lastIndexOf(close);
   if (at < 0) throw new Error("reference pages: sitemap.xml has no </urlset>");

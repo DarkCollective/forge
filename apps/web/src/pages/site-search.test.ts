@@ -27,8 +27,9 @@ import {
   loadSiteScope,
   parseIndex,
   runSearch,
+  searchGuides,
 } from "./site-search.js";
-import type { SearchIndex } from "./site-search.js";
+import type { SearchIndex, SiteGuide } from "./site-search.js";
 import { searchOps } from "../ops/search.js";
 
 const op = (vocab: string, name: string, extra: Partial<CatalogueOp> = {}): CatalogueOp =>
@@ -228,6 +229,7 @@ describe("runSearch", () => {
     const many: SearchIndex = {
       v: 1,
       packs: [],
+      guides: [],
       ops: Array.from({ length: RESULT_LIMIT + 5 }, (_, i) => ({
         qname: `big:op${String(i).padStart(3, "0")}`,
         name: `op${String(i).padStart(3, "0")}`,
@@ -412,7 +414,7 @@ describe("the search box on the pages", () => {
       expect(page.html.match(/role="search"/g)?.length, page.path).toBe(1);
       expect(page.html, page.path).toContain("data-site-search hidden>");
       expect(page.html, page.path).toContain(
-        '<label for="site-search-input">Search operations</label>',
+        '<label for="site-search-input">Search operations and guides</label>',
       );
       expect(page.html, page.path).toContain('<input id="site-search-input" type="search"');
       expect(page.html, page.path).toContain('role="status" data-site-search-status');
@@ -420,5 +422,101 @@ describe("the search box on the pages", () => {
       expect(page.html, page.path).not.toContain("<form");
       expect(page.html, page.path).not.toMatch(/\sstyle=/);
     }
+  });
+});
+
+describe("guides in the search index (version 2)", () => {
+  const guides: SiteGuide[] = [
+    {
+      path: "/packs/machines/guides/rotor-basics/",
+      pack: "machines",
+      title: "How do I read a rotor machine?",
+      summary: "Follow one message through the wheels.",
+      stages: [
+        { n: 1, question: "How many wheels turn?" },
+        { n: 2, question: "Which Enigma setting was used?" },
+      ],
+    },
+    {
+      path: "/packs/identifiers/guides/ids/",
+      pack: "identifiers",
+      title: "What kind of identifier is this?",
+      summary: "Tell a UUID from a ULID.",
+      stages: [{ n: 1, question: "Is it a UUID?" }],
+    },
+  ];
+  const withGuides = buildSearchIndex(core, coreHelp, packs, []);
+  const idx: SearchIndex = { ...withGuides, guides };
+  const found = (q: string, scope = SITE_DEFAULT_SCOPE, enabled: string[] = []) =>
+    runSearch(idx, q, scope, enabled).guides.map((g) => g.guide.title);
+
+  test("buildSearchIndex writes version 2 with the guides given, and none when there are none", () => {
+    expect(withGuides.v).toBe(2);
+    expect(withGuides.guides).toEqual([]);
+    expect(JSON.parse(JSON.stringify(withGuides))).toHaveProperty("guides");
+  });
+
+  test("parseIndex accepts versions 1 and 2, and a version 1 file has no guides", () => {
+    expect(parseIndex({ v: 1, packs: [], ops: [] })).toEqual({
+      v: 1,
+      packs: [],
+      ops: [],
+      guides: [],
+    });
+    expect(parseIndex(JSON.parse(JSON.stringify(idx)))).toEqual(idx);
+    expect(parseIndex({ v: 2, packs: [], ops: [] })).toBeNull();
+    expect(parseIndex({ v: 3, packs: [], ops: [], guides: [] })).toBeNull();
+  });
+
+  test("parseIndex refuses a hostile or malformed guide path, pack or stage", () => {
+    const bad = (patch: Partial<SiteGuide> | Record<string, unknown>) =>
+      parseIndex({ ...idx, guides: [{ ...guides[0], ...patch }] });
+    expect(bad({})).not.toBeNull();
+    for (const path of [
+      "javascript:alert(1)",
+      "https://example.com/packs/machines/guides/x/",
+      "//example.com/packs/machines/guides/x/",
+      "/packs/machines/guides/x",
+      "/packs/machines/guides/x/#stage-1",
+      "/packs/machines/guides/../../ops/",
+      "/packs/machines/guides/X/",
+      "/packs/machines/guides/a/b/",
+      "/ops/hex/decode/",
+      "/packs/identifiers/guides/x/",
+    ]) {
+      expect(bad({ path }), path).toBeNull();
+    }
+    expect(bad({ stages: [{ n: 0, question: "q" }] })).toBeNull();
+    expect(bad({ stages: [{ n: 1.5, question: "q" }] })).toBeNull();
+    expect(bad({ stages: [{ n: 1, question: 3 }] })).toBeNull();
+    expect(bad({ title: 3 })).toBeNull();
+  });
+
+  test("every word must occur in the title, summary or a question, case folded", () => {
+    expect(found("ROTOR")).toEqual(["How do I read a rotor machine?"]);
+    expect(found("wheels message")).toEqual(["How do I read a rotor machine?"]);
+    expect(found("rotor uuid")).toEqual([]);
+    expect(found("zzz")).toEqual([]);
+  });
+
+  test("a stage is listed when its own question holds every word", () => {
+    const hit = runSearch(idx, "enigma setting", SITE_DEFAULT_SCOPE, []).guides[0];
+    expect(hit?.stages).toEqual([{ n: 2, question: "Which Enigma setting was used?" }]);
+    expect(searchGuides(guides, "rotor")[0]?.stages).toEqual([]);
+  });
+
+  test("pack: words and the scope filter guides by their pack", () => {
+    expect(found("pack:identifiers uuid")).toEqual(["What kind of identifier is this?"]);
+    expect(found("pack:machines uuid")).toEqual([]);
+    expect(found("pack:machines")).toEqual(["How do I read a rotor machine?"]);
+    expect(found("uuid", { kind: "some", sources: ["core"] })).toEqual([]);
+    expect(found("uuid", { kind: "enabled" }, ["machines"])).toEqual([]);
+    expect(found("uuid", { kind: "enabled" }, ["identifiers"])).toEqual([
+      "What kind of identifier is this?",
+    ]);
+  });
+
+  test("no text and no pack: word is idle and shows no guide", () => {
+    expect(runSearch(idx, "  ", SITE_DEFAULT_SCOPE, []).guides).toEqual([]);
   });
 });

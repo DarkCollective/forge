@@ -28,7 +28,7 @@ import {
   parseIndex,
   runSearch,
 } from "../../src/pages/site-search.js";
-import type { SearchIndex, SiteOp } from "../../src/pages/site-search.js";
+import type { GuideHit, SearchIndex, SiteOp } from "../../src/pages/site-search.js";
 
 const SCOPE_KEY = "forge.siteOpsScope";
 
@@ -55,7 +55,17 @@ function start(root: HTMLElement): void {
   const scopeHost = root.querySelector<HTMLElement>("[data-site-search-scope]");
   const status = root.querySelector<HTMLElement>("[data-site-search-status]");
   const list = root.querySelector<HTMLElement>("[data-site-search-results]");
-  if (input === null || scopeHost === null || status === null || list === null) return;
+  const guideList = root.querySelector<HTMLElement>("[data-site-search-guides]");
+  const guideLabel = root.querySelector<HTMLElement>("[data-site-search-guides-label]");
+  if (
+    input === null ||
+    scopeHost === null ||
+    status === null ||
+    list === null ||
+    guideList === null ||
+    guideLabel === null
+  )
+    return;
   root.hidden = false;
 
   let index: SearchIndex | null = null;
@@ -68,9 +78,41 @@ function start(root: HTMLElement): void {
 
   const ids = (): string[] => (index === null ? [] : index.packs.map((p) => p.id));
 
+  /** One guide of the second list: its title, its pack and each stage whose question matched. */
+  function guideItem(hit: GuideHit, idx: SearchIndex): HTMLElement {
+    const item = el("li");
+    const link = el("a", { text: hit.guide.title });
+    link.href = hit.guide.path;
+    const head = el("span", { className: "site-search__head" });
+    head.append(
+      link,
+      el("span", {
+        className: "value-meta site-search__pack",
+        text: `in the ${packNameOf(idx, hit.guide.pack)} pack`,
+      }),
+      el("span", { className: "sr-only", text: "." }),
+    );
+    item.append(head);
+    if (hit.stages.length > 0) {
+      const stages = el("ul", { className: "plain" });
+      for (const st of hit.stages) {
+        const li = el("li");
+        const a = el("a", { text: `Stage ${st.n}: ${st.question}` });
+        a.href = `${hit.guide.path}#stage-${st.n}`;
+        li.append(a);
+        stages.append(li);
+      }
+      item.append(stages);
+    }
+    return item;
+  }
+
   function render(): void {
     list.replaceChildren();
     list.hidden = true;
+    guideList.replaceChildren();
+    guideList.hidden = true;
+    guideLabel.textContent = "";
     if (failed) {
       status.textContent =
         "The search list could not be loaded. The Operations page lists every operation.";
@@ -94,11 +136,16 @@ function start(root: HTMLElement): void {
       return;
     }
     const n = found.results.length;
-    if (n === 0) {
-      status.textContent = `No operations match "${query.trim()}"${tail}.`;
+    const g = found.guides.length;
+    if (n === 0 && g === 0) {
+      status.textContent = `No operations or guides match "${query.trim()}"${tail}.`;
       return;
     }
-    status.textContent = `${n === 1 ? "1 operation found" : `${n} operations found`}${found.cut ? " (the first 100 are shown; add a word to narrow them)" : ""}${tail}.`;
+    const counts = [
+      ...(n > 0 ? [n === 1 ? "1 operation" : `${n} operations`] : []),
+      ...(g > 0 ? [g === 1 ? "1 guide" : `${g} guides`] : []),
+    ].join(" and ");
+    status.textContent = `${counts} found${found.cut ? " (the first 100 of a list are shown; add a word to narrow them)" : ""}${tail}.`;
     const pack = (op: SiteOp): string | null =>
       op.source === CORE ? null : offPackNote(packNameOf(index as SearchIndex, op.source));
     for (const op of found.results) {
@@ -119,7 +166,12 @@ function start(root: HTMLElement): void {
       item.append(head, el("span", { className: "site-search__text", text: op.doc }));
       list.append(item);
     }
-    list.hidden = false;
+    list.hidden = n === 0;
+    if (g > 0) {
+      guideLabel.textContent = "Guides";
+      for (const hit of found.guides) guideList.append(guideItem(hit, index));
+      guideList.hidden = false;
+    }
   }
 
   function buildScope(idx: SearchIndex): void {
@@ -231,7 +283,10 @@ function start(root: HTMLElement): void {
     render();
     void ensureLoaded();
   });
-  const links = (): HTMLAnchorElement[] => [...list.querySelectorAll("a")];
+  const links = (): HTMLAnchorElement[] => [
+    ...list.querySelectorAll("a"),
+    ...guideList.querySelectorAll("a"),
+  ];
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") {
       const first = links()[0];
@@ -248,7 +303,7 @@ function start(root: HTMLElement): void {
       render();
     }
   });
-  list.addEventListener("keydown", (e) => {
+  const onResultKey = (e: KeyboardEvent): void => {
     const all = links();
     const at = all.indexOf(document.activeElement as HTMLAnchorElement);
     if (at < 0) return;
@@ -263,7 +318,9 @@ function start(root: HTMLElement): void {
       e.preventDefault();
       input.focus();
     }
-  });
+  };
+  list.addEventListener("keydown", onResultKey);
+  guideList.addEventListener("keydown", onResultKey);
 }
 
 const root = document.querySelector<HTMLElement>("[data-site-search]");

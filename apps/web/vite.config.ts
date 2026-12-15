@@ -21,6 +21,7 @@ import { defineConfig, type Plugin } from "vite";
 import { pageInputs, referenceTemplateInput } from "./vite.pages.js";
 import { packRegistryOverride } from "./vite.pack-registry.js";
 import { referencePagesDev, writeReferencePages } from "./vite.reference.js";
+import { packPagesDev, packsTemplateInput, writePackPages } from "./vite.packs.js";
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
@@ -47,6 +48,8 @@ function flattenPages(outDir: string): Plugin {
       }
       // The reference pages are written from the built template before dist/pages goes away.
       await writeReferencePages(outDir);
+      // The pack pages and used-in.json come after: the generated guide and example pages are already at dist/packs/.
+      writePackPages(outDir);
       rmSync(pagesDir, { recursive: true, force: true });
     },
   };
@@ -94,10 +97,9 @@ export default defineConfig({
       input: {
         main: here("./index.html"),
         ...Object.fromEntries(
-          Object.entries({ ...pageInputs, ...referenceTemplateInput }).map(([name, file]) => [
-            name,
-            here(file),
-          ]),
+          Object.entries({ ...pageInputs, ...referenceTemplateInput, ...packsTemplateInput }).map(
+            ([name, file]) => [name, here(file)],
+          ),
         ),
       },
     },
@@ -111,6 +113,7 @@ export default defineConfig({
     packRegistryOverride(REGISTRY_DIR),
     flattenPages(here(`./${OUT_DIR}`)),
     referencePagesDev(),
+    packPagesDev(),
     forgePacks({
       packsDir,
       reportPath: here(INTERNAL ? "./reports/packs-internal.json" : "./reports/packs.json"),

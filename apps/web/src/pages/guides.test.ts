@@ -47,17 +47,23 @@ import {
   generatedOrphans,
   generatedPageEntries,
   guidePath,
+  listPackExamples,
   listPackGuides,
   packGuides,
+  readPackExample,
   readPackGuide,
   readPacks,
 } from "./content-fs.js";
 import type { ContentRoots } from "./content-fs.js";
 import { createHarness, toResult, treeDigest, writeGenerated } from "./content-harness.js";
 import { exampleFragment, fragmentDiffers } from "./examples.js";
+import { BODY_MARKER, HEAD_MARKER } from "./build.js";
+import { buildPackPages, packFacts, packSitemapPaths, renderPackPage } from "./packs-page.js";
+import type { PackContent } from "./packs-page.js";
+import { readPackContent } from "../../vite.packs.js";
 import { parseProse } from "./examples-fs.js";
 import type { ResultFile } from "./examples-fs.js";
-import { usedOps } from "./examples-page.js";
+import { examplePath, usedOps } from "./examples-page.js";
 import {
   derivePacks,
   guideProblems,
@@ -431,6 +437,74 @@ describe("the guides of the packs, across the tree", () => {
     const copy = copyFixture();
     writeGenerated(`${outDirOf(copy)}/index.html`, "x", [copy.packsDir]);
     expect(readFileSync(`${outDirOf(copy)}/index.html`, "utf8")).toBe("x");
+  });
+});
+
+const PACK_TEMPLATE = `<!doctype html><html><head>${HEAD_MARKER}</head><body>${BODY_MARKER}</body></html>`;
+
+/** The content of the fixture pack, for its page: its manifest, no operations, its guides and examples. */
+function packContentOf(roots: ContentRoots): PackContent {
+  const manifest = JSON.parse(
+    readFileSync(join(roots.packsDir, FIXTURE_PACK, "manifest.json"), "utf8"),
+  ) as unknown;
+  return {
+    facts: packFacts(manifest),
+    catalogue: {
+      format: 1,
+      version: "x",
+      vocabs: [],
+      ops: [],
+    } as unknown as PackContent["catalogue"],
+    help: { catalogue: "x", ops: [] } as unknown as PackContent["help"],
+    guides: listPackGuides(roots, FIXTURE_PACK).map((s) => readPackGuide(roots, FIXTURE_PACK, s)),
+    examples: listPackExamples(roots, FIXTURE_PACK).map((s) =>
+      readPackExample(roots, FIXTURE_PACK, s),
+    ),
+  };
+}
+
+describe("the pack pages (check 5 of UI.md section 8.4, WP G2)", () => {
+  const packs = readPackContent();
+  const pages = new Map(buildPackPages(PACK_TEMPLATE, packs).map((p) => [p.path, p.html] as const));
+
+  test("there is a page for every stable pack and the index, and an internal pack has none", () => {
+    expect([...pages.keys()]).toEqual([
+      "/packs/",
+      ...readPacks(CONTENT_ROOTS)
+        .filter((p) => p.channel === "stable")
+        .map((p) => `/packs/${p.id}/`),
+    ]);
+  });
+
+  test("the page of each pack links to every guide and every example of the pack, and the index to every pack", () => {
+    for (const p of packs) {
+      const html = pages.get(`/packs/${p.facts.id}/`) ?? "";
+      for (const g of packGuides(CONTENT_ROOTS).filter((g) => g.pack === p.facts.id)) {
+        expect(html, `${g.pack}/${g.slug}`).toContain(`href="${guidePath(g.pack, g.slug)}"`);
+      }
+      for (const e of p.examples) expect(html).toContain(`href="${examplePath(e)}"`);
+      expect(pages.get("/packs/")).toContain(`href="/packs/${p.facts.id}/"`);
+    }
+  });
+
+  test("the page of the fixture pack links to its guide and its example", () => {
+    const fixture = packContentOf(FIXTURE);
+    const html = renderPackPage(fixture, [fixture]).body.toString();
+    expect(html).toContain(`href="${guidePath(FIXTURE_PACK, FIXTURE_GUIDE)}"`);
+    for (const e of fixture.examples) expect(html).toContain(`href="${examplePath(e)}"`);
+    expect(fixture.guides.length).toBeGreaterThan(0);
+    expect(fixture.examples.length).toBeGreaterThan(0);
+  });
+
+  test("the sitemap lines of the build: every guide and every pack example, the index and each pack", () => {
+    const paths = new Set(packSitemapPaths(packs));
+    for (const g of packGuides(CONTENT_ROOTS))
+      expect(paths.has(guidePath(g.pack, g.slug))).toBe(true);
+    for (const p of packs) {
+      expect(paths.has(`/packs/${p.facts.id}/`)).toBe(true);
+      for (const e of p.examples) expect(paths.has(examplePath(e))).toBe(true);
+    }
+    expect(paths.has("/packs/")).toBe(true);
   });
 });
 

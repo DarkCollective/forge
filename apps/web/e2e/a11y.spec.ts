@@ -15,7 +15,9 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { packExamples, packGuides, stablePackIds } from "../src/pages/content-fs";
 import { exampleSummaries } from "../src/pages/examples-fs";
+import { examplePath } from "../src/pages/examples-page";
 import { test, expect, openApp, addOpByKeyboard, dragTo, cards, expectOutput } from "./fixtures";
 
 // WCAG 2.0, 2.1 and 2.2, levels A and AA. Zero violations is the target. Rules are never disabled wholesale: an
@@ -240,6 +242,10 @@ test.describe("site pages", () => {
     "/about/",
     "/examples/",
     ...exampleSummaries().map((e) => e.path),
+    "/packs/",
+    ...stablePackIds().map((id) => `/packs/${id}/`),
+    ...packGuides().map((g) => `/packs/${g.pack}/guides/${g.slug}/`),
+    ...packExamples().map((e) => examplePath(e)),
     "/privacy/",
     "/terms/",
     "/security/",

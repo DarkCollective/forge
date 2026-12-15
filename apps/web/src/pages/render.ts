@@ -58,6 +58,7 @@ export interface PageParts {
 const NAV: readonly { readonly href: string; readonly label: string }[] = [
   { href: "/ops/", label: "Operations" },
   { href: "/examples/", label: "Examples" },
+  { href: "/packs/", label: "Guides" },
   { href: "/about/", label: "About" },
   { href: "/privacy/", label: "Privacy" },
   { href: "/terms/", label: "Terms" },
@@ -65,7 +66,7 @@ const NAV: readonly { readonly href: string; readonly label: string }[] = [
   { href: "/accessibility/", label: "Accessibility" },
 ];
 
-function header(current: string | null): SafeHtml {
+function header(current: string | null, below = false): SafeHtml {
   return h`<a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="site-header__inner">
@@ -74,7 +75,7 @@ function header(current: string | null): SafeHtml {
           <ul>
             ${NAV.map((n) =>
               n.href === current
-                ? h`<li><a href="${n.href}" aria-current="page">${n.label}</a></li>`
+                ? h`<li><a href="${n.href}" aria-current="${below ? "true" : "page"}">${n.label}</a></li>`
                 : h`<li><a href="${n.href}">${n.label}</a></li>`,
             )}
           </ul>
@@ -104,19 +105,31 @@ const FOOTER: SafeHtml = h`<footer class="site-footer">
  * attributes. The wording of the field is the app's.
  */
 const SEARCH: SafeHtml = h`<div class="site-search" role="search" data-site-search hidden>
-      <label for="site-search-input">Search operations</label>
+      <label for="site-search-input">Search operations and guides</label>
       <input id="site-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name, alias or description" aria-controls="site-search-results" />
       <div class="site-search__scope" data-site-search-scope></div>
       <p class="site-search__status" role="status" data-site-search-status></p>
       <ul class="site-search__results plain" id="site-search-results" data-site-search-results hidden></ul>
+      <p class="site-search__guides-label" id="site-search-guides-label" data-site-search-guides-label></p>
+      <ul class="site-search__results plain" aria-labelledby="site-search-guides-label" data-site-search-guides hidden></ul>
     </div>`;
 
-function shell(current: string | null, main: SafeHtml): SafeHtml {
-  return h`${header(current)}
+/**
+ * The header, the search box, the main content and the footer of a page of the generated site. `below` marks a page under
+ * the nav entry (a pack page under Guides): its entry then has aria-current="true", not "page". `mainClass` adds classes to
+ * the main element (the cards of the pack pages come from the examples stylesheet).
+ */
+export function shell(
+  current: string | null,
+  main: SafeHtml,
+  options: { readonly below?: boolean; readonly mainClass?: string } = {},
+): SafeHtml {
+  const cls = options.mainClass === undefined ? "page ref" : `page ref ${options.mainClass}`;
+  return h`${header(current, options.below === true)}
 
     ${SEARCH}
 
-    <main id="main" class="page ref">
+    <main id="main" class="${cls}">
       ${main}
     </main>
 

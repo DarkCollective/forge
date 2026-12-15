@@ -227,6 +227,7 @@
 }
 
 .site-search__note,
+.site-search__guides-label,
 .site-search__status,
 ul.site-search__results {
   grid-column: 1 / -1;
@@ -237,7 +238,15 @@ ul.site-search__results {
   font-size: var(--text-xs);
 }
 
-.site-search__note:empty {
+.site-search__guides-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.site-search__note:empty,
+.site-search__guides-label:empty {
   display: none;
 }
 
@@ -317,6 +326,11 @@ ul.site-search__results {
   padding: var(--space-1) var(--space-3);
   border-bottom: var(--border-width) solid var(--border);
   overflow-wrap: anywhere;
+}
+
+.site-search__results li li {
+  padding-inline: 0;
+  border-bottom: 0;
 }
 
 .site-search__results li:last-child {

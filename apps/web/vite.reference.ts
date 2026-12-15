@@ -31,6 +31,7 @@ import {
   pagePackIds,
 } from "./src/pages/build.js";
 import type { PackPages, ReferencePage, RelixReferenceFile } from "./src/pages/build.js";
+import { packGuides } from "./src/pages/content-fs.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const requireFromHere = createRequire(import.meta.url);
@@ -60,7 +61,7 @@ function readOps<T>(specifier: string): T {
  * (dist/catalogue.json and dist/help.json, through the pack's package exports), so nothing of a pack enters the app bundle.
  * Only Relix has a reference file (gen/relix-reference.json).
  */
-function readPacks(): PackPages[] {
+export function readPacks(): PackPages[] {
   const packsDir = join(here, "..", "..", "packs");
   const ids = pagePackIds(readPackFacts(packsDir));
   return ids.map((id) => {
@@ -108,7 +109,7 @@ export async function generate(
 ): Promise<{ pages: ReferencePage[]; index: string }> {
   const { catalogue, help, packs } = readInputs();
   const pages = await buildReferencePages(catalogue, help, template, packs);
-  return { pages, index: JSON.stringify(buildSearchIndex(catalogue, help, packs)) };
+  return { pages, index: JSON.stringify(buildSearchIndex(catalogue, help, packs, packGuides())) };
 }
 
 /**

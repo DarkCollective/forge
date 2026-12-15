@@ -23,7 +23,7 @@ import { cards, expect, openApp, outputText, test } from "./fixtures";
 
 // The guide pages (UI.md section 8.4), in the project `packs`: there is no list of guides here, they come from the packs of
 // the checkout (content-fs.ts), so adding a guide adds its tests, and a checkout with no guides has none. Each guide page is
-// visited directly at its path, `/packs/<id>/guides/<slug>/`: the walk from the pack index and the pack page is WP G2's.
+// visited directly at its path, `/packs/<id>/guides/<slug>/`: the walk from the pack index and the pack page is the test just before the axe ones.
 // For every stage: the outline link and the heading, Open in Forge (the offer when the pipeline needs packs, naming exactly
 // those, and none when it does not), the cards of the pipeline, the run and the result, and each `next` link. The rows and the
 // text expected are those of result.json, which guides.test.ts checks against a run in node.
@@ -146,6 +146,23 @@ test.describe("the guide pages", () => {
       }
     });
   }
+
+  test("every guide is reached from /packs/: the card of its pack, then its card on the pack page", async ({
+    page,
+  }) => {
+    test.skip(GUIDES.length === 0, "no pack has a guide yet");
+    for (const g of GUIDES) {
+      await page.goto("/packs/");
+      await page
+        .locator("ul.cards")
+        .getByRole("link", { name: nameOf(g.pack), exact: true })
+        .click();
+      await expect(page).toHaveURL(new RegExp(`/packs/${g.pack}/$`));
+      await page.locator("#guides").locator("..").getByRole("link", { name: g.meta.title }).click();
+      await expect(page).toHaveURL(new RegExp(`${pathOf(g)}$`));
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(g.meta.title);
+    }
+  });
 
   for (const [label, id] of THEMES) {
     test(`has no axe violations in the ${id} theme, on every guide`, async ({ page }) => {
