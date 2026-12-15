@@ -90,6 +90,7 @@ export class ForgePacksDialog extends ForgeDialog {
       .state {
         font-size: var(--text-sm);
         color: var(--text-muted);
+        text-align: end;
       }
       li p,
       li ul.caps {
@@ -119,12 +120,78 @@ export class ForgePacksDialog extends ForgeDialog {
         gap: var(--space-2);
         flex-wrap: wrap;
       }
+      /* A toggle switch: a pill track with a knob that slides. The state is the track colour and the knob's
+         side, so it does not rely on colour alone; the words are in .state beside it. */
       button.switch {
-        min-width: 4.5rem;
+        position: relative;
+        flex: none;
+        inline-size: 2.75rem;
+        min-inline-size: 2.75rem;
+        block-size: 1.5rem;
+        min-block-size: 1.5rem;
+        padding: 0;
+        border: var(--border-width) solid var(--border-strong);
+        border-radius: 999px;
+        background: var(--surface-3);
+        cursor: pointer;
+      }
+      button.switch:hover:not(:disabled) {
+        background: var(--surface-3);
+        border-color: var(--text-muted);
+      }
+      button.switch::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: 0.1875rem;
+        inline-size: 1.0625rem;
+        block-size: 1.0625rem;
+        margin-block-start: -0.53125rem;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition: transform var(--motion) ease;
+      }
+      /* A larger touch target than the track. */
+      button.switch::after {
+        content: "";
+        position: absolute;
+        inset: -0.4rem -0.25rem;
+      }
+      button.switch[aria-checked="true"],
+      button.switch[aria-checked="true"]:hover:not(:disabled) {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      button.switch[aria-checked="true"]::before {
+        background: var(--accent-fg);
+        transform: translateX(1.25rem);
       }
       button.switch[aria-disabled="true"] {
         opacity: 0.55;
         cursor: progress;
+      }
+      @media (forced-colors: active) {
+        button.switch,
+        button.switch:hover:not(:disabled) {
+          background: Canvas;
+          border-color: CanvasText;
+          forced-color-adjust: none;
+        }
+        button.switch::before {
+          background: CanvasText;
+        }
+        button.switch[aria-checked="true"],
+        button.switch[aria-checked="true"]:hover:not(:disabled) {
+          background: Highlight;
+          border-color: CanvasText;
+        }
+        button.switch[aria-checked="true"]::before {
+          background: HighlightText;
+        }
+        button.switch[aria-disabled="true"] {
+          opacity: 1;
+          border-style: dashed;
+        }
       }
       .empty {
         margin: 0;
@@ -273,9 +340,7 @@ export class ForgePacksDialog extends ForgeDialog {
           aria-describedby=${descId}
           aria-disabled=${loading ? "true" : "false"}
           @click=${() => this.request(id, !on)}
-        >
-          ${status === "needs-review" ? "Review" : on ? "On" : "Off"}
-        </button>
+        ></button>
       </div>
       <div id=${descId}>
         <p>${pack.summary}</p>
