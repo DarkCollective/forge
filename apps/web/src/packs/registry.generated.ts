@@ -117,7 +117,7 @@ export const PACKS: readonly PackInfo[] = [
     summary:
       "Key lengths, crib and frequency key recovery, LFSR, Reed-Solomon, BCH, CRC, Base-N and substitution analysis.",
     description:
-      "Break simple ciphers and generators from ciphertext or a known plaintext. Estimate the key length of a repeating-key or polyalphabetic cipher (keylength). Recover a repeating XOR key from a crib or English frequencies, an affine byte map and an LCG (crib). Recover an LFSR from its bits (lfsr). Encode and decode Reed-Solomon and BCH codes (reedsolomon, bch). Search CRC parameters (crcsearch). Infer a Base-N alphabet (basen) and solve substitutions by quadgram hill climbing (subsolve). Written in FL; crcsearch and subsolve use private TypeScript primitives.",
+      "Break simple ciphers and generators from ciphertext or a known plaintext. Estimate the key length of a repeating-key cipher (keylength). Recover a repeating XOR key from a crib or English frequencies, an affine byte map and an LCG (crib). Recover an LFSR from its bits (lfsr). Encode and decode Reed-Solomon and BCH codes (reedsolomon, bch). Search CRC parameters (crcsearch). Infer a Base-N alphabet (basen) and solve substitutions by quadgram hill climbing and put the spaces back into the plaintext (subsolve, wordseg). Written in FL; three use private TypeScript primitives.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -133,6 +133,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "lfsr", internal: false },
       { name: "reedsolomon", internal: false },
       { name: "subsolve", internal: false },
+      { name: "wordseg", internal: false },
       { name: "cautil", internal: true },
       { name: "gf", internal: true },
     ],

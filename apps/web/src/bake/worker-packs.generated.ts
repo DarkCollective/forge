@@ -62,6 +62,7 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
       "lfsr",
       "reedsolomon",
       "subsolve",
+      "wordseg",
       "cautil",
       "gf",
     ],
