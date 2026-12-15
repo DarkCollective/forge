@@ -1,0 +1,35 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "cp", "type": "str" },
+    { "name": "char", "type": "str" },
+    { "name": "name", "type": "str" },
+    { "name": "gc", "type": "str" },
+    { "name": "script", "type": "str" },
+    { "name": "utf8", "type": "str" },
+    { "name": "utf16", "type": "str" }
+  ],
+  "rows": [
+    ["U+006C", "l", "LATIN SMALL LETTER L", "Ll", "Latin", "6C", "006C"],
+    ["U+006F", "o", "LATIN SMALL LETTER O", "Ll", "Latin", "6F", "006F"],
+    ["U+0067", "g", "LATIN SMALL LETTER G", "Ll", "Latin", "67", "0067"],
+    ["U+0069", "i", "LATIN SMALL LETTER I", "Ll", "Latin", "69", "0069"],
+    ["U+006E", "n", "LATIN SMALL LETTER N", "Ll", "Latin", "6E", "006E"],
+    ["U+002E", ".", "FULL STOP", "Po", "Common", "2E", "002E"],
+    ["U+0068", "h", "LATIN SMALL LETTER H", "Ll", "Latin", "68", "0068"],
+    ["U+0061", "a", "LATIN SMALL LETTER A", "Ll", "Latin", "61", "0061"],
+    ["U+0072", "r", "LATIN SMALL LETTER R", "Ll", "Latin", "72", "0072"],
+    ["U+0062", "b", "LATIN SMALL LETTER B", "Ll", "Latin", "62", "0062"],
+    ["U+043E", "о", "CYRILLIC SMALL LETTER O", "Ll", "Cyrillic", "D0 BE", "043E"],
+    ["U+0072", "r", "LATIN SMALL LETTER R", "Ll", "Latin", "72", "0072"],
+    ["U+0062", "b", "LATIN SMALL LETTER B", "Ll", "Latin", "62", "0062"],
+    ["U+0430", "а", "CYRILLIC SMALL LETTER A", "Ll", "Cyrillic", "D0 B0", "0430"],
+    ["U+006E", "n", "LATIN SMALL LETTER N", "Ll", "Latin", "6E", "006E"],
+    ["U+006B", "k", "LATIN SMALL LETTER K", "Ll", "Latin", "6B", "006B"],
+    ["U+002E", ".", "FULL STOP", "Po", "Common", "2E", "002E"],
+    ["U+0074", "t", "LATIN SMALL LETTER T", "Ll", "Latin", "74", "0074"],
+    ["U+0065", "e", "LATIN SMALL LETTER E", "Ll", "Latin", "65", "0065"],
+    ["U+0073", "s", "LATIN SMALL LETTER S", "Ll", "Latin", "73", "0073"],
+    ["U+0074", "t", "LATIN SMALL LETTER T", "Ll", "Latin", "74", "0074"]
+  ]
+}

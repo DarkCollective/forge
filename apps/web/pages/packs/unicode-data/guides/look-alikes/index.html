@@ -1,0 +1,650 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Is this name what it looks like? | Forge guides</title>
+    <meta
+      name="description"
+      content="Read a name code point by code point, find the word that mixes scripts, and compare the name with the one it imitates."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/unicode-data/guides/look-alikes/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/unicode-data/">Unicode data</a>
+      </p>
+      <h1>Is this name what it looks like?</h1>
+      <p class="lead">
+        Read a name code point by code point, find the word that mixes scripts, and compare the name
+        with the one it imitates.
+      </p>
+      <p class="tags"><span class="tag">Unicode data pack</span></p>
+      <p>
+        Uses the Unicode data pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        A name can look like another name and still be a different one. The usual trick is a letter
+        from another script that looks like a Latin letter, such as a Cyrillic one. You cannot tell
+        by eye, but Forge can read the code points, and the pack holds the Unicode data it needs, so
+        the answer does not depend on the browser. This guide reads a name, finds the word that
+        mixes scripts, flattens the look-alikes and compares the name with the one it imitates.
+      </p>
+      <p>
+        The sample is a made-up host name, <code>login.harborbank.test</code>, in which the letters
+        o and a of the middle word were replaced by the Cyrillic letters that look the same. It was
+        made up for this guide, by changing those two letters of an ordinary name. It names no real
+        site.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Which characters does the name hold?</a></li>
+        <li><a href="#stage-2">Which word mixes scripts?</a></li>
+        <li><a href="#stage-3">Which characters look like another?</a></li>
+        <li><a href="#stage-4">What does the name look like with the look-alikes flattened?</a></li>
+        <li><a href="#stage-5">Is it the same name to the eye?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Which characters does the name hold?</h2>
+        <p>
+          Start with what is really in the name. The inspect step gives one row for each code point:
+          the character, its name, its category, its script and its encodings. A letter that looks
+          Latin but is not shows another script.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>codepoint:inspect</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/codepoint/inspect/"><code>codepoint:inspect</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FckxDsMgDEDRu3jOUDBJgKtUHYxtGlQJUMkW5e6ly5e-3gW5fd8K0SwwTu0D4vOCT6kCEVqH5Z8I3ER7K_WMpY6ufE44aByTnFUmH1h4k0Rbtt7uGNAxOnXGBOJVzG6QU86CjugxHxMHSd6vgeB-3T8&amp;i=0bG9naW4uaGFyYtC-cmLQsG5rLnRlc3Q&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">login.harbоrbаnk.test</pre>
+        </figure>
+        <h3>Read</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: one row for each code point
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">cp</th>
+                <th scope="col">char</th>
+                <th scope="col">name</th>
+                <th scope="col">gc</th>
+                <th scope="col">script</th>
+                <th scope="col">utf8</th>
+                <th scope="col">utf16</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>U+006C</td>
+                <td>l</td>
+                <td>LATIN SMALL LETTER L</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>6C</td>
+                <td>006C</td>
+              </tr>
+              <tr>
+                <td>U+006F</td>
+                <td>o</td>
+                <td>LATIN SMALL LETTER O</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>6F</td>
+                <td>006F</td>
+              </tr>
+              <tr>
+                <td>U+0067</td>
+                <td>g</td>
+                <td>LATIN SMALL LETTER G</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>67</td>
+                <td>0067</td>
+              </tr>
+              <tr>
+                <td>U+0069</td>
+                <td>i</td>
+                <td>LATIN SMALL LETTER I</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>69</td>
+                <td>0069</td>
+              </tr>
+              <tr>
+                <td>U+006E</td>
+                <td>n</td>
+                <td>LATIN SMALL LETTER N</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>6E</td>
+                <td>006E</td>
+              </tr>
+              <tr>
+                <td>U+002E</td>
+                <td>.</td>
+                <td>FULL STOP</td>
+                <td>Po</td>
+                <td>Common</td>
+                <td>2E</td>
+                <td>002E</td>
+              </tr>
+              <tr>
+                <td>U+0068</td>
+                <td>h</td>
+                <td>LATIN SMALL LETTER H</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>68</td>
+                <td>0068</td>
+              </tr>
+              <tr>
+                <td>U+0061</td>
+                <td>a</td>
+                <td>LATIN SMALL LETTER A</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>61</td>
+                <td>0061</td>
+              </tr>
+              <tr>
+                <td>U+0072</td>
+                <td>r</td>
+                <td>LATIN SMALL LETTER R</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>72</td>
+                <td>0072</td>
+              </tr>
+              <tr>
+                <td>U+0062</td>
+                <td>b</td>
+                <td>LATIN SMALL LETTER B</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>62</td>
+                <td>0062</td>
+              </tr>
+              <tr>
+                <td>U+043E</td>
+                <td>о</td>
+                <td>CYRILLIC SMALL LETTER O</td>
+                <td>Ll</td>
+                <td>Cyrillic</td>
+                <td>D0 BE</td>
+                <td>043E</td>
+              </tr>
+              <tr>
+                <td>U+0072</td>
+                <td>r</td>
+                <td>LATIN SMALL LETTER R</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>72</td>
+                <td>0072</td>
+              </tr>
+              <tr>
+                <td>U+0062</td>
+                <td>b</td>
+                <td>LATIN SMALL LETTER B</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>62</td>
+                <td>0062</td>
+              </tr>
+              <tr>
+                <td>U+0430</td>
+                <td>а</td>
+                <td>CYRILLIC SMALL LETTER A</td>
+                <td>Ll</td>
+                <td>Cyrillic</td>
+                <td>D0 B0</td>
+                <td>0430</td>
+              </tr>
+              <tr>
+                <td>U+006E</td>
+                <td>n</td>
+                <td>LATIN SMALL LETTER N</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>6E</td>
+                <td>006E</td>
+              </tr>
+              <tr>
+                <td>U+006B</td>
+                <td>k</td>
+                <td>LATIN SMALL LETTER K</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>6B</td>
+                <td>006B</td>
+              </tr>
+              <tr>
+                <td>U+002E</td>
+                <td>.</td>
+                <td>FULL STOP</td>
+                <td>Po</td>
+                <td>Common</td>
+                <td>2E</td>
+                <td>002E</td>
+              </tr>
+              <tr>
+                <td>U+0074</td>
+                <td>t</td>
+                <td>LATIN SMALL LETTER T</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>74</td>
+                <td>0074</td>
+              </tr>
+              <tr>
+                <td>U+0065</td>
+                <td>e</td>
+                <td>LATIN SMALL LETTER E</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>65</td>
+                <td>0065</td>
+              </tr>
+              <tr>
+                <td>U+0073</td>
+                <td>s</td>
+                <td>LATIN SMALL LETTER S</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>73</td>
+                <td>0073</td>
+              </tr>
+              <tr>
+                <td>U+0074</td>
+                <td>t</td>
+                <td>LATIN SMALL LETTER T</td>
+                <td>Ll</td>
+                <td>Latin</td>
+                <td>74</td>
+                <td>0074</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          There are 21 rows, one for each code point. Almost every row is Latin. Two rows are not:
+          U+043E, CYRILLIC SMALL LETTER O, and U+0430, CYRILLIC SMALL LETTER A, both with the script
+          Cyrillic. Their UTF-8 has two bytes each, where a Latin letter has one. On the screen they
+          look like an o and an a.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A row of another script inside a word of Latin letters is a warning. If every row says
+          Latin or Common, the name is in one script and the next stages will find nothing. Go on to
+          see which word the odd letters sit in.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-2">stage 2: Which word mixes scripts?</a>.
+        </p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Which word mixes scripts?</h2>
+        <p>
+          A word that mixes scripts is a classic sign of a spoofed name. The mixed-script step
+          splits the text into words, which are runs of characters between white space and
+          punctuation, and gives each word its resolved script set, as the Unicode standard for
+          confusables defines it.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>confusable:mixed-script</code></li>
+          <li><code>table:to-csv</code> with <code>row-delimiter</code> = <code> </code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/confusable/mixed-script/"><code>confusable:mixed-script</code></a>
+          </li>
+          <li>
+            <a href="/ops/table/to-csv/"><code>table:to-csv</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY85bsUwDETvwtoGJH1T21WSFBQp5Qv5XmA5C2D47lFSpEozxcyA83hCWffXDFEP0I68NYhPJ7zVRSDCusHwIxF4Xcp7o_TIca5fWcbGe92OHt-p3XtBa5OSCRJSmcQoFQIa9lNAZRVjomS1hDCh9WRYeWOSsHXeKyTvugvX8M_s8bt4rCO3j-5ttNPcCU_Y189R8qPO9ch7Lz4v_cAfC4lKSLooJzoH9OjZK002M0uybETzhIV0vqEVFxzzrWMaDCj9CQPXy_UN&amp;i=0bG9naW4uaGFyYtC-cmLQsG5rLnRlc3Q&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">login.harbоrbаnk.test</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: one row for each word, as CSV</figcaption>
+          <pre class="code">
+pos,word,scripts,resolved,mixed
+0,login,Latin,Latn,false
+6,harbоrbаnk,&quot;Latin, Cyrillic&quot;,&quot;&quot;,true
+17,test,Latin,Latn,false</pre>
+        </figure>
+        <p>
+          The result is a table as CSV, with a header row, and three words follow:
+          <code>login</code>, <code>harborbank</code> and <code>test</code>, with their positions in
+          code points from 0 (0, 6 and 17). The middle word has the scripts Latin and Cyrillic, its
+          resolved set is empty (two commas in a row) and <strong>mixed</strong> is true. The other
+          two words resolve to Latn and are not mixed.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The word with mixed true is the one to look at. A word that is wholly in one script is not
+          mixed, even if it was built from look-alikes. The skeleton and the comparison in the next
+          stages find those too.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: Which characters look like another?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: Which characters look like another?</h2>
+        <p>
+          The detect step lists each character that has a look-alike and whose script is not the
+          main script of its word. It gives the position, the name, the script of the word and the
+          character that it can be mistaken for, which is called the prototype.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>confusable:detect</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/confusable/detect/"><code>confusable:detect</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fck7EoIwFADAu7yaIsQQklzFsXhfcXQIY0LFcHex2WYPsPp9KpRxgNZ1a1DuB7xfq0CBusHwpwDX1faG9NEi2pX7FQu25aoUJknkSdUsuYAuk80WbwGj4uhY4mTMIl5JKWHIwdR5n_Ic2CdiOB_nDw&amp;i=0bG9naW4uaGFyYtC-cmLQsG5rLnRlc3Q&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">login.harbоrbаnk.test</pre>
+        </figure>
+        <h3>Read</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: the look-alike characters
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">pos</th>
+                <th scope="col">char</th>
+                <th scope="col">cp</th>
+                <th scope="col">name</th>
+                <th scope="col">script</th>
+                <th scope="col">dominant</th>
+                <th scope="col">prototype</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>10</td>
+                <td>о</td>
+                <td>U+043E</td>
+                <td>CYRILLIC SMALL LETTER O</td>
+                <td>Cyrillic</td>
+                <td>Latin</td>
+                <td>o</td>
+              </tr>
+              <tr>
+                <td>13</td>
+                <td>а</td>
+                <td>U+0430</td>
+                <td>CYRILLIC SMALL LETTER A</td>
+                <td>Cyrillic</td>
+                <td>Latin</td>
+                <td>a</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          There are two rows. At position 10 is CYRILLIC SMALL LETTER O, and at position 13 is
+          CYRILLIC SMALL LETTER A. In both rows the dominant script of the word is Latin, and the
+          prototype is the Latin letter o and the Latin letter a.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          These are the two characters to swap to see the name as it was meant. The next stage does
+          that for the whole name.
+        </p>
+        <p class="continue">
+          Continue to
+          <a href="#stage-4"
+            >stage 4: What does the name look like with the look-alikes flattened?</a
+          >.
+        </p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">
+          Stage 4: What does the name look like with the look-alikes flattened?
+        </h2>
+        <p>
+          The skeleton of a text is a form in which look-alikes are equal: each character is
+          replaced by its prototype from the table of confusables, as the Unicode standard for
+          confusables describes. It is made for comparing, not for showing.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>confusable:skeleton</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/confusable/skeleton/"><code>confusable:skeleton</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FckxDsMgDADAv3jOYCgUw1eqDjaYpkoEUUmnKH9vutxyB9T-eSkkM8HYdRuQHgcs71YgQd9g-pMg91a_g2XVNBZdde_tqpnHfKXBnEsQIrkpZyP3Erkwe2ut-oi2oAQRz5U8WjUVkYrLRDFQcOwinM_zBw&amp;i=0bG9naW4uaGFyYtC-cmLQsG5rLnRlc3Q&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">login.harbоrbаnk.test</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the skeleton of the name</figcaption>
+          <pre class="code">login.harborbank.test</pre>
+        </figure>
+        <p>
+          The skeleton is <code>login.harborbank.test</code>, with Latin letters where the Cyrillic
+          ones were. The look-alikes have been flattened, so the skeleton reads as the name that was
+          imitated.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Compare the skeleton of the name you received with the skeleton of the name you know. If
+          they are equal, the two can look the same. The next stage does that in one step.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-5">stage 5: Is it the same name to the eye?</a>.
+        </p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Is it the same name to the eye?</h2>
+        <p>
+          To compare two names, give the compare step the received name as its input and the known
+          name as its other value. It gives true when the two have the same skeleton, which means
+          that they can look the same although their characters differ.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>confusable:confusable?</code> with <code>other</code> =
+            <code>login.harborbank.test</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/confusable/confusable_3f_/"><code>confusable:confusable?</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1RYsxDsMgEAT_crVlGQLB0OQhUYoDDmPZAQtIZfnvIVWa0Uqzc0LIZSEwbIDa6Khgnidsa_JgIB8w_GDA5RQ-Fe1O5j8f3R5Y8N2jE3KLVPp1z8uaxojF5mIxbWOj2uAaIGKN3aOVepbyNnHHlBLW30h7wRE5WiYkIxWc00LMpO-BTZ4HVMxzRlJLhlLC9bq-&amp;i=0bG9naW4uaGFyYtC-cmLQsG5rLnRlc3Q&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">login.harbоrbаnk.test</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: whether the two names can look the same</figcaption>
+          <pre class="code">true</pre>
+        </figure>
+        <p>
+          The result is true. The received name is not the same name as
+          <code>login.harborbank.test</code>, but it can look the same. A text is always confusable
+          with itself, so a true for two texts that differ is the finding.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A true result for two names that differ is a warning: do not trust the name. A false
+          result means that the skeletons differ, so the two do not look alike by this test. If what
+          is odd about a text is an invisible character and not a look-alike letter, the next guide
+          reads those.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/unicode-data/guides/strange-characters/"
+              >The name holds invisible or odd characters rather than look-alike letters</a
+            >
+            (the guide What are these invisible or strange characters?)
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

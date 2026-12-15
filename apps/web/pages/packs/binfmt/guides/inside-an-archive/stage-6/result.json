@@ -1,0 +1,4 @@
+{
+  "kind": "value",
+  "text": "[\n  {\n    \"name\": \"notes.txt\"\n    \"size\": 28\n    \"dir\": false\n    \"mtime\": 1700000000\n    \"mode\": 420\n    \"data\": \"First member: a short note.\\n\"\n  }\n  {\n    \"name\": \"docs/readme.txt\"\n    \"size\": 61\n    \"dir\": false\n    \"mtime\": 1700000000\n    \"mode\": 420\n    \"data\": \"Second member: this one has a longer name.\\nIt has two lines.\\n\"\n  }\n]"
+}

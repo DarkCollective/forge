@@ -1,0 +1,17 @@
+order_id,customer_id,item,qty,unit_price,status
+1001,1,tea,4,6,paid
+1002,2,kettle,1,35,paid
+1003,3,mug,6,12,paid
+1004,1,honey,2,9,paid
+1005,4,tea,10,6,cancelled
+1006,5,mug,2,12,paid
+1007,2,tea,3,6,paid
+1008,3,kettle,1,35,paid
+1009,4,honey,5,9,paid
+1010,1,kettle,2,35,cancelled
+1011,5,tea,2,6,paid
+1012,3,honey,3,9,paid
+1013,2,mug,1,12,paid
+1014,4,mug,1,12,paid
+1015,5,kettle,1,35,paid
+1016,1,mug,3,12,paid

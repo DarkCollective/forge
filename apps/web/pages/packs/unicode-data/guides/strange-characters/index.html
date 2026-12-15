@@ -1,0 +1,419 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What are these invisible or strange characters? | Forge guides</title>
+    <meta
+      name="description"
+      content="List every code point of a text with its name, then name a single character and build text back from names."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/unicode-data/guides/strange-characters/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/unicode-data/">Unicode data</a>
+      </p>
+      <h1>What are these invisible or strange characters?</h1>
+      <p class="lead">
+        List every code point of a text with its name, then name a single character and build text
+        back from names.
+      </p>
+      <p class="tags"><span class="tag">Unicode data pack</span></p>
+      <p>
+        Uses the Unicode data pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        Text can hold characters that you cannot see, or that do not mean what they seem: a space
+        that is not a plain space, a hyphen that never shows, a mark that changes the direction of
+        the text. This guide lists every code point of a short text with its name, names a single
+        character, and builds text back from a list of names.
+      </p>
+      <p>
+        The sample is a made-up line of menu text. It was made up for this guide with the odd
+        characters added by hand: the word Cafe with a combining accent after the e, a no-break
+        space, a zero width space, a soft hyphen inside a number, a right-to-left override around
+        the word ok, and an emoji.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Which code points does the text hold?</a></li>
+        <li><a href="#stage-2">What is each character called?</a></li>
+        <li><a href="#stage-3">What is the name of one character?</a></li>
+        <li><a href="#stage-4">How do I build text back from names?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Which code points does the text hold?</h2>
+        <p>
+          Start with what the text really holds. The inspect step gives one row for each code point,
+          with its name, its category, its script and its encodings.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>codepoint:inspect</code></li>
+          <li><code>table:to-csv</code> with <code>row-delimiter</code> = <code> </code></li>
+          <li>
+            <code>unicode:escape</code> with <code>format</code> = <code>U+</code>,
+            <code>scope</code> = <code>non-ascii</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/codepoint/inspect/"><code>codepoint:inspect</code></a>
+          </li>
+          <li>
+            <a href="/ops/table/to-csv/"><code>table:to-csv</code></a>
+          </li>
+          <li>
+            <a href="/ops/unicode/escape/"><code>unicode:escape</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bZBNTgMxDIXvki2tFOc_uQcrYOE4Do1oJ6PJAIuqdyddIIHUjSW_92R_9lXUvr2zSHAQY-d1iPRyFR9tKSKJvorDvSRBvfDa27KntoyVaZ_GCcdpWkYxYYhUyJWMrqqgvI7akDZsACKSLeBBU661aIMoZ68zxZJDsBHF7fBg4Y75zGnvRxpfU1txw8tku4qtfx8Ln9ul7bzN4OsyB_yyABaZLUKVvgBHG2ygIAEdE5XsSBUgYysCa-uKj55ISyeVjbbkrNRjls-l3e9PPAhX_kczn3fBfWaen6Y-qE8_iaUvRxzU2h80GbKT3hNY4wJXyhozWLABo-RitAygqgJvczEMWuZJDGxjlJktYRa3t9sP&amp;i=0Q2FmZcyBIG1lbnXCoHByaWNlOuKAiyA5wq01IOKArm9r4oCsIPCfmIA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">Café menu price:​ 9­5 ‮ok‬ 😀</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>
+            The result: one row for each code point, as CSV with the odd characters written as code
+            points
+          </figcaption>
+          <pre class="code">
+cp,char,name,gc,script,utf8,utf16
+U+0043,C,LATIN CAPITAL LETTER C,Lu,Latin,43,0043
+U+0061,a,LATIN SMALL LETTER A,Ll,Latin,61,0061
+U+0066,f,LATIN SMALL LETTER F,Ll,Latin,66,0066
+U+0065,e,LATIN SMALL LETTER E,Ll,Latin,65,0065
+U+0301,U+25CCU+0301,COMBINING ACUTE ACCENT,Mn,Inherited,CC 81,0301
+U+0020, ,SPACE,Zs,Common,20,0020
+U+006D,m,LATIN SMALL LETTER M,Ll,Latin,6D,006D
+U+0065,e,LATIN SMALL LETTER E,Ll,Latin,65,0065
+U+006E,n,LATIN SMALL LETTER N,Ll,Latin,6E,006E
+U+0075,u,LATIN SMALL LETTER U,Ll,Latin,75,0075
+U+00A0,U+00A0,NO-BREAK SPACE,Zs,Common,C2 A0,00A0
+U+0070,p,LATIN SMALL LETTER P,Ll,Latin,70,0070
+U+0072,r,LATIN SMALL LETTER R,Ll,Latin,72,0072
+U+0069,i,LATIN SMALL LETTER I,Ll,Latin,69,0069
+U+0063,c,LATIN SMALL LETTER C,Ll,Latin,63,0063
+U+0065,e,LATIN SMALL LETTER E,Ll,Latin,65,0065
+U+003A,:,COLON,Po,Common,3A,003A
+U+200B,U+200B,ZERO WIDTH SPACE,Cf,Common,E2 80 8B,200B
+U+0020, ,SPACE,Zs,Common,20,0020
+U+0039,9,DIGIT NINE,Nd,Common,39,0039
+U+00AD,U+00AD,SOFT HYPHEN,Cf,Common,C2 AD,00AD
+U+0035,5,DIGIT FIVE,Nd,Common,35,0035
+U+0020, ,SPACE,Zs,Common,20,0020
+U+202E,U+202E,RIGHT-TO-LEFT OVERRIDE,Cf,Common,E2 80 AE,202E
+U+006F,o,LATIN SMALL LETTER O,Ll,Latin,6F,006F
+U+006B,k,LATIN SMALL LETTER K,Ll,Latin,6B,006B
+U+202C,U+202C,POP DIRECTIONAL FORMATTING,Cf,Common,E2 80 AC,202C
+U+0020, ,SPACE,Zs,Common,20,0020
+U+1F600,U+1F600,GRINNING FACE,So,Common,F0 9F 98 80,D83D DE00</pre>
+        </figure>
+        <p>
+          The result is a table as CSV, with one row for each code point, and the odd characters are
+          written as code points. Most rows are Latin letters, but a few have names that are not
+          letters: COMBINING ACUTE ACCENT after the e, NO-BREAK SPACE, ZERO WIDTH SPACE, SOFT
+          HYPHEN, RIGHT-TO-LEFT OVERRIDE and POP DIRECTIONAL FORMATTING. The last four share the
+          category Cf. The no-break space has the category Zs, like the plain SPACE rows, and it
+          looks the same on the screen. The emoji is one row, with its name GRINNING FACE, although
+          some systems store it as two units.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Look for rows whose names say SPACE, ZERO WIDTH or a direction. These are the characters
+          that do not show, or that act on the text around them. Next, read the names as a list.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-2">stage 2: What is each character called?</a>.
+        </p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What is each character called?</h2>
+        <p>
+          The names step gives the Unicode name of each character, one on each line. It is shorter
+          than the table and easier to read from the top down. A character that has no name gives
+          its code point, written as U+ and hex digits.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>codepoint:names</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/codepoint/names/"><code>codepoint:names</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fck9DoMwDEDhu3hmwI1Dfq5SdUhsp6CqSdSwIe4OXd7wvQNK-70VIk4wdu0D4vOAz1YFIrQO0z8RuIn2ttU91vTVcfOaxnqPQCkYKslm42e0NDv11hkNdpFZ2DkmKxzosbDP6J1IQodILLmYhALn67wA&amp;i=0Q2FmZcyBIG1lbnXCoHByaWNlOuKAiyA5wq01IOKArm9r4oCsIPCfmIA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">Café menu price:​ 9­5 ‮ok‬ 😀</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: one name for each character</figcaption>
+          <pre class="code">
+LATIN CAPITAL LETTER C
+LATIN SMALL LETTER A
+LATIN SMALL LETTER F
+LATIN SMALL LETTER E
+COMBINING ACUTE ACCENT
+SPACE
+LATIN SMALL LETTER M
+LATIN SMALL LETTER E
+LATIN SMALL LETTER N
+LATIN SMALL LETTER U
+NO-BREAK SPACE
+LATIN SMALL LETTER P
+LATIN SMALL LETTER R
+LATIN SMALL LETTER I
+LATIN SMALL LETTER C
+LATIN SMALL LETTER E
+COLON
+ZERO WIDTH SPACE
+SPACE
+DIGIT NINE
+SOFT HYPHEN
+DIGIT FIVE
+SPACE
+RIGHT-TO-LEFT OVERRIDE
+LATIN SMALL LETTER O
+LATIN SMALL LETTER K
+POP DIRECTIONAL FORMATTING
+SPACE
+GRINNING FACE</pre>
+        </figure>
+        <p>
+          The first lines spell the word: LATIN CAPITAL LETTER C, then the small letters A and F,
+          then LATIN SMALL LETTER E, and then COMBINING ACUTE ACCENT. So the word is an e with a
+          separate mark, not a single accented letter. Further down are the lines for the no-break
+          space, the zero width space, the soft hyphen between the digits NINE and FIVE, and the two
+          direction marks around the letters of ok.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If one character is all you have, such as one that you copied from a page, the next stage
+          names it.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: What is the name of one character?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What is the name of one character?</h2>
+        <p>
+          The name step gives the Unicode name of one character. The input must be exactly one
+          character: anything else is an error. The input of this stage looks empty because the
+          character has no width.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>codepoint:name</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/codepoint/name/"><code>codepoint:name</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcgxDoMwDADAv3hmiEmDnXyl6mAcp6CqSVTYEH-HLjfcAaX93gYJB9h26xuk5wGftWZI0DoMfxJoy9bbWvdU5Wv3LrIt90dfShSZimkIqOwyEwuG0YgpGLOjh0dUclmxkHiKGv04y2TF4Wxwvs4L&amp;i=04oCL&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">​</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the name of the character</figcaption>
+          <pre class="code">ZERO WIDTH SPACE</pre>
+        </figure>
+        <p>
+          The result is ZERO WIDTH SPACE. The name says what the character is, though the screen
+          shows nothing.
+        </p>
+        <h3>Decide</h3>
+        <p>Now the other way: from names to the characters.</p>
+        <p class="continue">
+          Continue to <a href="#stage-4">stage 4: How do I build text back from names?</a>.
+        </p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: How do I build text back from names?</h2>
+        <p>
+          You can write the names, one on each line, and build the text. A name is matched without
+          regard to case or spacing, and an alias such as ZWJ works too. A line of the form U+ and
+          hex digits is read as that code point. Since most of these characters have no shape, the
+          escape step then writes the result as code points, so that you can see what was built.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>codepoint:from-names</code></li>
+          <li>
+            <code>unicode:escape</code> with <code>format</code> = <code>U+</code>,
+            <code>scope</code> = <code>non-ascii</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/codepoint/from-names/"><code>codepoint:from-names</code></a>
+          </li>
+          <li>
+            <a href="/ops/unicode/escape/"><code>unicode:escape</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY6xbsUgDEX_xWvfkzAJIfAfnaoOtjF9URWIQjpF-feSoVsXD_dc-Z4Tct2_FCI-oB26NYgfJ3wvJUGEusHjPhGkJt3qUo6Y97o-C63aOntRe3U65UEC48AGkw6GMbg5iLqsVvI4egric07WTY49Jc-qTGTRJpfIZ4Lr8c_mT1nu2ahNaNOebrTT2gXP23mlo3fe33repHYeodTypCbL0v_9qZmZJ-O9oBunWbPwQIwO3UzBaBoHM6PNFr3jNCp2d5GE6kIwrE6I4fq8fgE&amp;i=1i3IN8lcI93QJ8VAIDnB0duWKCvfiCvcPclHw8vf0cw3i8vPXdQpydfSGSgf7u4UoeEQGeLj6cQEA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 5 lines</figcaption>
+          <pre class="code">
+ZERO WIDTH SPACE
+ZWJ
+WORD JOINER
+NO-BREAK SPACE
+SOFT HYPHEN</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the characters, written as code points</figcaption>
+          <pre class="code">U+200BU+200DU+2060U+00A0U+00AD</pre>
+        </figure>
+        <p>
+          The five lines gave five characters, in the order of the lines: U+200B, U+200D, the one of
+          WORD JOINER, U+00A0 and U+00AD. The alias ZWJ gave U+200D. Without the escape step the
+          result would look like an empty line.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          This is the end of the guide. If a text looks like a name with letters of another script
+          in it, the look-alike guide is the next one to read.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/unicode-data/guides/look-alikes/"
+              >The text looks like a name with look-alike letters</a
+            >
+            (the guide Is this name what it looks like?)
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

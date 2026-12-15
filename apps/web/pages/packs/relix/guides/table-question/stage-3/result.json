@@ -1,0 +1,25 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "order_id", "type": "int" },
+    { "name": "customer_id", "type": "int" },
+    { "name": "item", "type": "str" },
+    { "name": "amount", "type": "int" }
+  ],
+  "rows": [
+    [1001, 1, "tea", 24],
+    [1002, 2, "kettle", 35],
+    [1003, 3, "mug", 72],
+    [1004, 1, "honey", 18],
+    [1006, 5, "mug", 24],
+    [1007, 2, "tea", 18],
+    [1008, 3, "kettle", 35],
+    [1009, 4, "honey", 45],
+    [1011, 5, "tea", 12],
+    [1012, 3, "honey", 27],
+    [1013, 2, "mug", 12],
+    [1014, 4, "mug", 12],
+    [1015, 5, "kettle", 35],
+    [1016, 1, "mug", 36]
+  ]
+}

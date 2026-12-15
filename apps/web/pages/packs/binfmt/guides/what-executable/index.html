@@ -1,0 +1,675 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What is this executable? | Forge guides</title>
+    <meta
+      name="description"
+      content="Tell an ELF, PE or Mach-O file apart from its first bytes, then read its header report for the machine, the entry point, the sections and the imports."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/binfmt/guides/what-executable/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/binfmt/">Binary formats</a>
+      </p>
+      <h1>What is this executable?</h1>
+      <p class="lead">
+        Tell an ELF, PE or Mach-O file apart from its first bytes, then read its header report for
+        the machine, the entry point, the sections and the imports.
+      </p>
+      <p class="tags"><span class="tag">Binary formats pack</span></p>
+      <p>
+        Uses the Binary formats pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        You have a file and you want to know what it is. If it is a program, three formats cover
+        most of what you will meet: ELF (Linux and other Unix systems), PE (Windows) and Mach-O
+        (macOS and iOS). This guide tells them apart from their first bytes, then reads the header
+        report that Forge makes for each, without running the file.
+      </p>
+      <p>
+        The ELF sample is taken from the test vectors of the Binary formats pack. It is a file of
+        1440 bytes that the pack's authors built with a C compiler, with no standard library. The PE
+        and Mach-O samples are also taken from the pack's vectors. The vectors say that they were
+        built by hand from the format specifications, so they are small made-up files and not real
+        programs. Nothing in this guide runs a program.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What kind of file is it?</a></li>
+        <li><a href="#stage-2">What does the ELF header say?</a></li>
+        <li><a href="#stage-3">Which sections does the file have?</a></li>
+        <li><a href="#stage-4">Where does the code start?</a></li>
+        <li><a href="#stage-5">What does a Windows PE file report?</a></li>
+        <li><a href="#stage-6">Which libraries and functions does the PE file import?</a></li>
+        <li><a href="#stage-7">What does a Mach-O file report?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What kind of file is it?</h2>
+        <p>
+          Every format starts with a few fixed bytes, so the first question is what the start of the
+          file says. The identify step looks only at the start of the data and runs nothing. Its
+          answer is a short id, such as gzip, png or elf. The input is shown as a hex dump, as a hex
+          editor would show it.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>magic:identify</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/magic/identify/"><code>magic:identify</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcoxDoMwDEDRu3hmcAI4JFepOiR2DBEqoIalQty9YfnD079A9--cIZgO6pmPCuF1wVo2gQD7Ad2TAJ84Fw5F8nYW_TVdYl2aO-qdIg1plJgEJTKToIuDsUkVU-8NW2ZGZvVKVoyZaMT2TM5bT3C_7z8&amp;i=1nVM9SwNBEJ1NTk1E_CKCqMjZiBYuUYOIoBz4hSABFcHuuCSnNrnIZQ-NiPoHBEsLC0t_hmhjJZb-ASsrsbMw7l5mNKyGEwc2s_P2vZnducnJ4upSjDEgi8EcqCjLrDC2EDfjXxSJTYMhf1shGXJb1DmmMFFH_gg1p-gT6A1cjXQm1dV0G8-i8B_dmtQ1w9-ts-6eat8k13J2U_YHbhRG7XjrGHyPz2bl7mw5fqeilw-Fp_CcHa4DO-hk_W0tiXNWyzUg1321Wm2vq5WW61ZidMew3vz8jDmymQs8EZjjk3ySp8emgjCcOJ7I8HSGj4_iQdR7WPiW16qOqzpd8uQC-2cgrr7pkDy91HB1527ZBZoPum8yfMc3n6wH-Rbi9Oa-kG_84A9hnisNB4fnYQf2wbZz5bJdFo4vYDvw8mC7BUc40nkFAF6uFIWTk174Nb9LO68kXL7jBXzPL-25vqgAF-6BAO7u2tu-U3SBh4m4zA88XyoWXU9EtTXS-qHWyxjG3_OKscZPaDEH-PqPKaM-WqhPaXymxRnEqP4W6reQaEXUn0M9zTvNyQXqDY2vxwuYk_T0vS__qF_B-vqAk35Mw9kvPgY_7REJTxgnkEfv70WfrLt7vV1j0uEG9cm6GugfUL8eof8E&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 1440 bytes</figcaption>
+          <pre class="code">
+00000000  7f 45 4c 46 02 01 01 00  00 00 00 00 00 00 00 00  |.ELF............|
+00000010  02 00 3e 00 01 00 00 00  4e 01 40 00 00 00 00 00  |..&gt;.....N.@.....|
+00000020  40 00 00 00 00 00 00 00  20 03 00 00 00 00 00 00  |@....... .......|
+00000030  00 00 00 00 40 00 38 00  04 00 40 00 0a 00 09 00  |....@.8...@.....|</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the kind of file</figcaption>
+          <pre class="code">elf</pre>
+        </figure>
+        <p>
+          The answer is <code>elf</code>, so this is an ELF file. The input is 1440 bytes. For a
+          Windows program the answer is <code>pe</code>, and for a Mach-O file it starts with
+          <code>macho</code>. An ar archive gives <code>ar</code>, and a cpio archive gives an id
+          that starts with <code>cpio</code>.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Follow the answer. For <code>elf</code>, go on to the header. For <code>pe</code> or an id
+          that starts with <code>macho</code>, the later stages use a sample of that kind. For an
+          archive, the archive guide takes over. If the answer is <code>unknown</code>, Forge does
+          not know the start of the file, and you have to look at the bytes themselves.
+        </p>
+        <ul class="decide">
+          <li><a href="#stage-2">The answer is elf</a> (stage 2: What does the ELF header say?)</li>
+          <li>
+            <a href="#stage-5">The answer is pe</a> (stage 5: What does a Windows PE file report?)
+          </li>
+          <li>
+            <a href="#stage-7">The answer starts with macho</a> (stage 7: What does a Mach-O file
+            report?)
+          </li>
+          <li>
+            <a href="/packs/binfmt/guides/inside-an-archive/"
+              >The answer is ar or starts with cpio</a
+            >
+            (the guide What is inside this ar or cpio archive?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What does the ELF header say?</h2>
+        <p>
+          An ELF file starts with a header that says what the file is and which machine it is for.
+          The ELF info step reads it and prints a report in the layout of the readelf tool: the
+          header, then the segments, the sections and the symbols. This stage keeps the first twenty
+          lines, which are the header.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>elf:info</code></li>
+          <li><code>lines:head</code> with <code>number</code> = <code>20</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/elf/info/"><code>elf:info</code></a>
+          </li>
+          <li>
+            <a href="/ops/lines/head/"><code>lines:head</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY47bsQwDAXvwtoFKUrU5ypBCsqiYiO7trFOKsN3j9KkSvOAN83MBX1_fRgUmuD8suOE8nbB57o1KLAfMP1OAXv0sm59H3_RcxlEGDtnQ089zEJO1KoKRy-BWJ2GgFxZ2c8pi2LzOVLvJOh7s2oZ7ukfz2Pd7CyLaRvk0Jc-R9AF2_ez2guKw_svoJv01LxFxtqG2TdK1YecMVGoLoXItfmZ4-wcqpNRSKSK0XwKKCPg_f4B&amp;i=1nVM9SwNBEJ1NTk1E_CKCqMjZiBYuUYOIoBz4hSABFcHuuCSnNrnIZQ-NiPoHBEsLC0t_hmhjJZb-ASsrsbMw7l5mNKyGEwc2s_P2vZnducnJ4upSjDEgi8EcqCjLrDC2EDfjXxSJTYMhf1shGXJb1DmmMFFH_gg1p-gT6A1cjXQm1dV0G8-i8B_dmtQ1w9-ts-6eat8k13J2U_YHbhRG7XjrGHyPz2bl7mw5fqeilw-Fp_CcHa4DO-hk_W0tiXNWyzUg1321Wm2vq5WW61ZidMew3vz8jDmymQs8EZjjk3ySp8emgjCcOJ7I8HSGj4_iQdR7WPiW16qOqzpd8uQC-2cgrr7pkDy91HB1527ZBZoPum8yfMc3n6wH-Rbi9Oa-kG_84A9hnisNB4fnYQf2wbZz5bJdFo4vYDvw8mC7BUc40nkFAF6uFIWTk174Nb9LO68kXL7jBXzPL-25vqgAF-6BAO7u2tu-U3SBh4m4zA88XyoWXU9EtTXS-qHWyxjG3_OKscZPaDEH-PqPKaM-WqhPaXymxRnEqP4W6reQaEXUn0M9zTvNyQXqDY2vxwuYk_T0vS__qF_B-vqAk35Mw9kvPgY_7REJTxgnkEfv70WfrLt7vV1j0uEG9cm6GugfUL8eof8E&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 1440 bytes</figcaption>
+          <pre class="code">
+00000000  7f 45 4c 46 02 01 01 00  00 00 00 00 00 00 00 00  |.ELF............|
+00000010  02 00 3e 00 01 00 00 00  4e 01 40 00 00 00 00 00  |..&gt;.....N.@.....|
+00000020  40 00 00 00 00 00 00 00  20 03 00 00 00 00 00 00  |@....... .......|
+00000030  00 00 00 00 40 00 38 00  04 00 40 00 0a 00 09 00  |....@.8...@.....|</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the ELF header</figcaption>
+          <pre class="code">
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2&#39;s complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x40014e
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          800 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         4
+  Size of section headers:           64 (bytes)
+  Number of section headers:         10
+  Section header string table index: 9</pre>
+        </figure>
+        <p>
+          Read it from the top. The magic is the first bytes of the file: 7f, then the letters E, L
+          and F.
+          <strong>Class</strong> says ELF64 and <strong>Data</strong> says little endian, so this is
+          a 64-bit file that stores its numbers with the low byte first. <strong>Type</strong> is
+          EXEC, an executable file, and <strong>Machine</strong> names the processor: Advanced Micro
+          Devices X86-64. <strong>OS/ABI</strong> says UNIX - System V.
+        </p>
+        <p>
+          The <strong>Entry point address</strong> is 0x40014e, where the program starts. The tables
+          of the file are found by offsets. The program headers start 64 bytes into the file and
+          there are 4 of them. The section headers start 800 bytes in and there are 10 of them.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Class and machine tell you which computers the file is built for, and the entry point is
+          where its code begins. To see the parts of the file, go on to the sections. To tie the
+          entry point to a name, go to the symbols.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">You want the parts of the file</a> (stage 3: Which sections does the
+            file have?)
+          </li>
+          <li>
+            <a href="#stage-4">You want to know where the code starts</a> (stage 4: Where does the
+            code start?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: Which sections does the file have?</h2>
+        <p>
+          A section is a named part of the file, such as the code, the data or the names of the
+          symbols. The section table has one row for each section. This stage keeps only those rows
+          and the heading row above them.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>elf:info</code></li>
+          <li><code>lines:filter</code> with <code>pattern</code> = <code>^ \[</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/elf/info/"><code>elf:info</code></a>
+          </li>
+          <li>
+            <a href="/ops/lines/filter/"><code>lines:filter</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY67bsMwDEV_JeDsQQr1_pUkBSiRbIy6tmF7M_zvVacuXQjygBf3nKDL9ilQ7AD7IesO5XHC1zgzFFhWGH5HAZm0jLMu_X7T_u4koFHMYpxV34K9B5JKAaML3iLdyXuDFQldSzmQYZejVbXBOGWpkuEa_umZxln2ouN0yNbZSht9d6Wzb0dHc3_5uN2ez0eP_5koxuQ4CqvhxAnRUZPaGrPnllKMJnjknHNV6r6VkiOVaBLmShWu1_UD&amp;i=1nVM9SwNBEJ1NTk1E_CKCqMjZiBYuUYOIoBz4hSABFcHuuCSnNrnIZQ-NiPoHBEsLC0t_hmhjJZb-ASsrsbMw7l5mNKyGEwc2s_P2vZnducnJ4upSjDEgi8EcqCjLrDC2EDfjXxSJTYMhf1shGXJb1DmmMFFH_gg1p-gT6A1cjXQm1dV0G8-i8B_dmtQ1w9-ts-6eat8k13J2U_YHbhRG7XjrGHyPz2bl7mw5fqeilw-Fp_CcHa4DO-hk_W0tiXNWyzUg1321Wm2vq5WW61ZidMew3vz8jDmymQs8EZjjk3ySp8emgjCcOJ7I8HSGj4_iQdR7WPiW16qOqzpd8uQC-2cgrr7pkDy91HB1527ZBZoPum8yfMc3n6wH-Rbi9Oa-kG_84A9hnisNB4fnYQf2wbZz5bJdFo4vYDvw8mC7BUc40nkFAF6uFIWTk174Nb9LO68kXL7jBXzPL-25vqgAF-6BAO7u2tu-U3SBh4m4zA88XyoWXU9EtTXS-qHWyxjG3_OKscZPaDEH-PqPKaM-WqhPaXymxRnEqP4W6reQaEXUn0M9zTvNyQXqDY2vxwuYk_T0vS__qF_B-vqAk35Mw9kvPgY_7REJTxgnkEfv70WfrLt7vV1j0uEG9cm6GugfUL8eof8E&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 1440 bytes</figcaption>
+          <pre class="code">
+00000000  7f 45 4c 46 02 01 01 00  00 00 00 00 00 00 00 00  |.ELF............|
+00000010  02 00 3e 00 01 00 00 00  4e 01 40 00 00 00 00 00  |..&gt;.....N.@.....|
+00000020  40 00 00 00 00 00 00 00  20 03 00 00 00 00 00 00  |@....... .......|
+00000030  00 00 00 00 40 00 38 00  04 00 40 00 0a 00 09 00  |....@.8...@.....|</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the section table</figcaption>
+          <pre class="code">
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] .note.gnu.property NOTE            0000000000400120 000120 000020 00   A  0   0  8
+  [ 2] .text             PROGBITS        0000000000400140 000140 000014 00 WAX  0   0  1
+  [ 3] .eh_frame         PROGBITS        0000000000400158 000158 000040 00   A  0   0  8
+  [ 4] .data             PROGBITS        0000000000400198 000198 000004 00  WA  0   0  4
+  [ 5] .bss              NOBITS          000000000040019c 00019c 000004 00  WA  0   0  4
+  [ 6] .comment          PROGBITS        0000000000000000 00019c 00002d 01  MS  0   0  1
+  [ 7] .symtab           SYMTAB          0000000000000000 0001d0 0000d8 18      8   2  8
+  [ 8] .strtab           STRTAB          0000000000000000 0002a8 000026 00      0   0  1
+  [ 9] .shstrtab         STRTAB          0000000000000000 0002ce 000052 00      0   0  1</pre>
+        </figure>
+        <p>
+          Each row gives the number of the section, its name, its type, its address, its offset in
+          the file and its size. Offset and size are in hex. There is one row for each section that
+          the header counted.
+        </p>
+        <p>
+          The row <code>.text</code>, section 2, is the code: it is at address 0000000000400140 and
+          its size is 000014. The row <code>.data</code> is data. The row <code>.bss</code> has the
+          type NOBITS, and the next row, <code>.comment</code>, has the same offset, so
+          <code>.bss</code> takes no room in the file. The rows <code>.symtab</code> and
+          <code>.strtab</code> hold the symbols and their names. The first row, number 0, is of type
+          NULL and is empty.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The table shows the file as a list of parts. The code is in <code>.text</code> and the
+          symbols are in <code>.symtab</code>. Go on to match the entry point with a name in the
+          symbols.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-4">stage 4: Where does the code start?</a>.
+        </p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: Where does the code start?</h2>
+        <p>
+          The header gave the entry point as a bare address. The symbol table lists named places
+          with their addresses, so a function symbol at the same address names the start. This stage
+          keeps the entry point line and the function symbols, which have the type FUNC.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>elf:info</code></li>
+          <li>
+            <code>lines:filter</code> with <code>pattern</code> = <code>Entry point| FUNC </code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/elf/info/"><code>elf:info</code></a>
+          </li>
+          <li>
+            <a href="/ops/lines/filter/"><code>lines:filter</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY69TsUwDEZfpfLcIbnO_4pgZGNCDE5icytKWrVdUOm7EyYWFss-sr7vnCDL9s6Q9Aj7wesO6fWEj6lVSLCsMP6OBDxLmpos_b7Tfu_EoRKMrIwWW5y-OeJMDr1xViPdyFqFGQlNCdGRqiZ6LaKdMlI5c4Rr_KdnnhrvSab54K2zlTb67Epn346OWn95bMf2NazL1I7v4enl-WHoUX9Wgj6Y6rmKqqEGREOFcym12lpC8F45izXGmIW6e6ZgSNirgDFThuvt-gE&amp;i=1nVM9SwNBEJ1NTk1E_CKCqMjZiBYuUYOIoBz4hSABFcHuuCSnNrnIZQ-NiPoHBEsLC0t_hmhjJZb-ASsrsbMw7l5mNKyGEwc2s_P2vZnducnJ4upSjDEgi8EcqCjLrDC2EDfjXxSJTYMhf1shGXJb1DmmMFFH_gg1p-gT6A1cjXQm1dV0G8-i8B_dmtQ1w9-ts-6eat8k13J2U_YHbhRG7XjrGHyPz2bl7mw5fqeilw-Fp_CcHa4DO-hk_W0tiXNWyzUg1321Wm2vq5WW61ZidMew3vz8jDmymQs8EZjjk3ySp8emgjCcOJ7I8HSGj4_iQdR7WPiW16qOqzpd8uQC-2cgrr7pkDy91HB1527ZBZoPum8yfMc3n6wH-Rbi9Oa-kG_84A9hnisNB4fnYQf2wbZz5bJdFo4vYDvw8mC7BUc40nkFAF6uFIWTk174Nb9LO68kXL7jBXzPL-25vqgAF-6BAO7u2tu-U3SBh4m4zA88XyoWXU9EtTXS-qHWyxjG3_OKscZPaDEH-PqPKaM-WqhPaXymxRnEqP4W6reQaEXUn0M9zTvNyQXqDY2vxwuYk_T0vS__qF_B-vqAk35Mw9kvPgY_7REJTxgnkEfv70WfrLt7vV1j0uEG9cm6GugfUL8eof8E&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 1440 bytes</figcaption>
+          <pre class="code">
+00000000  7f 45 4c 46 02 01 01 00  00 00 00 00 00 00 00 00  |.ELF............|
+00000010  02 00 3e 00 01 00 00 00  4e 01 40 00 00 00 00 00  |..&gt;.....N.@.....|
+00000020  40 00 00 00 00 00 00 00  20 03 00 00 00 00 00 00  |@....... .......|
+00000030  00 00 00 00 40 00 38 00  04 00 40 00 0a 00 09 00  |....@.8...@.....|</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the entry point and the function symbols</figcaption>
+          <pre class="code">
+  Entry point address:               0x40014e
+     4: 000000000040014e     6 FUNC    GLOBAL DEFAULT    2 _start
+     6: 0000000000400140    14 FUNC    GLOBAL DEFAULT    2 func</pre>
+        </figure>
+        <p>
+          The entry point is 0x40014e. Among the symbol rows, <code>_start</code> has the value
+          000000000040014e, the same address, so the program starts at <code>_start</code>. The
+          other function, <code>func</code>, is at 0000000000400140, where <code>.text</code> begins
+          in the section table. Both are in section 2, as the Ndx column shows.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          This file is unstripped, which means that it still has its names. A file with its symbols
+          removed would give no function rows here, and the address would be all you have. This is
+          the end of the ELF path. For a Windows or Mach-O file, start again at stage 1 with that
+          file.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: What does a Windows PE file report?</h2>
+        <p>
+          A Windows program is a PE file. Its report is in the layout of the objdump tool of GNU
+          binutils (the -x option), and it is long: the DOS header, the optional header, the data
+          directories, the imports, the exports and the sections. This stage keeps the lines that
+          answer the first questions: the file format, the architecture, where the program starts
+          and what kind of program it is.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>pe:info</code></li>
+          <li>
+            <code>lines:filter</code> with <code>pattern</code> =
+            <code>^(file |arch|start |Magic|Addr|Image|Subs)</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/pe/info/"><code>pe:info</code></a>
+          </li>
+          <li>
+            <a href="/ops/lines/filter/"><code>lines:filter</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY69bsQgEIRf5USVSC44wPx1KVOkShkl0sIuNro72wKnMn73kCJdih3tfLvSzMHSWiZi_jqwutNWmf842C0vyDxbNzb8imcb-byktdsZ6twBjoIbCEpzHZOwpntQWspRkNRg0SWnozbANaEVggt0ShuBgrCPHNk5_BNzzwtVn_J9p9LZBgUevdHRt72jpb98PfUzXRqUOLe6Q9kv7Q2mHNsLYmmvD5iovX-H-twj_tpqmaSxCg1h4mjRSqkgUogRccRorTFcjxKdcyGBuqYAVkEiw610AQI7P88f&amp;i=1842awMDMwMDAwoAKHBgIA5CaAFcGBh9GoAkCcfEw8QcMTIzcjHwMDExIigWgWAGqE8QGyrNBpWE02FCoPmaGhEawQgGoAQIIoxgMGBiCGSDm2RDhVlKBjwLcOqxAryS1ooQB4TSwm5lQ1QCNSNDLTEksSWRg2AAVAKtBC2wHBoYDeqkQdWA_GUDVsWGocyDdJ_jB4QmogNrmj4LBDWwUEOwZCpB0H4MkthTITlFgwApygOJVCqB8ytCAjd8F1QejBRlcKzJLAoryk1OLixmEGNxTS3wSi0tci4ryi0CyvkDhxPRUp_wKRwZv1yA_Vx9jI72UnByG0uLUIihzFNAAQMtuB2C5w8gAjj9w8aMB5JsAsQ2oPAKWcSxAzAHEHkC-H0gMqLoEGi-OOQUZiQxOqcAyDAA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 1619 bytes</figcaption>
+          <pre class="code">
+00000000  4d 5a 90 00 03 00 00 00  04 00 00 00 00 00 00 00  |MZ..............|
+00000010  00 00 00 00 00 00 00 00  40 00 00 00 00 00 00 00  |........@.......|
+00000020  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+00000030  00 00 00 00 00 00 00 00  00 00 00 00 40 00 00 00  |............@...|</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the key lines of the PE report</figcaption>
+          <pre class="code">
+file format pei-i386
+architecture: i386, flags 0x0000012f:
+start address 0x00401000
+Magic			010b	(PE32)
+AddressOfEntryPoint	00001000
+ImageBase		00400000
+Subsystem		00000003	(Windows CUI)</pre>
+        </figure>
+        <p>
+          The file format is pei-i386 and the architecture is i386. <strong>Magic</strong> says
+          PE32. The start address is 0x00401000: it is the <strong>ImageBase</strong>, 00400000,
+          plus the <strong>AddressOfEntryPoint</strong>, 00001000. <strong>Subsystem</strong> says
+          Windows CUI.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The architecture says which processor the file is built for, and the start address and the
+          subsystem say where it starts and what kind of program it is. Go on to see which libraries
+          the file uses.
+        </p>
+        <p class="continue">
+          Continue to
+          <a href="#stage-6">stage 6: Which libraries and functions does the PE file import?</a>.
+        </p>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: Which libraries and functions does the PE file import?</h2>
+        <p>
+          A program calls functions that live in libraries, called DLLs on Windows. The import
+          tables list each library and the functions that the file takes from it. They show what a
+          program is able to do before you run anything. This stage keeps the library names and the
+          function rows.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>pe:info</code></li>
+          <li>
+            <code>lines:filter</code> with <code>pattern</code> =
+            <code>DLL Name|^\t[0-9a-f]+\t +[0-9]+ </code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/pe/info/"><code>pe:info</code></a>
+          </li>
+          <li>
+            <a href="/ops/lines/filter/"><code>lines:filter</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY69bsMwDIRfxdBqB1D0L80dg75A4gKUSDZGEtuwvbl-9ypDtw4k7jsQvNsFT8s3iXTuxLrRvIp03cVjGFEkMc2ie68kZkrDyFPFO6z3aqBV0kM2TrrCKvjKYJzWVpF2EDBydMV5kI4wKCUVRuO8QkVYR1txdP_EPIeR1sTDc6OlejMs8KqN9qq2ao315ONyaT7hRT9ft9t2lacIJ-7bqpv2TX3b1Nd_LZ1m7YNBT8gSAwatDRTKpSBaLCF4L53VGGPMDObMGYIBJi-DjhmyOPrjFw&amp;i=1842awMDMwMDAwoAKHBgIA5CaAFcGBh9GoAkCcfEw8QcMTIzcjHwMDExIigWgWAGqE8QGyrNBpWE02FCoPmaGhEawQgGoAQIIoxgMGBiCGSDm2RDhVlKBjwLcOqxAryS1ooQB4TSwm5lQ1QCNSNDLTEksSWRg2AAVAKtBC2wHBoYDeqkQdWA_GUDVsWGocyDdJ_jB4QmogNrmj4LBDWwUEOwZCpB0H4MkthTITlFgwApygOJVCqB8ytCAjd8F1QejBRlcKzJLAoryk1OLixmEGNxTS3wSi0tci4ryi0CyvkDhxPRUp_wKRwZv1yA_Vx9jI72UnByG0uLUIihzFNAAQMtuB2C5w8gAjj9w8aMB5JsAsQ2oPAKWcSxAzAHEHkC-H0gMqLoEGi-OOQUZiQxOqcAyDAA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 1619 bytes</figcaption>
+          <pre class="code">
+00000000  4d 5a 90 00 03 00 00 00  04 00 00 00 00 00 00 00  |MZ..............|
+00000010  00 00 00 00 00 00 00 00  40 00 00 00 00 00 00 00  |........@.......|
+00000020  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+00000030  00 00 00 00 00 00 00 00  00 00 00 00 40 00 00 00  |............@...|</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the imported libraries and functions</figcaption>
+          <pre class="code">
+	DLL Name: KERNEL32.dll
+	206c	   17  ExitProcess
+	207a	   18  GetLastError
+	80000003	    3  &lt;none&gt;
+	DLL Name: user32.dll
+	208a	   17  MessageBoxA</pre>
+        </figure>
+        <p>
+          Two libraries are named: KERNEL32.dll and user32.dll. From KERNEL32.dll the file takes
+          <code>ExitProcess</code> and <code>GetLastError</code>, and from user32.dll it takes
+          <code>MessageBoxA</code>. The number next to each name is its hint, such as 17 and 18.
+        </p>
+        <p>
+          One row under KERNEL32.dll has no function name (<code>&lt;none&gt;</code>) and only the
+          number 3. The report shows names, hints and ordinals, so this row is an import by its
+          number and not by a name.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Read the names for what the program is able to do: here it can show a message box and end.
+          The file is a small made-up PE, so the list is short. In a real file, look for names that
+          do not fit what the program claims to be. This is the end of the PE path.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: What does a Mach-O file report?</h2>
+        <p>
+          A macOS or iOS program is a Mach-O file. The report is in the layout of the otool tool:
+          the Mach header first, then every load command with its fields. This stage keeps the
+          header line, the name of each load command, the names of the files that it loads and the
+          entry offset.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>macho:info</code></li>
+          <li>
+            <code>lines:filter</code> with <code>pattern</code> =
+            <code>^ +magic|^MH_|^ +cmd LC_|^ +entryoff| +name /</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/macho/info/"><code>macho:info</code></a>
+          </li>
+          <li>
+            <a href="/ops/lines/filter/"><code>lines:filter</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY4xboQwEEWvgtwuUmxsjO02TYrkBFE2GntmFpTFIKCJYO8eEyldmtGfpy_9twuelhuJoGqxbjSvIrzv4mvIKIKYZlGfJ4gRUj-FIfNUSA9rX1j0hlxyFmxD1kYpFbaKG8_klEvK-oQtJo9tB02rGiNBaWsSaK9JWojiUf-zdB8yrYGH-0ZLYTMsMBapvaStoFwq1-oywm1Ix_Xt5fMoXxqxen3-jZS35XtiPqpLhpGqp7LyJ2w1684Z7AhZokOntYFEMSU8TZ3rOmlbjd77yGAUR3AGmDrptI-n8MfjBw&amp;i=1O__r7T92BgZGZgYGBiYg5gbiGUBGK4MCAwhIArEHEMfHBzi6u0a5BvkzYABGTCEMADLnBdicENeIECz6BVDFOJghNNBtDKxQtzGA9ZekVpQg1KGbt4MJYh4HEp8F2WAWhgZkbnx8cnFJUWZeOg7zDqCZd4CJAQWgcZHCy8fTz9vVxRNmlgCqP29ANRowIPyJHI4gaQmoOhD7BxNEKyh-AqBqGJEwuYAPiBWAmAeI9UuLi_RzMpP0UypzUqDy0lB3LFi4aPGSpcuWr1i5avWatevWG0H1McJMYeQDsyHRxsKgwcDQANK3Ay2AQPZYQM1kQvIF3G4gDq4sLknN1XPSA7ojMwmiT5YB4v8T0HBgYGRiZmFlY-fg5OLm4eXjFxAUEhYRFROXkJSSlpGVkyfo8fjcxMw8hvgKKBcA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 776 bytes</figcaption>
+          <pre class="code">
+00000000  cf fa ed fe 07 00 00 01  03 00 00 00 02 00 00 00  |................|
+00000010  0b 00 00 00 98 02 00 00  85 00 20 00 00 00 00 00  |.......... .....|
+00000020  19 00 00 00 48 00 00 00  5f 5f 50 41 47 45 5a 45  |....H...__PAGEZE|
+00000030  52 4f 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |RO..............|</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the Mach header and the load commands</figcaption>
+          <pre class="code">
+      magic cputype cpusubtype  caps    filetype ncmds sizeofcmds      flags
+MH_MAGIC_64  X86_64        ALL  0x00     EXECUTE    11        664   NOUNDEFS DYLDLINK TWOLEVEL PIE
+      cmd LC_SEGMENT_64
+      cmd LC_SEGMENT_64
+      cmd LC_SEGMENT_64
+     cmd LC_SYMTAB
+            cmd LC_DYSYMTAB
+          cmd LC_LOAD_DYLINKER
+         name /usr/lib/dyld (offset 12)
+     cmd LC_UUID
+       cmd LC_BUILD_VERSION
+       cmd LC_MAIN
+  entryoff 696
+          cmd LC_LOAD_DYLIB
+         name /usr/lib/libSystem.B.dylib (offset 24)
+      cmd LC_CODE_SIGNATURE</pre>
+        </figure>
+        <p>
+          The header line says that the magic is MH_MAGIC_64, the CPU type is X86_64 and the file
+          type is EXECUTE. It counts 11 load commands (<strong>ncmds</strong>) and gives their size
+          in bytes, 664 (<strong>sizeofcmds</strong>). Eleven lines that start with
+          <code>cmd</code> follow, one for each command.
+        </p>
+        <p>
+          The names show one dynamic linker, <code>/usr/lib/dyld</code>, and one library,
+          <code>/usr/lib/libSystem.B.dylib</code>. The command <code>LC_MAIN</code> gives the entry
+          offset, 696.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          This is the end of the guide. A fat (universal) file holds more than one slice, and its
+          report lists the architectures first. The pack's test vectors include such files.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

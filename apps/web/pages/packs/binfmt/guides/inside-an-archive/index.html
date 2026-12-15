@@ -1,0 +1,583 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What is inside this ar or cpio archive? | Forge guides</title>
+    <meta
+      name="description"
+      content="Tell the kind of archive from its first bytes, list its members, take one out, and build a small archive of your own."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/binfmt/guides/inside-an-archive/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/binfmt/">Binary formats</a>
+      </p>
+      <h1>What is inside this ar or cpio archive?</h1>
+      <p class="lead">
+        Tell the kind of archive from its first bytes, list its members, take one out, and build a
+        small archive of your own.
+      </p>
+      <p class="tags"><span class="tag">Binary formats pack</span></p>
+      <p>
+        Uses the Binary formats pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        An ar archive holds files one after another, each behind a header of sixty bytes of text. It
+        is the format of static libraries (.a files) and of the containers inside .deb packages. A
+        cpio archive holds files in much the same way, and it is the format of an initramfs. This
+        guide tells the kinds apart, lists the members, takes one member out and builds a small
+        archive.
+      </p>
+      <p>
+        The samples are made up and small. The ar sample is 310 bytes and holds two members. The
+        step that builds an ar archive writes one member, so the sample was made by building two
+        one-member archives in Forge and joining the second after the first, without its magic. The
+        cpio sample is 464 bytes and holds two files. It was made the same way, with the trailer of
+        the first archive cut off before the second was joined on.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What kind of file is it?</a></li>
+        <li><a href="#stage-2">Which kind of ar archive is it?</a></li>
+        <li><a href="#stage-3">Which members does the ar archive hold?</a></li>
+        <li><a href="#stage-4">What is in one member?</a></li>
+        <li><a href="#stage-5">Which kind of cpio archive is it?</a></li>
+        <li><a href="#stage-6">Which files does the cpio archive hold?</a></li>
+        <li><a href="#stage-7">How do I build an ar archive?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What kind of file is it?</h2>
+        <p>
+          Both kinds of archive begin with a magic number, and the identify step knows them. It
+          looks only at the start of the data and runs nothing. The input is shown as a hex dump of
+          its first bytes.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>magic:identify</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/magic/identify/"><code>magic:identify</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcoxDoMwDEDRu3hmcAI4JFepOiR2DBEqoIalQty9YfnD079A9--cIZgO6pmPCuF1wVo2gQD7Ad2TAJ84Fw5F8nYW_TVdYl2aO-qdIg1plJgEJTKToIuDsUkVU-8NW2ZGZvVKVoyZaMT2TM5bT3C_7z8&amp;i=1lY5BCsIwEEX3c4rvAdK0tahIcSm49gLGGkygSSAZ0ePbNmpxp38xf5hh_ptFq2JndiQl_tKyfncnUsLdOiP64K86CqfdeTCvnC74wZJIlt-31bp8CcirXFdNk72as4-6C_6CHLoFG5sQvIZRCQoZiYlFB56mfA_ordepIPKBBx-_-I1cb2by3sbEH7BCMiEyxsSCng&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 310 bytes</figcaption>
+          <pre class="code">
+00000000  21 3c 61 72 63 68 3e 0a  2f 2f 20 20 20 20 20 20  |!&lt;arch&gt;.//      |
+00000010  20 20 20 20 20 20 20 20  20 20 20 20 20 20 20 20  |                |
+00000020  20 20 20 20 20 20 20 20  20 20 20 20 20 20 20 20  |                |
+00000030  20 20 20 20 20 20 20 20  33 32 20 20 20 20 20 20  |        32      |</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the kind of file</figcaption>
+          <pre class="code">ar</pre>
+        </figure>
+        <p>
+          The answer is <code>ar</code>. The input is 310 bytes, and the first line of the dump
+          holds the text <code>!&lt;arch&gt;</code> and a line feed, which is the magic of an ar
+          archive.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          For an ar archive, go on to find which form it is. If the answer starts with
+          <code>cpio</code>, skip to the cpio stages, which use a sample of that kind.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-2">stage 2: Which kind of ar archive is it?</a>.
+        </p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Which kind of ar archive is it?</h2>
+        <p>
+          The ar format has more than one form. The reader takes the GNU and System V names, the BSD
+          names and plain names padded with spaces. You can tell the form from the headers, and the
+          headers are plain text, so this stage shows the whole archive as text. The pipeline takes
+          the first 400 bytes, which is more than the archive holds.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>bytes-slice:take</code> with <code>start</code> = <code>0</code>,
+            <code>length</code> = <code>400</code>, <code>each-line</code> = <code>false</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bytes-slice/take/"><code>bytes-slice:take</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYwxDoMwDAD_4hkkQxwD-UrVwRAHEClFJEuF-HvDcsPpdBeE7zkruKaClPVI4F4XbOvuwcH3gOqBg_GXNdUprpO6LJsWf8gpn5JfoDItdVz3cgkSk1YQdZ_zAo4Qn62cGRzeFSySigVWb6lpOqTWjDyMhMb3gwnUteLtxMg0Uuh1MC1Z5iAWA3emR2Rhwgnu9_0H&amp;i=1lY5BCsIwEEX3c4rvAdK0tahIcSm49gLGGkygSSAZ0ePbNmpxp38xf5hh_ptFq2JndiQl_tKyfncnUsLdOiP64K86CqfdeTCvnC74wZJIlt-31bp8CcirXFdNk72as4-6C_6CHLoFG5sQvIZRCQoZiYlFB56mfA_ordepIPKBBx-_-I1cb2by3sbEH7BCMiEyxsSCng&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 310 bytes</figcaption>
+          <pre class="code">
+00000000  21 3c 61 72 63 68 3e 0a  2f 2f 20 20 20 20 20 20  |!&lt;arch&gt;.//      |
+00000010  20 20 20 20 20 20 20 20  20 20 20 20 20 20 20 20  |                |
+00000020  20 20 20 20 20 20 20 20  20 20 20 20 20 20 20 20  |                |
+00000030  20 20 20 20 20 20 20 20  33 32 20 20 20 20 20 20  |        32      |</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the archive as text</figcaption>
+          <pre class="code">
+!&lt;arch&gt;
+//                                              32        &#96;
+a-much-longer-member-name.txt/
+
+/0              1700000000  0     0     644     61        &#96;
+Second member: this one has a longer name.
+It has two lines.
+
+notes.txt/      1700000000  0     0     644     28        &#96;
+First member: a short note.</pre>
+        </figure>
+        <p>
+          The first line is the magic. The first member is named <code>//</code>. This is the table
+          of long names of the GNU form, and its data is the name
+          <code>a-much-longer-member-name.txt/</code>, which is too long for the name field of a
+          header. The next header names its member <code>/0</code>, an offset into that table. The
+          last member is named <code>notes.txt/</code>: a short name ends in a slash.
+        </p>
+        <p>
+          After the name come the modification time (1700000000), the owner and the group (0 and 0),
+          the mode in octal (644) and the size (61 and 28; the size of the table is 32). These are
+          the signs of the GNU form. In the BSD form a long name is written as <code>#1/</code> and
+          a length, and the name is the first bytes of the data.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          This archive is in the GNU form. The list step reads all the forms, so go on to list it.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: Which members does the ar archive hold?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: Which members does the ar archive hold?</h2>
+        <p>
+          The list step reads every header and gives one record for each member: its name, size,
+          whether it is a folder, its modification time, its mode and its data. The symbol table and
+          the table of long names are not members, so they are not listed.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>ar:unar</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/ar/unar/"><code>ar:unar</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fcg9DoMwDEDhu3hmAIJ_4qtUHVwcl6oSoKSdEHcvXZ70vQNiq88COnTQPmVvoLcD3q_VQWHboftHwap-V6sXF2vLNQQxkbszIk3h42w5owX2yFxooCTFeqFM7PhIElMYj2zMyVPELHDezx8&amp;i=1lY5BCsIwEEX3c4rvAdK0tahIcSm49gLGGkygSSAZ0ePbNmpxp38xf5hh_ptFq2JndiQl_tKyfncnUsLdOiP64K86CqfdeTCvnC74wZJIlt-31bp8CcirXFdNk72as4-6C_6CHLoFG5sQvIZRCQoZiYlFB56mfA_ordepIPKBBx-_-I1cb2by3sbEH7BCMiEyxsSCng&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 310 bytes</figcaption>
+          <pre class="code">
+00000000  21 3c 61 72 63 68 3e 0a  2f 2f 20 20 20 20 20 20  |!&lt;arch&gt;.//      |
+00000010  20 20 20 20 20 20 20 20  20 20 20 20 20 20 20 20  |                |
+00000020  20 20 20 20 20 20 20 20  20 20 20 20 20 20 20 20  |                |
+00000030  20 20 20 20 20 20 20 20  33 32 20 20 20 20 20 20  |        32      |</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: one record for each member</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;name&quot;: &quot;a-much-longer-member-name.txt&quot;
+    &quot;size&quot;: 61
+    &quot;dir&quot;: false
+    &quot;mtime&quot;: 1700000000
+    &quot;mode&quot;: 420
+    &quot;data&quot;: &quot;Second member: this one has a longer name.\nIt has two lines.\n&quot;
+  }
+  {
+    &quot;name&quot;: &quot;notes.txt&quot;
+    &quot;size&quot;: 28
+    &quot;dir&quot;: false
+    &quot;mtime&quot;: 1700000000
+    &quot;mode&quot;: 420
+    &quot;data&quot;: &quot;First member: a short note.\n&quot;
+  }
+]</pre>
+        </figure>
+        <p>
+          The list holds two records. The first is <code>a-much-longer-member-name.txt</code>, 61
+          bytes. Its name came out of the table of long names, and the table itself is not a record.
+          The second is <code>notes.txt</code>, 28 bytes. The mode 420 is the permission bits as a
+          decimal number, and 1700000000 is a Unix time in seconds. The field
+          <strong>dir</strong> is always false for ar. The data of both members is text, so it
+          shows.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Check the names and sizes against what you expect. If the data ends early or a header is
+          damaged, the step gives an error and not a half list. To take one member out, go on.
+        </p>
+        <p class="continue">Continue to <a href="#stage-4">stage 4: What is in one member?</a>.</p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: What is in one member?</h2>
+        <p>
+          To take one member out, ask for it by its exact name, as the list gave it. The extract
+          step returns the bytes of that member and nothing else.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>ar:entry</code> with <code>name</code> = <code>notes.txt</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/ar/entry/"><code>ar:entry</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYtBDoMgFETvMmvTSEHxc5XGxfcDtWlEAyzaGO9eupnkvbw5Eff8DHCqQ6nhKHCPE-9X8nDYD3T_ceDsQqr52_jgzFvLTiTe2hFpr6Hc6qfi6rByWZszvYgV1ftAVshO3msZFEdlhWmiyAv5PsawkKFBq0GPytOdw6iNWGMirvn6AQ&amp;i=1lY5BCsIwEEX3c4rvAdK0tahIcSm49gLGGkygSSAZ0ePbNmpxp38xf5hh_ptFq2JndiQl_tKyfncnUsLdOiP64K86CqfdeTCvnC74wZJIlt-31bp8CcirXFdNk72as4-6C_6CHLoFG5sQvIZRCQoZiYlFB56mfA_ordepIPKBBx-_-I1cb2by3sbEH7BCMiEyxsSCng&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 310 bytes</figcaption>
+          <pre class="code">
+00000000  21 3c 61 72 63 68 3e 0a  2f 2f 20 20 20 20 20 20  |!&lt;arch&gt;.//      |
+00000010  20 20 20 20 20 20 20 20  20 20 20 20 20 20 20 20  |                |
+00000020  20 20 20 20 20 20 20 20  20 20 20 20 20 20 20 20  |                |
+00000030  20 20 20 20 20 20 20 20  33 32 20 20 20 20 20 20  |        32      |</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the bytes of the member notes.txt</figcaption>
+          <pre class="code">First member: a short note.</pre>
+        </figure>
+        <p>
+          The pipeline asks for <code>notes.txt</code> and the result is the bytes of that member:
+          one line of text. A name that is not in the archive is an error, and the message lists the
+          first members.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          You now have the file out of the archive. To see the same steps for a cpio archive, go to
+          stage 5. To build an archive, go to stage 7.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-5">stage 5: Which kind of cpio archive is it?</a>.
+        </p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Which kind of cpio archive is it?</h2>
+        <p>
+          A cpio archive can be written in several forms, and the first header says which. The
+          reader finds the form from the magic of the first header, which is its first six bytes.
+          This stage cuts out those six bytes. The sample is a different file from the ar archive
+          above.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>bytes-slice:take</code> with <code>start</code> = <code>0</code>,
+            <code>length</code> = <code>6</code>, <code>each-line</code> = <code>false</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/bytes-slice/take/"><code>bytes-slice:take</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYxBDoMgEAD_smdMUJZV-UrTwyKLGqk1wqUx_r14mcNkMhfE7zkLuFZBLnJkcK8LtnUP4OB7gHrgwP-K5CandRJXeJPqDz75U_MLhKelSeteL5FTFgVJ9rks4OiZ8lnA6VvBwrk6IAkW27bX2BlPo0dtwjCaiH3HwU6kCT3GQUbToSWKbHWk3gxaExPqCe73_Qc&amp;i=1pY_PCoJAEMb37FOML2CzmBndOhQInawXWN0pBd2F3YF6_DZDoSgw-i7z92N-gznmKPGpIa6lWuJnyVWWpWc5lfWXvXepMTGWySd8Y7FvnWfoqa_IbUCBb6xjeMyTCP9gSvU8pMmA2tZ-4UjpngYyIY5UW6MnOG5aD9YQNMoH0s6aCzkwKuxHBQ9dvlroWhN-i4L_hX8-yG-qxuRUbovDrozjOJwWdw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 464 bytes</figcaption>
+          <pre class="code">
+00000000  30 37 30 37 30 31 30 30  30 30 30 30 30 31 30 30  |0707010000000100|
+00000010  30 30 38 31 61 34 30 30  30 30 30 30 30 30 30 30  |0081a40000000000|
+00000020  30 30 30 30 30 30 30 30  30 30 30 30 30 31 36 35  |0000000000000165|
+00000030  35 33 66 31 30 30 30 30  30 30 30 30 31 63 30 30  |53f1000000001c00|</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the first six bytes</figcaption>
+          <pre class="code">070701</pre>
+        </figure>
+        <p>
+          The result is 070701. That is the magic of the newc form. The list step also reads the crc
+          and odc forms and an old binary form, and it tells them apart the same way, from the first
+          header.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the six bytes are a magic that the list step knows, go on to list the files. If they
+          are not, the list step gives an error for a wrong magic.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-6">stage 6: Which files does the cpio archive hold?</a>.
+        </p>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: Which files does the cpio archive hold?</h2>
+        <p>
+          The cpio list step gives one record for each file or folder, in archive order, with the
+          same fields as for ar. Links, devices and other special entries are skipped. The archive
+          ends at an entry named TRAILER!!!, which is not listed.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>cpio:uncpio</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/cpio/uncpio/"><code>cpio:uncpio</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fcg9DsIwDEDhu3jugN0f41wFMcSOTSukJqIwVb077fKe9O0Q9fNySNjB9vW2QXrs8F7WAglqg-5KAmtLTb_12klz3uYTs_IYExcmJe-HHFHy3RR9EmW-KfbkJDaIGKKahYaNRCxSBJ0zHM_jDw&amp;i=1pY_PCoJAEMb37FOML2CzmBndOhQInawXWN0pBd2F3YF6_DZDoSgw-i7z92N-gznmKPGpIa6lWuJnyVWWpWc5lfWXvXepMTGWySd8Y7FvnWfoqa_IbUCBb6xjeMyTCP9gSvU8pMmA2tZ-4UjpngYyIY5UW6MnOG5aD9YQNMoH0s6aCzkwKuxHBQ9dvlroWhN-i4L_hX8-yG-qxuRUbovDrozjOJwWdw&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: the first 64 of 464 bytes</figcaption>
+          <pre class="code">
+00000000  30 37 30 37 30 31 30 30  30 30 30 30 30 31 30 30  |0707010000000100|
+00000010  30 30 38 31 61 34 30 30  30 30 30 30 30 30 30 30  |0081a40000000000|
+00000020  30 30 30 30 30 30 30 30  30 30 30 30 30 31 36 35  |0000000000000165|
+00000030  35 33 66 31 30 30 30 30  30 30 30 30 31 63 30 30  |53f1000000001c00|</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: one record for each file</figcaption>
+          <pre class="code">
+[
+  {
+    &quot;name&quot;: &quot;notes.txt&quot;
+    &quot;size&quot;: 28
+    &quot;dir&quot;: false
+    &quot;mtime&quot;: 1700000000
+    &quot;mode&quot;: 420
+    &quot;data&quot;: &quot;First member: a short note.\n&quot;
+  }
+  {
+    &quot;name&quot;: &quot;docs/readme.txt&quot;
+    &quot;size&quot;: 61
+    &quot;dir&quot;: false
+    &quot;mtime&quot;: 1700000000
+    &quot;mode&quot;: 420
+    &quot;data&quot;: &quot;Second member: this one has a longer name.\nIt has two lines.\n&quot;
+  }
+]</pre>
+        </figure>
+        <p>
+          There are two records: <code>notes.txt</code> and <code>docs/readme.txt</code>. A cpio
+          name may hold a folder path, which an ar name may not. The sizes are 28 and 61: they are
+          the same two files as in the ar archive, under other names.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          To take out one file, ask for it by its exact name, as for ar. To build an archive, go on.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-7">stage 7: How do I build an ar archive?</a>.
+        </p>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: How do I build an ar archive?</h2>
+        <p>
+          To build an archive, give the build step the bytes of a file and a name. It writes an
+          archive of one member in the GNU form, with permission bits and a modification time. The
+          time is 0 unless you set it, which keeps the output the same on every run. Here it is set
+          to 1700000000. The result is shown as hex.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>ar:ar</code> with <code>filename</code> = <code>notes.txt</code>,
+            <code>mtime</code> = <code>1700000000</code>
+          </li>
+          <li><code>hex:encode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/ar/ar/"><code>ar:ar</code></a>
+          </li>
+          <li>
+            <a href="/ops/hex/encode/"><code>hex:encode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1bY5BasQwDEXvonUoVmLJsq9SupBtpQltkiHJYiDk7vVA6aqCL9DX-0gXjNv-aZCwg-O0xwHp_YKvea2QYHtA92oJdE-6t-Ghuy6NuWCcv23VpSVh3U473s7n2YDlnF8eBvdbdweTHlPDfOZKFAyNqzBnjkWGXEZHhj5GDlZROCsSOaWAgoVDjMHUa1uNcHf_fDbZM9latmrwd0liqaiuDLlJBu2lH3P1loWMQ3MxknjnqK-E4ph7HwuJuJ61DuLh_rh_AA&amp;i=0Rmlyc3QgbWVtYmVyOiBhIHNob3J0IG5vdGUuCg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">First member: a short note.</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the archive, as hex</figcaption>
+          <pre class="code">
+213c617263683e0a6e6f7465732e7478742f202020202020313730303030303030302020302020202020302020202020363434202020202032382020202020202020600a4669727374206d656d6265723a20612073686f7274206e6f74652e0a</pre>
+        </figure>
+        <p>
+          The result is long hex text. Its first bytes, 213c617263683e0a, are the magic line. The
+          bytes after them, 6e6f7465732e7478742f, spell <code>notes.txt</code> and a slash. The rest
+          are the time, the owner, the group, the mode and the size, written as text, and then the
+          data.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A cpio archive is built the same way, with a step of its own that writes the newc form.
+          This is the end of the guide.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

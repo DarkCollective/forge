@@ -1,0 +1,15 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "name", "type": "str" },
+    { "name": "city", "type": "str" },
+    { "name": "total", "type": "int" }
+  ],
+  "rows": [
+    ["Mira", "Oslo", 78],
+    ["Tomas", "Lisbon", 65],
+    ["Ines", "Porto", 134],
+    ["Joss", "Leeds", 57],
+    ["Kofi", "Accra", 71]
+  ]
+}

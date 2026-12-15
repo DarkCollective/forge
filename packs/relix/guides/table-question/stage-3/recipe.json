@@ -1,0 +1,27 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "relix:input",
+      "params": {
+        "tab": "orders",
+        "format": "csv"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:select",
+      "params": {
+        "cond": "status = 'paid'"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "order_id, customer_id, item, qty * unit_price -> amount"
+      }
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "relix:input",
+      "params": {
+        "tab": "orders",
+        "format": "csv"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:select",
+      "params": {
+        "cond": "status = 'paid'"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "order_id, customer_id, item, qty * unit_price -> amount"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:group",
+      "params": {
+        "spec": "customer_id, SUM(amount) -> total"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:theta-join",
+      "params": {
+        "on": "customer_id = id"
+      },
+      "pipe": "left",
+      "right": {
+        "steps": [
+          {
+            "kind": "op",
+            "op": "relix:input",
+            "params": {
+              "tab": "customers",
+              "format": "csv"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:project",
+      "params": {
+        "columns": "name, city, total"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:top",
+      "params": {
+        "count": 3,
+        "keys": "total DESC"
+      }
+    }
+  ]
+}

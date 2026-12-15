@@ -1,0 +1,16 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "name", "type": "str" },
+    { "name": "type", "type": "str" },
+    { "name": "ordinal", "type": "int" }
+  ],
+  "rows": [
+    ["order_id", "NUMBER", 0],
+    ["customer_id", "NUMBER", 1],
+    ["item", "STRING", 2],
+    ["qty", "NUMBER", 3],
+    ["unit_price", "NUMBER", 4],
+    ["status", "STRING", 5]
+  ]
+}

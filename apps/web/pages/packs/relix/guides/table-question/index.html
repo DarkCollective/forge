@@ -1,0 +1,1488 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I answer a question about a table? | Forge guides</title>
+    <meta
+      name="description"
+      content="Read a small CSV of orders, keep the rows that count, work out a total for each customer, bring in the names from a second table and sort to the top rows."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/relix/guides/table-question/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs"><a href="/packs/">All packs</a> / <a href="/packs/relix/">Relix</a></p>
+      <h1>How do I answer a question about a table?</h1>
+      <p class="lead">
+        Read a small CSV of orders, keep the rows that count, work out a total for each customer,
+        bring in the names from a second table and sort to the top rows.
+      </p>
+      <p class="tags"><span class="tag">Relix pack</span></p>
+      <p>
+        Uses the Relix pack, which Forge asks to turn on when you open a link. Everything runs in
+        your browser.
+      </p>
+      <p>
+        You have a table and a question. The method is much the same for most questions: look at the
+        columns, keep the rows that count, work out the figure you need for each row, group the
+        rows, bring in the names from a second table, and sort to the top. Each stage of this guide
+        adds one step to the pipeline of the stage before it, so you can see the pipeline grow.
+      </p>
+      <p>
+        The sample is two small made-up tables of a tea shop, typed for this guide: sixteen orders
+        and six customers. Each order has a customer number, an item, a quantity, a unit price and a
+        status. The question is: who are the three customers with the biggest totals of paid orders?
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What does the table hold?</a></li>
+        <li><a href="#stage-2">Which rows count?</a></li>
+        <li><a href="#stage-3">What does each order come to?</a></li>
+        <li><a href="#stage-4">What does each customer&#39;s total come to?</a></li>
+        <li><a href="#stage-5">Who are these customers?</a></li>
+        <li><a href="#stage-6">Who are the top three?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What does the table hold?</h2>
+        <p>
+          Before you ask anything, find out what the columns are and what type each one has. The
+          schema step gives one row for each column of the table, with its name, its type and its
+          place. It needs the columns only, not the data.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>relix:input</code> with <code>tab</code> = <code>orders</code>,
+            <code>format</code> = <code>csv</code>
+          </li>
+          <li><code>relix:schema</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/relix/input/"><code>relix:input</code></a>
+          </li>
+          <li>
+            <a href="/ops/relix/schema/"><code>relix:schema</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1dU45bsQwDPwLaxckdVJfCVLojI3Eu4blDQIY_nvkJl1YTDEnT2jP_aNCoAn6UbcO4e2Ez-VRIMBzg-mGAHv9Wn7C8thex6C2uMd1OM87vMZjGHL_HsIR0x3bS907XBPMsc-DqCobxihGkovsk2rGKPHRUUZquVHCVqtBYmnFcGnZepNcokS6OJtH1b8_9TzXNcLfljK6lXHC1Wphq7XjseZRkRQrJFY7ZC0a0SbviHVTJimRxjkjI1zv1y8&amp;t=1bZBNDoIwEIVx48KzzIJpKcppCCkTbeRPGBZcxPM6LQpNZNe-fnzvheTcjzWNU5Kc3uFUuhrsPHHfrmfH1MKLF5g7x-UwOkswccXzdME0RUBgqiCDHIbK1T5ToOBJzA3JozZbrkFDO9-FRLWFmTCPvqNFPiq21IjQazEV2ladpaah8JKDCRIVS65y9biOVtzkdrSiEPVaaPZC6cEfrTwddyIK6vVq10u5_mp0pNHC-HUYrcNMGv9CI86DeSg_J8B6gz8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input tab below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              Tab orders: the first 6 of 16 rows
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">order_id</th>
+                <th scope="col">customer_id</th>
+                <th scope="col">item</th>
+                <th scope="col">qty</th>
+                <th scope="col">unit_price</th>
+                <th scope="col">status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1001</td>
+                <td>1</td>
+                <td>tea</td>
+                <td>4</td>
+                <td>6</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1002</td>
+                <td>2</td>
+                <td>kettle</td>
+                <td>1</td>
+                <td>35</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1003</td>
+                <td>3</td>
+                <td>mug</td>
+                <td>6</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1004</td>
+                <td>1</td>
+                <td>honey</td>
+                <td>2</td>
+                <td>9</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1005</td>
+                <td>4</td>
+                <td>tea</td>
+                <td>10</td>
+                <td>6</td>
+                <td>cancelled</td>
+              </tr>
+              <tr>
+                <td>1006</td>
+                <td>5</td>
+                <td>mug</td>
+                <td>2</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Read</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: the columns of the table and their types
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">name</th>
+                <th scope="col">type</th>
+                <th scope="col">ordinal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>order_id</td>
+                <td>NUMBER</td>
+                <td>0</td>
+              </tr>
+              <tr>
+                <td>customer_id</td>
+                <td>NUMBER</td>
+                <td>1</td>
+              </tr>
+              <tr>
+                <td>item</td>
+                <td>STRING</td>
+                <td>2</td>
+              </tr>
+              <tr>
+                <td>qty</td>
+                <td>NUMBER</td>
+                <td>3</td>
+              </tr>
+              <tr>
+                <td>unit_price</td>
+                <td>NUMBER</td>
+                <td>4</td>
+              </tr>
+              <tr>
+                <td>status</td>
+                <td>STRING</td>
+                <td>5</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          There are six columns: <code>order_id</code>, <code>customer_id</code>, <code>item</code>,
+          <code>qty</code>, <code>unit_price</code> and <code>status</code>. Four are of the type
+          NUMBER and two, <code>item</code> and <code>status</code>, are STRING. Forge read the tab
+          as CSV and took the first row as the names. Numbers can be added up and compared, and
+          strings are text. The ordinal counts the columns from 0.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Look at the sample rows above the result as well. One of the orders shown has the status
+          cancelled, and a cancelled order should not count. Go on to keep only the rows that do.
+        </p>
+        <p class="continue">Continue to <a href="#stage-2">stage 2: Which rows count?</a>.</p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Which rows count?</h2>
+        <p>
+          A cancelled order was never paid for, so it should not be in a total. The select step
+          keeps only the rows that match a condition, and it keeps every column. The condition here
+          is that the status is paid.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>relix:input</code> with <code>tab</code> = <code>orders</code>,
+            <code>format</code> = <code>csv</code>
+          </li>
+          <li>
+            <code>relix:select</code> with <code>cond</code> = <code>status = &#39;paid&#39;</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/relix/input/"><code>relix:input</code></a>
+          </li>
+          <li>
+            <a href="/ops/relix/select/"><code>relix:select</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/select.html"
+              rel="noopener noreferrer"
+              >Relix reference: select</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1dY4xbsMwDEWvEnDJ4oGSTEsy0JMUHSiKaowmsWEpRQHDd6_TqR26cPh8_-NtUOb1XWE0HdSmS4XxdYOP6Z5hhHmB7nlGWPU6fY3TfXm0I1p45dtBbs_yjdsBSP08Ho3Ts7ZmXSvsHVy4Xo5AnZBFjhSTZxuSK0QuBvZG0BQpJmFRJTQ2lkw2FxkCJZ9MMn32gxxT_zpVvar8lZL5h6yN26OeXk7nhad8_u2DlG1gIi5MwQ1usOisC9EgelbjUIz4YEKKRaz1A_bkRDUW7BWthf1t_wY&amp;t=1bZBNDoIwEIVx48KzzIJpKcppCCkTbeRPGBZcxPM6LQpNZNe-fnzvheTcjzWNU5Kc3uFUuhrsPHHfrmfH1MKLF5g7x-UwOkswccXzdME0RUBgqiCDHIbK1T5ToOBJzA3JozZbrkFDO9-FRLWFmTCPvqNFPiq21IjQazEV2ladpaah8JKDCRIVS65y9biOVtzkdrSiEPVaaPZC6cEfrTwddyIK6vVq10u5_mp0pNHC-HUYrcNMGv9CI86DeSg_J8B6gz8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input tab below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              Tab orders: the first 6 of 16 rows
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">order_id</th>
+                <th scope="col">customer_id</th>
+                <th scope="col">item</th>
+                <th scope="col">qty</th>
+                <th scope="col">unit_price</th>
+                <th scope="col">status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1001</td>
+                <td>1</td>
+                <td>tea</td>
+                <td>4</td>
+                <td>6</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1002</td>
+                <td>2</td>
+                <td>kettle</td>
+                <td>1</td>
+                <td>35</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1003</td>
+                <td>3</td>
+                <td>mug</td>
+                <td>6</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1004</td>
+                <td>1</td>
+                <td>honey</td>
+                <td>2</td>
+                <td>9</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1005</td>
+                <td>4</td>
+                <td>tea</td>
+                <td>10</td>
+                <td>6</td>
+                <td>cancelled</td>
+              </tr>
+              <tr>
+                <td>1006</td>
+                <td>5</td>
+                <td>mug</td>
+                <td>2</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Read</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: the orders that were paid
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">order_id</th>
+                <th scope="col">customer_id</th>
+                <th scope="col">item</th>
+                <th scope="col">qty</th>
+                <th scope="col">unit_price</th>
+                <th scope="col">status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1001</td>
+                <td>1</td>
+                <td>tea</td>
+                <td>4</td>
+                <td>6</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1002</td>
+                <td>2</td>
+                <td>kettle</td>
+                <td>1</td>
+                <td>35</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1003</td>
+                <td>3</td>
+                <td>mug</td>
+                <td>6</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1004</td>
+                <td>1</td>
+                <td>honey</td>
+                <td>2</td>
+                <td>9</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1006</td>
+                <td>5</td>
+                <td>mug</td>
+                <td>2</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1007</td>
+                <td>2</td>
+                <td>tea</td>
+                <td>3</td>
+                <td>6</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1008</td>
+                <td>3</td>
+                <td>kettle</td>
+                <td>1</td>
+                <td>35</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1009</td>
+                <td>4</td>
+                <td>honey</td>
+                <td>5</td>
+                <td>9</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1011</td>
+                <td>5</td>
+                <td>tea</td>
+                <td>2</td>
+                <td>6</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1012</td>
+                <td>3</td>
+                <td>honey</td>
+                <td>3</td>
+                <td>9</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1013</td>
+                <td>2</td>
+                <td>mug</td>
+                <td>1</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1014</td>
+                <td>4</td>
+                <td>mug</td>
+                <td>1</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1015</td>
+                <td>5</td>
+                <td>kettle</td>
+                <td>1</td>
+                <td>35</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1016</td>
+                <td>1</td>
+                <td>mug</td>
+                <td>3</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The table has 14 rows now, and the same six columns. The two cancelled orders are gone,
+          and every row that is left says paid.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If the cancelled orders had stayed, they would have counted in the totals, and in this
+          sample the top three would not be the same customers. Go on to work out what each order
+          comes to.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: What does each order come to?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What does each order come to?</h2>
+        <p>
+          The table holds a quantity and a unit price, but the question is about money. The project
+          step chooses which columns appear and can work out new ones. Here it keeps the order, the
+          customer and the item, and adds a column <code>amount</code> that is the quantity times
+          the unit price. A new column is written as an expression, an arrow and a name.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>relix:input</code> with <code>tab</code> = <code>orders</code>,
+            <code>format</code> = <code>csv</code>
+          </li>
+          <li>
+            <code>relix:select</code> with <code>cond</code> = <code>status = &#39;paid&#39;</code>
+          </li>
+          <li>
+            <code>relix:project</code> with <code>columns</code> =
+            <code>order_id, customer_id, item, qty * unit_price -&gt; amount</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/relix/input/"><code>relix:input</code></a>
+          </li>
+          <li>
+            <a href="/ops/relix/select/"><code>relix:select</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/select.html"
+              rel="noopener noreferrer"
+              >Relix reference: select</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/project/"><code>relix:project</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/project.html"
+              rel="noopener noreferrer"
+              >Relix reference: project</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1fdDbSgQxDAbgVxl6syAj9DztgL6IyJKmqY7uHJx2RFn23e2KworoTSHJn_DRI0vz-kCsFy3LhZbM-rsjex6myHo2L6w9Pz1b6TC89cO0bKW2FlhhrMnjeXmEUgOYX-ugQDivrZHWzE4te4T8WBuk0EgO3vjQgXRBJWOUd9AJ5CJhEoEnIsOF9CkaGRNaZ0IXRBA6dhbrqT9NmQ6EP1E4fyZzgbLl5qbZLTDE3aWHmygdGAMJjFNWWcmVVM4LzjsgoTgK7JxwwSeUsrNcG4VEPnFNXMr_PMs6P_0GHbZxyt9fsx9i2-CWyzx-FUOhsW1eyntz1WzTUPbLOiA117cNjPM2lQu7pcgBQ_BoUjVHp3niIMk7F412hKQNeBFkJUcROx-ttyZpriNYHYCd7k8f&amp;t=1bZBNDoIwEIVx48KzzIJpKcppCCkTbeRPGBZcxPM6LQpNZNe-fnzvheTcjzWNU5Kc3uFUuhrsPHHfrmfH1MKLF5g7x-UwOkswccXzdME0RUBgqiCDHIbK1T5ToOBJzA3JozZbrkFDO9-FRLWFmTCPvqNFPiq21IjQazEV2ladpaah8JKDCRIVS65y9biOVtzkdrSiEPVaaPZC6cEfrTwddyIK6vVq10u5_mp0pNHC-HUYrcNMGv9CI86DeSg_J8B6gz8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input tab below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              Tab orders: the first 6 of 16 rows
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">order_id</th>
+                <th scope="col">customer_id</th>
+                <th scope="col">item</th>
+                <th scope="col">qty</th>
+                <th scope="col">unit_price</th>
+                <th scope="col">status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1001</td>
+                <td>1</td>
+                <td>tea</td>
+                <td>4</td>
+                <td>6</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1002</td>
+                <td>2</td>
+                <td>kettle</td>
+                <td>1</td>
+                <td>35</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1003</td>
+                <td>3</td>
+                <td>mug</td>
+                <td>6</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1004</td>
+                <td>1</td>
+                <td>honey</td>
+                <td>2</td>
+                <td>9</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1005</td>
+                <td>4</td>
+                <td>tea</td>
+                <td>10</td>
+                <td>6</td>
+                <td>cancelled</td>
+              </tr>
+              <tr>
+                <td>1006</td>
+                <td>5</td>
+                <td>mug</td>
+                <td>2</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Read</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: the amount of each paid order
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">order_id</th>
+                <th scope="col">customer_id</th>
+                <th scope="col">item</th>
+                <th scope="col">amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1001</td>
+                <td>1</td>
+                <td>tea</td>
+                <td>24</td>
+              </tr>
+              <tr>
+                <td>1002</td>
+                <td>2</td>
+                <td>kettle</td>
+                <td>35</td>
+              </tr>
+              <tr>
+                <td>1003</td>
+                <td>3</td>
+                <td>mug</td>
+                <td>72</td>
+              </tr>
+              <tr>
+                <td>1004</td>
+                <td>1</td>
+                <td>honey</td>
+                <td>18</td>
+              </tr>
+              <tr>
+                <td>1006</td>
+                <td>5</td>
+                <td>mug</td>
+                <td>24</td>
+              </tr>
+              <tr>
+                <td>1007</td>
+                <td>2</td>
+                <td>tea</td>
+                <td>18</td>
+              </tr>
+              <tr>
+                <td>1008</td>
+                <td>3</td>
+                <td>kettle</td>
+                <td>35</td>
+              </tr>
+              <tr>
+                <td>1009</td>
+                <td>4</td>
+                <td>honey</td>
+                <td>45</td>
+              </tr>
+              <tr>
+                <td>1011</td>
+                <td>5</td>
+                <td>tea</td>
+                <td>12</td>
+              </tr>
+              <tr>
+                <td>1012</td>
+                <td>3</td>
+                <td>honey</td>
+                <td>27</td>
+              </tr>
+              <tr>
+                <td>1013</td>
+                <td>2</td>
+                <td>mug</td>
+                <td>12</td>
+              </tr>
+              <tr>
+                <td>1014</td>
+                <td>4</td>
+                <td>mug</td>
+                <td>12</td>
+              </tr>
+              <tr>
+                <td>1015</td>
+                <td>5</td>
+                <td>kettle</td>
+                <td>35</td>
+              </tr>
+              <tr>
+                <td>1016</td>
+                <td>1</td>
+                <td>mug</td>
+                <td>36</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          There are still 14 rows, now with four columns. Order 1003 is six mugs at 12 each, and it
+          comes to 72, the biggest amount. Order 1001 is four teas at 6 each, and it comes to 24.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The money is now in one column, and the rows can be added up. Go on to total each
+          customer.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-4">stage 4: What does each customer&#39;s total come to?</a>.
+        </p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: What does each customer&#39;s total come to?</h2>
+        <p>
+          Now the rows have to be added up for each customer. The group step turns many rows into
+          one row for each group. You list the column to group by, then the calculations:
+          <code>SUM(amount)</code> adds up the amounts of each customer, and the arrow names the new
+          column <code>total</code>.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>relix:input</code> with <code>tab</code> = <code>orders</code>,
+            <code>format</code> = <code>csv</code>
+          </li>
+          <li>
+            <code>relix:select</code> with <code>cond</code> = <code>status = &#39;paid&#39;</code>
+          </li>
+          <li>
+            <code>relix:project</code> with <code>columns</code> =
+            <code>order_id, customer_id, item, qty * unit_price -&gt; amount</code>
+          </li>
+          <li>
+            <code>relix:group</code> with <code>spec</code> =
+            <code>customer_id, SUM(amount) -&gt; total</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/relix/input/"><code>relix:input</code></a>
+          </li>
+          <li>
+            <a href="/ops/relix/select/"><code>relix:select</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/select.html"
+              rel="noopener noreferrer"
+              >Relix reference: select</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/project/"><code>relix:project</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/project.html"
+              rel="noopener noreferrer"
+              >Relix reference: project</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/group/"><code>relix:group</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/group.html"
+              rel="noopener noreferrer"
+              >Relix reference: group</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1fdHLat0wEAbgVzHapCkujO6SoX2DrkpXJYSRNErcHl9qyaHlcN49ci9wQmk2Ao3-Ed9IZ5aX7YHYwHtWKq2FDV_O7Ns4JzawZWX9sQxso9P4Yxjnda-ttOKGU0uej-YJawvE8tQOKoajbUu0FXbp2SOWx1YgGbUA9NoHi8IFmbWW3qHlEXiOmQfIRBq48DlpkXI0TgcbeOAqWRPbVf81FTpRfImKy69kqVj30r3vblYc0821B3QSDrXGjNpJI40AKaTzHMAicQmRR-u4Cz5HIawBpWUk8hkUgRCvedZt-fov6LRPc_n7NPdj6ru4l7pMfzZjpanvvtef3dtun8d6v25jpO7dhw6nZZ_rld1QAowh-KhzMyenIAMK8s4lrRxFUho9D6KRE0_WJ-ONzgpUQqMCvmZ_2JZ9fSEvK8Xjd6-xnz5_fPObdXsI61LxdAXMJgVhgCtJwgYluTUUIGShnXKBTE4JUiYXncIWDc6bYwyhZbMDN-xyd3kG&amp;t=1bZBNDoIwEIVx48KzzIJpKcppCCkTbeRPGBZcxPM6LQpNZNe-fnzvheTcjzWNU5Kc3uFUuhrsPHHfrmfH1MKLF5g7x-UwOkswccXzdME0RUBgqiCDHIbK1T5ToOBJzA3JozZbrkFDO9-FRLWFmTCPvqNFPiq21IjQazEV2ladpaah8JKDCRIVS65y9biOVtzkdrSiEPVaaPZC6cEfrTwddyIK6vVq10u5_mp0pNHC-HUYrcNMGv9CI86DeSg_J8B6gz8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input tab below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              Tab orders: the first 6 of 16 rows
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">order_id</th>
+                <th scope="col">customer_id</th>
+                <th scope="col">item</th>
+                <th scope="col">qty</th>
+                <th scope="col">unit_price</th>
+                <th scope="col">status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1001</td>
+                <td>1</td>
+                <td>tea</td>
+                <td>4</td>
+                <td>6</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1002</td>
+                <td>2</td>
+                <td>kettle</td>
+                <td>1</td>
+                <td>35</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1003</td>
+                <td>3</td>
+                <td>mug</td>
+                <td>6</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1004</td>
+                <td>1</td>
+                <td>honey</td>
+                <td>2</td>
+                <td>9</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1005</td>
+                <td>4</td>
+                <td>tea</td>
+                <td>10</td>
+                <td>6</td>
+                <td>cancelled</td>
+              </tr>
+              <tr>
+                <td>1006</td>
+                <td>5</td>
+                <td>mug</td>
+                <td>2</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Read</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: one total for each customer
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">customer_id</th>
+                <th scope="col">total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>78</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>65</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>134</td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td>71</td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td>57</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          There is one row for each customer who has a paid order: five rows. Customer 3 has a total
+          of 134, customer 1 has 78, customer 5 has 71, customer 2 has 65 and customer 4 has 57. The
+          rows are not sorted by total yet.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The totals belong to customer numbers, not to names, and the names are in the second
+          table. Go on to bring them in.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-5">stage 5: Who are these customers?</a>.
+        </p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Who are these customers?</h2>
+        <p>
+          The customers table has the names and the cities. The theta join combines two tables by a
+          condition that you write, so it suits columns that have different names: here the
+          condition is
+          <code>customer_id = id</code>. The second table is read by its own input step, from its
+          own tab. A project then keeps the name, the city and the total.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>relix:input</code> with <code>tab</code> = <code>orders</code>,
+            <code>format</code> = <code>csv</code>
+          </li>
+          <li>
+            <code>relix:select</code> with <code>cond</code> = <code>status = &#39;paid&#39;</code>
+          </li>
+          <li>
+            <code>relix:project</code> with <code>columns</code> =
+            <code>order_id, customer_id, item, qty * unit_price -&gt; amount</code>
+          </li>
+          <li>
+            <code>relix:group</code> with <code>spec</code> =
+            <code>customer_id, SUM(amount) -&gt; total</code>
+          </li>
+          <li>
+            <code>relix:theta-join</code> with <code>on</code> = <code>customer_id = id</code>
+          </li>
+          <li>
+            <code>relix:input</code> with <code>tab</code> = <code>customers</code>,
+            <code>format</code> = <code>csv</code>
+          </li>
+          <li>
+            <code>relix:project</code> with <code>columns</code> = <code>name, city, total</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/relix/input/"><code>relix:input</code></a>
+          </li>
+          <li>
+            <a href="/ops/relix/select/"><code>relix:select</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/select.html"
+              rel="noopener noreferrer"
+              >Relix reference: select</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/project/"><code>relix:project</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/project.html"
+              rel="noopener noreferrer"
+              >Relix reference: project</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/group/"><code>relix:group</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/group.html"
+              rel="noopener noreferrer"
+              >Relix reference: group</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/theta-join/"><code>relix:theta-join</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/joins/theta-join.html"
+              rel="noopener noreferrer"
+              >Relix reference: theta-join</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1rdPZatwwFADQXzF6SVsc0L4Y2j_oU-lTCeFKuppROl5qy6VhmH-vnDYwQ8g8tAFjbPnKPr7LkaRx3iHpWEuWgtNCum9H8j0PkXRknEi7nToy4yH_6vIwraUuTTBDXyOP2-YeSg0Iy8_6oIDfts0R54WcWrKHZV8XUATFKTjlvAFuvUhKCWfBsEBZCol5mhAVZdylqHhMQVvljWeeyWh0qK961bTgAcMlKoxPkUuBsi7Nx-Zmghxvzj1URW5BKUigrNBCcyq4sI5RagCZoIEFY5n1LgXOjaZSiYDoEpVIOb_mmebx4SXosPbD8pya-xzbJqxLGfu_N7lg3zY_ymPzoVmHXO6nOQdsbj810I_rUM7sGiOF4L0LKlVztJImChydtVFJiwGlAsc8r-TIonFRO62SpDKClh6u2XfzuE4X8mXCsFX3HPvl6-d3f1jvN2EZCxzOgElHzzVlUiA3XgpmNHrqE1dWWo86xUhjQhushBrqrdPbb3Alqp0yfQ1Y9ljg9mHMw4VyHC6NteY5npGYEYxpCiJKbkRMinLpGRdKSeNMPVi9Ag1V6rgyNU2pNoQJjjPLwNrtY3mqQ0IOmLbSznm3L0_5eaOReca_7dTcnf65UQfosTZpLo_tiwr_fwvenX4D&amp;t=1bZHNTsMwEITDBQk_yxxiOwn0CDf-BAeuqDLOtlgkdrGdQ1-E52WT0jQSvdmz429G3uIyxJZiKoqLn-m0di3skHLoD2eXqcd33mPwLq930VlCyiYPSciylJDIZFChwc64dtQUFL4o5454qOtZ19Dohy07pZrFij2fwdOeH61mtWbgiJUlu63xlrqOpkmDeoKoJeSar6NdL1rc8O1cixWjD4H1KZBz5NGtRvcyU0q2jnh1wnO4_sPoBUazZ2wnF-1kxYn_xJqZZ-pJ_pzJrGdzcXVcBy-peOeVeNMTrMt7IfHsosFL6oJQeAu9SXhy6SN4oXHvKeE1xBxEhYeQeETUJlHjMWwcbq2NRjQseoM7ilvy4hc"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the inputs below are written into the
+          address, compressed but not encrypted. They are made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              Tab orders: the first 6 of 16 rows
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">order_id</th>
+                <th scope="col">customer_id</th>
+                <th scope="col">item</th>
+                <th scope="col">qty</th>
+                <th scope="col">unit_price</th>
+                <th scope="col">status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1001</td>
+                <td>1</td>
+                <td>tea</td>
+                <td>4</td>
+                <td>6</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1002</td>
+                <td>2</td>
+                <td>kettle</td>
+                <td>1</td>
+                <td>35</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1003</td>
+                <td>3</td>
+                <td>mug</td>
+                <td>6</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1004</td>
+                <td>1</td>
+                <td>honey</td>
+                <td>2</td>
+                <td>9</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1005</td>
+                <td>4</td>
+                <td>tea</td>
+                <td>10</td>
+                <td>6</td>
+                <td>cancelled</td>
+              </tr>
+              <tr>
+                <td>1006</td>
+                <td>5</td>
+                <td>mug</td>
+                <td>2</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sample">
+          <table>
+            <caption>
+              Tab customers: all 6 rows
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">id</th>
+                <th scope="col">name</th>
+                <th scope="col">city</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>Mira</td>
+                <td>Oslo</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>Tomas</td>
+                <td>Lisbon</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>Ines</td>
+                <td>Porto</td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td>Joss</td>
+                <td>Leeds</td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td>Kofi</td>
+                <td>Accra</td>
+              </tr>
+              <tr>
+                <td>6</td>
+                <td>Lena</td>
+                <td>Bergen</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Read</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: the total of each customer, with name and city
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">name</th>
+                <th scope="col">city</th>
+                <th scope="col">total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Mira</td>
+                <td>Oslo</td>
+                <td>78</td>
+              </tr>
+              <tr>
+                <td>Tomas</td>
+                <td>Lisbon</td>
+                <td>65</td>
+              </tr>
+              <tr>
+                <td>Ines</td>
+                <td>Porto</td>
+                <td>134</td>
+              </tr>
+              <tr>
+                <td>Joss</td>
+                <td>Leeds</td>
+                <td>57</td>
+              </tr>
+              <tr>
+                <td>Kofi</td>
+                <td>Accra</td>
+                <td>71</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Each total now has a name: Mira of Oslo 78, Tomas of Lisbon 65, Ines of Porto 134, Joss of
+          Leeds 57 and Kofi of Accra 71. The customers table has a sixth customer, Lena of Bergen,
+          and she is not in the result: she has no paid order, so no row of the totals matches her.
+          A join keeps only the rows that match. A left join would keep every row of the left side.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If you want every customer, including those with no orders, use a left join with the
+          customers on the left. Here the question is about the biggest totals, so the missing
+          customer does not matter. Go on to take the top rows.
+        </p>
+        <p class="continue">Continue to <a href="#stage-6">stage 6: Who are the top three?</a>.</p>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: Who are the top three?</h2>
+        <p>
+          The question asks for three customers. The top step keeps the best rows, ranked by the
+          keys that you give it. With no column to split the rows into groups, the whole table is
+          one group. The keys here are <code>total DESC</code>, which puts the biggest total first.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>relix:input</code> with <code>tab</code> = <code>orders</code>,
+            <code>format</code> = <code>csv</code>
+          </li>
+          <li>
+            <code>relix:select</code> with <code>cond</code> = <code>status = &#39;paid&#39;</code>
+          </li>
+          <li>
+            <code>relix:project</code> with <code>columns</code> =
+            <code>order_id, customer_id, item, qty * unit_price -&gt; amount</code>
+          </li>
+          <li>
+            <code>relix:group</code> with <code>spec</code> =
+            <code>customer_id, SUM(amount) -&gt; total</code>
+          </li>
+          <li>
+            <code>relix:theta-join</code> with <code>on</code> = <code>customer_id = id</code>
+          </li>
+          <li>
+            <code>relix:input</code> with <code>tab</code> = <code>customers</code>,
+            <code>format</code> = <code>csv</code>
+          </li>
+          <li>
+            <code>relix:project</code> with <code>columns</code> = <code>name, city, total</code>
+          </li>
+          <li>
+            <code>relix:top</code> with <code>count</code> = <code>3</code>, <code>keys</code> =
+            <code>total DESC</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/relix/input/"><code>relix:input</code></a>
+          </li>
+          <li>
+            <a href="/ops/relix/select/"><code>relix:select</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/select.html"
+              rel="noopener noreferrer"
+              >Relix reference: select</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/project/"><code>relix:project</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/project.html"
+              rel="noopener noreferrer"
+              >Relix reference: project</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/group/"><code>relix:group</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/operators/group.html"
+              rel="noopener noreferrer"
+              >Relix reference: group</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/theta-join/"><code>relix:theta-join</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/joins/theta-join.html"
+              rel="noopener noreferrer"
+              >Relix reference: theta-join</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+          <li>
+            <a href="/ops/relix/top/"><code>relix:top</code></a>
+            <a
+              href="https://relix.darkcollective.com/reference/advanced/top.html"
+              rel="noopener noreferrer"
+              >Relix reference: top</a
+            >
+            <span class="ext">(external site: relix.darkcollective.com)</span>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1tdNLa9VAFADgvxJmU5UU5v24oBt16aq4Eiln5pzpTXvzMJmIpfS_O6kW7rXYhVQIIZmcSb6cxx3L43xFbCdathSaFrb7csduugHZjo0Ta7fTjs106H7sumFaS12aYIa-Rt5tm3soNSAt3-uDAnHbNiPNC7tv2R6WfV0glYzkEEyIDqSPKhujggcnEhc5ZRF5JjJcyJDRSMzJehNdFFFodDbVV_3VtNCB0ikqjQ-RS4GyLs3b5myCDs-OPdyg9GAMZDBeWWUlV1L5IDh3QELxJJLzwseQk5TOcm1UIgqZa-JSPueZ5vH6Keiw9sPymJrLDtsmrUsZ-983XaG-bb6V2-ZNsw5duZzmLlFz_q6BflyHcmS3hBxSjCGZXM3oNc8cJAXv0WhPibSBIKKsZBToAtpgTdZcI1gd4Tn71Tyu04l8mSht1T3GXnz-9OoX6_UmLGOBwxEwW4zScqEVSRe1Es5S5DFL47WPZDMix0w-eQ01NPpgt9-QRlU7F_Y5YNlTgfPrsRtOlONwaqw17_CIJJwSwnJQqKVTmA2XOgqpjNEuuHqIegUWqjRI42qacm0Il4IUXoD328e6qQ4JO1DeSjt3V_vykJ8XGplH_MtOzdf7f27UAXqqTdqV2_ZJhf9nC5Zx-kO0tf9OteyGbjfYA6b58PHi_ZEoJS1RuSydQcxCRosiZnIedZ3bFGJCJa3Kuo64qw0ZKbnMqWYvCU4Jt1T9BA&amp;t=1bZHNTsMwEITDBQk_yxxiOwn0CDf-BAeuqDLOtlgkdrGdQ1-E52WT0jQSvdmz429G3uIyxJZiKoqLn-m0di3skHLoD2eXqcd33mPwLq930VlCyiYPSciylJDIZFChwc64dtQUFL4o5454qOtZ19Dohy07pZrFij2fwdOeH61mtWbgiJUlu63xlrqOpkmDeoKoJeSar6NdL1rc8O1cixWjD4H1KZBz5NGtRvcyU0q2jnh1wnO4_sPoBUazZ2wnF-1kxYn_xJqZZ-pJ_pzJrGdzcXVcBy-peOeVeNMTrMt7IfHsosFL6oJQeAu9SXhy6SN4oXHvKeE1xBxEhYeQeETUJlHjMWwcbq2NRjQseoM7ilvy4hc"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the inputs below are written into the
+          address, compressed but not encrypted. They are made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              Tab orders: the first 6 of 16 rows
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">order_id</th>
+                <th scope="col">customer_id</th>
+                <th scope="col">item</th>
+                <th scope="col">qty</th>
+                <th scope="col">unit_price</th>
+                <th scope="col">status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1001</td>
+                <td>1</td>
+                <td>tea</td>
+                <td>4</td>
+                <td>6</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1002</td>
+                <td>2</td>
+                <td>kettle</td>
+                <td>1</td>
+                <td>35</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1003</td>
+                <td>3</td>
+                <td>mug</td>
+                <td>6</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1004</td>
+                <td>1</td>
+                <td>honey</td>
+                <td>2</td>
+                <td>9</td>
+                <td>paid</td>
+              </tr>
+              <tr>
+                <td>1005</td>
+                <td>4</td>
+                <td>tea</td>
+                <td>10</td>
+                <td>6</td>
+                <td>cancelled</td>
+              </tr>
+              <tr>
+                <td>1006</td>
+                <td>5</td>
+                <td>mug</td>
+                <td>2</td>
+                <td>12</td>
+                <td>paid</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sample">
+          <table>
+            <caption>
+              Tab customers: all 6 rows
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">id</th>
+                <th scope="col">name</th>
+                <th scope="col">city</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>Mira</td>
+                <td>Oslo</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>Tomas</td>
+                <td>Lisbon</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>Ines</td>
+                <td>Porto</td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td>Joss</td>
+                <td>Leeds</td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td>Kofi</td>
+                <td>Accra</td>
+              </tr>
+              <tr>
+                <td>6</td>
+                <td>Lena</td>
+                <td>Bergen</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Read</h3>
+        <div class="sample">
+          <table>
+            <caption>
+              The result: the three customers with the biggest totals
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">name</th>
+                <th scope="col">city</th>
+                <th scope="col">total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Ines</td>
+                <td>Porto</td>
+                <td>134</td>
+              </tr>
+              <tr>
+                <td>Mira</td>
+                <td>Oslo</td>
+                <td>78</td>
+              </tr>
+              <tr>
+                <td>Kofi</td>
+                <td>Accra</td>
+                <td>71</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          There are three rows, the biggest total first: Ines of Porto with 134, Mira of Oslo with
+          78 and Kofi of Accra with 71. That is the answer to the question.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          This is the end of the guide. The same steps answer many questions about a table: change
+          the condition, the calculation or the keys. To check a number, go back to an earlier stage
+          and add up the rows by hand.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

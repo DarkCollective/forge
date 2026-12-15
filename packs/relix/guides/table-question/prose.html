@@ -1,0 +1,134 @@
+<!--prose:intro-->
+<p>
+  You have a table and a question. The method is much the same for most questions: look at the
+  columns, keep the rows that count, work out the figure you need for each row, group the rows,
+  bring in the names from a second table, and sort to the top. Each stage of this guide adds one
+  step to the pipeline of the stage before it, so you can see the pipeline grow.
+</p>
+<p>
+  The sample is two small made-up tables of a tea shop, typed for this guide: sixteen orders and six
+  customers. Each order has a customer number, an item, a quantity, a unit price and a status. The
+  question is: who are the three customers with the biggest totals of paid orders?
+</p>
+
+<!--prose:stage-1:question-->
+<p>
+  Before you ask anything, find out what the columns are and what type each one has. The schema step
+  gives one row for each column of the table, with its name, its type and its place. It needs the
+  columns only, not the data.
+</p>
+
+<!--prose:stage-1:read-->
+<p>
+  There are six columns: <code>order_id</code>, <code>customer_id</code>, <code>item</code>,
+  <code>qty</code>, <code>unit_price</code> and <code>status</code>. Four are of the type NUMBER and
+  two, <code>item</code> and <code>status</code>, are STRING. Forge read the tab as CSV and took the
+  first row as the names. Numbers can be added up and compared, and strings are text. The ordinal
+  counts the columns from 0.
+</p>
+
+<!--prose:stage-1:decide-->
+<p>
+  Look at the sample rows above the result as well. One of the orders shown has the status
+  cancelled, and a cancelled order should not count. Go on to keep only the rows that do.
+</p>
+
+<!--prose:stage-2:question-->
+<p>
+  A cancelled order was never paid for, so it should not be in a total. The select step keeps only
+  the rows that match a condition, and it keeps every column. The condition here is that the status
+  is paid.
+</p>
+
+<!--prose:stage-2:read-->
+<p>
+  The table has 14 rows now, and the same six columns. The two cancelled orders are gone, and every
+  row that is left says paid.
+</p>
+
+<!--prose:stage-2:decide-->
+<p>
+  If the cancelled orders had stayed, they would have counted in the totals, and in this sample the
+  top three would not be the same customers. Go on to work out what each order comes to.
+</p>
+
+<!--prose:stage-3:question-->
+<p>
+  The table holds a quantity and a unit price, but the question is about money. The project step
+  chooses which columns appear and can work out new ones. Here it keeps the order, the customer and
+  the item, and adds a column <code>amount</code> that is the quantity times the unit price. A new
+  column is written as an expression, an arrow and a name.
+</p>
+
+<!--prose:stage-3:read-->
+<p>
+  There are still 14 rows, now with four columns. Order 1003 is six mugs at 12 each, and it comes to
+  72, the biggest amount. Order 1001 is four teas at 6 each, and it comes to 24.
+</p>
+
+<!--prose:stage-3:decide-->
+<p>The money is now in one column, and the rows can be added up. Go on to total each customer.</p>
+
+<!--prose:stage-4:question-->
+<p>
+  Now the rows have to be added up for each customer. The group step turns many rows into one row
+  for each group. You list the column to group by, then the calculations:
+  <code>SUM(amount)</code> adds up the amounts of each customer, and the arrow names the new column
+  <code>total</code>.
+</p>
+
+<!--prose:stage-4:read-->
+<p>
+  There is one row for each customer who has a paid order: five rows. Customer 3 has a total of 134,
+  customer 1 has 78, customer 5 has 71, customer 2 has 65 and customer 4 has 57. The rows are not
+  sorted by total yet.
+</p>
+
+<!--prose:stage-4:decide-->
+<p>
+  The totals belong to customer numbers, not to names, and the names are in the second table. Go on
+  to bring them in.
+</p>
+
+<!--prose:stage-5:question-->
+<p>
+  The customers table has the names and the cities. The theta join combines two tables by a
+  condition that you write, so it suits columns that have different names: here the condition is
+  <code>customer_id = id</code>. The second table is read by its own input step, from its own tab. A
+  project then keeps the name, the city and the total.
+</p>
+
+<!--prose:stage-5:read-->
+<p>
+  Each total now has a name: Mira of Oslo 78, Tomas of Lisbon 65, Ines of Porto 134, Joss of Leeds
+  57 and Kofi of Accra 71. The customers table has a sixth customer, Lena of Bergen, and she is not
+  in the result: she has no paid order, so no row of the totals matches her. A join keeps only the
+  rows that match. A left join would keep every row of the left side.
+</p>
+
+<!--prose:stage-5:decide-->
+<p>
+  If you want every customer, including those with no orders, use a left join with the customers on
+  the left. Here the question is about the biggest totals, so the missing customer does not matter.
+  Go on to take the top rows.
+</p>
+
+<!--prose:stage-6:question-->
+<p>
+  The question asks for three customers. The top step keeps the best rows, ranked by the keys that
+  you give it. With no column to split the rows into groups, the whole table is one group. The keys
+  here are <code>total DESC</code>, which puts the biggest total first.
+</p>
+
+<!--prose:stage-6:read-->
+<p>
+  There are three rows, the biggest total first: Ines of Porto with 134, Mira of Oslo with 78 and
+  Kofi of Accra with 71. That is the answer to the question.
+</p>
+
+<!--prose:stage-6:decide-->
+<p>
+  This is the end of the guide. The same steps answer many questions about a table: change the
+  condition, the calculation or the keys. To check a number, go back to an earlier stage and add up
+  the rows by hand.
+</p>

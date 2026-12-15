@@ -1,0 +1,601 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Is something hidden in this text? | Forge guides</title>
+    <meta
+      name="description"
+      content="Look for invisible characters and trailing white space, count them, and read out the zero-width, variation-selector and SNOW messages."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/stego/guides/hidden-in-text/"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/stego/">Steganography</a>
+      </p>
+      <h1>Is something hidden in this text?</h1>
+      <p class="lead">
+        Look for invisible characters and trailing white space, count them, and read out the
+        zero-width, variation-selector and SNOW messages.
+      </p>
+      <p class="tags"><span class="tag">Steganography pack</span></p>
+      <p>
+        Uses the Steganography pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        A text can carry a message that you cannot see. Three ways are common: characters that have
+        no width on the screen, variation selectors behind a single emoji, and spaces and tabs at
+        the ends of lines. This guide looks at the code points, counts the suspect characters and
+        reads the message out of each kind.
+      </p>
+      <p>
+        All three samples were made in Forge with the pack's own embed steps, and all three hide the
+        same secret of 27 bytes, which was made up for this guide. The first sample is a plain
+        sentence with the secret written after it in zero-width characters. The second is one emoji,
+        U+1F600, followed by variation selectors. The third is a notice of ten lines with the secret
+        in the white space at the ends of the lines.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Does the text hold characters you cannot see?</a></li>
+        <li><a href="#stage-2">How many zero-width characters are there?</a></li>
+        <li><a href="#stage-3">What do the zero-width characters say?</a></li>
+        <li><a href="#stage-4">Is there anything behind the emoji?</a></li>
+        <li><a href="#stage-5">What do the variation selectors say?</a></li>
+        <li><a href="#stage-6">Does any line end in white space?</a></li>
+        <li><a href="#stage-7">How much data is in the white space?</a></li>
+        <li><a href="#stage-8">What does the white space say?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Does the text hold characters you cannot see?</h2>
+        <p>
+          Hidden text often rides on characters that have no width on the screen. They do not show,
+          but they are in the data. The escape step writes every character outside ASCII as a code
+          point, such as U+200D, so that the invisible ones can be read. Plain ASCII characters stay
+          as they are.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>unicode:escape</code> with <code>format</code> = <code>U+</code>,
+            <code>scope</code> = <code>non-ascii</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/unicode/escape/"><code>unicode:escape</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FYtBDoMgEEXvMtvahFFR5B6umi6GYaykEYjYlfHuxc1fvP_eCUvaPwIWGyiH5AL2dcI3RA8WUobmHgu_GDh5sVKYslSaaaetyufdb3RUZ35UXjjV30JM8UmFQ4CrgZXKWpkyblDjyKj7wcjCriOHGrWhSYnvO2WwXVoctfO9YKccs0fR06ScaCYH1_v6Aw&amp;i=1801NLcnMS1fIzS9LTVEoyVcIySgtKk5JrNRTCMhJTSxOVUgqAsmXZKQq5OWXpBbrPWroBaOeRw1rwIw173fvByKsbCSVPWDUC2bDpdbATOsFi6zBpR5JTQ-ERFYDM60Xyd41SOb3YLMLbgKmOcj2ounFVI9wJ4zbi6QRxT1w8wE&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+Meeting moved to Thursday. Please bring the notes.‍‍‌‬‍‬﻿﻿‍‬﻿﻿‍‬﻿‍‌‬‌‌‍‬‬﻿‍‬‍‍‍﻿‬‍‌‬‌‌‍‬‬‍‍﻿‌﻿‌‬‌‌‍﻿‍‍‍‬﻿‬‍‬‍‌‍‬‍‍‍﻿‌‬‌‬‌‌‍﻿‍‌‍‬‬‌‍‬‍‍‌‬‌‌‍﻿‌‌‍‬﻿‌‍‬‌‍‍‬﻿‬‍﻿‍‌</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: every non-ASCII character as a code point</figcaption>
+          <pre class="code">
+Meeting moved to Thursday. Please bring the notes.U+200DU+200DU+200CU+202CU+200DU+202CU+FEFFU+FEFFU+200DU+202CU+FEFFU+FEFFU+200DU+202CU+FEFFU+200DU+200CU+202CU+200CU+200CU+200DU+202CU+202CU+FEFFU+200DU+202CU+200DU+200DU+200DU+FEFFU+202CU+200DU+200CU+202CU+200CU+200CU+200DU+202CU+202CU+200DU+200DU+FEFFU+200CU+FEFFU+200CU+202CU+200CU+200CU+200DU+FEFFU+200DU+200DU+200DU+202CU+FEFFU+202CU+200DU+202CU+200DU+200CU+200DU+202CU+200DU+200DU+200DU+FEFFU+200CU+202CU+200CU+202CU+200CU+200CU+200DU+FEFFU+200DU+200CU+200DU+202CU+202CU+200CU+200DU+202CU+200DU+200DU+200CU+202CU+200CU+200CU+200DU+FEFFU+200CU+200CU+200DU+202CU+FEFFU+200CU+200DU+202CU+200CU+200DU+200DU+202CU+FEFFU+202CU+200DU+FEFFU+200DU+200C</pre>
+        </figure>
+        <p>
+          The sentence is plain: Meeting moved to Thursday. Please bring the notes. After it comes a
+          long run of code points, and they have only four values: U+200C, U+200D, U+202C and
+          U+FEFF. These are the default characters of the zero-width scheme of the pack. There is no
+          other non-ASCII text, so the visible text is ordinary.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A long run of just these characters in an ordinary text is a strong sign. Count them in
+          the next stage. If you see code points from U+FE00 to U+FE0F, or above U+E0100, behind an
+          emoji instead, go to stage 4. If the lines of the text end in spaces and tabs, go to stage
+          6.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-2">stage 2: How many zero-width characters are there?</a>.
+        </p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: How many zero-width characters are there?</h2>
+        <p>
+          A real text can hold a few of these characters for a reason: U+200C and U+200D are used in
+          Persian and Indic scripts, and U+FEFF is a byte order mark. A message needs many more. The
+          detect step counts the characters of the default set, which is how many the decode step
+          would read.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>zerowidth:detect</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/zerowidth/detect/"><code>zerowidth:detect</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fck7CsMwEEXRvUztIvrL2kpIIc08RyYQGUsQiPHe4zS3OPegpe1PUFIT9YGtU7of9FrfQonaRtM_ib7Y22eVUZNggMflNfd6HTVbbWJgu3gbXJyRjQkSMsQ5WJHiijKsg0cJ7BU0bmDjnYKHjpbpfJw_&amp;i=1801NLcnMS1fIzS9LTVEoyVcIySgtKk5JrNRTCMhJTSxOVUgqAsmXZKQq5OWXpBbrPWroBaOeRw1rwIw173fvByKsbCSVPWDUC2bDpdbATOsFi6zBpR5JTQ-ERFYDM60Xyd41SOb3YLMLbgKmOcj2ounFVI9wJ4zbi6QRxT1w8wE&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+Meeting moved to Thursday. Please bring the notes.‍‍‌‬‍‬﻿﻿‍‬﻿﻿‍‬﻿‍‌‬‌‌‍‬‬﻿‍‬‍‍‍﻿‬‍‌‬‌‌‍‬‬‍‍﻿‌﻿‌‬‌‌‍﻿‍‍‍‬﻿‬‍‬‍‌‍‬‍‍‍﻿‌‬‌‬‌‌‍﻿‍‌‍‬‬‌‍‬‍‍‌‬‌‌‍﻿‌‌‍‬﻿‌‍‬‌‍‍‬﻿‬‍﻿‍‌</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the count of zero-width characters</figcaption>
+          <pre class="code">108</pre>
+        </figure>
+        <p>
+          The count is 108. The hidden data is written four characters to a byte, and 108 is a
+          multiple of 4. A small count is no proof of a message, but a large multiple of 4 is a
+          sign.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A count of zero, one or two is usually no message. A large count that is a multiple of 4,
+          as here, is worth decoding. If the count is not a multiple of 4, the decode step gives an
+          error: the message was cut, or it was made with other characters.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: What do the zero-width characters say?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What do the zero-width characters say?</h2>
+        <p>
+          The decode step collects the zero-width characters wherever they are, ignores every
+          visible character, and reads each group of four as one byte. The result is bytes, and they
+          show as text here because they are printable.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>zerowidth:decode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/zerowidth/decode/"><code>zerowidth:decode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FclLCoMwFEDRvbyxA5OY71ZKB8n7NCIYMYJQce-1kzs49wJp-4chqQH6wVuH9LpgmVeCBG2D4Z8EX97bOdNREzE24sdr7vU5xY7GmVKcR0uKYkDNwRF6PUomN0kWyUor9JGxhDj5HKySYoJ4FGPhft8_&amp;i=1801NLcnMS1fIzS9LTVEoyVcIySgtKk5JrNRTCMhJTSxOVUgqAsmXZKQq5OWXpBbrPWroBaOeRw1rwIw173fvByKsbCSVPWDUC2bDpdbATOsFi6zBpR5JTQ-ERFYDM60Xyd41SOb3YLMLbgKmOcj2ounFVI9wJ4zbi6QRxT1w8wE&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">
+Meeting moved to Thursday. Please bring the notes.‍‍‌‬‍‬﻿﻿‍‬﻿﻿‍‬﻿‍‌‬‌‌‍‬‬﻿‍‬‍‍‍﻿‬‍‌‬‌‌‍‬‬‍‍﻿‌﻿‌‬‌‌‍﻿‍‍‍‬﻿‬‍‬‍‌‍‬‍‍‍﻿‌‬‌‬‌‌‍﻿‍‌‍‬‬‌‍‬‍‍‌‬‌‌‍﻿‌‌‍‬﻿‌‍‬‌‍‍‬﻿‬‍﻿‍‌</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the hidden bytes, as text</figcaption>
+          <pre class="code">Room key is under the plant</pre>
+        </figure>
+        <p>
+          The message is: Room key is under the plant. It was hidden with the binary mode of the
+          scheme, so the bytes come out as they went in.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If you get an error or nonsense, the message may be in the text mode of the scheme, which
+          writes each code unit of the text (sixteen bits) as eight characters. The pack has a
+          decode step for that mode, and the two modes do not read each other's output. Next, the
+          variation selectors.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-4">stage 4: Is there anything behind the emoji?</a>.
+        </p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: Is there anything behind the emoji?</h2>
+        <p>
+          A second way is to put the data in variation selectors after one visible character, often
+          an emoji. The result looks like the emoji alone. The detect step counts the selectors,
+          which are U+FE00 to U+FE0F and U+E0100 to U+E01EF.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>zerowidth:detect-vs</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/zerowidth/detect-vs/"><code>zerowidth:detect-vs</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcnLCsMgEEDRf5l1Chkf8fErpYtRxxoKNURJoSH_Xru5XDgn5Lo_GTxO0DpvDfz9hNf6TuChbjD94-HLe_2sqRefuHPst6MNKtTKQNaklJUzRjW7rEOQpBkpOaFDJrcYK0W2QpjEdoxBJo0olFl0ECoSXI_rBw&amp;i=1-zB_RsPnBa1NQDwfiud-XtAyAUjPBuKpQLwSyp8JxIuh7KVAPA-Ip0DVLIKKLwHiGRAxMH8BEM8B4olQ9UsA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">😀󠅂󠅟󠅟󠅝󠄐󠅛󠅕󠅩󠄐󠅙󠅣󠄐󠅥󠅞󠅔󠅕󠅢󠄐󠅤󠅘󠅕󠄐󠅠󠅜󠅑󠅞󠅤</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the count of variation selectors</figcaption>
+          <pre class="code">27</pre>
+        </figure>
+        <p>
+          The count is 27. The input shows one emoji, and one selector is one byte, so 27 bytes are
+          behind it. Be careful with small counts: U+FE0F follows many ordinary emoji, so a count of
+          one or two is usually no message.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A count as large as this is no accident. Decode it in the next stage. A count of one or
+          two is the ordinary emoji selector and means nothing.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-5">stage 5: What do the variation selectors say?</a>.
+        </p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: What do the variation selectors say?</h2>
+        <p>
+          The decode step for selectors gives one byte for each selector, in order, and ignores
+          every other character, the emoji included.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>zerowidth:decode-vs</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/zerowidth/decode-vs/"><code>zerowidth:decode-vs</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcnBDsIgDADQf-l5JgWBdvyK8cBokcVElrFo4rJ_d17e5e1Q2vpQiGaAvunSId52eM4vgQhtgeFPhK-u7TPLVqNobqKXdz-rpl7P9Fi0uPFKyCURYhg1OCb0rJSt48lYn6QgjZMk45kDebSaUVwSFgPH_fgB&amp;i=1-zB_RsPnBa1NQDwfiud-XtAyAUjPBuKpQLwSyp8JxIuh7KVAPA-Ip0DVLIKKLwHiGRAxMH8BEM8B4olQ9UsA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 1 line</figcaption>
+          <pre class="code">😀󠅂󠅟󠅟󠅝󠄐󠅛󠅕󠅩󠄐󠅙󠅣󠄐󠅥󠅞󠅔󠅕󠅢󠄐󠅤󠅘󠅕󠄐󠅠󠅜󠅑󠅞󠅤</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the hidden bytes, as text</figcaption>
+          <pre class="code">Room key is under the plant</pre>
+        </figure>
+        <p>
+          The message is: Room key is under the plant, the same words as in stage 3. The three
+          samples hide the same secret, so that you can compare them. The step counts the ordinary
+          emoji selector U+FE0F as a byte too, which is why the count of the last stage matters.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That is the end of the selectors. The last kind of hiding uses the ends of the lines,
+          which is the next stage.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-6">stage 6: Does any line end in white space?</a>.
+        </p>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: Does any line end in white space?</h2>
+        <p>
+          The third way needs no strange characters: the data is in the spaces and tabs at the ends
+          of the lines, as the SNOW tool writes it. They do not show on the screen. This stage marks
+          every run of trailing white space with [ws], so that you can see which lines have one.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>regex:replace</code> with <code>pattern</code> = <code>[ \t]+$</code>,
+            <code>replacement</code> = <code>[ws]</code>, <code>flags</code> = <code>m</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/regex/replace/"><code>regex:replace</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1LYvNDoMgEIRfpdn0Vg9iFSmvoh4WdtGm_hAgaRPjuxebXiYz38zs4LYwMmhRQEzsI-huh9dzJdCweShO0RB45I8O7Ge0nKHHgEve7uBmHLOB5UdT4rDm1F36Pg23a4b_08JrOot3HOAoYMI45Vg54cg0zmJdOmdqKVpCpZxgotaI9l5ZlkQPfFhLyKqRRlZSlaVBUUvTwDEcXw&amp;i=1dZFRbsMgDIaf4RQ-AYeY9rbH5gKUOC0KwpHjLcrtZ2hC0q0VIAvhn__7obsjDMi8QkL_gzN4gUyUnQEwdUBd0Kr94Jhv4CGQF3c6aPUoZdad7dRnjBLumCHOEBLN2LvXql267W2HvmgGRgTK0GMYXUF79jkz2Iu2rvRd0og6TxH5j-Rw2ZX2kzS6wBUheUH3aDHvwfZcV89AE-b6eLKQ-2f0sFEqL9rEKlkr1xJzT0tzOmxMg_pCnEoUBolhRHHmdG9j27gUx-exJh9IFaxfmpJ-lztDbzS_&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 10 lines</figcaption>
+          <pre class="code">
+The ferry leaves at noon.	  	 	 	   	       	     
+Bring a coat.     	       	      	      	  	  		    
+The kitchen is closed.     	      	      	    	  	       	 
+Tea is free on deck. 	 		      	  	  	       	    
+See you at the pier. 	 		      	     	  	   	       
+Do not be late.    	 	 	      	    	  	       	    
+The bar opens at two.	 		      	     		   	 
+Seats are by the window.    	 	     	    			       
+Keep your ticket.	    	     	 	      		  	   
+Thank you for travelling.       	    	   	 </pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: each run of trailing white space marked</figcaption>
+          <pre class="code">
+The ferry leaves at noon.[ws]
+Bring a coat.[ws]
+The kitchen is closed.[ws]
+Tea is free on deck.[ws]
+See you at the pier.[ws]
+Do not be late.[ws]
+The bar opens at two.[ws]
+Seats are by the window.[ws]
+Keep your ticket.[ws]
+Thank you for travelling.[ws]</pre>
+        </figure>
+        <p>
+          Every line of the notice that has text ends in a mark, ten lines in all, and the last line
+          is empty. In an ordinary text few lines end in white space, and a mark on every line is
+          not ordinary.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Marks on line after line are a strong sign. Go on to find out how much data they hold.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-7">stage 7: How much data is in the white space?</a>.
+        </p>
+      </section>
+      <section id="stage-7" aria-labelledby="stage-7-h">
+        <h2 id="stage-7-h">Stage 7: How much data is in the white space?</h2>
+        <p>
+          The detect step counts the bytes that the decode step would read. The lines before the
+          first one whose white space begins with a tab are skipped, and the runs after that are
+          read three bits at a time. A text with an ordinary trailing tab can show a few bytes of
+          nothing, so a small count is no proof.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>snow:detect</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/snow/detect/"><code>snow:detect</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcgxDsMgDADAv3jOYIOBwFeqDmBMU1UKUYmUIcrfmy433Amtf18KiSYYu24D0uOEz3utkKBvMP1JMNZ-pKq7yn7Xksdypy9VsES0M8-MYr1Ym2smkeiUgo1MvnEryGLUOcSmQQxxMdRaIITref0A&amp;i=1dZFRbsMgDIaf4RQ-AYeY9rbH5gKUOC0KwpHjLcrtZ2hC0q0VIAvhn__7obsjDMi8QkL_gzN4gUyUnQEwdUBd0Kr94Jhv4CGQF3c6aPUoZdad7dRnjBLumCHOEBLN2LvXql267W2HvmgGRgTK0GMYXUF79jkz2Iu2rvRd0og6TxH5j-Rw2ZX2kzS6wBUheUH3aDHvwfZcV89AE-b6eLKQ-2f0sFEqL9rEKlkr1xJzT0tzOmxMg_pCnEoUBolhRHHmdG9j27gUx-exJh9IFaxfmpJ-lztDbzS_&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 10 lines</figcaption>
+          <pre class="code">
+The ferry leaves at noon.	  	 	 	   	       	     
+Bring a coat.     	       	      	      	  	  		    
+The kitchen is closed.     	      	      	    	  	       	 
+Tea is free on deck. 	 		      	  	  	       	    
+See you at the pier. 	 		      	     	  	   	       
+Do not be late.    	 	 	      	    	  	       	    
+The bar opens at two.	 		      	     		   	 
+Seats are by the window.    	 	     	    			       
+Keep your ticket.	    	     	 	      		  	   
+Thank you for travelling.       	    	   	 </pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the bytes that SNOW would read</figcaption>
+          <pre class="code">27</pre>
+        </figure>
+        <p>
+          The count is 27, which is a large count for ten short lines, so a message is likely. The
+          count tells you how many whole bytes there are, not what they say.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A count of zero means that no line has white space that begins with a tab. A large count
+          is worth decoding, which is the next stage.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-8">stage 8: What does the white space say?</a>.
+        </p>
+      </section>
+      <section id="stage-8" aria-labelledby="stage-8-h">
+        <h2 id="stage-8-h">Stage 8: What does the white space say?</h2>
+        <p>
+          The decode step reads the white space in the plain mode of SNOW: no compression and no
+          encryption. Each run of 0 to 7 spaces, ended by a tab, is three bits.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>snow:decode</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/snow/decode/"><code>snow:decode</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fcs9CsMwDEDhu2jOIMV2_HOV0sGS5aQU4lAXOoTcvc7yhg_eCbV9VoVEE_SvHh3S44T3ay-QoB0w3UnQ9_ZLRaUVHbTlvg1c0HH2DlEW5Kgzh2IomMxIBmeJOIZarfUizE5itlZNJbJBc0HycD2vPw&amp;i=1dZFRbsMgDIaf4RQ-AYeY9rbH5gKUOC0KwpHjLcrtZ2hC0q0VIAvhn__7obsjDMi8QkL_gzN4gUyUnQEwdUBd0Kr94Jhv4CGQF3c6aPUoZdad7dRnjBLumCHOEBLN2LvXql267W2HvmgGRgTK0GMYXUF79jkz2Iu2rvRd0og6TxH5j-Rw2ZX2kzS6wBUheUH3aDHvwfZcV89AE-b6eLKQ-2f0sFEqL9rEKlkr1xJzT0tzOmxMg_pCnEoUBolhRHHmdG9j27gUx-exJh9IFaxfmpJ-lztDbzS_&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Input 1: all 10 lines</figcaption>
+          <pre class="code">
+The ferry leaves at noon.	  	 	 	   	       	     
+Bring a coat.     	       	      	      	  	  		    
+The kitchen is closed.     	      	      	    	  	       	 
+Tea is free on deck. 	 		      	  	  	       	    
+See you at the pier. 	 		      	     	  	   	       
+Do not be late.    	 	 	      	    	  	       	    
+The bar opens at two.	 		      	     		   	 
+Seats are by the window.    	 	     	    			       
+Keep your ticket.	    	     	 	      		  	   
+Thank you for travelling.       	    	   	 </pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the hidden bytes, as text</figcaption>
+          <pre class="code">Room key is under the plant</pre>
+        </figure>
+        <p>
+          The message is: Room key is under the plant. It is the same secret as in the other two
+          samples. A message that SNOW wrote with compression or a password would not read like
+          this: it would come out as the bytes of that coding.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That is the end of the text. If the cover is a raw buffer, such as the pixels of a
+          picture, and not text, the next guide looks at the low bits.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="/packs/stego/guides/low-bits/">The cover is a raw buffer, not text</a> (the
+            guide Is something in the low bits of this buffer?)
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/">Open Forge</a></li>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

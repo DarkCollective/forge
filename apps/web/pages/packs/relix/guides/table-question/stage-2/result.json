@@ -1,0 +1,27 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "order_id", "type": "int" },
+    { "name": "customer_id", "type": "int" },
+    { "name": "item", "type": "str" },
+    { "name": "qty", "type": "int" },
+    { "name": "unit_price", "type": "int" },
+    { "name": "status", "type": "str" }
+  ],
+  "rows": [
+    [1001, 1, "tea", 4, 6, "paid"],
+    [1002, 2, "kettle", 1, 35, "paid"],
+    [1003, 3, "mug", 6, 12, "paid"],
+    [1004, 1, "honey", 2, 9, "paid"],
+    [1006, 5, "mug", 2, 12, "paid"],
+    [1007, 2, "tea", 3, 6, "paid"],
+    [1008, 3, "kettle", 1, 35, "paid"],
+    [1009, 4, "honey", 5, 9, "paid"],
+    [1011, 5, "tea", 2, 6, "paid"],
+    [1012, 3, "honey", 3, 9, "paid"],
+    [1013, 2, "mug", 1, 12, "paid"],
+    [1014, 4, "mug", 1, 12, "paid"],
+    [1015, 5, "kettle", 1, 35, "paid"],
+    [1016, 1, "mug", 3, 12, "paid"]
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "relix:input",
+      "params": {
+        "tab": "orders",
+        "format": "csv"
+      }
+    },
+    {
+      "kind": "op",
+      "op": "relix:select",
+      "params": {
+        "cond": "status = 'paid'"
+      }
+    }
+  ]
+}

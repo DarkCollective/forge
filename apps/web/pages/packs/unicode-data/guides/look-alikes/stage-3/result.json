@@ -1,0 +1,16 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "pos", "type": "int" },
+    { "name": "char", "type": "str" },
+    { "name": "cp", "type": "str" },
+    { "name": "name", "type": "str" },
+    { "name": "script", "type": "str" },
+    { "name": "dominant", "type": "str" },
+    { "name": "prototype", "type": "str" }
+  ],
+  "rows": [
+    [10, "о", "U+043E", "CYRILLIC SMALL LETTER O", "Cyrillic", "Latin", "o"],
+    [13, "а", "U+0430", "CYRILLIC SMALL LETTER A", "Cyrillic", "Latin", "a"]
+  ]
+}

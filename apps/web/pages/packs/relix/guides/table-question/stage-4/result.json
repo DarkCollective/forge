@@ -1,0 +1,14 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "customer_id", "type": "int" },
+    { "name": "total", "type": "int" }
+  ],
+  "rows": [
+    [1, 78],
+    [2, 65],
+    [3, 134],
+    [5, 71],
+    [4, 57]
+  ]
+}

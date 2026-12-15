@@ -1,0 +1,117 @@
+{
+  "title": "How do I answer a question about a table?",
+  "summary": "Read a small CSV of orders, keep the rows that count, work out a total for each customer, bring in the names from a second table and sort to the top rows.",
+  "order": 10,
+  "packs": ["relix"],
+  "stages": [
+    {
+      "question": "What does the table hold?",
+      "tabs": [
+        {
+          "name": "orders",
+          "file": "orders.csv",
+          "format": "csv",
+          "limit": 6
+        }
+      ],
+      "pipeline": "stage-1/recipe.json",
+      "result": {
+        "view": "table",
+        "caption": "The result: the columns of the table and their types"
+      }
+    },
+    {
+      "question": "Which rows count?",
+      "tabs": [
+        {
+          "name": "orders",
+          "file": "orders.csv",
+          "format": "csv",
+          "limit": 6
+        }
+      ],
+      "pipeline": "stage-2/recipe.json",
+      "result": {
+        "view": "table",
+        "caption": "The result: the orders that were paid"
+      }
+    },
+    {
+      "question": "What does each order come to?",
+      "tabs": [
+        {
+          "name": "orders",
+          "file": "orders.csv",
+          "format": "csv",
+          "limit": 6
+        }
+      ],
+      "pipeline": "stage-3/recipe.json",
+      "result": {
+        "view": "table",
+        "caption": "The result: the amount of each paid order"
+      }
+    },
+    {
+      "question": "What does each customer's total come to?",
+      "tabs": [
+        {
+          "name": "orders",
+          "file": "orders.csv",
+          "format": "csv",
+          "limit": 6
+        }
+      ],
+      "pipeline": "stage-4/recipe.json",
+      "result": {
+        "view": "table",
+        "caption": "The result: one total for each customer"
+      }
+    },
+    {
+      "question": "Who are these customers?",
+      "tabs": [
+        {
+          "name": "orders",
+          "file": "orders.csv",
+          "format": "csv",
+          "limit": 6
+        },
+        {
+          "name": "customers",
+          "file": "customers.csv",
+          "format": "csv",
+          "limit": 6
+        }
+      ],
+      "pipeline": "stage-5/recipe.json",
+      "result": {
+        "view": "table",
+        "caption": "The result: the total of each customer, with name and city"
+      }
+    },
+    {
+      "question": "Who are the top three?",
+      "tabs": [
+        {
+          "name": "orders",
+          "file": "orders.csv",
+          "format": "csv",
+          "limit": 6
+        },
+        {
+          "name": "customers",
+          "file": "customers.csv",
+          "format": "csv",
+          "limit": 6
+        }
+      ],
+      "pipeline": "stage-6/recipe.json",
+      "result": {
+        "view": "table",
+        "caption": "The result: the three customers with the biggest totals"
+      },
+      "next": []
+    }
+  ]
+}
