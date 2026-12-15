@@ -175,13 +175,27 @@ describe("suggestions on a fixture catalogue", () => {
     ]);
   });
 
-  test("after a record or a list, the generic reader is listed", () => {
+  test("after a record or a list, a text op is listed through the conversion, before the generic reader", () => {
     const get = fixture("value:get", { input: "any", output: "any" });
     for (const type of ["record", "list"] as const) {
-      expect(names(suggestNext([upper, get], { type, utf8: "unknown" }, null))).toEqual([
+      // `upper` takes str: it fits through the compiler's conversion to text (green, ranked after the ones that take the
+      // data as it is), and the generic reader stays last
+      expect(names(suggestNext([get, upper], { type, utf8: "unknown" }, null))).toEqual([
+        "str:upper",
         "value:get",
       ]);
+      expect(names(rankSuggestions([upper], { type, utf8: "unknown" }, null))).toEqual([
+        "str:upper",
+      ]);
     }
+  });
+
+  test("a text op that needs a conversion ranks after one that takes the data as it is", () => {
+    const takesList = fixture("l:len", { input: "list" });
+    const upper2 = fixture("a:upper", { input: "str" });
+    expect(
+      names(suggestNext([upper2, takesList], { type: "list", utf8: "unknown" }, null)),
+    ).toEqual(["l:len", "a:upper"]);
   });
 
   test("green comes before amber, and a passed check before an unchecked op", () => {

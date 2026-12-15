@@ -215,14 +215,53 @@ describe("labels and reasons", () => {
 
   it("says why an operation does not fit", () => {
     expect(whyNotFit("list", "str")).toBe("needs a list");
-    expect(whyNotFit("bytes", "list")).toBe("needs bytes");
-    expect(whyNotFit("choice", "list")).toBe("needs text");
+    expect(whyNotFit("bytes", "quot")).toBe("needs bytes");
+    expect(whyNotFit("choice", "file")).toBe("needs text");
   });
 
   it("says nothing when it fits", () => {
     expect(whyNotFit("bytes", "str")).toBe("");
     expect(whyNotFit("list", "unknown")).toBe("");
     expect(whyNotFit("any", "list")).toBe("");
+  });
+});
+
+describe("data into text (RECIPES.md section 5.3)", () => {
+  const TAGS: DataType[] = ["int", "num", "bool", "record", "list"];
+  const TEXT: ParamType[] = ["str", "bytes", "choice", "regex", "charset", "toggle", "key"];
+
+  it("is green before an input of str or bytes when the conversions are given, even as an empty list", () => {
+    for (const data of TAGS) {
+      for (const input of TEXT) {
+        expect(fitLevel(input, data, "unknown", [])).toBe("fits");
+        expect(whyNotFit(input, data)).toBe("");
+        expect(convertHint(input, data)).toBe("");
+      }
+    }
+  });
+
+  it("is a conversion: without the conversions the data does not fit as it is", () => {
+    for (const data of TAGS) {
+      expect(fitLevel("str", data)).toBe("no");
+      expect(fitLevel("bytes", data)).toBe("no");
+    }
+  });
+
+  it("leaves every other cell as it was", () => {
+    for (const data of ["quot", "file", "ext"] as const) {
+      expect(fitLevel("str", data, "unknown", [])).toBe("no");
+      expect(fitLevel("bytes", data, "unknown", [])).toBe("no");
+    }
+    expect(fitLevel("str", "ext{table}", "unknown", [])).toBe("no");
+    expect(fitLevel("list", "int", "unknown", [])).toBe("no");
+    expect(fitLevel("int", "list", "unknown", [])).toBe("no");
+    expect(fitLevel("str", "bytes", "unknown", [])).toBe("converts");
+    expect(fitLevel("num", "int", "unknown", [])).toBe("converts");
+    expect(fitLevel("regex", "list", "unknown", [])).toBe("fits");
+  });
+
+  it("an ext kind still needs a declared conversion", () => {
+    expect(fitLevel({ type: "ext", kind: "relation" }, "ext{table}", "unknown", [])).toBe("no");
   });
 });
 

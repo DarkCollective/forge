@@ -39,6 +39,22 @@ function typeName(type: string, kind: string | undefined): string {
 type Kind = string | null;
 
 /**
+ * The built-in conversion that is not a catalogue conversion (RECIPES.md section 5.3, "Data into text"): the internal
+ * word that writes an int, num, bool, record or list (and JSON null) as compact JSON text and leaves every other value
+ * as it is. It is inserted before a step that takes `str` or `bytes` (or opens a container, which works on bytes) when
+ * the data above may be one of those tags. It is not in the catalogue, so it takes no parameters and no pin.
+ */
+export const AS_DATA_WORD = "recipe:as-data";
+
+/** The static types after which the value may be a structured or numeric value: the five tags, and `any`. */
+const MAY_BE_DATA: ReadonlySet<string> = new Set(["int", "num", "bool", "record", "list", "any"]);
+
+/** The data input types that text and bytes ops declare: they accept only `str` and `bytes`. */
+function takesText(type: string): boolean {
+  return type === "str" || type === "bytes";
+}
+
+/**
  * The conversions the compiler inserts into `recipe` (RECIPES-1.2.md section 6.9), in document order. Only enabled
  * steps are planned, and nothing inside a disabled step. The recipe is expected to be valid: for an op that the
  * catalogue does not know the kind of the data becomes unknown and nothing is inserted after it. A catalogue with no
@@ -47,7 +63,6 @@ type Kind = string | null;
 export function planConversions(recipe: Recipe, catalogue: CatalogueView): Conversion[] {
   const index = opIndex(catalogue);
   const usable = (catalogue.conversions ?? []).filter((c) => index.find(c.op) !== undefined);
-  if (usable.length === 0) return [];
   const out: Conversion[] = [];
 
   const bridge = (
@@ -62,6 +77,12 @@ export function planConversions(recipe: Recipe, catalogue: CatalogueView): Conve
   };
   const qnameOf = (c: CatalogueConversionView): string =>
     (index.find(c.op) as { op: { qname: string } }).op.qname;
+  /** The conversion of the data into text, before a step that works on `str` or `bytes`. */
+  const asData = (current: Kind, path: string): Kind => {
+    if (current === null || !MAY_BE_DATA.has(current)) return current;
+    out.push({ at: "before", path, op: AS_DATA_WORD, from: current, to: "str" });
+    return "str";
+  };
 
   const walk = (steps: readonly Step[], base: string, entering: Kind): Kind => {
     let current = entering;
@@ -85,6 +106,8 @@ export function planConversions(recipe: Recipe, catalogue: CatalogueView): Conve
             if (conv !== undefined) {
               out.push({ at: "before", path, op: qnameOf(conv), from: conv.from, to: conv.to });
               current = conv.to;
+            } else if (takesText(op.input)) {
+              current = asData(current, path);
             }
           } else {
             // The data above is used only when `pipe` names a slot. It feeds the data input or, for `pipe: "right"`,
@@ -128,7 +151,9 @@ export function planConversions(recipe: Recipe, catalogue: CatalogueView): Conve
           return;
         default:
           // fork, subsection, repeat and if hand their bodies bytes and leave a value of unknown kind; a return leaves
-          // the word, so nothing after it runs.
+          // the word, so nothing after it runs. A container works on bytes, so it gets the same text conversion as a
+          // step that takes text.
+          if (step.kind !== "return") asData(current, path);
           for (const child of childLists(step)) walk(child.steps, `${path}/${child.key}`, null);
           current = null;
       }

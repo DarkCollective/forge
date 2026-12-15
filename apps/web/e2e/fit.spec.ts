@@ -221,8 +221,11 @@ test("Fits the data hides what does not fit, in browse and in search, and follow
   // Turning the filter off shows everything again, dimmed where it does not fit.
   await fitToggle(page).click();
   await expect(fitToggle(page)).toHaveAttribute("aria-pressed", "false");
+  // Not a text op: a list is written as JSON text before a step that takes text or bytes (RECIPES.md section 5.3).
   await opSearch(page).fill("hex encode");
-  await expect(option(page, "hex:encode")).toHaveAttribute("data-fit", "no");
+  await expect(option(page, "hex:encode")).toHaveAttribute("data-fit", "yes");
+  await opSearch(page).fill("table:to-json");
+  await expect(option(page, "table:to-json")).toHaveAttribute("data-fit", "no");
 });
 
 test("valid text input: text operations are green, a conversion is amber, the toggle hides only red", async ({
@@ -263,11 +266,14 @@ test("a list result: most operations are red and hidden by the toggle, Join is g
   await expect(dataLine(page)).toHaveText("Data here: list");
   await opSearch(page).fill("text join");
   await expect(option(page, "text:join")).toHaveAttribute("data-fit", "yes");
+  // A list is written as JSON text before a step that takes bytes: green. A table op is red.
   await opSearch(page).fill("hex:encode");
-  await expect(option(page, "hex:encode")).toHaveAttribute("data-fit", "no");
-  await expect(option(page, "hex:encode")).toContainText("needs bytes");
+  await expect(option(page, "hex:encode")).toHaveAttribute("data-fit", "yes");
+  await opSearch(page).fill("table:to-json");
+  await expect(option(page, "table:to-json")).toHaveAttribute("data-fit", "no");
+  await expect(option(page, "table:to-json")).toContainText("needs a table");
   await fitToggle(page).click();
-  await expect(option(page, "hex:encode")).toHaveCount(0);
+  await expect(option(page, "table:to-json")).toHaveCount(0);
   await opSearch(page).fill("text join");
   await expect(option(page, "text:join")).toBeVisible();
 });

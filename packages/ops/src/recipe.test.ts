@@ -183,6 +183,41 @@ describe("12.1 container words", () => {
     if (!r.ok) expect(r.error.code).toBe("E_TYPE");
   });
 
+  test("as-data writes int, num, bool, record and list as compact JSON and leaves every other value alone", async () => {
+    const rt = assembleRuntime(await loadBundleNode("all"));
+    const asData = async (v: unknown) => top(await rt.call("recipe:as-data", [v as never]));
+    expect(await asData({ tag: "int", v: 7 })).toEqual({ tag: "str", v: "7" });
+    expect(await asData({ tag: "bool", v: true })).toEqual({ tag: "str", v: "true" });
+    const num = top(await rt.call("value:from-json", [{ tag: "str", v: "2.5" }]));
+    expect(await asData(num)).toEqual({ tag: "str", v: "2.5" });
+    const rec = top(
+      await rt.call("value:from-json", [{ tag: "str", v: '{ "a": [1, 2], "b": null }' }]),
+    );
+    expect(await asData(rec)).toEqual({ tag: "str", v: '{"a":[1,2],"b":null}' });
+    const list = top(await rt.call("value:from-json", [{ tag: "str", v: '[1, "x"]' }]));
+    expect(await asData(list)).toEqual({ tag: "str", v: '[1,"x"]' });
+    const nul = top(await rt.call("value:from-json", [{ tag: "str", v: "null" }]));
+    expect(await asData(nul)).toEqual({ tag: "str", v: "null" });
+    // the same text as value:to-text, so a reference path and this word agree (RECIPES.md R36, R37)
+    const same: [string, string][] = [
+      ["100.0", "100.0"],
+      ["-0.0", "-0.0"],
+      ["1e21", "1e+21"],
+      ["12", "12"],
+      ["true", "true"],
+      ['{"a": 100.0, "b": [1.5, 2]}', '{"a":100.0,"b":[1.5,2]}'],
+    ];
+    for (const [json, want] of same) {
+      const v = top(await rt.call("value:from-json", [{ tag: "str", v: json }]));
+      expect(await asData(v)).toEqual({ tag: "str", v: want });
+      expect(top(await rt.call("value:to-text", [v as never]))).toEqual({ tag: "str", v: want });
+    }
+    // text and binary data are never read as text
+    expect(await asData({ tag: "str", v: "hé" })).toEqual({ tag: "str", v: "hé" });
+    const bin = { tag: "bytes", v: Uint8Array.of(0xff, 0x00, 0xfe) };
+    expect(await asData(bin)).toEqual(bin);
+  });
+
   test("the literal helpers", async () => {
     const rt = assembleRuntime(await loadBundleNode("all"));
     const latin = await rt.call("recipe:latin1", [{ tag: "str", v: "hé" }]);

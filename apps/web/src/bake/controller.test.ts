@@ -321,7 +321,7 @@ describe("closure loading (PACKS.md section 4.4)", () => {
     controller.bakeNow();
     await controller.idle();
     expect(inits).toHaveLength(2);
-    expect(inits[1]?.vocabs).toEqual(["base64", "hex", "recipe", "regex", "text"]); // loaded, plus new
+    expect(inits[1]?.vocabs).toEqual(["base64", "hex", "json", "recipe", "regex", "text"]); // loaded, plus new
     expect(textOf(store.get().bake.result)).toBe("HI");
     // going back to the first recipe needs nothing, and the set stays
     actions.loadDocument({ recipe: HEX });
@@ -339,7 +339,7 @@ describe("closure loading (PACKS.md section 4.4)", () => {
     actions.loadDocument({ recipe: UPPER });
     controller.bakeNow();
     await controller.idle();
-    expect(inits.at(-1)?.vocabs).toEqual(["base64", "hex", "recipe", "regex", "text"]);
+    expect(inits.at(-1)?.vocabs).toEqual(["base64", "hex", "json", "recipe", "regex", "text"]);
     const source = "IN: user\n: f ( x:str -- str ) x 13 classical:rot ;\n";
     actions.setUserSource(source);
     await controller.idle();

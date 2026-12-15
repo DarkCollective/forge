@@ -169,10 +169,10 @@ describe("createBundleLoader", () => {
     expect(hexOnly.primitives.every((p) => p.vocab === "hex")).toBe(true);
   });
 
-  test("the real package: recipe brings regex and base64 with it", async () => {
+  test("the real package: recipe brings regex, base64 and json with it", async () => {
     const bundle = await loadBundleNode(["recipe"]);
-    expect(bundle.vocabs).toEqual(["base64", "recipe", "regex"]);
-    expect(bundle.units.map((u) => u.vocab)).toEqual(["base64", "regex", "recipe"]);
+    expect(bundle.vocabs).toEqual(["base64", "json", "recipe", "regex"]);
+    expect(bundle.units.map((u) => u.vocab)).toEqual(["base64", "json", "regex", "recipe"]);
     expect(bundle.primitives.map((p) => p.vocab)).toContain("recipe");
   });
 

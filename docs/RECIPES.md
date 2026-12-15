@@ -32,6 +32,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 13. Appendix A: Changes in v1.1
 14. Appendix B: Changes in v1.2
 15. Appendix C: Changes in v1.3
+16. Appendix D: Data into text
 
 ---
 
@@ -99,6 +100,7 @@ compile without loading any operation code.
 | R33 | **An ext parameter is a JSON string** holding the text form of a value of an ext kind. `@forge/recipe` never parses it: the runner coerces it with the kind's `fromText`. | The pipeline layer stays kind-blind (§3.4). |
 | R34 | **A pipeline names a pack op by its qualified name.** There is no `pack` field. `PackIndex` tells the validator which vocabularies belong to a pack that is off (`pack-not-enabled`), and a link that needs a pack is a `packs-needed` failure that carries the pipeline. | The vocabulary already identifies the pack; a header list would be a second source of truth (§8.2, §7.3). |
 | R36 | **A reference may carry a path**, `{ "ref": name, "path": text }`, and `forge` stays 1. The path is the one of `value:get`, checked statically against its grammar, and the reference compiles to `$name "path" "error" "" value:get`, made text with `value:to-text` for a text parameter. | A register can hold a record (`subsolve:solve`) or a list; a path reaches one field without an op step of its own, and the grammar is the one the `value` vocabulary already documents (§3.4.1, Appendix C). |
+| R37 | **The compiler writes a number, a bool, a record or a list as text** before a step that takes `str` or `bytes` and before a container, by the internal word `recipe:as-data`, marked `@implicit`; a `str`, `bytes` or other value passes through unchanged. | A text op after `value:get` or a solver result should just work. A VM coercion cannot do it (`@forge/lang` coerces only `str` and `bytes`), and a word in the text is visible and debuggable like the Relix conversions (R35). It uses the same code as `value:to-text` (`json:compact`), so a reference path and this rule give the same text (§5.3, Appendix D). |
 | R35 | **The compiler inserts the conversions between ext kinds** that the catalogue declares (`relix:from`, `relix:run`), writes them as lines marked `@implicit`, and the parser drops them. | A conversion that is a word in the text is visible and debuggable; the VM cannot await (§5.3). |
 
 ---
@@ -740,8 +742,13 @@ Disabled steps: `disabled: true` on a container disables all its children too. A
 The first step receives the input as `bytes`. Each step receives the value the previous step left (any tag) and the
 runtime coerces it to the op's declared data-input type at the word boundary (LANGUAGE §4: `str`↔`bytes` only). So
 `hex:encode` (returns `str`) can feed `classical:rot` (takes `bytes`). A tag with no coercion path is a runtime `E_TYPE`
-at that step, not a validation error. Container steps convert their input with `recipe:as-bytes` (R3), so a `list` or
-`record` entering a `fork` is an `E_TYPE` at the container.
+at that step, not a validation error, **with one exception**: before a step whose data input is `str` or `bytes`, and before
+a container step, the compiler converts an `int`, `num`, `bool`, `record` or `list` to its JSON text (§5.3, "Data into
+text"; Appendix D). So `subsolve:solve` (a `record`), then `value:get` with the path `plaintext` (an `any`), then `text:lower`
+works, and `value:get` of a `num` followed by `text:upper` gives the number's text. A `str` or `bytes` value is never changed
+by it. Container steps convert their input with `recipe:as-bytes` (R3), after that conversion: a `list` or `record` entering a
+`fork`, `subsection`, `repeat` or `if` becomes its compact JSON text, which `recipe:as-bytes` encodes as UTF-8. A value that
+has no JSON text (a quotation, a file, an ext value) is still an `E_TYPE` at the step.
 
 An op used as a step MUST be chainable (§2.2: a catalogue op). The validator sees only the catalogue, so any other name
 (an internal word, an unknown word, a word that fails a rule of §2.2) is `unknown-op`.
@@ -1754,6 +1761,12 @@ IN: recipe
 : as-bytes ( bytes -- bytes )
   "Normalise the data to bytes. A str becomes its UTF-8 bytes; other types are a type error." doc ;
 
+: as-data ( v:any -- any )
+  "The data as a compiled recipe hands it to a step that takes text or bytes. An int, a num, a bool, a record or a list (and JSON null) becomes the text that value:to-text gives (the FL display form of a number, compact JSON for a record or a list); every other value is left exactly as it is, so binary data is never read as text." doc
+  v type :> t
+  t "int" = t "num" = or t "bool" = or t "record" = or t "list" = or
+  [ v json:compact ] [ v ] if ;
+
 : latin1 ( str -- bytes )
   "Literal helper: a string whose code points are byte values 0 to 255." doc
   latin1>bytes ;
@@ -1797,6 +1810,7 @@ Stack effects, for reference (all consume and produce exactly one value besides 
 | word | effect | meaning |
 |---|---|---|
 | `recipe:as-bytes` | `( bytes -- bytes )` | normalise to bytes. The empty body is deliberate: the word boundary coerces `str` to `bytes` (UTF-8, strict) and rejects other tags with `E_TYPE`. |
+| `recipe:as-data` | `( v:any -- any )` | the word of an `@implicit` line before a text step or a container (§5.3, Appendix D): the text of `value:to-text` (`json:compact`) for an `int`, `num`, `bool`, `record` or `list`, every other value unchanged. |
 | `recipe:latin1` | `( str -- bytes )` | literal helper for `{enc: "latin1"}` |
 | `recipe:base64` | `( str -- bytes )` | literal helper for `{enc: "base64"}` (standard alphabet) |
 | `recipe:matches` | `( bytes pattern:regex flags:str encoding:choice{utf8\|latin1}="utf8" -- bool )` | regex test for `if` |
@@ -2025,6 +2039,54 @@ is written with the defaults of its parameters in `ParamSpec` order, like any op
 There is no conversion from `relation` to `bytes` or `str`; an op that takes those after a relation is `E_TYPE` at run time. The
 conversion is in the compiler and not in the VM because a VM coercion is synchronous while a run may await a batch of FL calls, and
 a conversion that is a word is visible and debuggable. The text round trip is unaffected: the parser drops the line (§6.3).
+
+**Data into text** (R37, Appendix D). FL coerces only `str` and `bytes` into each other (LANGUAGE §4.2), so a text op that receives
+a number, a bool, a record or a list is an `E_TYPE`. The compiler inserts the internal word `recipe:as-data ( any -- any )` as a
+line of its own, marked `@implicit` like the Relix conversions (R35), and the parser drops it (§6.3). The word writes an `int`,
+`num`, `bool`, `record` or `list` (and JSON null, a record underneath) by calling `json:compact`, the word that `value:to-text` calls for these tags, so its text is the same
+as that of a register reference made text (R36): the FL display form of a number (`7`, `2.5`, `100.0`), `true`, compact JSON for a
+record or a list (`{"a":[1,2]}`), `null`, and **returns every other value as it is**: a `str`, `bytes` (never read as
+UTF-8, so binary data cannot fail here), a `quot`, a `file` and an ext value. A text op then coerces `str` and `bytes` as
+before. `planConversions` plans it with the same walk, the same kind tracking and the same `Conversion` record
+(`at: "before"`, `op: "recipe:as-data"`, `from` the kind tracked, `to: "str"`) as the catalogue conversions:
+
+- **Where.** Before an enabled op step (a slot step with lanes is left out: its data input is an ext kind) whose data input is
+  `str` or `bytes` (`CatalogueOp.input`; a refinement is listed with the tag of its runtime type), when the tracked kind is one
+  of `int`, `num`, `bool`, `record`, `list` or `any`. Also before a `fork`, `subsection`, `repeat` and `if` step (not before
+  `register`, `return` or a comment), which work on bytes (R3), under the same condition. The body of a register sees the kind
+  of the data above it; the body of a `fork`, `subsection`, `repeat` or `if` starts with an unknown kind, so its first step
+  gets none.
+- **`any`.** After an op whose output is `any` (`value:get`, `value:from-json`) the word is inserted, because the kind is only
+  known at run time. It leaves a `str` or `bytes` unchanged.
+- **Nothing else.** A tracked kind of `str`, `bytes`, `quot`, `file`, an ext kind or unknown gets no line, and so a pipeline in
+  which no step takes a non-text value before a text op compiles to the text it has today, byte for byte. A catalogue
+  conversion (a pack's `(from, to)` pair) is tried first; if it applies, `recipe:as-data` is not inserted for that step.
+- **The word is not a catalogue op.** `recipe:as-data` is in the internal `recipe` vocabulary (§4.3), has no parameters, no
+  pin and no `needsHardKill`; it is built into the compiler and needs no `Catalogue.conversions` entry, so it is inserted in a
+  catalogue with none. It is written as `recipe:as-data  \ @implicit`.
+- **Not at the end.** No conversion is made at the end of the pipeline: the output pane shows records and lists as they are.
+
+Example, `subsolve:solve` (output `record`), `value:get` (input `any`, output `any`), `text:lower`:
+
+```forth
+\ forge-recipe 1
+: main ( bytes -- any )
+  subsolve:solve
+  "plaintext" value:get
+  recipe:as-data  \ @implicit
+  text:lower
+;
+```
+
+There is no line before `value:get`, which takes `any`. A container entered with a record behaves the same way:
+
+```forth
+  "a" value:get
+  recipe:as-data  \ @implicit
+  recipe:as-bytes 2 [
+    text:upper
+  ] recipe:repeat
+```
 
 ### 5.4 Disabled steps, comments, breakpoints
 
@@ -6401,3 +6463,53 @@ In Register mode a text field after the register picker holds the optional path.
 | a v1.3 pipeline's FL run by hand | runs: it is plain FL | n/a |
 
 The messages are less explicit than a version error would be, which was accepted for v1.1 (A.11) and v1.2 (B.11). A **new reader** reads every v1, v1.1 and v1.2 pipeline, text and link unchanged.
+
+## Appendix D. Data into text
+
+A change after v1.2 that adds no field, step kind, issue code or limit to the pipeline JSON: only the compiled text of some pipelines
+changes. The rule is in §3.3 and §5.3; this appendix is the checklist for an implementer of a second compiler.
+
+### D.1 What changed
+
+- **A new internal word**, `recipe:as-data ( v:any -- any )` in the `recipe` vocabulary (§4.3), written in FL (`packages/ops/vocab/recipe.fth`):
+
+  ```forth
+  : as-data ( v:any -- any )
+    v type :> t
+    t "int" = t "num" = or t "bool" = or t "record" = or t "list" = or
+    [ v json:compact ] [ v ] if ;
+  ```
+
+  It gives the text of `value:to-text` (it calls `json:compact`, as that word does, and not `value:to-text` itself, so the `recipe` vocabulary does not pull in `value` and its dependencies) of an `int`, `num`, `bool`, `record` or `list`, JSON null included
+  (null is a record underneath), and the value itself for every other tag. It is internal (never in the catalogue) and has no pin. Because it
+  calls `json:compact`, the closure of a pipeline that uses the `recipe` vocabulary now includes `json` (a small primitive module).
+- **A new built-in conversion in `planConversions`** (§5.3), planned in the same walk as the catalogue conversions and reported in the same
+  `Conversion` list: `{ at: "before", path, op: "recipe:as-data", from: <the tracked kind>, to: "str" }`. It is not read from
+  `Catalogue.conversions`. `StepLine.implicit` lists it like any other inserted line, but the worker's `StepReport.implicit` names only
+  conversions that the catalogue declares, so it never appears there.
+- **The type fit of the editor** (UI.md, WP 6.1): after a `record`, `list`, `int`, `num` or `bool`, an op whose data input is `str` or `bytes`
+  is green, a conversion like the lift of a table, ranked after the ops that take the data as it is. After an output of `any` the type is
+  unknown, so every op is green, as before; the generic ops (data input `any`) still rank last.
+
+### D.2 What did not change
+
+- The `@forge/lang` coercion table (LANGUAGE §4.2): `str` and `bytes` only. A hand-written FL word that is given an `int` where it takes `str`
+  is an `E_TYPE` as before; only the compiler inserts the word.
+- A pipeline that has no step taking text or bytes after a non-text value compiles to the same text, and the same canonical JSON, as before. A
+  pipeline that failed with `E_TYPE` at a text op after an `int`, `num`, `bool`, `record` or `list` now runs. A pipeline whose data was a `str`
+  or `bytes` at that step is unchanged at run time; with an `any` output before it, the text gains one `@implicit` line.
+- The parser (§6.3) drops the line, so the text still parses to the canonical JSON. The line is on an op line of its own and carries
+  no pin.
+- The Relix conversions: an applicable catalogue conversion (the pair `from`, `to` of a pack) is inserted first and the word is not.
+- Containers (R3): `fork`, `subsection`, `repeat` and `if` still begin with `recipe:as-bytes`. A `record` or `list` entering one is now its
+  JSON text, and no longer an `E_TYPE`; a `quot`, a `file` and an ext value still are.
+
+### D.3 Decisions
+
+| # | Decision |
+|---|---|
+| D1 | The compiler inserts the conversion, visible as `@implicit`, and the coercion table of `@forge/lang` does not change. |
+| D2 | One word decides at run time, so an `any` output (`value:get`, `value:from-json`) needs no second mechanism, and `bytes` is never decoded as UTF-8. |
+| D3 | A number or a bool is its display form and a record or a list is compact JSON, the text of `value:to-text`; null is `null`. |
+| D4 | Containers get the same conversion, by the same word, in front of their `recipe:as-bytes`. |
+| D5 | Not at the end of the pipeline: the output pane already shows records and lists. |

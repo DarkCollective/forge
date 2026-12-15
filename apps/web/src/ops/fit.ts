@@ -79,6 +79,13 @@ export interface DataFacts {
   readonly shape?: string;
 }
 
+/** The tags that the compiler writes as JSON text before a step that takes `str` or `bytes` (RECIPES.md section 5.3). */
+function isTextifiable(data: DataType): boolean {
+  return (
+    data === "int" || data === "num" || data === "bool" || data === "record" || data === "list"
+  );
+}
+
 /** The three levels of fit (the traffic light): green, amber, red. */
 export type FitLevel = "fits" | "converts" | "no";
 
@@ -286,6 +293,11 @@ export function sameFacts(a: DataFacts, b: DataFacts): boolean {
  * With `utf8` known, `bytes`->`str` is refined: valid gives `fits`, invalid gives `no` (the conversion
  * will certainly fail), unknown stays `converts`.
  *
+ * Data into text (RECIPES.md section 5.3): the compiler writes an `int`, `num`, `bool`, `record` or `list` as its
+ * JSON text before a step that takes `str` or `bytes`, so such an input is `fits` (green) when `conversions` is
+ * given, even as an empty list. Like the lift of a table, it is a conversion: a caller that wants to know whether the
+ * data fits as it is (the suggestions' ranking) omits `conversions`, and gets `no`.
+ *
  * Extension values are compared by kind (UI-TOOLKIT.md section 2.2): `ext{k}` fits an input of `ext{k}` (and
  * `any`); another kind fits only through a declared conversion, green when it is a lift and amber otherwise;
  * a tag never fits an `ext{k}` input and an extension value never fits a typed input. An `ext` input whose
@@ -295,7 +307,7 @@ export function fitLevel(
   need: ParamType | Need,
   data: DataType,
   utf8: Utf8State = "unknown",
-  conversions: readonly KindConversion[] = [],
+  conversions?: readonly KindConversion[],
 ): FitLevel {
   if (data === "unknown") return "fits";
   const n = normaliseNeed(need);
@@ -306,13 +318,16 @@ export function fitLevel(
     if (data === "ext") return "fits";
     if (dataKind === undefined) return "no";
     if (n.kind === undefined || n.kind === dataKind) return "fits";
-    const conv = conversions.find((c) => c.from === dataKind && c.to === n.kind);
+    const conv = (conversions ?? []).find((c) => c.from === dataKind && c.to === n.kind);
     if (conv === undefined) return "no";
     return conv.lift ? "fits" : "converts";
   }
   if (data === "ext" || dataKind !== undefined) return "no";
   if (want === data) return "fits";
   if (want === "number") return data === "int" || data === "num" ? "fits" : "no";
+  if (conversions !== undefined && (want === "str" || want === "bytes") && isTextifiable(data)) {
+    return "fits";
+  }
   switch (data) {
     case "bytes":
       if (want !== "str") return "no";
@@ -329,7 +344,7 @@ export function fitLevel(
   }
 }
 
-/** Whether the operation is not ruled out (green or amber). */
+/** Whether the operation is not ruled out (green or amber), taking the data as it is: no compiler conversion. */
 export function fits(need: ParamType | Need, data: DataType): boolean {
   return fitLevel(need, data) !== "no";
 }

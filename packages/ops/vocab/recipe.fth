@@ -14,6 +14,12 @@ CHOICE: text-encoding
   "Normalise the data to bytes. A str becomes its UTF-8 bytes; other types are a type error." doc
   ;
 
+: as-data ( v:any -- any )
+  "The data as a compiled recipe hands it to a step that takes text or bytes. An int, a num, a bool, a record or a list (and JSON null, which is a record underneath) becomes the text that value:to-text gives (the FL display form of a number, compact JSON for a record or a list); every other value (str, bytes, quot, file, ext values) is left exactly as it is, so binary data is never read as text." doc
+  v type :> t
+  t "int" = t "num" = or t "bool" = or t "record" = or t "list" = or
+  [ v json:compact ] [ v ] if ;
+
 : latin1 ( str -- bytes )
   "Literal helper: a string whose code points are byte values 0 to 255." doc
   latin1>bytes ;

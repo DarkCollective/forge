@@ -80,7 +80,7 @@ describe("init", () => {
     const baker = createBakerCore({ loadBundle: loadBundleNode });
     const info = await baker.init({ vocabs: ["hex"] });
     expect(info.protocol).toBe(2);
-    expect(info.vocabs).toEqual(["base64", "hex", "recipe", "regex"]);
+    expect(info.vocabs).toEqual(["base64", "hex", "json", "recipe", "regex"]);
     expect(info.catalogueVersion).toMatch(/^[0-9a-f]{16}$/);
     const all = await baker.init();
     expect(all.vocabs).toContain("classical");
