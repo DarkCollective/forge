@@ -103,6 +103,11 @@ test.describe("not found", () => {
     const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
     expect(font).not.toMatch(/^"?Times/);
   });
+
+  test("the 404 page is not indexed", async ({ page }) => {
+    await page.goto("/does/not/exist");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  });
 });
 
 for (const [path, type] of [
@@ -151,11 +156,6 @@ test("the home page has its canonical link, its sharing tags and the JSON-LD des
     isAccessibleForFree: true,
     offers: { price: "0" },
   });
-});
-
-test("the 404 page is not indexed", async ({ page }) => {
-  await page.goto("/does/not/exist");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
 
 test.describe("the sitemap", () => {

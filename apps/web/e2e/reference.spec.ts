@@ -96,6 +96,7 @@ test("a reference page renders its content", async ({ page }) => {
     "Examples",
     "Guides",
     "About",
+    "Support",
     "Privacy",
     "Terms",
     "Security",
