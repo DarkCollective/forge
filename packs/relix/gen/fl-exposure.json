@@ -1,9 +1,9 @@
 {
-  "catalogueVersion": "41f116f57d0a2e87",
+  "catalogueVersion": "1327b00af75685c6",
   "symbolic": false,
   "counts": {
-    "ops": 518,
-    "exposed": 375,
+    "ops": 520,
+    "exposed": 377,
     "excluded": 143,
     "byReason": {
       "effect-random": 15,
@@ -2385,8 +2385,22 @@
       "returns": "STRING"
     },
     {
+      "name": "fl.case.sentence",
+      "op": "case:sentence",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
       "name": "fl.case.swap_case",
       "op": "case:swap-case",
+      "args": ["STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.case.title",
+      "op": "case:title",
       "args": ["STRING"],
       "required": 1,
       "returns": "STRING"

@@ -243,6 +243,214 @@
     }
   },
   {
+    "name": "sentence case of capitals",
+    "ref": "hand-computed from the sentence rule in the doc string of case:sentence",
+    "op": "case:sentence",
+    "params": {},
+    "input": {
+      "value": "AT THE EDGE OF THE VILLAGE. THE LIBRARY IS SMALL!",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "At the edge of the village. The library is small!",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Capitals become sentences",
+      "note": "Only the first letter of each sentence stays upper case. A full stop or exclamation mark followed by a space starts the next sentence."
+    }
+  },
+  {
+    "name": "sentence case with a question mark and quotes",
+    "ref": "hand-computed from the sentence rule in the doc string of case:sentence",
+    "op": "case:sentence",
+    "params": {},
+    "input": {
+      "value": "WHAT?! NOBODY KNOWS. SHE SAID \"OK.\" THEN LEFT.",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "What?! Nobody knows. She said \"ok.\" Then left.",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Closing quotes stay with their sentence",
+      "note": "A closing quotation mark between the full stop and the space does not end the sentence, so Then still begins with a capital."
+    }
+  },
+  {
+    "name": "sentence case of a full stop inside a number",
+    "ref": "hand-computed from the sentence rule in the doc string of case:sentence",
+    "op": "case:sentence",
+    "params": {},
+    "input": {
+      "value": "PI IS 3.14 AND E IS 2.71.",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Pi is 3.14 and e is 2.71.",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "sentence case with accented letters",
+    "ref": "Unicode default case mapping (String.prototype.toUpperCase and toLowerCase), one character at a time",
+    "op": "case:sentence",
+    "params": {},
+    "input": {
+      "value": "ÉCOLE. ÉLÈVE",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "École. Élève",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "sentence case of empty input",
+    "ref": "hand-computed from the sentence rule in the doc string of case:sentence",
+    "op": "case:sentence",
+    "params": {},
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "sentence case of text without letters",
+    "ref": "hand-computed from the sentence rule in the doc string of case:sentence",
+    "op": "case:sentence",
+    "params": {},
+    "input": {
+      "value": "123 - 456!",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "123 - 456!",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "title case of words",
+    "ref": "hand-computed from the title rule in the doc string of case:title",
+    "op": "case:title",
+    "params": {},
+    "input": {
+      "value": "the quick BROWN fox's tail",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "The Quick Brown Fox's Tail",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Every word gets a capital",
+      "note": "Small words such as the are capitalised too, and the apostrophe in fox's keeps the word whole."
+    }
+  },
+  {
+    "name": "title case with apostrophes",
+    "ref": "hand-computed from the title rule in the doc string of case:title",
+    "op": "case:title",
+    "params": {},
+    "input": {
+      "value": "DON'T STOP, ISN’T IT",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Don't Stop, Isn’t It",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "title case with accented letters",
+    "ref": "Unicode default case mapping (String.prototype.toUpperCase and toLowerCase), one character at a time",
+    "op": "case:title",
+    "params": {},
+    "input": {
+      "value": "ÉCOLE élève",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "École Élève",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "title case of empty input",
+    "ref": "hand-computed from the title rule in the doc string of case:title",
+    "op": "case:title",
+    "params": {},
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "title case of text without letters",
+    "ref": "hand-computed from the title rule in the doc string of case:title",
+    "op": "case:title",
+    "params": {},
+    "input": {
+      "value": "42 - 7!",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "42 - 7!",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "title case with digits in words",
+    "ref": "hand-computed from the title rule in the doc string of case:title",
+    "op": "case:title",
+    "params": {},
+    "input": {
+      "value": "2nd PLACE",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2nd Place",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "title case of ordinals in capitals",
+    "ref": "hand-computed from the title rule in the doc string of case:title",
+    "op": "case:title",
+    "params": {},
+    "input": {
+      "value": "4TH OF JULY",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "4th Of July",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "title case of a word that starts with the German sharp s",
+    "ref": "Unicode default case mapping (String.prototype.toUpperCase and toLowerCase), one character at a time; U+00DF upper-cases to SS",
+    "op": "case:title",
+    "params": {},
+    "input": {
+      "value": "ßTRASSE",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "SStrasse",
+      "enc": "utf8"
+    }
+  },
+  {
     "name": "to insensitive regex of letters",
     "ref": "hand-computed from the ECMAScript regular expression syntax (ECMA-262 22.2.1)",
     "op": "case:to-insensitive-regex",

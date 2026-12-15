@@ -75,6 +75,63 @@ META: all-casings
   see-also case:swap-case ;
 ;
 
+\ ---- sentence and title case ----
+
+\ A character that ends a sentence when white space follows it, after any closers.
+: _terminal? ( ch:str -- bool )
+  { "." "!" "?" } ch contains? ;
+
+\ A closing quotation mark, apostrophe or closing bracket, which may come between the end mark and the white space.
+: _closer? ( ch:str -- bool )
+  { "'" "\u{22}" "\u{2019}" "\u{201D}" ")" "]" } ch contains? ;
+
+: _white? ( ch:str -- bool )
+  ch "\\s" "" util:match-texts len 0 > ;
+
+1 VARIABLE _sent-start
+0 VARIABLE _sent-end
+
+\ _sent-start is 1 while the next letter with case begins a sentence; _sent-end is 1 after an end mark, until white space.
+: _sent-ch ( ch:str -- str )
+  {
+    [ ch _terminal? ] [ 1 _sent-end! ch ]
+    [ _sent-end 1 = ch _closer? and ] [ ch ]
+    [ ch _white? ] [ _sent-end 1 = [ 1 _sent-start! 0 _sent-end! ] when ch ]
+    [ ch _cased? ] [ _sent-start 1 = [ ch upper ] [ ch lower ] if 0 _sent-start! 0 _sent-end! ]
+    [ 0 _sent-end! ch ]
+  } cond ;
+
+: sentence ( data:str -- str )
+  "Sentence case: every letter is lower case, except the first letter with case after the start of a sentence, which is upper case. The text starts a sentence, and so does the text after a full stop, exclamation mark or question mark that is followed by white space (any Unicode white space), when only closing quotation marks, apostrophes or closing brackets come between the mark and the white space. Other characters, such as digits and opening quotes, are kept and do not end the start of a sentence. A full stop with no white space after it, as in 3.5, does not start a sentence. Abbreviations are not recognised, so the word after e.g. starts with a capital. Characters without case are unchanged." doc
+  "Text" category
+  1 _sent-start! 0 _sent-end!
+  data str>codes [ cp>str _sent-ch ] map "" join ;
+
+META: sentence
+  use-when "You have text in capitals, or in the wrong case, and want each sentence to begin with a capital letter and the rest in lower case." ;
+  see-also text:lower case:title case:swap-case ;
+  link "https://en.wikipedia.org/wiki/Letter_case" "Letter case on Wikipedia" ;
+;
+
+\ The words and the runs between them: a word is a letter or digit, then letters, digits and combining marks, with one apostrophe allowed between two letters.
+: _title-tokens ( s:str -- list )
+  s "[\\p{L}\\p{N}](?:[\\p{L}\\p{N}\\p{M}]|(?<=\\p{L})['\\u2019](?=\\p{L}))*|[^\\p{L}\\p{N}]+" "" util:match-texts ;
+
+\ The first code point in upper case and the rest in lower case; a run that is not a word has no case, so it is unchanged.
+: _capitalise-word ( tok:str -- str )
+  tok 0 1 slice upper tok 1 tok len slice lower cat ;
+
+: title ( data:str -- str )
+  "Title case: the first letter of every word is upper case and the other letters of the word are lower case. A word is a run of letters and digits, with the combining marks that follow them, and one apostrophe (straight or curly) between two letters stays inside the word, so don't and fox's are one word each. The first character of a word is upper case (a digit has no case, so 2nd keeps its digit) and the rest of the word is lower case, so 4TH becomes 4th. Everything else, such as spaces and punctuation, is kept and separates words. There are no small words: a, of and the are capitalised too. The upper case of a letter is its Unicode default upper case, so the German sharp s becomes SS at the start of a word." doc
+  "Text" category
+  data _title-tokens [ _capitalise-word ] map "" join ;
+
+META: title
+  use-when "You have a heading, a title or a list of names in capitals or the wrong case, and want each word to begin with a capital letter." ;
+  see-also text:upper case:sentence case:swap-case ;
+  link "https://en.wikipedia.org/wiki/Letter_case" "Letter case on Wikipedia" ;
+;
+
 \ ---- case-insensitive regular expressions ----
 \ A pattern is cut into pieces with regex:find-all: an escape, a named group, a quoted character class, or one character.
 \ Only plain characters and the insides of classes change; everything else is copied.
