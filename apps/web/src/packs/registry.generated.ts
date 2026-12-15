@@ -387,7 +387,7 @@ export const PACKS: readonly PackInfo[] = [
     summary:
       "A code-point inspector, and confusable and mixed-script detection, with the data of Unicode 16.0.0.",
     description:
-      "Inspect text by code point (codepoint:inspect: the character, its name, category, script, UTF-8 and UTF-16, as a table), find the name of a character (codepoint:name) and the character of a name (codepoint:lookup), or of a whole text, a line each (codepoint:names, codepoint:from-names). Find look-alike characters and mixed-script words as UTS #39 defines them (confusable:skeleton, confusable:confusable?, confusable:detect, confusable:mixed-script). The data (Unicode 16.0.0) are held in the pack, so the answer does not depend on the browser. Written in FL only.",
+      "Inspect text by code point (codepoint:inspect: the character, its name, category, script, UTF-8 and UTF-16, as a table), find the name of a character (codepoint:name) and the character of a name (codepoint:lookup), or of a whole text, a line each (codepoint:names, codepoint:from-names). Find look-alike characters and mixed-script words as UTS #39 defines them (confusable:skeleton, confusable:confusable?, confusable:detect, confusable:mixed-script). The data (Unicode 16.0.0) are held in the pack, so the answer does not depend on the browser. Written in FL with one small TS helper.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
