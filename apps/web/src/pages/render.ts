@@ -94,8 +94,6 @@ const FOOTER: SafeHtml = h`<footer class="site-footer">
       <div class="site-footer__inner">
         <nav aria-label="Footer">
           <ul>
-            <li><a href="/">Open Forge</a></li>
-            ${NAV.map((n) => h`<li><a href="${n.href}">${n.label}</a></li>`)}
             <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
             <li><a href="${LICENCE_URL}">Apache License 2.0</a></li>
             <li><a href="${SPONSOR_PATH}">Sponsor</a></li>
