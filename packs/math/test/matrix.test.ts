@@ -392,12 +392,12 @@ describe("pow", () => {
     expect(await stackOf('matrix"[[1, 1], [1, 0]]" 10 pow')).toBe("matrix:[[89, 55], [55, 34]]");
   });
 
-  test("a non-square matrix is E_RANGE, a negative exponent waits for matrix:inv, a non-int exponent is E_TYPE", async () => {
+  test("a non-square matrix is E_RANGE, a negative exponent is the inverse (M2.4), a non-int exponent is E_TYPE", async () => {
     expect((await errorOf('matrix"[[1, 2, 3]]" 2 pow')).error.code).toBe("E_RANGE");
     expect((await errorOf('matrix"[1 2 3]" 2 pow')).error.code).toBe("E_RANGE");
-    const neg = await errorOf('matrix"[[1, 2], [3, 4]]" -1 pow');
-    expect(neg.error.code).toBe("E_RANGE");
-    expect(neg.error.detail).toMatchObject({ reason: "needs matrix:inv (M2.4)" });
+    expect(await stackOf('matrix"[[1, 2], [3, 4]]" -1 pow')).toBe("matrix:[[-2, 1], [3/2, -1/2]]");
+    const sing = await errorOf('matrix"[[1, 2], [2, 4]]" -1 pow');
+    expect(sing.error.detail).toMatchObject({ reason: "singular" });
     expect((await errorOf('matrix"[[1, 2], [3, 4]]" 0.5 pow')).error.code).toBe("E_TYPE");
     expect((await errorOf('2 matrix"[[1, 2], [3, 4]]" pow')).error.code).toBe("E_TYPE");
   });

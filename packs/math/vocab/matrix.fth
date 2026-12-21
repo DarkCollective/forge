@@ -10,6 +10,15 @@
 \   matrix:cols      ( m:any -- int )          the number of columns (the length of a vector)
 \   matrix:at        ( m:any i:int j:int -- any )  the cell at row i, column j
 \   matrix:to-list   ( m:any -- list )         a list of row lists (a flat list for a vector)
+\   matrix:transpose ( m:any -- any )          rows become columns (a vector gives an n by 1 matrix)
+\   matrix:trace     ( m:any -- any )          the sum of the diagonal
+\   matrix:det       ( m:any -- any )          the determinant (exact for exact cells)
+\   matrix:inv       ( m:any -- any )          the inverse (E_RANGE singular)
+\   matrix:solve     ( a:any b:any -- any )    x with a x = b
+\   matrix:dot       ( a:any b:any -- any )    the dot product of two vectors
+\   matrix:cross     ( a:any b:any -- any )    the cross product of two 3-vectors
+\   matrix:vnorm     ( m:any -- any )          the Euclidean norm
+\   matrix:map       ( m:any f:quot -- any )   apply f to every cell
 IN: matrix
 
 : from-list ( rows:list -- any )
@@ -43,3 +52,51 @@ IN: matrix
   m matrix:_vector? [ m matrix:_cells ] [ 0 m len range [ m swap nth matrix:_cells ] map ] if ;
 
 \ ---- M2.4 (det, inv, solve, transpose, trace, dot, cross, vnorm, map) is appended below this line ----
+
+: transpose ( m:any -- any )
+  "The transpose: rows become columns. A vector is one row, so its transpose is the n by 1 matrix; an n by 1 matrix transposes to a 1 by n matrix (not a vector). A matrix is never demoted." doc
+  "Matrices" category
+  m matrix:_transpose ;
+
+: trace ( m:any -- any )
+  "The sum of the diagonal of a square matrix (the cell itself for 1 by 1). A matrix that is not square, or a vector, is E_RANGE." doc
+  "Matrices" category
+  m matrix:_trace ;
+
+: det ( m:any -- any )
+  "The determinant of a square matrix, by fraction-free (Bareiss) elimination in the arithmetic of the cells: exact for int, fraction and complex cells, and an int for int cells. A singular matrix has determinant 0; a matrix with any float cell is computed in floats with partial pivoting. A non-square matrix or a vector is E_RANGE." doc
+  "Matrices" category
+  m matrix:_det ;
+
+: inv ( m:any -- any )
+  "The inverse of a square matrix, exact for int, fraction and complex cells (fractions where needed). A singular matrix is E_RANGE with detail.reason singular (exactly: a column with no non-zero pivot; for float cells, a pivot that is exactly 0.0). A non-square matrix or a vector is E_RANGE." doc
+  "Matrices" category
+  m matrix:_inv ;
+
+: solve ( a:any b:any -- any )
+  "Solve a x = b for x, with a an m by n matrix, m at least n. b is a vector of length m (x is a vector of length n) or an m by p matrix (x is n by p). Exact for exact cells. E_RANGE with detail.reason singular when a has no unique solution, and inconsistent when the equations contradict each other; a shape that does not fit is E_RANGE." doc
+  "Matrices" category
+  a b matrix:_solve ;
+
+: dot ( a:any b:any -- any )
+  "The dot product of two vectors of equal length: the sum of the products of the cells, in the arithmetic of the cells. Complex cells are not conjugated (the plain bilinear sum). A matrix operand is E_TYPE; unequal lengths are E_RANGE." doc
+  "Matrices" category
+  a b matrix:_dot ;
+
+: cross ( a:any b:any -- any )
+  "The cross product of two vectors of length 3, a vector. Any other length is E_RANGE." doc
+  "Matrices" category
+  a b matrix:_cross ;
+
+: vnorm ( m:any -- any )
+  "The Euclidean norm of a vector: the square root of the sum of the squared moduli of its cells (a matrix gives the Frobenius norm). An int sum that is a perfect square gives an int; a fraction sum follows the fraction square root and math.mode; float cells give a float." doc
+  "Matrices" category
+  m matrix:_vnorm ;
+
+: map ( m:any f:quot -- any )
+  "Apply the quotation f to every cell, keeping the shape and the vector flag. f takes one scalar and must give a scalar (int, float, fraction or complex number)." doc
+  "Matrices" category
+  m matrix:_vector?
+  [ m matrix:_cells f map ]
+  [ m matrix:to-list [ f map ] map ] if
+  matrix:_from-list ;

@@ -38,6 +38,7 @@ import { cplxKind } from "../kinds/cplx/kind.js";
 import { matrixKind } from "../kinds/matrix/kind.js";
 import { checkShape, matrixPayload, maxCellsOf } from "../kinds/matrix/payload.js";
 import type { MatrixPayload } from "../kinds/matrix/payload.js";
+import { cross, det, dot, inv, solve, trace, transpose, vnorm } from "../kinds/matrix/linalg.js";
 import { matrixOf } from "../kinds/matrix/value.js";
 import { ratKind } from "../kinds/rat/kind.js";
 
@@ -172,5 +173,80 @@ export const primitives: readonly PrimitiveDef[] = [
     },
     { doc: "Private. The cell at row i, column j, both 0-based." },
   ),
-  // M2.4 appends its primitives here.
+  definePrimitive(
+    "matrix",
+    "_det",
+    "( m:any -- any )",
+    (m: Value, ctx: PrimitiveContext) => det(need("matrix:det", m), ctx),
+    {
+      doc: "Private. The determinant of a square matrix, by fraction-free elimination.",
+    },
+  ),
+  definePrimitive(
+    "matrix",
+    "_inv",
+    "( m:any -- any )",
+    (m: Value, ctx: PrimitiveContext) => inv(need("matrix:inv", m), ctx),
+    {
+      doc: "Private. The inverse of a square matrix; a singular one is E_RANGE.",
+    },
+  ),
+  definePrimitive(
+    "matrix",
+    "_solve",
+    "( a:any b:any -- any )",
+    (a: Value, b: Value, ctx: PrimitiveContext) =>
+      solve(need("matrix:solve", a), need("matrix:solve", b), ctx),
+    {
+      doc: "Private. The solution x of a x = b.",
+    },
+  ),
+  definePrimitive(
+    "matrix",
+    "_transpose",
+    "( m:any -- any )",
+    (m: Value, ctx: PrimitiveContext) => transpose(need("matrix:transpose", m), ctx),
+    {
+      doc: "Private. The transpose; a vector gives an n by 1 matrix.",
+    },
+  ),
+  definePrimitive(
+    "matrix",
+    "_trace",
+    "( m:any -- any )",
+    (m: Value, ctx: PrimitiveContext) => trace(need("matrix:trace", m), ctx),
+    {
+      doc: "Private. The sum of the diagonal of a square matrix.",
+    },
+  ),
+  definePrimitive(
+    "matrix",
+    "_dot",
+    "( a:any b:any -- any )",
+    (a: Value, b: Value, ctx: PrimitiveContext) =>
+      dot(need("matrix:dot", a), need("matrix:dot", b), ctx),
+    {
+      doc: "Private. The dot product of two vectors of one length.",
+    },
+  ),
+  definePrimitive(
+    "matrix",
+    "_cross",
+    "( a:any b:any -- any )",
+    (a: Value, b: Value, ctx: PrimitiveContext) =>
+      cross(need("matrix:cross", a), need("matrix:cross", b), ctx),
+    {
+      doc: "Private. The cross product of two vectors of length 3.",
+    },
+  ),
+  definePrimitive(
+    "matrix",
+    "_vnorm",
+    "( m:any -- any )",
+    (m: Value, ctx: PrimitiveContext) => vnorm(need("matrix:vnorm", m), ctx),
+    {
+      doc: "Private. The Euclidean norm of a vector.",
+    },
+  ),
+  // M2.4 appended its primitives above this line.
 ];

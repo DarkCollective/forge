@@ -31,7 +31,7 @@
  * | `/`                   | matrix, scalar                 | each cell divided by the scalar (core `/` on two ints is float division, D29) |
  * | `/`                   | anything by a matrix           | `E_TYPE` with a hint to `matrix:solve` and `matrix:inv` |
  * | `pow`                 | square matrix, int >= 0        | repeated squaring; exponent 0 is the identity of `int` cells |
- * | `pow`                 | square matrix, int < 0         | `E_RANGE` until M2.4 provides the inverse (marked below) |
+ * | `pow`                 | square matrix, int < 0         | the inverse to the power `-k`; a singular matrix is `E_RANGE` "singular" |
  * | `len`                 | matrix / vector                | the number of rows / of elements |
  * | `nth`                 | matrix, i / vector, i          | row `i` as a vector / element `i` (0-based, `E_RANGE` out of range) |
  * | `cat`                 | matrix, matrix                 | rows of the first, then rows of the second; equal column counts |
@@ -43,6 +43,7 @@
  */
 import { ForgeError, int } from "@forge/lang";
 import type { ExtMethods, PrimitiveContext, Value } from "@forge/lang";
+import { inverseCells } from "./linalg.js";
 import type { MatrixPayload } from "./payload.js";
 import {
   asColumn,
@@ -197,17 +198,13 @@ const pow: Method = (args, ctx) => {
     });
   }
   let k = BigInt(e.v);
+  let base = dimsOf(a);
   if (k < 0n) {
-    // M2.4 REPLACES THIS BLOCK: a negative exponent is `(inverse)^(-k)`. Take the inverse with the M2.4 `inv`
-    // routine, set `k = -k` and `base = inverse`, and fall through to the loop below.
-    throw new ForgeError({
-      code: "E_RANGE",
-      message: "pow: a negative exponent of a matrix needs matrix:inv (M2.4)",
-      detail: { reason: "needs matrix:inv (M2.4)", word: "pow", exponent: String(k) },
-    });
+    // A negative exponent is `(inverse)^(-k)`: the inverse (E_RANGE "singular" when there is none), then the loop below.
+    base = { rows: a.rows, cols: a.cols, cells: inverseCells(a, ctx) };
+    k = -k;
   }
   if (k === 0n) return build(a.rows, a.cols, false, identityCells(a.rows), ctx);
-  let base = dimsOf(a);
   let acc: readonly Value[] | undefined;
   while (k > 0n) {
     if ((k & 1n) === 1n) {
