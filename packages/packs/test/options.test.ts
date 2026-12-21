@@ -47,8 +47,8 @@ const codes = (m: unknown, packs?: KnownPack[]): string[] => [
   ...new Set(validateManifest(m, packs === undefined ? {} : { packs }).problems.map((p) => p.code)),
 ];
 const kind = (extra: Record<string, unknown> = {}) => ({
-  name: "rat",
-  label: "Rational",
+  name: "mykind",
+  label: "My kind",
   viewer: false,
   paramHelper: false,
   ...extra,
@@ -109,7 +109,7 @@ describe("manifest options", () => {
 
 describe("kinds[].tag", () => {
   test("a tag is a lower-kebab name", () => {
-    const m = withExtra({ kinds: [kind({ tag: "rat" })] });
+    const m = withExtra({ kinds: [kind({ tag: "rat2" })] });
     expect(validateManifest(m).problems).toEqual([]);
     expect(ajvValidate(m)).toBe(true);
     const bad = withExtra({ kinds: [kind({ tag: "Rat" })] });
@@ -118,15 +118,17 @@ describe("kinds[].tag", () => {
   });
 
   test("a tag used twice, by another pack, or as a core kind name is tag-clash", () => {
-    const two = withExtra({ kinds: [kind({ tag: "rat" }), kind({ name: "cplx", tag: "rat" })] });
+    const two = withExtra({
+      kinds: [kind({ tag: "rat2" }), kind({ name: "otherkind", tag: "rat2" })],
+    });
     expect(codes(two)).toEqual(["tag-clash"]);
-    const other: KnownPack = { id: "other", vocabularies: [], kinds: [], tags: ["rat"] };
-    expect(codes(withExtra({ kinds: [kind({ tag: "rat" })] }), [other])).toEqual(["tag-clash"]);
-    const named: KnownPack = { id: "other", vocabularies: [], kinds: ["rat"] };
-    expect(codes(withExtra({ kinds: [kind({ name: "ratio", tag: "rat" })] }), [named])).toEqual([
-      "tag-clash",
-    ]);
-    expect(codes(withExtra({ kinds: [kind({ name: "ratio", tag: "table" })] }))).toEqual([
+    const other: KnownPack = { id: "other", vocabularies: [], kinds: [], tags: ["rat2"] };
+    expect(codes(withExtra({ kinds: [kind({ tag: "rat2" })] }), [other])).toEqual(["tag-clash"]);
+    const named: KnownPack = { id: "other", vocabularies: [], kinds: ["rat2"] };
+    expect(codes(withExtra({ kinds: [kind({ name: "ratioish", tag: "rat2" })] }), [named])).toEqual(
+      ["tag-clash"],
+    );
+    expect(codes(withExtra({ kinds: [kind({ name: "ratioish", tag: "table" })] }))).toEqual([
       "tag-clash",
     ]);
   });
