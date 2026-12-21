@@ -71,6 +71,12 @@ const names = (list: unknown): string[] =>
     ? list.flatMap((x) => (isObj(x) && typeof x["name"] === "string" ? [x["name"]] : []))
     : [];
 
+/** The string member `field` of each entry of a list, read leniently. */
+const strings = (list: unknown, field: string): string[] =>
+  Array.isArray(list)
+    ? list.flatMap((x) => (isObj(x) && typeof x[field] === "string" ? [x[field]] : []))
+    : [];
+
 /** What the validator of another pack needs to know about this one, read leniently from a manifest that may be invalid. */
 function known(raw: unknown): KnownPack | undefined {
   if (!isObj(raw) || typeof raw["id"] !== "string") return undefined;
@@ -79,6 +85,8 @@ function known(raw: unknown): KnownPack | undefined {
     id: raw["id"],
     vocabularies: names(raw["vocabularies"]),
     kinds: names(raw["kinds"]),
+    tags: strings(raw["kinds"], "tag"),
+    options: strings(raw["options"], "key"),
     requires: Array.isArray(requires)
       ? requires.filter((r): r is string => typeof r === "string")
       : [],

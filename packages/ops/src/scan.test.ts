@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { describe, expect, test } from "vitest";
-import { scanVocab, sourceVocabs } from "./scan.js";
+import { scanVocab, sourceTags, sourceVocabs } from "./scan.js";
 import type { SourceFile } from "./types.js";
 
 const file = (name: string, text: string): SourceFile => ({ name, text });
@@ -267,5 +267,45 @@ describe("sourceVocabs", () => {
     expect(names('IN: user\n: f ( -- str ) "text:upper" ;\n')).toEqual([]);
     expect(names('IN: user\n"unterminated')).toEqual([]);
     expect(names("")).toEqual([]);
+  });
+});
+
+describe("sourceTags", () => {
+  const known = new Set(["sym", "rat"]);
+  const tags = (source: string): string[] => [...sourceTags(source, known)].sort();
+
+  test("the tags of the tagged literals a unit uses, with no vocabulary named", () => {
+    const source = 'IN: user\n: f ( -- any ) sym"x^2" rat"1/3" ;\n: g ( -- any ) sym"y" ;\n';
+    expect(tags(source)).toEqual(["rat", "sym"]);
+    expect([...sourceVocabs(source)]).toEqual([]);
+  });
+
+  test("a tag inside a string or a comment is not a use; plain strings and unreadable text give none", () => {
+    expect(tags('IN: user\n: f ( -- str ) "sym\\"x\\"" ;\n')).toEqual([]);
+    expect(tags('IN: user\n\\ sym"x"\n: f ( -- str ) "plain" ;\n')).toEqual([]);
+    expect(tags('IN: user\n"unterminated')).toEqual([]);
+    expect(tags("")).toEqual([]);
+  });
+
+  test("only the tags the caller knows count, and with none known nothing is read", () => {
+    const source = 'IN: user\n: f ( -- any ) sym"x" ;\n';
+    expect(tags(source)).toEqual(["sym"]);
+    expect([...sourceTags(source, new Set())]).toEqual([]);
+    expect([...sourceTags(source, new Set(["rat"]))]).toEqual([]);
+  });
+});
+
+describe("sourceVocabs with tags", () => {
+  const source = 'IN: user\n: f ( -- any ) sym"x" 13 classical:rot ;\n';
+
+  test("a unit with a tagged literal reads when the tag is known, and its vocabularies are found", () => {
+    expect([...sourceVocabs(source, new Set(["sym"]))]).toEqual(["classical"]);
+    expect([...sourceVocabs(source, new Set())]).toEqual([]);
+    expect([...sourceVocabs(source)]).toEqual([]);
+  });
+
+  test("a unit without a tagged literal gives the same set with or without tags", () => {
+    const plain = "IN: user\n: f ( x:str -- str ) x text:upper ;\n";
+    expect([...sourceVocabs(plain, new Set(["sym"]))]).toEqual([...sourceVocabs(plain)]);
   });
 });

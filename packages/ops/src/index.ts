@@ -29,7 +29,7 @@ export {
   SLOT_KINDS,
   UI_PARAM_TYPES,
 } from "./types.js";
-export { scanVocab, sourceVocabs } from "./scan.js";
+export { scanVocab, sourceTags, sourceVocabs } from "./scan.js";
 export { assembleRuntime, createBundleLoader, createCompositeProvider } from "./bundle.js";
 export { PackConflictError, PackInitError, createPackProvider } from "./packs.js";
 export type {

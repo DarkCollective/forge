@@ -24,6 +24,7 @@ import {
   grownRequest,
   isCovered,
   neededVocabs,
+  tagVocabs,
 } from "./closure.js";
 
 const catalogue = JSON.parse(
@@ -168,5 +169,56 @@ describe("fl calls in Relix parameters (RELIX.md section 7)", () => {
     const r = rec(step("relix:select", { cond: "fl.nosuch.word(a) = 1" }));
     expect(flCallVocabs(r, cat).size).toBe(0);
     expect(flCallVocabs(r, null).size).toBe(0);
+  });
+});
+
+describe("tagged literals (PACKS.md section 4.4)", () => {
+  // `sym` is the tag of a kind of the pack `symbolic`; the unit names no vocabulary, so only the tag finds the pack.
+  const packs = {
+    vocabs: new Map([
+      ["symkit", "symbolic"],
+      ["symalg", "symbolic"],
+      ["relix", "relix"],
+    ]),
+    enabled: ["relix", "symbolic"],
+    tags: new Map([["sym", "symbolic"]]),
+  };
+  const source = 'IN: user\n: f ( -- any ) sym"x^2" ;\n';
+
+  it("adds the first vocabulary of the pack that owns a tag the source uses", () => {
+    expect([...tagVocabs(source, packs)]).toEqual(["symalg"]);
+    expect(
+      neededVocabs({ recipe: recipe("text:upper"), userSource: source, catalogue, packs }),
+    ).toEqual(["symalg", "text"]);
+  });
+
+  it("without the tag map the pack is not found, as before", () => {
+    const { tags: _tags, ...plain } = packs;
+    void _tags;
+    expect(
+      neededVocabs({ recipe: recipe("text:upper"), userSource: source, catalogue, packs: plain }),
+    ).toEqual(["text"]);
+  });
+
+  it("adds nothing for a pack that is off, an unknown tag, or a unit that is dropped", () => {
+    expect([...tagVocabs(source, { ...packs, enabled: ["relix"] })]).toEqual([]);
+    expect([...tagVocabs('IN: user\n: f ( -- any ) zzz"1" ;\n', packs)]).toEqual([]);
+    expect([...tagVocabs("", packs)]).toEqual([]);
+    expect(
+      neededVocabs({
+        recipe: recipe("text:upper"),
+        userSource: source,
+        catalogue,
+        packs,
+        withoutSource: true,
+      }),
+    ).toEqual(["text"]);
+  });
+
+  it("does not need a vocabulary named: qualified words and the tag give both", () => {
+    const both = 'IN: user\n: f ( -- any ) sym"x" 13 classical:rot ;\n';
+    expect(
+      neededVocabs({ recipe: recipe("hex:encode"), userSource: both, catalogue, packs }),
+    ).toEqual(["classical", "hex", "symalg"]);
   });
 });

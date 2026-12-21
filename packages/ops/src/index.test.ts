@@ -53,6 +53,7 @@ describe("the main entry (RECIPES 11.5)", () => {
       "provideInputHost",
       "provideMagicHost",
       "scanVocab",
+      "sourceTags",
       "sourceVocabs",
     ]);
   });

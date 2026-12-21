@@ -65,7 +65,8 @@ function pageEntry(m: PackManifest): string {
     `    licence: ${lit(m.licence)},`,
     `    requires: ${lit(m.requires.packs ?? [])},`,
     `    vocabularies: ${lit(m.vocabularies.map((v) => ({ name: v.name, internal: v.internal === true })))},`,
-    `    kinds: ${lit((m.kinds ?? []).map((k) => ({ name: k.name, label: k.label, viewer: k.viewer, paramHelper: k.paramHelper })))},`,
+    `    kinds: ${lit((m.kinds ?? []).map((k) => ({ name: k.name, label: k.label, viewer: k.viewer, paramHelper: k.paramHelper, ...(k.tag === undefined ? {} : { tag: k.tag }) })))},`,
+    `    options: ${lit(m.options ?? [])},`,
     `    conversions: ${lit(m.conversions ?? [])},`,
     `    capabilities: ${lit({ effects: m.capabilities.effects, csp: m.capabilities.csp ?? {} })},`,
     `    fragments: () =>`,
@@ -91,6 +92,17 @@ export interface PackKindInfo {
   readonly label: string;
   readonly viewer: boolean;
   readonly paramHelper: boolean;
+  /** The tagged-literal tag of the kind, when the manifest declares one (PACKS.md section 4.4). */
+  readonly tag?: string;
+}
+
+/** A pipeline option the pack declares (RECIPES.md section 3.1). */
+export interface PackOptionInfo {
+  readonly key: string;
+  readonly label: string;
+  readonly type: "choice" | "toggle";
+  readonly choices?: readonly string[];
+  readonly default: string | boolean;
 }
 
 export interface PackConversionInfo {
@@ -119,6 +131,7 @@ export interface PackInfo {
   readonly requires: readonly string[];
   readonly vocabularies: readonly PackVocabularyInfo[];
   readonly kinds: readonly PackKindInfo[];
+  readonly options: readonly PackOptionInfo[];
   readonly conversions: readonly PackConversionInfo[];
   readonly capabilities: {
     readonly effects: readonly string[];
@@ -149,6 +162,8 @@ function workerEntry(m: PackManifest): string {
     vocabularies: ${lit(m.vocabularies.map((v) => v.name))},
     internalVocabularies: ${lit(m.vocabularies.filter((v) => v.internal === true).map((v) => v.name))},
     kinds: ${lit((m.kinds ?? []).map((k) => k.name))},
+    tags: ${lit((m.kinds ?? []).flatMap((k) => (k.tag === undefined ? [] : [{ tag: k.tag, kind: k.name }])))},
+    options: ${lit(m.options ?? [])},
     effects: ${lit(m.capabilities.effects)},
     conversions: ${lit(m.conversions ?? [])},
     load: () => import(${lit(spec(id, "worker"))}),
@@ -167,6 +182,15 @@ export interface WorkerPackConversion {
   readonly atEnd?: true;
 }
 
+/** A pipeline option a pack declares, as the worker knows it (RECIPES.md section 3.1). */
+export interface WorkerPackOption {
+  readonly key: string;
+  readonly label: string;
+  readonly type: "choice" | "toggle";
+  readonly choices?: readonly string[];
+  readonly default: string | boolean;
+}
+
 /** What the bake and console workers know about a pack of this build (PACKS.md section 3.3). */
 export interface WorkerPackEntry {
   readonly id: string;
@@ -175,6 +199,10 @@ export interface WorkerPackEntry {
   /** The vocabularies marked \`internal\`: helper spaces that are never in the catalogue. */
   readonly internalVocabularies: readonly string[];
   readonly kinds: readonly string[];
+  /** The tagged-literal tags of the pack's kinds (\`kinds[].tag\`), each with the kind it makes. */
+  readonly tags: readonly { readonly tag: string; readonly kind: string }[];
+  /** The pipeline options the pack declares. */
+  readonly options: readonly WorkerPackOption[];
   readonly effects: readonly string[];
   readonly conversions: readonly WorkerPackConversion[];
   /** Imports the pack's worker entry. */

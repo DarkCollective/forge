@@ -31,6 +31,20 @@ export interface ManifestKind {
   readonly viewer: boolean;
   readonly paramHelper: boolean;
   readonly parser?: string;
+  /** The tagged-literal tag of the kind (`rat"1/3"`): a source that uses it loads this pack (PACKS section 4.4). */
+  readonly tag?: string;
+}
+
+/** A pipeline option the pack declares (RECIPES.md section 3.1, PACKS section 2.2). */
+export interface ManifestOption {
+  /** `<pack-id>.<name>`. */
+  readonly key: string;
+  readonly label: string;
+  readonly type: "choice" | "toggle";
+  /** The values of a `choice`. */
+  readonly choices?: readonly string[];
+  /** A text in `choices` for a `choice`, a boolean for a `toggle`. */
+  readonly default: string | boolean;
 }
 
 export interface ManifestConversion {
@@ -69,6 +83,7 @@ export interface PackManifest {
   readonly requires: { readonly packApi: number; readonly packs?: readonly string[] };
   readonly vocabularies: readonly ManifestVocabulary[];
   readonly kinds?: readonly ManifestKind[];
+  readonly options?: readonly ManifestOption[];
   readonly conversions?: readonly ManifestConversion[];
   readonly entries: { readonly worker: string; readonly page?: string };
   readonly capabilities: {
@@ -96,7 +111,11 @@ export type ManifestCheckCode =
   | "requires-cycle"
   | "requires-api"
   | "licence-list"
-  | "logo-size";
+  | "logo-size"
+  | "option-key"
+  | "option-clash"
+  | "option-default"
+  | "tag-clash";
 
 /** One problem found in a manifest. `path` is a JSON Pointer into the manifest, `""` for the whole. */
 export interface ManifestProblem {
@@ -114,6 +133,10 @@ export interface KnownPack {
   readonly id: string;
   readonly vocabularies: readonly string[];
   readonly kinds: readonly string[];
+  /** The tags of its kinds (`kinds[].tag`). */
+  readonly tags?: readonly string[];
+  /** The keys of its options. */
+  readonly options?: readonly string[];
   readonly requires?: readonly string[];
 }
 

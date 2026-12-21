@@ -110,6 +110,9 @@
           },
           "parser": {
             "$ref": "#/$defs/path"
+          },
+          "tag": {
+            "$ref": "#/$defs/kebab"
           }
         },
         "required": ["name", "label", "viewer", "paramHelper"],
@@ -129,6 +132,90 @@
           },
           "required": ["parser"]
         }
+      }
+    },
+    "options": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/optionKey"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "type": {
+            "enum": ["choice", "toggle"]
+          },
+          "choices": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
+              "maxLength": 32
+            }
+          },
+          "default": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "required": ["key", "label", "type", "default"],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "choice"
+                }
+              },
+              "required": ["type"]
+            },
+            "then": {
+              "type": "object",
+              "properties": {
+                "choices": true,
+                "default": {
+                  "type": "string"
+                }
+              },
+              "required": ["choices"]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "toggle"
+                }
+              },
+              "required": ["type"]
+            },
+            "then": {
+              "type": "object",
+              "properties": {
+                "choices": false,
+                "default": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "conversions": {
@@ -347,6 +434,11 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
       "maxLength": 32
+    },
+    "optionKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64
     },
     "kebab": {
       "type": "string",

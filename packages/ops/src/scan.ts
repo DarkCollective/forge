@@ -180,14 +180,16 @@ export const scanVocab: ScanVocabFn = (files, primitiveVocabs) => {
 /**
  * The vocabularies that a user unit's text names (PACKS.md section 4.4): the `USING:` forms, the `vocab:word` tokens and
  * the `choice<vocab:name>` references of headers, by the extraction `scanVocab` makes for rule 2 of RECIPES.md
- * section 2.4. `core` and `user` are left out: the first is always loaded and the second is the user unit itself. Pure; text that does not read gives the empty set, since
+ * section 2.4. With `tags` (the tags of the tagged literals the caller knows, `sourceTags`) a unit that uses one reads, so its words are still found. `core` and `user` are left out: the first is always loaded and the second is the user unit itself. Pure; text that does not read gives the empty set, since
  * `init` reports that error itself.
  */
-export function sourceVocabs(source: string): ReadonlySet<string> {
+export function sourceVocabs(source: string, tags?: ReadonlySet<string>): ReadonlySet<string> {
   const out = new Set<string>();
   let tokens: Token[];
   try {
-    tokens = read(source);
+    // A unit that uses a tagged literal does not read without its tag registered (E_LEX); `tags` are the known tags.
+    tokens =
+      tags === undefined || tags.size === 0 ? read(source) : read(source, { literalTags: tags });
   } catch {
     return out;
   }
@@ -207,5 +209,25 @@ export function sourceVocabs(source: string): ReadonlySet<string> {
   }
   out.delete(CORE_VOCAB);
   out.delete(USER_VOCAB);
+  return out;
+}
+
+/**
+ * The tags among `known` of the tagged literals (`tag"body"`, LANGUAGE-0.3.md section 6) that a user unit's text uses.
+ * `sourceVocabs` cannot see them: a literal names no vocabulary, so a unit that writes `sym"x^2"` and names none would not
+ * load the pack that owns the tag. The reader recognises a tag only when it is registered, so the caller gives the tags of
+ * the packs it knows (the manifests' `kinds[].tag`, PACKS.md section 4.4); a word that merely looks like a tag, a tag in a
+ * string or a comment, and any tag not in `known` are not uses. Pure; text that does not read gives the empty set.
+ */
+export function sourceTags(source: string, known: ReadonlySet<string>): ReadonlySet<string> {
+  const out = new Set<string>();
+  if (known.size === 0) return out;
+  let tokens: Token[];
+  try {
+    tokens = read(source, { literalTags: known });
+  } catch {
+    return out;
+  }
+  for (const t of tokens) if (t.kind === "tstr") out.add(t.tag);
   return out;
 }

@@ -24,6 +24,8 @@ import type { ManifestProblem } from "./types.js";
 const defs = schema.$defs;
 const packIdRe = new RegExp(defs.packId.pattern, "u");
 const kebabRe = new RegExp(defs.kebab.pattern, "u");
+const optionKeyRe = new RegExp(defs.optionKey.pattern, "u");
+const choiceRe = new RegExp(schema.properties.options.items.properties.choices.items.pattern, "u");
 const semverRe = new RegExp(defs.semver.pattern, "u");
 const pathRe = new RegExp(defs.path.pattern, "u");
 const qnameRe = new RegExp(defs.qname.pattern, "u");
@@ -144,11 +146,41 @@ const cspSources = array(enumOf(["blob:", "data:"]), { min: 1, unique: true });
 const vocabulary = object({ name: kebab, internal: bool }, ["name"]);
 
 const kind = object(
-  { name: kebab, label: str(1, 40), viewer: bool, paramHelper: bool, parser: relPath },
+  { name: kebab, label: str(1, 40), viewer: bool, paramHelper: bool, parser: relPath, tag: kebab },
   ["name", "label", "viewer", "paramHelper"],
   (c, v, p) => {
     if (v.paramHelper === true && !("parser" in v))
       c.add(p, "a kind with paramHelper needs a 'parser'");
+  },
+);
+
+const optionKey = patterned(
+  optionKeyRe,
+  defs.optionKey.maxLength,
+  "'<pack-id>.<name>' in lower-kebab-case, at most 64 characters",
+);
+const choiceValue = patterned(choiceRe, 32, "a lower-case word of letters, digits and '-'");
+
+const option = object(
+  {
+    key: optionKey,
+    label: str(1, 40),
+    type: enumOf(["choice", "toggle"]),
+    choices: array(choiceValue, { min: 2, max: 16, unique: true }),
+    default: (c, v, p) => {
+      if (typeof v !== "string" && typeof v !== "boolean")
+        c.add(p, "must be a string or a boolean");
+    },
+  },
+  ["key", "label", "type", "default"],
+  (c, v, p) => {
+    if (v.type === "choice") {
+      if (!("choices" in v)) c.add(p, "a choice option needs 'choices'");
+      if (typeof v.default !== "string") c.add(`${p}/default`, "must be a string for a choice");
+    } else if (v.type === "toggle") {
+      if ("choices" in v) c.add(`${p}/choices`, "a toggle has no choices");
+      if (typeof v.default !== "boolean") c.add(`${p}/default`, "must be a boolean for a toggle");
+    }
   },
 );
 
@@ -202,6 +234,7 @@ const properties: Record<string, Check> = {
   ]),
   vocabularies: array(vocabulary, { min: 1, max: 64 }),
   kinds: array(kind, { max: 32 }),
+  options: array(option, { max: 16 }),
   conversions: array(conversion, { max: 16 }),
   entries: object({ worker: relPath, page: relPath }, ["worker"]),
   capabilities: object(

@@ -18,7 +18,7 @@
  * Closure loading (PACKS.md section 4.4): which vocabularies the baker must have loaded for a recipe. The page sends the
  * set `S`; the loader adds the transitive dependencies of `S` and the vocabulary `recipe`. Pure: no baker, no store.
  */
-import { CATALOGUE_WIDE_VOCABS, sourceVocabs } from "@forge/ops";
+import { CATALOGUE_WIDE_VOCABS, sourceTags, sourceVocabs } from "@forge/ops";
 import type { Catalogue } from "@forge/ops";
 import { opVocabs } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
@@ -29,6 +29,11 @@ export interface PackView {
   readonly vocabs: ReadonlyMap<string, string>;
   /** The enabled pack ids, closed under `requires`. */
   readonly enabled: readonly string[];
+  /**
+   * Tagged-literal tag -> id of the pack whose kind has it (`kinds[].tag` of the manifests, PACKS.md section 4.4). Absent: no
+   * pack declares a tag.
+   */
+  readonly tags?: ReadonlyMap<string, string>;
 }
 
 export interface ClosureInput {
@@ -63,6 +68,25 @@ export function conversionVocabs(
     const vocab = conversion.op.slice(0, conversion.op.indexOf(":"));
     const pack = packs.vocabs.get(vocab);
     if (pack !== undefined && touched.has(pack)) out.add(vocab);
+  }
+  return out;
+}
+
+/**
+ * The vocabulary that stands for the pack of each tagged-literal tag that the user unit uses (PACKS.md section 4.4). A literal
+ * such as `sym"x^2"` names no vocabulary, so `sourceVocabs` does not find the pack that owns the tag; the loader loads a pack
+ * when one of its vocabularies is asked for, so the first public vocabulary of the owning pack (in name order) is added. A tag
+ * that no enabled pack owns adds nothing: the compiler then reports the unknown tag.
+ */
+export function tagVocabs(source: string, packs: PackView | undefined): ReadonlySet<string> {
+  const out = new Set<string>();
+  if (packs?.tags === undefined || packs.tags.size === 0) return out;
+  for (const tag of sourceTags(source, new Set(packs.tags.keys()))) {
+    const pack = packs.tags.get(tag);
+    if (pack === undefined || !packs.enabled.includes(pack)) continue;
+    const owned = [...packs.vocabs].filter(([, id]) => id === pack).map(([name]) => name);
+    const first = owned.sort()[0];
+    if (first !== undefined) out.add(first);
   }
   return out;
 }
@@ -130,7 +154,11 @@ export function neededVocabs(input: ClosureInput): readonly string[] | "all" {
   for (const v of opVocabs(input.recipe)) {
     if (v !== "user" && (known === null || known.has(v))) s0.add(v);
   }
-  if (input.withoutSource !== true) for (const v of sourceVocabs(input.userSource)) s0.add(v);
+  if (input.withoutSource !== true) {
+    const tags = input.packs?.tags === undefined ? undefined : new Set(input.packs.tags.keys());
+    for (const v of sourceVocabs(input.userSource, tags)) s0.add(v);
+    for (const v of tagVocabs(input.userSource, input.packs)) s0.add(v);
+  }
   for (const v of conversionVocabs(input.catalogue, s0, input.packs)) s0.add(v);
   for (const v of flCallVocabs(input.recipe, input.catalogue)) s0.add(v);
   if (needsAllOfCore(s0)) {

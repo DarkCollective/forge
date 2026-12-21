@@ -22,6 +22,7 @@ import {
   PACK_API,
   RESERVED_PACK_IDS,
 } from "./names.js";
+import { checkOptions } from "./checks/options.js";
 import { structuralProblems } from "./structure.js";
 import type {
   KnownPack,
@@ -53,6 +54,7 @@ export function validateManifest(manifest: unknown, context: ManifestContext = {
   checkId(m, context, add);
   checkVocabularies(m, context, add);
   checkKinds(m, context, add);
+  checkOptions(m, context, add);
   checkRequires(m, context, add);
   checkFiles(m, context, add);
   checkLicences(m, context, add);
