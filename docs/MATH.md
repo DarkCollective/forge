@@ -1,6 +1,6 @@
 # Math platform: kinds, kernel packs and topic packs (design, v2 of SYMBOLIC.md)
 
-Status: approved at Gate M0 on 2026-12-21 for MD1 to MD6, which the owner accepted as recommended (§14). MD7 and MD8 were decided at Gate M2 on 2026-12-21 (with the angle decision, MD19); MD9 to MD18 are still proposed. This document is now the plan (§12). It is work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
+Status: approved at Gate M0 on 2026-12-21 for MD1 to MD6, which the owner accepted as recommended (§14). Gate M2 passed on 2026-12-21 (owner approved); MD7 and MD8 were decided there (with the angle decision, MD19); MD9 to MD18 are still proposed. This document is now the plan (§12). It is work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
 
 It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 to §9 work packages, orchestration and decisions), [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (FL v0.3: §4 the `ext` value, §5 generic words, §6 tagged literals, §11 `charge`), [PACKS.md](PACKS.md) (manifest, kinds, dependency-closure loading, capabilities), [TOOLKIT.md](TOOLKIT.md) (§5.3.1 third-party vocabularies, §6 extension values, §9 the symbolic pack, T56), [RECIPES.md](RECIPES.md) (pipeline JSON, currently v1.3), [UI-TOOLKIT.md](UI-TOOLKIT.md) (viewers, ext parameters) and [UI.md](UI.md) (§4 CSP). Section references to code are to files in this repository as of the date above.
 
@@ -698,6 +698,8 @@ M2.0 writes the manifest with **all** kinds, vocabularies and the `calc` ops dec
 | M2.8 | Optional: numeric eigenvalues of a real symmetric matrix (QR) | `src/prims/eigen.ts`, `vocab/matrix.fth` (part 3) | M2.4 | So | residual bounds; iteration cap |
 
 **Gate M2.** The traces T2 to T5 of §5.7 pass (T1 needs `sym` and waits for Gate M4); branch-cut table reviewed by the owner; `npm run size` shows the pack's budget; production-header page run passes.
+
+**Gate M2 (passed 2026-12-21, owner approved).** The `math` pack has kinds `rat`, `cplx` and `matrix`, linear algebra (M2.4), verbs and mode words (M2.5), 11 `calc` ops (M2.6), and tower and hostile tests (M2.7); M2.8 (eigenvalues) is deferred and optional. Decisions MD7, MD8 and MD19 are recorded in §14. The budget is set from the measured build (PACKS.md §3.5): total 65 000, worker 65 000, page 2 000 bytes gzip, against measured 53 613, 53 537 and 76 (about 20% headroom, rounded up to 1000; the page budget keeps 1000 over the measured page), with room for M2.8.
 
 ### M3: `qty` pack (parallel with M4)
 

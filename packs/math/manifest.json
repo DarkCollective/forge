@@ -51,5 +51,5 @@
   ],
   "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
   "capabilities": { "effects": [] },
-  "budget": { "total": 250000, "worker": 230000, "page": 30000 }
+  "budget": { "total": 65000, "worker": 65000, "page": 2000 }
 }
