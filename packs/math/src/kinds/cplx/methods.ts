@@ -27,8 +27,9 @@
  * Division by a zero divisor (both parts zero) is `E_DIV_ZERO` whatever the family, as core's `/` and the `rat` kind
  * give it. A function of an exact operand with no exact result is `E_RANGE` ("no exact result") in `math.mode` `exact`
  * and a `num` result in `approx` (MATH.md section 5.5); `fpow` is the float word and always approximates. The argument of
- * a trigonometric function is always in radians: `math.angle` applies to a plain number, and a complex argument is not one
- * (its imaginary part has no angle), so the option is read only by `cplx:polar`.
+ * a trigonometric function is always in radians, and so is every result of an inverse function, even one that demotes to
+ * a real: `math.angle` governs real angles (see `rat/angle.ts`), and a complex operand has none, so the option is read by
+ * `cplx:polar` and by `math:arg`, not by these methods.
  */
 import { ForgeError, int, num } from "@forge/lang";
 import type { ExtMethods, GenericWord, PrimitiveContext, Value } from "@forge/lang";

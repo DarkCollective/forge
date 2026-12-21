@@ -31,6 +31,14 @@ import { readMathOptions } from "../../kernel/options.js";
 import type { MathOptions } from "../../kernel/options.js";
 import * as cf from "../cplx/funcs.js";
 import { fromDoubles, result as cplxResult } from "../cplx/value.js";
+import {
+  acosDegrees,
+  asinDegrees,
+  atanDegrees,
+  degreesToRadians,
+  pointDegrees,
+  toUnit,
+} from "./angle.js";
 import { ratText } from "./payload.js";
 import type { RatPayload } from "./payload.js";
 import {
@@ -183,13 +191,17 @@ const atan2: Method = (args, ctx) => {
   if (ops === undefined) return undefined;
   const [y, x] = ops as [Operand, Operand];
   if (y.kind === "num" || x.kind === "num") {
-    return num(Math.atan2(floatOf(y, ctx), floatOf(x, ctx)));
+    const a = readMathOptions(ctx).angle;
+    return num(toUnit(Math.atan2(floatOf(y, ctx), floatOf(x, ctx)), a));
   }
-  // atan2(0, x) is 0 for x >= 0, as the host gives it; below zero it is pi, which has no exact result.
-  if (y.f.n === 0n && x.f.n >= 0n) return intValue(0n, ctx);
+  // atan2(0, x) is 0 for x >= 0, as the host gives it. In degree mode the axes and diagonals are exact too; otherwise
+  // (below zero on the x axis it is pi) there is no exact result.
   const opts = readMathOptions(ctx);
+  const k =
+    opts.angle === "deg" ? pointDegrees(y.f, x.f) : y.f.n === 0n && x.f.n >= 0n ? 0n : undefined;
+  if (k !== undefined) return intValue(k, ctx);
   if (opts.mode === "exact") throw noExact("atan2", `${text(y.f)} and ${text(x.f)}`);
-  return num(Math.atan2(toNum(y.f, ctx), toNum(x.f, ctx)));
+  return num(toUnit(Math.atan2(toNum(y.f, ctx), toNum(x.f, ctx)), opts.angle));
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -320,6 +332,8 @@ interface Fn {
   readonly exact?: (f: Fraction, angle: Angle, ctx: PrimitiveContext) => Value | undefined;
   /** For `sin`, `cos` and `tan`: the operand is an angle, read in the unit of `math.angle`. */
   readonly trig?: boolean;
+  /** For `asin`, `acos` and `atan`: a real result is an angle, returned in the unit of `math.angle`. */
+  readonly inverse?: boolean;
   /**
    * With `math.complex` true, the complex result for an operand outside the real domain where `applies` holds: `fn`
    * evaluated at `x + 0i`, the exact operand taking the side above the cut (MATH.md section 6.1; the table is in
@@ -410,6 +424,16 @@ function trigExact(word: "sin" | "cos" | "tan"): NonNullable<Fn["exact"]> {
   };
 }
 
+/** The exact result of an inverse function: `inDegrees` when set (degree mode), else `inRadians` (0 in either unit). */
+function inverseExact(
+  inRadians: bigint | undefined,
+  inDegrees: bigint | undefined,
+  ctx: PrimitiveContext,
+): Value | undefined {
+  const k = inDegrees ?? inRadians;
+  return k === undefined ? undefined : intValue(k, ctx);
+}
+
 const FNS: Readonly<Record<string, Fn>> = {
   ln: {
     float: Math.log,
@@ -441,28 +465,30 @@ const FNS: Readonly<Record<string, Fn>> = {
   tan: { float: Math.tan, trig: true, exact: trigExact("tan") },
   asin: {
     float: Math.asin,
+    inverse: true,
     domain: unitOnly,
     complex: { applies: outsideUnit, fn: cf.asin },
-    exact: (f, _a, c) => (isZero(f) ? intValue(0n, c) : undefined),
+    exact: (f, a, c) =>
+      inverseExact(isZero(f) ? 0n : undefined, a === "deg" ? asinDegrees(f) : undefined, c),
   },
   acos: {
     float: Math.acos,
+    inverse: true,
     domain: unitOnly,
     complex: { applies: outsideUnit, fn: cf.acos },
-    exact: (f, _a, c) => (isOne(f) ? intValue(0n, c) : undefined),
+    exact: (f, a, c) =>
+      inverseExact(isOne(f) ? 0n : undefined, a === "deg" ? acosDegrees(f) : undefined, c),
   },
-  atan: { float: Math.atan, exact: (f, _a, c) => (isZero(f) ? intValue(0n, c) : undefined) },
+  atan: {
+    float: Math.atan,
+    inverse: true,
+    exact: (f, a, c) =>
+      inverseExact(isZero(f) ? 0n : undefined, a === "deg" ? atanDegrees(f) : undefined, c),
+  },
   sinh: { float: Math.sinh, exact: (f, _a, c) => (isZero(f) ? intValue(0n, c) : undefined) },
   cosh: { float: Math.cosh, exact: (f, _a, c) => (isZero(f) ? intValue(1n, c) : undefined) },
   tanh: { float: Math.tanh, exact: (f, _a, c) => (isZero(f) ? intValue(0n, c) : undefined) },
 };
-
-/** The radians of an angle of `f` degrees, reduced exactly modulo 360 first so a large angle keeps its precision. */
-function degreesToRadians(f: Fraction, ctx: PrimitiveContext): number {
-  const period = 360n * f.d;
-  const r = ((f.n % period) + period) % period;
-  return (toNum({ n: r, d: f.d }, ctx) * Math.PI) / 180;
-}
 
 function transcendental(word: string, fn: Fn): Method {
   return unaryExact((f, ctx) => {
@@ -480,7 +506,7 @@ function transcendental(word: string, fn: Fn): Method {
     const what = fn.trig === true && opts.angle === "deg" ? `${text(f)} degrees` : text(f);
     if (opts.mode === "exact") throw noExact(word, what);
     const x = fn.trig === true && opts.angle === "deg" ? degreesToRadians(f, ctx) : toNum(f, ctx);
-    return num(fn.float(x));
+    return num(fn.inverse === true ? toUnit(fn.float(x), opts.angle) : fn.float(x));
   });
 }
 

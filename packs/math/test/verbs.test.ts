@@ -133,7 +133,7 @@ describe("plain numbers", () => {
   });
   test("plain results do not depend on the options", async () => {
     for (const o of [{}, APPROX, { "math.angle": "deg" }, { "math.complex": false }]) {
-      for (const src of ["-7 math:arg", "5 math:>num", "5 math:exact?", "2.5 math:conj"]) {
+      for (const src of ["7 math:arg", "5 math:>num", "5 math:exact?", "2.5 math:conj"]) {
         expect(await stackOf(src, o)).toBe(await stackOf(src));
       }
     }
@@ -219,13 +219,49 @@ describe("cplx", () => {
     const v = await valueOf('cplx"-2.0-0.0i" math:im');
     expect(Object.is(v.v, -0)).toBe(true);
   });
-  test("arg is atan2 in radians and ignores math.angle", async () => {
+  test("arg is atan2 in radians, and in degrees in deg mode", async () => {
     const want = Math.atan2(2, 1);
     expect(await stackOf('cplx"1+2i" math:arg', APPROX)).toBe(`num:${want}`);
     expect(await stackOf('cplx"1+2i" math:arg', { ...APPROX, "math.angle": "deg" })).toBe(
-      `num:${want}`,
+      `num:${(want * 180) / Math.PI}`,
     );
     expect(await stackOf('cplx"1.0+2.0i" math:arg')).toBe(`num:${want}`);
+    expect(await stackOf('cplx"1.0+2.0i" math:arg', { "math.angle": "deg" })).toBe(
+      `num:${(want * 180) / Math.PI}`,
+    );
+  });
+  test("arg in deg mode is exact on the axes and diagonals of exact points, in both modes", async () => {
+    const DEG = { "math.angle": "deg" };
+    const both = { ...DEG, ...APPROX };
+    for (const [lit, want] of [
+      ['cplx"3+0i"', "int:0"],
+      ['cplx"i"', "int:90"],
+      ['cplx"-2i"', "int:-90"],
+      ['cplx"-1+0i"', "int:180"],
+      ['cplx"1+i"', "int:45"],
+      ['cplx"-1+i"', "int:135"],
+      ['cplx"-1-i"', "int:-135"],
+      ['cplx"1-i"', "int:-45"],
+    ] as const) {
+      expect(await stackOf(`${lit} math:arg`, DEG), lit).toBe(want);
+      expect(await stackOf(`${lit} math:arg`, both), lit).toBe(want);
+    }
+    expect((await errorOf('cplx"1+2i" math:arg', DEG)).code).toBe("E_RANGE");
+    expect(await stackOf('cplx"-1.0+0.0i" math:arg', DEG)).toBe("num:180");
+    expect(await stackOf('cplx"-1.0-0.0i" math:arg', DEG)).toBe("num:-180");
+  });
+  test("arg of a real in deg mode: an exact negative is the int 180, a num is in degrees", async () => {
+    const DEG = { "math.angle": "deg" };
+    expect(await stackOf("-1 math:arg", DEG)).toBe("int:180");
+    expect(await stackOf("7 math:arg", DEG)).toBe("int:0");
+    expect(await stackOf('rat"-1/3" math:arg', DEG)).toBe("int:180");
+    expect(await stackOf('rat"-1/3" math:arg', { ...DEG, ...APPROX })).toBe("int:180");
+    expect(await stackOf('rat"1/3" math:arg', DEG)).toBe("int:0");
+    expect(await stackOf("-2.5 math:arg", DEG)).toBe("num:180");
+    expect(await stackOf("2.5 math:arg", DEG)).toBe("num:0");
+    expect(await stackOf("-1 math:arg")).toBe(`num:${Math.PI}`);
+    expect(await stackOf('rat"-1/3" math:arg', APPROX)).toBe(`num:${Math.PI}`);
+    expect(await stackOf('matrix"[[-1, 2, -5.0]]" math:arg', DEG)).toBe("matrix:[[180, 0, 180.0]]");
   });
   test("arg of an exact non-real number is E_RANGE in exact mode", async () => {
     const e = await errorOf('cplx"1+2i" math:arg');

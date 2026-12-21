@@ -16,12 +16,26 @@ both `num` (a `num` part makes both `num`, MATH.md section 5.5). Text form: `3+4
   (`cplx"3+0i"` is a `cplx`); `cplx:norm` demotes it.
 - **An exact zero is read as `+0`.** On a cut an exact operand takes the side of `+0`: above a horizontal cut, to the
   right of a vertical one (the "continuity from above" of MATH.md section 6.1, the same rule for every cut).
-- **Angles.** `math.angle` is read only by `cplx:polar`. The argument of `sin`, `cos`, `tan` of a complex number is in
-  radians (its imaginary part has no angle).
+- **Angles.** See "Angles" below. A complex operand of `sin`, `cos`, `tan` is in radians (its imaginary part has no
+  angle); `cplx:polar` reads its argument per `math.angle`.
 - **Exactness.** `+ - * /`, `neg`, `pow` with an `int` exponent, `abs` and `sqrt` are exact on exact parts where an exact
   result exists (`abs(3+4i) = 5`, `sqrt(3+4i) = 2+i`, `sqrt(-4+0i) = 2i`). The other functions are approximate; with
   `math.mode` `exact` an exact operand with no exact result is `E_RANGE` ("no exact result"). `fpow` always approximates.
 - **No order.** `compare`, `<`, `min`, `floor`... on a `cplx` are `E_TYPE`.
+
+### Angles (`math.angle`)
+
+`math.angle` (`rad`, the default, or `deg`) is the unit of the real angles a math function reads and returns:
+
+- Read: `sin`, `cos`, `tan` of a `rat`, and the argument of `cplx:polar`.
+- Returned: a real result of `asin`, `acos`, `atan`, `atan2` on a `rat` operand, and of `math:arg` (on a fraction, a
+  complex number, a matrix cell, or a plain number), in degrees in `deg` mode.
+- Exact degrees, in both `math.mode` values: `asin`/`acos` of 0, +-1/2, +-1; `atan` of 0, +-1; `atan2` on the axes and
+  diagonals (`atan2(0, 0)` is 0); `math:arg` of a real or of an exact Gaussian point on an axis or a diagonal (`-1 math:arg`
+  is the `int` 180, `cplx"1+i" math:arg` is 45). Otherwise `E_RANGE` ("no exact result") in exact mode, and in approx mode
+  the `num` `radians * 180 / pi`, computed once.
+- Always radians: any complex result of an inverse function (a `cplx` operand, or a `rat` outside [-1, 1] with
+  `math.complex` true), including one that demotes to a real. Plain-number core words are unaffected by every option.
 
 ### Branch cuts of the principal values (MD8)
 

@@ -8,7 +8,7 @@
 \   math:re      ( x:any -- any )    the real part
 \   math:im      ( x:any -- any )    the imaginary part
 \   math:conj    ( x:any -- any )    the complex conjugate
-\   math:arg     ( x:any -- any )    the principal argument, in radians
+\   math:arg     ( x:any -- any )    the principal argument, in the unit of math.angle
 \   math:mode    ( -- str )          the option math.mode: exact or approx
 \   math:angle   ( -- str )          the option math.angle: rad or deg
 \   math:complex? ( -- bool )        the option math.complex
@@ -40,7 +40,7 @@ IN: math
   x "conj" math:_verb ;
 
 : arg ( x:any -- any )
-  "The principal argument in radians, in (-pi, pi], whatever the option math.angle: it agrees with the imaginary part of ln on both sides of the cut. It is the int 0 for an exact number that is zero or positive, the num 0.0 for a positive num, and pi (a num) for a negative number, where an exact one (a negative fraction, a complex number of exact parts that is not on the positive real axis) has no exact result: in exact mode it is E_RANGE naming math:>num, in approx mode the num. A negative int and a plain num give the num at once. A num -0.0 lies on the negative real axis and gives pi, as ln reads it. A matrix is mapped cell by cell." doc
+  "The principal argument in the unit of the option math.angle: radians in (-pi, pi] (the default) or degrees in (-180, 180]. In radians it agrees with the imaginary part of ln on both sides of the cut. It is the int 0 for an exact number that is zero or positive and the num 0.0 for a positive num. In radians a negative number gives pi (a num), where an exact one (a negative fraction, a complex number of exact parts that is not on the positive real axis) has no exact result: in exact mode it is E_RANGE naming math:>num, in approx mode the num; a negative int and a plain num give the num at once. In degrees an exact number on an axis or a diagonal has an exact result (a negative number is the int 180, 1+i is the int 45), in either mode; any other exact one follows math.mode as above, the num being in degrees. A num -0.0 lies on the negative real axis and gives pi (180 in degrees), as ln reads it. A matrix is mapped cell by cell." doc
   "Math" category
   x "arg" math:_verb ;
 
@@ -50,7 +50,7 @@ IN: math
   math:_mode ;
 
 : angle ( -- str )
-  "The option math.angle of the run: rad (the default) or deg, the unit in which a plain angle is read by the math functions that read one. The inverse functions and math:arg always give radians." doc
+  "The option math.angle of the run: rad (the default) or deg, the unit of the real angles a math function reads (sin, cos, tan, cplx:polar) and returns (asin, acos, atan, atan2, math:arg on a fraction, a complex number or a matrix). A complex result is always in radians." doc
   "Math" category
   math:_angle ;
 

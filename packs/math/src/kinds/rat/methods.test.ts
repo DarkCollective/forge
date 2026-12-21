@@ -735,8 +735,68 @@ describe("the transcendental words", () => {
     expect(
       outcome("sin", [r(1n, 2n)], { options: { "math.mode": "approx", "math.angle": "rad" } }),
     ).toBe(`num:${Math.sin(0.5)}`);
-    // The inverse functions give radians whatever the angle option says (it names the unit of an argument).
-    expect(outcome("atan", [r(1n, 2n)], degApprox)).toBe(`num:${Math.atan(0.5)}`);
+    // The inverse functions give radians in radians mode, and degrees (radians * 180 / pi) in degrees mode.
+    expect(outcome("atan", [r(1n, 2n)], approx)).toBe(`num:${Math.atan(0.5)}`);
+    expect(outcome("atan", [r(1n, 2n)], degApprox)).toBe(`num:${(Math.atan(0.5) * 180) / Math.PI}`);
+  });
+
+  test("math.angle: the inverse functions return degrees in deg mode, exact where the angle is a whole number of degrees", () => {
+    const cases: Array<[string, Value[], string]> = [
+      ["asin", [r(0n)], "int:0"],
+      ["asin", [r(1n, 2n)], "int:30"],
+      ["asin", [r(-1n, 2n)], "int:-30"],
+      ["asin", [r(1n)], "int:90"],
+      ["asin", [r(-1n)], "int:-90"],
+      ["acos", [r(1n)], "int:0"],
+      ["acos", [r(1n, 2n)], "int:60"],
+      ["acos", [r(0n)], "int:90"],
+      ["acos", [r(-1n, 2n)], "int:120"],
+      ["acos", [r(-1n)], "int:180"],
+      ["atan", [r(0n)], "int:0"],
+      ["atan", [r(1n)], "int:45"],
+      ["atan", [r(-1n)], "int:-45"],
+      ["atan2", [r(0n), r(5n)], "int:0"],
+      ["atan2", [r(0n), r(0n)], "int:0"],
+      ["atan2", [r(0n), r(-5n)], "int:180"],
+      ["atan2", [r(3n), r(0n)], "int:90"],
+      ["atan2", [r(-3n), r(0n)], "int:-90"],
+      ["atan2", [r(2n), r(2n)], "int:45"],
+      ["atan2", [r(1n, 2n), r(-1n, 2n)], "int:135"],
+      ["atan2", [r(-2n), r(-2n)], "int:-135"],
+      ["atan2", [r(-1n), r(1n)], "int:-45"],
+    ];
+    for (const [word, args, want] of cases) {
+      expect(outcome(word as GenericWord, args, deg), `${word} exact`).toBe(want);
+      expect(outcome(word as GenericWord, args, degApprox), `${word} approx`).toBe(want);
+    }
+    // No exact result: E_RANGE in exact mode, the num in degrees in approx mode.
+    expect(outcome("asin", [r(1n, 3n)], deg)).toBe("error E_RANGE");
+    expect(outcome("atan", [r(2n)], deg)).toBe("error E_RANGE");
+    expect(outcome("atan2", [r(1n), r(2n)], deg)).toBe("error E_RANGE");
+    expect(outcome("asin", [r(1n, 3n)], degApprox)).toBe(
+      `num:${(Math.asin(1 / 3) * 180) / Math.PI}`,
+    );
+    expect(outcome("acos", [r(1n, 3n)], degApprox)).toBe(
+      `num:${(Math.acos(1 / 3) * 180) / Math.PI}`,
+    );
+    expect(outcome("atan2", [r(1n), r(2n)], degApprox)).toBe(
+      `num:${(Math.atan2(1, 2) * 180) / Math.PI}`,
+    );
+  });
+
+  test("a complex result of an inverse function stays in radians in deg mode", () => {
+    expect(outcome("asin", [r(2n)], degApprox)).toBe(outcome("asin", [r(2n)], approx));
+    expect(outcome("acos", [r(-3n)], degApprox)).toBe(outcome("acos", [r(-3n)], approx));
+    expect(outcome("asin", [r(2n)], degApprox)).toMatch(/^cplx:/);
+  });
+
+  test("radians mode is unchanged: the inverse functions give radians, exact only where they did", () => {
+    expect(outcome("asin", [r(1n, 2n)])).toBe("error E_RANGE");
+    expect(outcome("asin", [r(1n, 2n)], approx)).toBe(`num:${Math.asin(0.5)}`);
+    expect(outcome("atan2", [r(2n), r(2n)])).toBe("error E_RANGE");
+    expect(outcome("atan2", [r(2n), r(2n)], approx)).toBe(`num:${Math.atan2(2, 2)}`);
+    expect(outcome("atan2", [r(0n), r(-1n)], approx)).toBe(`num:${Math.PI}`);
+    expect(outcome("acos", [r(1n)])).toBe("int:0");
   });
 });
 

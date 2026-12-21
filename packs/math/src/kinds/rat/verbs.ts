@@ -19,12 +19,12 @@
  * plain-number behaviour of its own (`ctx.verb` with no `ext` operand is `E_TYPE`), so the rules for an `int` and a
  * `num` are here, in `scalarVerb`, for the three kinds' verbs and for the public words of `vocab/math.fth` to share.
  *
- * `arg` decision (MD8): the argument is always in radians and never reads `math.angle` (as the inverse functions of
- * M2.1 and M2.2); the unit option applies only where a plain angle is read. `arg` is exact only where it is 0: an exact
- * operand that is zero or positive gives the `int` 0. The argument of a negative exact operand is pi, which has no
- * exact form, so it follows the transcendental functions: in exact mode `E_RANGE` ("no exact result", naming
- * `math:>num`), in approx mode the `num` pi. A plain `num` operand is already approximate and always gives a `num`; a
- * plain `int` follows the core rule for plain numbers (it gives the `num` pi, whatever the mode). The argument of a
+ * `arg` decision (MD8, MD19): the argument is in the unit of `math.angle` (`angle.ts`). In radians `arg` is exact only
+ * where it is 0: an exact operand that is zero or positive gives the `int` 0. The argument of a negative exact operand is
+ * pi, which has no exact form, so it follows the transcendental functions: in exact mode `E_RANGE` ("no exact result",
+ * naming `math:>num`), in approx mode the `num` pi. A plain `num` operand is already approximate and always gives a
+ * `num`; a plain `int` gives the `num` pi, whatever the mode. In degrees a negative exact number (and a negative `int`)
+ * is the `int` 180 in both modes, and a negative `num` is the `num` 180. The argument of a
  * `num` is that of its lift `x + 0i`, as `ln` reads it: `-0.0` is on the negative real axis, so it gives pi; `+0.0` gives 0.
  */
 import { ForgeError, bool, int, num } from "@forge/lang";
@@ -54,7 +54,9 @@ export function noExactArg(what: string): ForgeError {
  * place where the argument of a negative exact number is decided.
  */
 export function negativeExactArg(what: string, ctx: PrimitiveContext): Value {
-  if (readMathOptions(ctx).mode === "exact") throw noExactArg(what);
+  const opts = readMathOptions(ctx);
+  if (opts.angle === "deg") return int(180);
+  if (opts.mode === "exact") throw noExactArg(what);
   return num(Math.PI);
 }
 
@@ -76,9 +78,10 @@ export function scalarVerb(name: VerbName, x: Value, ctx: PrimitiveContext): Val
     case "im":
       return isInt ? int(0) : num(0);
     case "arg": {
-      if (isInt) return n >= 0n ? int(0) : num(Math.PI);
+      const deg = readMathOptions(ctx).angle === "deg";
+      if (isInt) return n >= 0n ? int(0) : deg ? int(180) : num(Math.PI);
       const v = x.v as number;
-      return v > 0 || Object.is(v, 0) ? num(0) : num(Math.PI);
+      return v > 0 || Object.is(v, 0) ? num(0) : num(deg ? 180 : Math.PI);
     }
   }
 }

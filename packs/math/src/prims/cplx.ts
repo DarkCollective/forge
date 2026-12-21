@@ -26,6 +26,7 @@
 import { ForgeError, definePrimitive, registerExtKind } from "@forge/lang";
 import type { PrimitiveContext, PrimitiveDef, Value } from "@forge/lang";
 import { readMathOptions } from "../kernel/options.js";
+import { radiansOf } from "../kinds/rat/angle.js";
 import { cplxKind } from "../kinds/cplx/kind.js";
 import type { CplxPayload } from "../kinds/cplx/kind.js";
 import {
@@ -78,11 +79,6 @@ function noExact(what: string): ForgeError {
   });
 }
 
-/** `theta` in radians from `theta` in the unit of `math.angle`, an angle in degrees reduced modulo 360 first. */
-function radians(theta: number, angle: "rad" | "deg"): number {
-  return angle === "deg" ? ((theta % 360) * Math.PI) / 180 : theta;
-}
-
 export const primitives: readonly PrimitiveDef[] = [
   definePrimitive(
     "cplx",
@@ -124,7 +120,7 @@ export const primitives: readonly PrimitiveDef[] = [
       }
       ctx.charge(32);
       const modulus = partToNumber(a.re, ctx);
-      const x = radians(partToNumber(t.re, ctx), angle);
+      const x = radiansOf(partToNumber(t.re, ctx), angle);
       // `+ 0` turns a `-0` into `+0`: the sign of a zero has no meaning for a number given by modulus and argument.
       return fromDoubles(modulus * Math.cos(x) + 0, modulus * Math.sin(x) + 0);
     },

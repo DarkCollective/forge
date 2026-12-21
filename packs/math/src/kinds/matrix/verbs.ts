@@ -19,7 +19,7 @@
  * vector flag: a cell that is a plain `int` or `num` takes the rules of `scalarVerb` (`ctx.verb` is `E_TYPE` for it), any
  * other cell goes through `ctx.verb`, so a `rat` or `cplx` cell is answered by its own kind. `exact?` is a `bool`: true
  * only if every cell is exact (the first inexact cell ends the scan). There is no conjugate transpose here: `conj` is
- * cellwise, and `matrix:transpose` composes with it. `arg` maps cellwise, in radians, per the rules of `rat/verbs.ts`.
+ * cellwise, and `matrix:transpose` composes with it. `arg` maps cellwise, in the unit of `math.angle`, per the rules of `rat/verbs.ts`.
  * A verb on a matrix charges one step for each cell that is a plain number; `ctx.verb` charges its own.
  */
 import { ForgeError, bool } from "@forge/lang";
