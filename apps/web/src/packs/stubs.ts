@@ -34,6 +34,7 @@ export interface StubPack {
     readonly name: string;
     readonly viewer: boolean;
     readonly paramHelper: boolean;
+    readonly tag?: string;
   }[];
   readonly loadPage: (() => Promise<unknown>) | undefined;
   /** The vocabularies of the pack, for the help pages of their ops. */

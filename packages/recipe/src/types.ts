@@ -464,6 +464,10 @@ export interface PackIndex {
   readonly vocabs: ReadonlyMap<string, string>;
   /** Option key -> id of the pack that declares it, for every pack this build knows (v1.4). Absent: none. */
   readonly options?: ReadonlyMap<string, string>;
+  /** The declarations behind `options`, for every known pack, each with its `pack` (v1.4). The page filters them by `enabled`. */
+  readonly optionDecls?: readonly CatalogueOptionView[];
+  /** Tagged-literal tag -> id of the pack whose kind has it, for every pack this build knows (`kinds[].tag`, PACKS.md section 4.4). */
+  readonly tags?: ReadonlyMap<string, string>;
   /** Ids of the packs whose vocabularies are in the catalogue being used. */
   readonly enabled: ReadonlySet<string>;
 }

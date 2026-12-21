@@ -40,7 +40,7 @@ import { EMPTY_DOC, loadDoc, saveDoc } from "./store.js";
 import type { PackRecord, PacksDoc } from "./store.js";
 
 /** What the manager reads of a pack of the build: the generated `PackInfo`, in the parts it uses. */
-export interface ManagedPack extends PackFacts, StubPack {
+export interface ManagedPack extends Omit<PackFacts, "kinds">, StubPack {
   readonly name: string;
   readonly fragments: () => Promise<{ readonly catalogue: string }>;
 }

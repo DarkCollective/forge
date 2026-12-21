@@ -18,7 +18,7 @@
  * The pack states and the enabled set (PACKS.md sections 4.1, 5.3 and 7.3). Pure: the build's registry, the stored
  * document and the failures of this session go in, the status of every pack and the enabled set come out.
  */
-import type { PackIndex } from "@forge/recipe";
+import type { CatalogueOptionView, PackIndex } from "@forge/recipe";
 import type { PackStatus } from "../state/types.js";
 import type { PackRecord, PacksDoc } from "./store.js";
 
@@ -29,6 +29,20 @@ export interface PackFacts {
   readonly channel: "stable" | "internal";
   readonly requires: readonly string[];
   readonly vocabularies: readonly { readonly name: string; readonly internal: boolean }[];
+  /** The kinds of the pack; only the tagged-literal `tag` is read here (closure loading, PACKS.md section 4.4). */
+  readonly kinds?: readonly {
+    readonly name: string;
+    readonly viewer: boolean;
+    readonly paramHelper: boolean;
+    readonly tag?: string;
+  }[];
+  /** The pipeline options the pack declares (RECIPES.md section 3.1). */
+  readonly options?: readonly {
+    readonly key: string;
+    readonly type: "choice" | "toggle";
+    readonly choices?: readonly string[];
+    readonly default: string | boolean;
+  }[];
   readonly capabilities: {
     readonly effects: readonly string[];
     readonly csp: Readonly<Record<string, readonly string[]>>;
@@ -170,8 +184,22 @@ export function createPackIndex(
   enabled: ReadonlySet<string>,
 ): PackIndex {
   const vocabs = new Map<string, string>();
+  const options = new Map<string, string>();
+  const optionDecls: CatalogueOptionView[] = [];
+  const tags = new Map<string, string>();
   for (const pack of packs) {
     for (const v of pack.vocabularies) if (!v.internal) vocabs.set(v.name, pack.id);
+    for (const o of pack.options ?? []) {
+      options.set(o.key, pack.id);
+      optionDecls.push({
+        key: o.key,
+        pack: pack.id,
+        type: o.type,
+        ...(o.choices === undefined ? {} : { choices: o.choices }),
+        default: o.default,
+      });
+    }
+    for (const k of pack.kinds ?? []) if (k.tag !== undefined) tags.set(k.tag, pack.id);
   }
-  return { vocabs, enabled };
+  return { vocabs, enabled, options, optionDecls, tags };
 }

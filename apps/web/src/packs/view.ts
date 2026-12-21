@@ -18,7 +18,7 @@
  * What the rest of the app reads of the pack state (PACKS.md sections 5.3 and 5.4). Pure: no registry, no store, no DOM.
  */
 import type { Catalogue } from "@forge/ops";
-import type { PackIndex } from "@forge/recipe";
+import type { CatalogueOptionView, PackIndex } from "@forge/recipe";
 import { recipeView } from "../bake/recipe-view.js";
 import type { PackView } from "../bake/closure.js";
 import type { AppState, PacksState } from "../state/types.js";
@@ -39,13 +39,24 @@ export const INITIAL_PACKS: PacksState = Object.freeze({
  * version when a pack is on (decision PK9), and the catalogue itself otherwise, so a build with packs off behaves as
  * it did before packs. `undefined` until the catalogue is ready.
  */
-export function recipeCatalogue(state: AppState): Catalogue | undefined {
+export function recipeCatalogue(state: AppState): (Catalogue & CatalogueOptions) | undefined {
   const c = state.catalogue;
   if (c.status !== "ready") return undefined;
-  const { enabled, coreVersion } = state.packs;
-  return enabled.length === 0 || coreVersion === null
-    ? c.catalogue
-    : recipeView(c.catalogue, coreVersion);
+  const { enabled, coreVersion, index } = state.packs;
+  const base =
+    enabled.length === 0 || coreVersion === null
+      ? c.catalogue
+      : recipeView(c.catalogue, coreVersion);
+  // The pipeline options (RECIPES.md section 3.1, v1.4) of the enabled packs: what `validateRecipe` checks `options` against.
+  const options = (index?.optionDecls ?? []).filter(
+    (o) => o.pack !== undefined && index?.enabled.has(o.pack),
+  );
+  return options.length === 0 ? base : { ...base, options };
+}
+
+/** The `options` member that the recipe layer reads from its catalogue view. */
+interface CatalogueOptions {
+  readonly options?: readonly CatalogueOptionView[];
 }
 
 /** The `packs` option of the recipe layer: present only when the build has packs. */
@@ -57,5 +68,7 @@ export function packOptions(state: AppState): { readonly packs?: PackIndex } {
 /** What the bake controller needs (closure loading, PACKS.md section 4.4). */
 export function packView(state: AppState): PackView {
   const { index, enabled } = state.packs;
-  return index === null ? { vocabs: new Map(), enabled: [] } : { vocabs: index.vocabs, enabled };
+  return index === null
+    ? { vocabs: new Map(), enabled: [] }
+    : { vocabs: index.vocabs, enabled, ...(index.tags === undefined ? {} : { tags: index.tags }) };
 }
