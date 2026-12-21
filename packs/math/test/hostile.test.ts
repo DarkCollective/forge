@@ -53,6 +53,8 @@ beforeAll(async () => {
 
 /** Wall-clock bound of one parse. The slowest case measured is a few milliseconds; the margin is for a loaded CI box. */
 const PARSE_BOUND_MS = 250;
+/** Safety net for runs that end on a deterministic step or value limit: it only catches a hang, never a slow box. */
+const SAFETY_MS = 30_000;
 const timings: { name: string; ms: number }[] = [];
 
 function timed<T>(name: string, f: () => T, bound = PARSE_BOUND_MS): T {
@@ -473,7 +475,7 @@ describe("huge exponents are refused before they are computed, and the cheap one
       "-1180591620717411303424",
       `${10n ** 40n}`,
     ]) {
-      const r = await timedAsync(`rat pow ${e}`, () => run(`${rat} ${e} pow`), 500);
+      const r = await timedAsync(`rat pow ${e}`, () => run(`${rat} ${e} pow`), SAFETY_MS);
       expect(codeOf(r), e).toBe("E_LIMIT_VALUE");
       expect(r.steps, e).toBeLessThan(10);
     }
@@ -507,7 +509,7 @@ describe("huge exponents are refused before they are computed, and the cheap one
       'matrix"[[1, 1], [1, 0]]" 1000000000000 pow',
       'matrix"[[1, 1], [1, 0]]" -1000000 pow',
     ]) {
-      const a = await timedAsync(src, () => run(src), 1000);
+      const a = await timedAsync(src, () => run(src), SAFETY_MS);
       const b = await run(src);
       expect(codeOf(a), src).toBe("E_LIMIT_VALUE");
       expect(b.steps, src).toBe(a.steps);
@@ -559,7 +561,7 @@ describe("det and inv at the 64 by 64 cap with large entries stop deterministica
         const [a, b] = await timedAsync(
           `${word} ${maxSteps}`,
           () => sameTwice(word, { stack: [wide], limits: { maxSteps } }),
-          3000,
+          SAFETY_MS,
         );
         expect(codeOf(a), `${word} ${maxSteps}`).toBe("E_LIMIT_STEPS");
         expect(b.steps).toBe(a.steps);
@@ -576,7 +578,7 @@ describe("det and inv at the 64 by 64 cap with large entries stop deterministica
       const [a, b] = await timedAsync(
         `${word} maxIntBits`,
         () => sameTwice(word, { stack: [mid], limits: { maxIntBits: 4096 } }),
-        3000,
+        SAFETY_MS,
       );
       expect(codeOf(a), word).toBe("E_LIMIT_VALUE");
       expect(b.steps).toBe(a.steps);
@@ -588,7 +590,7 @@ describe("det and inv at the 64 by 64 cap with large entries stop deterministica
     const [a, b] = await timedAsync(
       "det wide default",
       () => sameTwice("matrix:det", { stack: [wide] }),
-      5000,
+      SAFETY_MS,
     );
     expect(codeOf(a)).toBe("E_LIMIT_STEPS");
     expect(b.steps).toBe(a.steps);
@@ -610,7 +612,7 @@ describe("det and inv at the 64 by 64 cap with large entries stop deterministica
     const [u, v] = await timedAsync(
       "det 32x32 wide untrusted",
       () => sameTwice("matrix:det", { stack: [mid], limits: UNTRUSTED_LIMITS }),
-      5000,
+      SAFETY_MS,
     );
     // The entries outgrow the untrusted maxIntBits before the steps run out: either limit ends it, at a fixed step.
     expect(["E_LIMIT_STEPS", "E_LIMIT_VALUE"]).toContain(codeOf(u));
@@ -622,7 +624,7 @@ describe("det and inv at the 64 by 64 cap with large entries stop deterministica
     const [a, b] = await timedAsync(
       "det narrow",
       () => sameTwice("matrix:det", { stack: [narrow] }),
-      5000,
+      SAFETY_MS,
     );
     expect(a.ok).toBe(true);
     expect(b.steps).toBe(a.steps);
@@ -634,7 +636,11 @@ describe("det and inv at the 64 by 64 cap with large entries stop deterministica
   // 10 million steps, where det needs about 2 million. The largest square matrix of section 5.6 therefore cannot be
   // inverted by default unless it is sparse; pinned here so a change to the cost model is noticed.
   test("inv of a dense 64x64 of 8-bit entries exceeds the default step budget (a known cost, pinned)", async () => {
-    const r = await timedAsync("inv narrow", () => run("matrix:inv", { stack: [narrow] }), 5000);
+    const r = await timedAsync(
+      "inv narrow",
+      () => run("matrix:inv", { stack: [narrow] }),
+      SAFETY_MS,
+    );
     expect(codeOf(r)).toBe("E_LIMIT_STEPS");
   });
 
