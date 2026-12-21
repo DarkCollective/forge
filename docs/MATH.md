@@ -1,6 +1,6 @@
 # Math platform: kinds, kernel packs and topic packs (design, v2 of SYMBOLIC.md)
 
-Status: draft, 2026-12-21, proposal for Gate M0. Nothing in it is decided: every decision of §14 is marked proposed. This is work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It is documentation only. When the owner approves it at Gate M0, it supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11), whose status line then says so.
+Status: approved at Gate M0 on 2026-12-21 for MD1 to MD6, which the owner accepted as recommended (§14). MD7 to MD18 are still proposed. This document is now the plan (§12). It is work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
 
 It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 to §9 work packages, orchestration and decisions), [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (FL v0.3: §4 the `ext` value, §5 generic words, §6 tagged literals, §11 `charge`), [PACKS.md](PACKS.md) (manifest, kinds, dependency-closure loading, capabilities), [TOOLKIT.md](TOOLKIT.md) (§5.3.1 third-party vocabularies, §6 extension values, §9 the symbolic pack, T56), [RECIPES.md](RECIPES.md) (pipeline JSON, currently v1.3), [UI-TOOLKIT.md](UI-TOOLKIT.md) (viewers, ext parameters) and [UI.md](UI.md) (§4 CSP). Section references to code are to files in this repository as of the date above.
 
@@ -271,7 +271,7 @@ User-written generic words stay out (LANGUAGE-0.3.md §5.4). No new tag, no glob
 
 **Containment rule.** A kind may hold, inside its payload, only values of kinds **below it** in the tower, plus `int` and `num`. `matrix` is the one container of scalars of any kind below it, and a matrix never holds a matrix. This is what makes the decline rule of §5.3 terminate: a method that lifts an operand only ever calls generic words on lower kinds.
 
-### 5.2 The kind order (MD3, proposed)
+### 5.2 The kind order (MD3, decided 2026-12-21)
 
 One total order, defined by this document and published as `ExtKind.rank` (§4.5):
 
@@ -653,7 +653,7 @@ M0 spec --> M1 language --> M2 math --> M3 qty ----+--> M4 symbolic --> M5 topic
 |---|---|---|---|---|---|
 | M0 | MATH.md; the status line of SYMBOLIC.md; a pointer in TOOLKIT §9.3 | `docs/MATH.md`, one line each in `docs/SYMBOLIC.md` and `docs/TOOLKIT.md` | none | So | Statements about current code and docs are checked against the source; committed on `wp/m0-math-spec` |
 
-**Gate M0.** The owner decides MD1 to MD6 (and MD7 to MD18 as they wish). Approval resumes the work superseding T56, authorises the frozen-contract changes of §4 and §15, and turns this document from proposal to plan. No M1 work starts before it.
+**Gate M0 (passed 2026-12-21).** The owner accepted MD1 to MD6 as recommended (MD7 to MD18 stay open). Approval resumes the work superseding T56 for math, authorises the frozen-contract changes of §4 and §15, and turns this document from proposal to plan. M1 may start.
 
 ### M1: language (frozen-contract changes; all Sonnet)
 
@@ -792,9 +792,11 @@ What stands from SYMBOLIC.md: the representation (§3.2), canonical form C1 as C
 
 ## 14. Decisions and open questions
 
-All entries are **proposed**, none decided. MD1 to MD6 are the decisions the owner asked to have written with options. MD7 onward are the further questions this specification found.
+MD1 to MD6 were decided at Gate M0 on 2026-12-21: the owner accepted each as recommended (marked under each heading; the options and reasoning are kept as the record). MD7 onward are **proposed**, none decided: the further questions this specification found.
 
 ### MD1. Resume symbolic and math now, superseding T56
+
+**Decided (owner, 2026-12-21): as recommended.**
 
 T56 (2026-11-24) deferred symbolic math until after Relix. Relix has since been built (PACKS.md status; TOOLKIT §13.6 Gate T4 note).
 
@@ -804,11 +806,15 @@ T56 (2026-11-24) deferred symbolic math until after Relix. Relix has since been 
 
 ### MD2. Three kernel packs or one
 
+**Decided (owner, 2026-12-21): as recommended.**
+
 - **A. Three: `math`, `qty`, `symbolic` (recommended).** Independent cost and use (§3.1), parallel M3 and M4, smaller budgets, the kind tower mirrored by the dependency graph.
 - B. One `symbolic` pack owning all five kinds, as PACKS.md §1.4 plans today. One manifest and one enable switch; a user of matrices pays for the CAS; no parallelism between M3 and M4; the pack becomes the largest first-party pack.
 - C. Two: `math` (with `qty`) and `symbolic`. Compromise if the owner wants fewer switches; `qty` then needs `math`'s release cadence.
 
 ### MD3. The kind order
+
+**Decided (owner, 2026-12-21): as recommended.**
 
 - **A. `rat < cplx < qty < sym < matrix`, ranks 10 to 50, with `dec` reserved at 5 (recommended).** Containment drives it (§5.2): each kind holds only lower kinds, `matrix` holds any scalar.
 - B. `rat < cplx < matrix < qty < sym`: matrices of symbols become `sym` of matrices. Rejected in this draft: a `sym` would have to hold a `matrix` leaf and every matrix operation would exist twice.
@@ -816,17 +822,23 @@ T56 (2026-11-24) deferred symbolic math until after Relix. Relix has since been 
 
 ### MD4. Rule sets as explicit values, or manifest contributions
 
+**Decided (owner, 2026-12-21): as recommended.**
+
 - **A. Explicit values (recommended).** `symlib` and `unitlib` values, merged in FL (§7). Deterministic, pipeline-local, compatible with PACKS.md §5.1's fragment invariant and with third-party FL-only packs.
 - B. Manifest contributions (a pack lists rule files that the kernel merges when the pack is enabled). Words like `simplify` improve automatically, as the HP 48 libraries did, but behaviour depends on the enabled set, breaking the fragment invariant and shared pipelines; and third parties could not use it (no manifest).
 - C. Both: explicit by default, plus an ambient "all enabled libraries" word that is excluded from pipelines. Adds a hidden-state path to the platform; not recommended.
 
 ### MD5. Third-party packs stay FL-only; a topic that needs a new kind is first-party
 
+**Decided (owner, 2026-12-21): as recommended.**
+
 - **A. Yes (recommended).** Matches TOOLKIT §5.3.1 and PACKS.md §1.2. A topic pack owning no kind and no primitive is checkable by a build rule (M5.0). Topics that need a kind (polynomials as a kind, finite-field elements, graphs) are first-party, take a rank in the tower (a gap in §5.2) and need a MATH.md amendment.
 - B. Allow a registered third-party pack with kinds. Contradicts T7 and the CSP model (same-origin code only).
 - C. Allow third parties to define *data-only* kinds (a record schema with a text form) that the VM treats as `ext` without TypeScript. Adds a new kind-definition language; not proposed.
 
 ### MD6. Arbitrary-precision decimal kind `dec`
+
+**Decided (owner, 2026-12-21): as recommended.**
 
 - **A. Defer; reserve the name and rank 5 (recommended).** `rat` is exact for every decimal, and core already has the `decimal` and `arith` text operations (exact decimal text arithmetic, rounding to a number of places). A `dec` kind would add rounding modes and fixed-point output, which only the `finance` pack is likely to want.
 - B. Plan it now as a fourth kind of `math`, below `rat` (it lifts exactly into `rat`), with a digit cap and rounding modes.

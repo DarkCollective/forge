@@ -529,7 +529,7 @@ Forge publishes a single-file, dependency-free runtime bundle, `@forge/embed` (l
 
 ## 9. The symbolic pack
 
-**Deferred (T56).** The symbolic pack is a future goal. This section is kept as the design for when it resumes.
+**Deferred (T56).** The symbolic pack is a future goal. This section is kept as the design for when it resumes. It resumed on 2026-12-21 under [MATH.md](MATH.md) (Gate M0, MD1), which replaces §9.2 and §9.3 and the §13.7 table; this section stays as the record.
 
 ### 9.1 Integral or plugin?
 
@@ -827,7 +827,7 @@ The R-rows are refined in RELIX.md §15, which holds the files, sizes and "done 
 
 ### 13.7 Phase T5: symbolic pack
 
-**Deferred (T56).** Future goal; off the critical path. The rows are kept for when it resumes.
+**Deferred (T56).** Future goal; off the critical path. The rows are kept for when it resumes. The symbolic work resumed on 2026-12-21 under [MATH.md](MATH.md) (Gate M0, MD1), which replaces this table; the rows stay as the record.
 
 | WP | Deliverable | Owns | Depends on | Agent | Done when |
 |---|---|---|---|---|---|
