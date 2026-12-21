@@ -102,9 +102,8 @@ describe("options through the page's validator", () => {
     const { setEnabled, issues, store } = setup();
     setEnabled([]);
     expect(issues({ "mathy.angle": "deg" })).toEqual(["pack-not-enabled /options/mathy.angle"]);
-    expect(recipeCatalogue(store.get())).toBe(
-      store.get().catalogue.status === "ready" ? store.get().catalogue.catalogue : undefined,
-    );
+    const c = store.get().catalogue;
+    expect(recipeCatalogue(store.get())).toBe(c.status === "ready" ? c.catalogue : undefined);
   });
 });
 
