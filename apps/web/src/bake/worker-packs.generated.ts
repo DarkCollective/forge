@@ -25,6 +25,15 @@ export interface WorkerPackConversion {
   readonly atEnd?: true;
 }
 
+/** A pipeline option a pack declares, as the worker knows it (RECIPES.md section 3.1). */
+export interface WorkerPackOption {
+  readonly key: string;
+  readonly label: string;
+  readonly type: "choice" | "toggle";
+  readonly choices?: readonly string[];
+  readonly default: string | boolean;
+}
+
 /** What the bake and console workers know about a pack of this build (PACKS.md section 3.3). */
 export interface WorkerPackEntry {
   readonly id: string;
@@ -33,6 +42,10 @@ export interface WorkerPackEntry {
   /** The vocabularies marked `internal`: helper spaces that are never in the catalogue. */
   readonly internalVocabularies: readonly string[];
   readonly kinds: readonly string[];
+  /** The tagged-literal tags of the pack's kinds (`kinds[].tag`), each with the kind it makes. */
+  readonly tags: readonly { readonly tag: string; readonly kind: string }[];
+  /** The pipeline options the pack declares. */
+  readonly options: readonly WorkerPackOption[];
   readonly effects: readonly string[];
   readonly conversions: readonly WorkerPackConversion[];
   /** Imports the pack's worker entry. */
@@ -46,6 +59,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     vocabularies: ["ar", "bson", "cpio", "elf", "ion", "macho", "pe", "thrift"],
     internalVocabularies: [],
     kinds: [],
+    tags: [],
+    options: [],
     effects: [],
     conversions: [],
     load: () => import("@forge/pack-binfmt/worker"),
@@ -68,6 +83,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     ],
     internalVocabularies: ["cautil", "gf"],
     kinds: [],
+    tags: [],
+    options: [],
     effects: [],
     conversions: [],
     load: () => import("@forge/pack-cryptanalysis/worker"),
@@ -91,6 +108,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     ],
     internalVocabularies: ["idutil"],
     kinds: [],
+    tags: [],
+    options: [],
     effects: [],
     conversions: [],
     load: () => import("@forge/pack-identifiers/worker"),
@@ -101,6 +120,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     vocabularies: ["uuencode", "xxencode", "yenc"],
     internalVocabularies: [],
     kinds: [],
+    tags: [],
+    options: [],
     effects: [],
     conversions: [],
     load: () => import("@forge/pack-legacy-text/worker"),
@@ -135,6 +156,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     ],
     internalVocabularies: ["machutil"],
     kinds: [],
+    tags: [],
+    options: [],
     effects: [],
     conversions: [],
     load: () => import("@forge/pack-machines/worker"),
@@ -145,6 +168,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     vocabularies: ["gost-mac", "gost28147", "gost3410", "sm2", "sm4"],
     internalVocabularies: [],
     kinds: [],
+    tags: [],
+    options: [],
     effects: [],
     conversions: [],
     load: () => import("@forge/pack-national-crypto/worker"),
@@ -155,6 +180,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     vocabularies: ["relix"],
     internalVocabularies: [],
     kinds: ["relation", "relix-expr"],
+    tags: [],
+    options: [],
     effects: [],
     conversions: [
       { from: "table", to: "relation", op: "relix:from" },
@@ -168,6 +195,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     vocabularies: ["bitplane", "snow", "zerowidth"],
     internalVocabularies: [],
     kinds: [],
+    tags: [],
+    options: [],
     effects: [],
     conversions: [],
     load: () => import("@forge/pack-stego/worker"),
@@ -178,6 +207,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     vocabularies: ["codepoint", "confusable", "ucd", "ucdconf", "ucdlib"],
     internalVocabularies: ["ucd", "ucdconf", "ucdlib"],
     kinds: [],
+    tags: [],
+    options: [],
     effects: [],
     conversions: [],
     load: () => import("@forge/pack-unicode-data/worker"),

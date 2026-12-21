@@ -27,6 +27,17 @@ export interface PackKindInfo {
   readonly label: string;
   readonly viewer: boolean;
   readonly paramHelper: boolean;
+  /** The tagged-literal tag of the kind, when the manifest declares one (PACKS.md section 4.4). */
+  readonly tag?: string;
+}
+
+/** A pipeline option the pack declares (RECIPES.md section 3.1). */
+export interface PackOptionInfo {
+  readonly key: string;
+  readonly label: string;
+  readonly type: "choice" | "toggle";
+  readonly choices?: readonly string[];
+  readonly default: string | boolean;
 }
 
 export interface PackConversionInfo {
@@ -55,6 +66,7 @@ export interface PackInfo {
   readonly requires: readonly string[];
   readonly vocabularies: readonly PackVocabularyInfo[];
   readonly kinds: readonly PackKindInfo[];
+  readonly options: readonly PackOptionInfo[];
   readonly conversions: readonly PackConversionInfo[];
   readonly capabilities: {
     readonly effects: readonly string[];
@@ -97,6 +109,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "thrift", internal: false },
     ],
     kinds: [],
+    options: [],
     conversions: [],
     capabilities: { effects: [], csp: {} },
     fragments: () =>
@@ -138,6 +151,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "gf", internal: true },
     ],
     kinds: [],
+    options: [],
     conversions: [],
     capabilities: { effects: [], csp: {} },
     fragments: () =>
@@ -180,6 +194,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "vin", internal: false },
     ],
     kinds: [],
+    options: [],
     conversions: [],
     capabilities: { effects: [], csp: {} },
     fragments: () =>
@@ -212,6 +227,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "yenc", internal: false },
     ],
     kinds: [],
+    options: [],
     conversions: [],
     capabilities: { effects: [], csp: {} },
     fragments: () =>
@@ -265,6 +281,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "typex", internal: false },
     ],
     kinds: [],
+    options: [],
     conversions: [],
     capabilities: { effects: [], csp: {} },
     fragments: () =>
@@ -300,6 +317,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "sm4", internal: false },
     ],
     kinds: [],
+    options: [],
     conversions: [],
     capabilities: { effects: [], csp: {} },
     fragments: () =>
@@ -331,6 +349,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "relation", label: "relation", viewer: true, paramHelper: false },
       { name: "relix-expr", label: "Relix expression", viewer: false, paramHelper: true },
     ],
+    options: [],
     conversions: [
       { from: "table", to: "relation", op: "relix:from" },
       { from: "relation", to: "table", op: "relix:run", atEnd: true },
@@ -367,6 +386,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "zerowidth", internal: false },
     ],
     kinds: [],
+    options: [],
     conversions: [],
     capabilities: { effects: [], csp: {} },
     fragments: () =>
@@ -402,6 +422,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "ucdlib", internal: true },
     ],
     kinds: [],
+    options: [],
     conversions: [],
     capabilities: { effects: [], csp: {} },
     fragments: () =>
