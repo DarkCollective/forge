@@ -233,11 +233,38 @@ describe("options (MATH.md section 4.4)", () => {
     ).toBe(`num:${Math.sin(90)}`);
   });
 
-  test("math.complex: sqrt of a negative rat is E_RANGE either way until the cplx kind lands (M2.2)", async () => {
+  test("math.complex: sqrt of a negative rat is E_RANGE when false, a cplx when true (M2.2)", async () => {
     expect(await stackOf('rat"-1/4" sqrt', { options: { "math.complex": false } })).toBe(
       "error E_RANGE",
     );
-    expect(await stackOf('rat"-1/4" sqrt')).toBe("error E_RANGE");
+    expect(await stackOf('rat"-1/4" sqrt')).toBe("cplx:1/2i");
+    expect(await stackOf('rat"-4" sqrt', { options: { "math.complex": true } })).toBe("cplx:2i");
+    // A plain num or int never reaches the kind and stays core's E_RANGE.
+    expect(await stackOf("-4 sqrt")).toBe("error E_RANGE");
+    expect(await stackOf("-4 sqrt", { options: { "math.complex": true } })).toBe("error E_RANGE");
+  });
+
+  test("math.complex: ln, log2, log10, asin and acos outside the real domain", async () => {
+    const approx = { "math.mode": "approx" } as const;
+    // False keeps core's E_RANGE for each; the operand 0 is a pole and stays E_RANGE with true as well.
+    for (const src of [
+      'rat"-2" ln',
+      'rat"-1/2" log2',
+      'rat"-3" log10',
+      'rat"3/2" asin',
+      'rat"-2" acos',
+    ]) {
+      expect(await stackOf(src, { options: { "math.complex": false, ...approx } })).toBe(
+        "error E_RANGE",
+      );
+    }
+    expect(await stackOf('rat"0" ln', { options: approx })).toBe("error E_RANGE");
+    // True with the default exact mode: no exact result (the imaginary part is a multiple of pi).
+    const r = await errorOf('rat"-2" ln');
+    expect(r.error.code).toBe("E_RANGE");
+    expect((r.error.detail as { reason: string }).reason).toBe("no exact result");
+    // True with approx: a cplx with num parts, the side above the cut.
+    expect(await stackOf('rat"-1" ln', { options: approx })).toBe(`cplx:${Math.PI}i`);
   });
 
   test("no option changes what a core word does on plain numbers", async () => {

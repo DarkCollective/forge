@@ -19,16 +19,18 @@
  * mixes. The methods are called directly with a stub context so that the charge and the options can be controlled;
  * dispatch, options and limits through a real runtime are in `test/rat.test.ts`.
  */
-import { DEFAULT_LIMITS, ext, int, num, registerExtKind } from "@forge/lang";
+import { DEFAULT_LIMITS, ext, extText, int, num, registerExtKind } from "@forge/lang";
 import type { GenericWord, Limits, PrimitiveContext, Value } from "@forge/lang";
 import { describe, expect, test } from "vitest";
 import { forAll } from "../../../test/helpers/rng.js";
 import type { Rng } from "../../../test/helpers/rng.js";
 import { fractionToNumber } from "../../kernel/bigint.js";
+import { cplxKind } from "../cplx/kind.js";
 import { ratKind } from "./kind.js";
 import { ratPayloadOf } from "./payload.js";
 
 registerExtKind(ratKind);
+registerExtKind(cplxKind);
 
 // ---------------------------------------------------------------------------------------------
 // A stub context and a way to call a method
@@ -65,7 +67,7 @@ function outcome(word: GenericWord, args: readonly Value[], o: CallOptions = {})
 }
 
 function show(v: Value): string {
-  if (v.tag === "ext") return `${v.kind}:${ratKind.toText(v.v as never, 1_000_000)}`;
+  if (v.tag === "ext") return `${v.kind}:${extText(v.kind, v.v)}`;
   return `${v.tag}:${String(v.v)}`;
 }
 
@@ -512,20 +514,35 @@ describe("sqrt", () => {
     }
   });
 
-  test("a negative fraction is E_RANGE; with math.complex true the reason names the cplx kind (M2.2)", () => {
+  test("a negative fraction: E_RANGE with math.complex false, with core's message", () => {
     const neg = ratValue(q(-1n, 4n));
-    expect(outcome("sqrt", [neg], { options: { "math.complex": false } })).toBe("error E_RANGE");
-    expect(outcome("sqrt", [neg])).toBe("error E_RANGE");
+    const off = { options: { "math.complex": false } };
+    expect(outcome("sqrt", [neg], off)).toBe("error E_RANGE");
     try {
-      call("sqrt", [neg]);
-    } catch (e) {
-      expect((e as { detail: { reason: string } }).detail.reason).toContain("cplx");
-    }
-    try {
-      call("sqrt", [neg], { options: { "math.complex": false } });
+      call("sqrt", [neg], off);
     } catch (e) {
       expect((e as { message: string }).message).toBe("square root of a negative number");
     }
+  });
+
+  test("with math.complex true the root of a negative fraction is a cplx, exact where the root is", () => {
+    expect(outcome("sqrt", [ratValue(q(-1n, 4n))])).toBe("cplx:1/2i");
+    expect(outcome("sqrt", [ratValue(q(-4n, 1n))])).toBe("cplx:2i");
+    expect(outcome("sqrt", [ratValue(q(-9n, 16n))])).toBe("cplx:3/4i");
+    expect(outcome("sqrt", [ratValue(q(-4n, 1n))], { options: { "math.complex": true } })).toBe(
+      "cplx:2i",
+    );
+    // No exact root: E_RANGE "no exact result" in exact mode, a num pair (zero real part) in approx mode.
+    const two = ratValue(q(-2n, 1n));
+    expect(outcome("sqrt", [two])).toBe("error E_RANGE");
+    try {
+      call("sqrt", [two]);
+    } catch (e) {
+      expect((e as { detail: { reason: string } }).detail.reason).toBe("no exact result");
+    }
+    expect(outcome("sqrt", [two], { options: { "math.mode": "approx" } })).toBe(
+      `cplx:${Math.sqrt(2)}i`,
+    );
   });
 
   test("zero and a non-demoted square", () => {
@@ -627,16 +644,51 @@ describe("the transcendental words", () => {
     );
   });
 
-  test("domain errors are core's, in both modes: ln of 0 or less, asin and acos outside -1 to 1", () => {
-    for (const o of [exact, approx]) {
+  test("domain errors are core's with math.complex false, in both modes; 0 is a pole whatever the option", () => {
+    for (const mode of [exact, approx]) {
+      const o = { options: { ...mode.options, "math.complex": false } };
       expect(outcome("ln", [r(0n)], o)).toBe("error E_RANGE");
       expect(outcome("log2", [r(-1n, 2n)], o)).toBe("error E_RANGE");
       expect(outcome("log10", [r(-3n)], o)).toBe("error E_RANGE");
       expect(outcome("asin", [r(3n, 2n)], o)).toBe("error E_RANGE");
       expect(outcome("acos", [r(-2n)], o)).toBe("error E_RANGE");
+      expect(outcome("ln", [r(0n)], mode)).toBe("error E_RANGE");
+      expect(outcome("log10", [r(0n)], mode)).toBe("error E_RANGE");
     }
     expect(outcome("exp", [r(1000n)], approx)).toBe("error E_RANGE"); // infinite
     expect(outcome("sinh", [r(1000n)], approx)).toBe("error E_RANGE");
+  });
+
+  test("with math.complex true: exact mode has no exact result; approx gives the value above the cut", () => {
+    const pair = (word: GenericWord, x: Q): string => {
+      const v = call(word, [ratValue(x)], approx).value as Value;
+      const p = v.tag === "ext" ? (v.v as { re: Value; im: Value }) : undefined;
+      if (p === undefined) return "not a cplx";
+      return `${(p.re as { v: number }).v} ${(p.im as { v: number }).v}`;
+    };
+    for (const [word, x] of [
+      ["ln", q(-2n, 1n)],
+      ["log2", q(-1n, 2n)],
+      ["log10", q(-3n, 1n)],
+      ["asin", q(3n, 2n)],
+      ["acos", q(-2n, 1n)],
+    ] as const) {
+      expect(outcome(word, [ratValue(x)], exact)).toBe("error E_RANGE");
+    }
+    // Closed forms (the table in README.md): ln x = ln|x| + pi i; log_b x = log_b |x| + (pi / ln b) i;
+    // asin x = sign(x) pi/2 + i acosh|x|; acos x = (0 or pi) - i acosh|x|, for |x| > 1 (from above: imaginary part +0).
+    expect(pair("ln", q(-2n, 1n))).toBe(`${Math.log(2)} ${Math.PI}`);
+    expect(pair("log2", q(-1n, 2n))).toBe(`${-1} ${Math.PI / Math.LN2}`);
+    expect(pair("log10", q(-1000n, 1n))).toBe(`${3} ${Math.PI / Math.LN10}`);
+    const near = (got: string, re: number, im: number): void => {
+      const [a, b] = got.split(" ").map(Number) as [number, number];
+      expect(Math.abs(a - re)).toBeLessThan(1e-14);
+      expect(Math.abs(b - im)).toBeLessThan(1e-14);
+    };
+    near(pair("asin", q(3n, 2n)), Math.PI / 2, Math.acosh(1.5));
+    near(pair("asin", q(-3n, 2n)), -Math.PI / 2, Math.acosh(1.5));
+    near(pair("acos", q(2n, 1n)), 0, -Math.acosh(2));
+    near(pair("acos", q(-2n, 1n)), Math.PI, -Math.acosh(2));
   });
 
   test("math.angle: sin, cos and tan read the operand in degrees; exact at the multiples of 30 (tan: 45)", () => {

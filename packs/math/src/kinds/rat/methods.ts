@@ -29,6 +29,8 @@ import { bitLength } from "../../kernel/bigint.js";
 import type { Fraction } from "../../kernel/bigint.js";
 import { readMathOptions } from "../../kernel/options.js";
 import type { MathOptions } from "../../kernel/options.js";
+import * as cf from "../cplx/funcs.js";
+import { fromDoubles, result as cplxResult } from "../cplx/value.js";
 import { ratText } from "./payload.js";
 import type { RatPayload } from "./payload.js";
 import {
@@ -280,13 +282,17 @@ const sqrt = unaryExact((f, ctx) => {
         detail: { value: text(f) },
       });
     }
-    // M2.2 (cplx) REPLACES THIS BRANCH ONLY: with `math.complex` true, the square root of a negative fraction is a
-    // `cplx` (zero real part). Until the kind exists, it is `E_RANGE`.
-    throw new ForgeError({
-      code: "E_RANGE",
-      message: "square root of a negative number: a complex result needs the cplx kind (M2.2)",
-      detail: { reason: "complex result needs the cplx kind (M2.2)", value: text(f) },
-    });
+    // With `math.complex` true the square root of a negative fraction is a `cplx` with a zero real part: exact when
+    // the root is, else a `num` pair, and `E_RANGE` ("no exact result") in exact mode as for a positive fraction.
+    const g = { n: -f.n, d: f.d };
+    chargeOps(ctx, 8, fractionBits(f));
+    const gn = isqrt(g.n);
+    const gd = isqrt(g.d);
+    if (gn * gn === g.n && gd * gd === g.d) {
+      return cplxResult(int(0), fractionValue({ n: gn, d: gd }, ctx));
+    }
+    if (opts.mode === "exact") throw noExact("sqrt", text(f));
+    return fromDoubles(0, Math.sqrt(toNum(g, ctx)));
   }
   // In lowest terms, n/d is a square exactly when both n and d are.
   chargeOps(ctx, 8, fractionBits(f));
@@ -314,9 +320,25 @@ interface Fn {
   readonly exact?: (f: Fraction, angle: Angle, ctx: PrimitiveContext) => Value | undefined;
   /** For `sin`, `cos` and `tan`: the operand is an angle, read in the unit of `math.angle`. */
   readonly trig?: boolean;
+  /**
+   * With `math.complex` true, the complex result for an operand outside the real domain where `applies` holds: `fn`
+   * evaluated at `x + 0i`, the exact operand taking the side above the cut (MATH.md section 6.1; the table is in
+   * `README.md`). It has no exact result, so in exact mode it is `E_RANGE` ("no exact result").
+   */
+  readonly complex?: {
+    readonly applies: (f: Fraction) => boolean;
+    readonly fn: (z: cf.C) => cf.C;
+  };
 }
 
 const isZero = (f: Fraction): boolean => f.n === 0n;
+const isNegative = (f: Fraction): boolean => f.n < 0n;
+const outsideUnit = (f: Fraction): boolean => (f.n < 0n ? -f.n : f.n) > f.d;
+
+/** `log` of a negative real in another base: the real part from the host's own function, the argument over `ln base`. */
+const logOfNegative =
+  (host: (x: number) => number, lnBase: number) =>
+  (z: cf.C): cf.C => ({ re: host(-z.re), im: cf.ln(z).im / lnBase });
 const isOne = (f: Fraction): boolean => f.n === 1n && f.d === 1n;
 const positiveOnly = (f: Fraction): string | undefined =>
   f.n > 0n ? undefined : "the operand must be greater than 0";
@@ -392,11 +414,13 @@ const FNS: Readonly<Record<string, Fn>> = {
   ln: {
     float: Math.log,
     domain: positiveOnly,
+    complex: { applies: isNegative, fn: cf.ln },
     exact: (f, _a, c) => (isOne(f) ? intValue(0n, c) : undefined),
   },
   log2: {
     float: Math.log2,
     domain: positiveOnly,
+    complex: { applies: isNegative, fn: logOfNegative(Math.log2, Math.LN2) },
     exact: (f, _a, c) => {
       const k = logOfPower(f, 2n);
       return k === undefined ? undefined : intValue(k, c);
@@ -405,6 +429,7 @@ const FNS: Readonly<Record<string, Fn>> = {
   log10: {
     float: Math.log10,
     domain: positiveOnly,
+    complex: { applies: isNegative, fn: logOfNegative(Math.log10, Math.LN10) },
     exact: (f, _a, c) => {
       const k = logOfPower(f, 10n);
       return k === undefined ? undefined : intValue(k, c);
@@ -417,11 +442,13 @@ const FNS: Readonly<Record<string, Fn>> = {
   asin: {
     float: Math.asin,
     domain: unitOnly,
+    complex: { applies: outsideUnit, fn: cf.asin },
     exact: (f, _a, c) => (isZero(f) ? intValue(0n, c) : undefined),
   },
   acos: {
     float: Math.acos,
     domain: unitOnly,
+    complex: { applies: outsideUnit, fn: cf.acos },
     exact: (f, _a, c) => (isOne(f) ? intValue(0n, c) : undefined),
   },
   atan: { float: Math.atan, exact: (f, _a, c) => (isZero(f) ? intValue(0n, c) : undefined) },
@@ -441,7 +468,13 @@ function transcendental(word: string, fn: Fn): Method {
   return unaryExact((f, ctx) => {
     const opts = readMathOptions(ctx);
     const why = fn.domain?.(f);
-    if (why !== undefined) throw domain(word, text(f), why);
+    if (why !== undefined) {
+      if (!opts.complex || fn.complex?.applies(f) !== true) throw domain(word, text(f), why);
+      if (opts.mode === "exact") throw noExact(word, text(f));
+      ctx.charge(16);
+      const r = fn.complex.fn({ re: toNum(f, ctx), im: 0 });
+      return fromDoubles(r.re, r.im);
+    }
     const exact = fn.exact?.(f, opts.angle, ctx);
     if (exact !== undefined) return exact;
     const what = fn.trig === true && opts.angle === "deg" ? `${text(f)} degrees` : text(f);
