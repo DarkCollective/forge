@@ -1,6 +1,6 @@
 # Math platform: kinds, kernel packs and topic packs (design, v2 of SYMBOLIC.md)
 
-Status: approved at Gate M0 on 2026-12-21 for MD1 to MD6, which the owner accepted as recommended (§14). MD7 to MD18 are still proposed. This document is now the plan (§12). It is work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
+Status: approved at Gate M0 on 2026-12-21 for MD1 to MD6, which the owner accepted as recommended (§14). MD7 and MD8 were decided at Gate M2 on 2026-12-21 (with the angle decision, MD19); MD9 to MD18 are still proposed. This document is now the plan (§12). It is work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
 
 It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 to §9 work packages, orchestration and decisions), [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (FL v0.3: §4 the `ext` value, §5 generic words, §6 tagged literals, §11 `charge`), [PACKS.md](PACKS.md) (manifest, kinds, dependency-closure loading, capabilities), [TOOLKIT.md](TOOLKIT.md) (§5.3.1 third-party vocabularies, §6 extension values, §9 the symbolic pack, T56), [RECIPES.md](RECIPES.md) (pipeline JSON, currently v1.3), [UI-TOOLKIT.md](UI-TOOLKIT.md) (viewers, ext parameters) and [UI.md](UI.md) (§4 CSP). Section references to code are to files in this repository as of the date above.
 
@@ -23,7 +23,7 @@ It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security,
 11. Testing
 12. Phases, gates and work packages
 13. SYMBOLIC.md: what stands
-14. Decisions and open questions (MD1 to MD18)
+14. Decisions and open questions (MD1 to MD19)
 15. Changes needed in other documents
 
 ---
@@ -223,10 +223,10 @@ The HP 48 has mode flags. Forge has none, because a flag stored in the runtime w
 | Key | Values | Default | Effect |
 |---|---|---|---|
 | `math.mode` | `exact`, `approx` | `exact` | Whether a kernel function of an exact operand may return a `num` (§5.5) |
-| `math.angle` | `rad`, `deg` | `rad` | The unit of a plain-number argument to a trigonometric function **of a math kind** (§6.1) |
+| `math.angle` | `rad`, `deg` | `rad` | The unit of the real angles a math function reads (`sin`, `cos`, `tan`, `cplx:polar`) and returns (`asin`, `acos`, `atan`, `atan2`, `math:arg`); a complex result is always in radians (§6.1, MD19) |
 | `math.complex` | `true`, `false` | `true` | Whether a function of a real math-kind operand may return a `cplx` (for example `sqrt` of a negative `rat`) or raises `E_RANGE` |
 
-**Rule: modes never change what a core word does on plain numbers.** `-0.5 ln` is `E_RANGE` whatever the options are, and `2 sqrt` is `1.4142135623730951`. This is the bit-identity rule of LANGUAGE-0.3.md §5.1, and it is why options are read only by kind methods and pack words. Where a user wants the effect on plain numbers, they lift explicitly (`cplx:make`, `rat:make`).
+**Rule: modes never change what a core word does on plain numbers.** `-0.5 ln` is `E_RANGE` whatever the options are, and `2 sqrt` is `1.4142135623730951`. This is the bit-identity rule of LANGUAGE-0.3.md §5.1, and it is why options are read only by kind methods and pack words. It holds for `math.angle` too: core `asin` and `atan2` on plain numbers return radians whatever the option says. Where a user wants the effect on plain numbers, they lift explicitly (`cplx:make`, `rat:make`).
 
 **Pipeline format v1.4** (Appendix E of RECIPES.md, written by M1.4), additive in the way v1.1, v1.2 and v1.3 were (RECIPES.md §3):
 
@@ -321,6 +321,8 @@ A method that cannot handle a lower kind (for example `qty` given a `cplx`, MD13
 
 **Demotion.** A method returns the **lowest kind that represents its result exactly**. A `rat` result with `d = 1` is an `int`. A `cplx` result with `im = 0` is its real part. A dimensionless `qty` is its number. A `sym` result that is a plain number is that `int`, `num` or `rat`. A `matrix` never demotes (a 1x1 matrix stays a matrix). So `rat"1/2" rat"1/2" +` is `int` 1, and `=` on it works with an `int` 1.
 
+**Complex demotion as built (M2.2).** A `cplx` result whose imaginary part is an exact zero or a float `+0.0` is its real part. A float `-0.0` is **kept** as a cut-side marker (the lower side of a cut; `x-0.0i` in the text), so `conj` of `x-0.0i` is `x+0.0i`, which demotes to `x`. A real `x` lifts to `x + 0i` with imaginary part `+0` (exact for an exact `x`). The text form is the real part first, then the imaginary part (`3+4i`, `-i`, `1/2-3/4i`); `4i+3` is not accepted. A `cplx` has two parts of one family, both exact (`int` or `rat`) or both `num`. Division by a zero divisor, including float zero, is `E_DIV_ZERO`, as core's `/` gives it.
+
 **Literals and `fromText` do not demote**: the tag names the kind. `rat"4/2"` is a `rat` with `d` = 1 and `sym"2"` is a `sym` holding 2, so a pipeline parameter `ext{sym}` accepts "2". Each kind provides a word `<kind>:norm` that demotes explicitly. `=` between `rat"2"` and `2` is false (LANGUAGE-0.3.md §4.5); this is documented and a one-line `norm` fixes it.
 
 ### 5.5 The exactness rule (SYMBOLIC.md S10, kept)
@@ -329,11 +331,12 @@ A method that cannot handle a lower kind (for example `qty` given a `cplx`, MD13
 - Converting a `rat` to `num` is correctly rounded (nearest, ties to even), done with bigint arithmetic, not `Number(n) / Number(d)`.
 - Core `/` on two `int`s stays float division (D29, and the bit-identity rule). **Exact division is a word**, `rat:ratio ( a:any b:any -- any )`: the exact quotient of two exact numbers, demoted (`6 3 rat:ratio` is `2`, `1 3 rat:ratio` is `1/3`). This resolves SYMBOLIC.md open question 9; SYMBOLIC.md S10's "`sym:/` is exact on ints" cannot hold, because a plain `int` pair never reaches a method.
 - A function of an exact operand that has no exact result (`sin` of `rat"1/2"`, `sqrt` of `rat"2"`): with `math.mode` = `exact` the method raises `E_RANGE` with `detail.reason = "no exact result"` and a message that names `math:>num` and the `symbolic` pack; with `approx` it returns `num` (MD10). A perfect square returns an exact result in both modes. With the `symbolic` pack the user writes `sym"sqrt(2)"`, which stays symbolic.
+- **`rat` rules as built (M2.1).** `fpow` is the float word: it always gives a `num`, whatever the operands. `pow` takes an `int` exponent only (a `num` base, or a `num` or non-integer `rat` exponent, is `E_TYPE`; `fpow` is the float word); a negative exponent inverts. The limit on a literal's size is the default `maxIntBits`. `atan2(0, 0)` is 0, as the host gives it. **`cplx` as built (M2.2):** `pow` accepts a `num` base with a `cplx` exponent (and the converse), approximately. `math:arg` and the inverse functions in degree mode: see §6.1 and MD19.
 - `rat` ordering: `<`, `>`, `<=`, `>=` through `compare` against `int`, `num` and `rat`. `cplx` has no order (`E_TYPE`). `qty` orders values of one dimension. `sym` and `matrix` have none.
 
 ### 5.6 Limits that belong to the kinds
 
-Every kind validates its payload at construction and declares `limits` (LANGUAGE-0.3.md §4.2): `rat` parts at most `maxIntBits` each; `matrix` at most 4096 cells and 256 per side (1024 cells untrusted); `sym` as in §10; `qty` unit exponent record at most 16 symbols. `sizeOf` is O(1): every payload stores a precomputed byte count (the contract of LANGUAGE-0.3.md §4.2, tested by `kindConformance` in `ext.ts`).
+Every kind validates its payload at construction and declares `limits` (LANGUAGE-0.3.md §4.2): `rat` parts at most `maxIntBits` each; `matrix` at most 4096 cells and 256 per side (1024 cells untrusted); `sym` as in §10; `qty` unit exponent record at most 16 symbols. **As built (M2.3 to M2.4):** the largest square matrix is 64 by 64 (4096 cells), and with no empty matrix. A method cannot ask whether the run is untrusted, so the matrix methods infer it from a lowered `maxValueBytes` and then apply the 1024-cell cap. This is an **accepted limitation (owner, 2026-12-21)**: keep the heuristic; revisit it, with an explicit signal in the language, if another kind needs the same distinction. `sizeOf` is O(1): every payload stores a precomputed byte count (the contract of LANGUAGE-0.3.md §4.2, tested by `kindConformance` in `ext.ts`).
 
 ### 5.7 Worked dispatch traces
 
@@ -387,26 +390,28 @@ Kinds `rat`, `cplx`, `matrix` (§5.1). Written in TypeScript for the kinds and t
 | `rat:num` `rat:den` | `( any -- int )` | numerator and denominator; of an `int`, itself and 1 |
 | `rat:norm` `cplx:norm` | `( any -- any )` | demote explicitly (§5.4); `qty:norm` and `sym:norm` do the same in their packs |
 | `cplx:make` | `( re:any im:any -- any )` | from two real parts, demoted |
-| `cplx:polar` | `( r:any theta:any -- any )` | from modulus and argument; uses `math.angle` for a plain `theta` |
+| `cplx:polar` | `( r:any theta:any -- any )` | from modulus and argument; reads `theta` in the unit of `math.angle` |
 | `math:>num` | `( any -- any )` | verb: every exact number inside becomes `num`; a `sym` keeps its symbols |
 | `math:exact?` | `( any -- bool )` | verb |
-| `math:re` `math:im` `math:conj` `math:arg` | `( any -- any )` | verbs; of a real number, `x`, 0, `x`, 0 (or pi for a negative) |
+| `math:re` `math:im` `math:conj` `math:arg` | `( any -- any )` | verbs; of a real number, `x`, 0, `x`, 0 (for a negative number `arg` is pi, or 180 in `deg` mode); `norm` is not a verb |
 | `math:mode` `math:angle` `math:complex?` | `( -- str )` and `( -- bool )` | read the options of §4.4 |
 | `matrix:from-list` | `( rows:list -- any )` | a list of lists of scalars of any math kind |
 | `matrix:identity` | `( n:int -- any )` | |
 | `matrix:rows` `matrix:cols` `matrix:at` | `( any -- int )`, `( any i:int j:int -- any )` | |
 | `matrix:transpose` `matrix:trace` | `( any -- any )` | |
-| `matrix:det` `matrix:inv` | `( any -- any )` | fraction-free (Bareiss) elimination over generic arithmetic, so exact for `rat`, `cplx` and `sym` cells; singular matrix is `E_RANGE` with `detail.reason = "singular"` |
-| `matrix:solve` | `( a:any b:any -- any )` | solve `a x = b`; `E_RANGE` if singular or inconsistent |
+| `matrix:det` `matrix:inv` | `( any -- any )` | fraction-free (Bareiss) elimination over generic arithmetic, so exact for `rat`, `cplx` and `sym` cells; `det` of a singular matrix is 0; `inv` of one is `E_RANGE` with `detail.reason = "singular"` |
+| `matrix:solve` | `( a:any b:any -- any )` | solve `a x = b`; `a` is `m x n` with `m >= n`, `b` a vector of length `m` (result a vector of length `n`) or an `m x p` matrix (result `n x p`); an overdetermined system (`m > n`) is solved when the extra rows agree; `E_RANGE` if singular, fewer equations than unknowns, or inconsistent |
 | `matrix:dot` `matrix:cross` `matrix:vnorm` | vectors | `vnorm` is the Euclidean norm |
 | `matrix:map` | `( m:any f:quot -- any )` | an FL word over `matrix:from-list` |
 | `calc:*` | `( str ... -- str )` | the public text ops for pipelines: determinant, inverse, product, solve, complex arithmetic, in the form of SYMBOLIC.md §3.6 |
 
 **Function methods.** `cplx`, `rat` and `matrix` implement the generic arithmetic and maths words they have a meaning for. Everything else declines and gives `E_TYPE`. The `cplx` functions (`sqrt ln exp sin cos tan asin acos atan sinh cosh tanh pow`) use the **principal branch**, with an explicit table of branch cuts and one vector per cut (MD8; SYMBOLIC.md Q5 carried). The reference conventions are the standard ones for complex elementary functions (ISO C99 Annex G, and Kahan's analysis of branch cuts); signed zero is kept for `num` parts, which JavaScript has; exact parts have none, and on a cut they take the continuity from above for `ln`, `sqrt` and `pow`, as the table fixes.
 
-**Options.** `math.angle` applies where a **plain number** meets a trigonometric function of a math kind: `rat"1/2" sin` reads `1/2` in degrees or radians. A `qty` with an angle unit ignores the option and converts. `math.complex` = `false` makes `sqrt` of a negative `rat` raise `E_RANGE` as core's `sqrt` does; `true` returns a `cplx`. `math.mode` as §5.5.
+**Verbs as built (M2.5).** The six verbs are `>num`, `exact?`, `re`, `im`, `conj` and `arg`. `norm` is not a verb: it is the per-kind words `rat:norm` and `cplx:norm`. `arg` of an exact negative number follows the mode: radians give `E_RANGE` ("no exact result") in exact mode and the `num` pi in approx mode; degrees give the `int` 180 in both. `conj` of `x-0.0i` is `x+0.0i`, which demotes to `x` (the lower side of a cut becomes the upper side).
 
-**Matrix details.** A vector is a matrix with `vector = true`, one row or one column: MD7 weighs this against a separate `vec` kind and against one-column matrices. `*` is the matrix product for two matrices, scalar broadcast for a scalar (§5.4), the dot product for two vectors of equal length is `matrix:dot`, never `*` (so `*` stays associative). `/` by a scalar only; division by a matrix is `matrix:solve` or `matrix:inv`. `pow` with an `int` exponent is repeated multiplication; negative exponents use the inverse. `len`, `nth`, `cat`, `slice`, `rev` dispatch through the structure words of LANGUAGE-0.3.md §5.2 (on rows). Eigenvalues are not in M2's core set; a numeric QR for real symmetric matrices is an optional work package (M2.8).
+**Options.** `math.angle` governs the **real angles** a math function reads and returns (MD19). It is **read** by `sin`, `cos`, `tan` of a `rat` (`rat"1/2" sin` reads `1/2` in degrees or radians; in degrees the angle is reduced modulo 360 exactly first, and the multiples of 30, and of 45 for `tan`, are exact) and by `cplx:polar`. It is **returned** by `asin`, `acos`, `atan`, `atan2` on a `rat` operand and by `math:arg` (on a fraction, a complex number, a matrix cell or a plain number): in `deg` mode a real result is in degrees. The result is an exact `int` where the radian result is a rational multiple of pi and the operand is an exactly known value (`asin`, `acos` of 0, +-1/2, +-1; `atan` of 0, +-1; `atan2` and `math:arg` on the axes and diagonals; `-1 math:arg` is 180), in both modes; otherwise `E_RANGE` "no exact result" in exact mode, and in approx mode the `num` `radians * 180 / pi`. **A complex result is always in radians**: `asin` of a `cplx`, or of a `rat` outside [-1, 1] with `math.complex` true, even where it demotes to a real; a complex operand of `sin`, `cos`, `tan` is in radians (its imaginary part has no angle). A `qty` with an angle unit ignores the option and converts. `math.complex` = `false` makes `sqrt` of a negative `rat` raise `E_RANGE` as core's `sqrt` does; `true` returns a `cplx`. `math.mode` as §5.5.
+
+**Matrix details.** A vector is a matrix with `vector = true` and is **always one row**; a column of numbers is an n by 1 matrix (MD7, decided). A vector times a matrix is a vector (the vector read as a row), and a matrix times a vector is a vector (read as a column); a vector times a vector is `E_TYPE` pointing to `matrix:dot`. `nth` of a matrix is a row vector, and `cat`, `slice` and `rev` work on rows; there is no empty matrix (an empty `slice` is `E_RANGE`). The transpose of a vector is an n by 1 matrix. `matrix:dot` is the plain bilinear sum with no conjugation (a Hermitian product is `dot a (conj b)`). Pivoting: for exact cells the pivot of a column is the first row whose entry is not exactly zero; with any `num` cell everything is converted to the `num` family and the pivot is the entry of largest magnitude (the first of equals), singular only when every candidate is exactly 0.0. The 4096-cell cap means square matrices up to 64 by 64 (§5.6). `*` is the matrix product for two matrices, scalar broadcast for a scalar (§5.4), the dot product for two vectors of equal length is `matrix:dot`, never `*` (so `*` stays associative). `/` by a scalar only; division by a matrix is `matrix:solve` or `matrix:inv`. `pow` with an `int` exponent is repeated multiplication; negative exponents use the inverse. `len`, `nth`, `cat`, `slice`, `rev` dispatch through the structure words of LANGUAGE-0.3.md §5.2 (on rows). Eigenvalues are not in M2's core set; a numeric QR for real symmetric matrices is an optional work package (M2.8).
 
 ### 6.2 `qty`
 
@@ -679,8 +684,8 @@ M2.0 writes the manifest with **all** kinds, vocabularies and the `calc` ops dec
 | M2.1 | `rat` kind, literal, methods (all arithmetic, compare, `pow`, rounding words), `rat` words | `src/kinds/rat/*`, `src/prims/rat.ts`, `vocab/rat.fth`, tests | M2.0 | So | `kindConformance`; the T2 trace; `rat:ratio`; demotion; exactness rule vectors |
 | M2.2 | `cplx` kind and methods, principal-branch functions, branch-cut table | `src/kinds/cplx/*`, `src/prims/cplx.ts`, `vocab/cplx.fth`, the branch-cut table in the pack README, tests | M2.0, M2.1 | So | one vector per cut and per function; `math.complex` honoured; the T3 trace cells |
 | M2.3 | `matrix` kind: payload, text, methods (`+ - *`, scalar broadcast, `pow`, structure words), `matrix:from-list` and accessors | `src/kinds/matrix/*`, `src/prims/matrix.ts` (kind part), `vocab/matrix.fth` (part 1), tests | M2.1, M2.2 | So | the T3 trace; size and shape limits; mixed-kind cells |
-| M2.4 | Linear algebra words: `det`, `inv`, `solve`, `transpose`, `trace`, `dot`, `cross`, `vnorm`, `map` | `src/prims/linalg.ts`, `vocab/matrix.fth` (part 2, appended after M2.3 merges), tests | M2.3 | So | `A * inv(A) = I` exactly over `rat` and `cplx`; singular matrices; charges per cell |
-| M2.5 | Pack verbs and mode words: `math:>num`, `exact?`, `re`, `im`, `conj`, `arg`, `mode`, `angle`, `complex?`; `math.*` options in the manifest | `src/prims/math.ts`, `vocab/math.fth`, `src/options.ts`, tests | M2.1 to M2.3 | So | each verb on each kind; `math.mode` exact and approx vectors; plain numbers unchanged |
+| M2.4 | Linear algebra words: `det`, `inv`, `solve`, `transpose`, `trace`, `dot`, `cross`, `vnorm`, `map` | `src/kinds/matrix/linalg.ts`, `src/prims/matrix.ts` (appended after M2.3 merges, as built; there is no `src/prims/linalg.ts`), `vocab/matrix.fth` (part 2), tests | M2.3 | So | `A * inv(A) = I` exactly over `rat` and `cplx`; singular matrices; charges per cell |
+| M2.5 | Pack verbs and mode words: `math:>num`, `exact?`, `re`, `im`, `conj`, `arg`, `mode`, `angle`, `complex?`; `math.*` options in the manifest | `src/prims/math.ts`, `vocab/math.fth`, `src/kernel/options.ts` (written in M2.0), tests | M2.1 to M2.3 | So | each verb on each kind; `math.mode` exact and approx vectors; plain numbers unchanged |
 | M2.6 | Pipeline ops `calc:*` and their vectors | `vocab/calc.fth`, `vocab/calc.test.json`, `vocab/rat.test.json`, `cplx.test.json`, `matrix.test.json` | M2.1 to M2.5 | Ha | vectors pass in Node and in the browser |
 | M2.7 | Tower tests across math kinds, hostile-text tests for `fromText` | `test/tower.test.ts`, `test/hostile.test.ts` | M2.1 to M2.5 | So | every pair and word in the reference table; no hang on malformed text |
 | M2.8 | Optional: numeric eigenvalues of a real symmetric matrix (QR) | `src/prims/eigen.ts`, `vocab/matrix.fth` (part 3) | M2.4 | So | residual bounds; iteration cap |
@@ -792,7 +797,7 @@ What stands from SYMBOLIC.md: the representation (§3.2), canonical form C1 as C
 
 ## 14. Decisions and open questions
 
-MD1 to MD6 were decided at Gate M0 on 2026-12-21: the owner accepted each as recommended (marked under each heading; the options and reasoning are kept as the record). MD7 onward are **proposed**, none decided: the further questions this specification found.
+MD1 to MD6 were decided at Gate M0 on 2026-12-21: the owner accepted each as recommended (marked under each heading; the options and reasoning are kept as the record). MD7 and MD8 were decided at Gate M2 on 2026-12-21, and MD19 (the angle unit of results) was added and decided then. MD9 to MD18 are still **proposed**: the further questions this specification found.
 
 ### MD1. Resume symbolic and math now, superseding T56
 
@@ -846,13 +851,17 @@ T56 (2026-11-24) deferred symbolic math until after Relix. Relix has since been 
 
 ### MD7. Vectors: a separate kind, one-column matrices, or a flag
 
+**Decided (owner, 2026-12-21): C, one kind `matrix` with a `vector` flag, always one row**; a column of numbers is an n by 1 matrix (§6.1).
+
 - A. A `vec` kind. Clean for dot and cross products; doubles the method table and the viewer.
 - B. A vector is an n by 1 matrix. Simple; the printed form and `*` ambiguity hurt (a row times a column is a 1 by 1 matrix, not a scalar).
 - **C. One kind `matrix` with a `vector` flag (recommended).** One method set and one viewer; `*` stays the matrix product; `matrix:dot` is the inner product; the flag chooses the text form `[1 2 3]` and which words accept it.
 
 ### MD8. Branch cuts and signed zero
 
-Principal values for `sqrt`, `ln`, `pow`, `asin`, `acos`, `atan` and the hyperbolic functions need an explicit table. **Proposed:** continuity as in ISO C99 Annex G for `num` parts (signed zero distinguishes the two sides), continuity from above (counter-clockwise) for exact parts, one vector per cut. The owner reviews the table at Gate M2.
+**Decided (owner, 2026-12-21): accepted as built in M2.2**: C99 Annex G / Kahan principal branches (the table is in `packs/math/README.md`); a result whose imaginary part is an exact 0 or a float `+0.0` demotes to a real number, `-0.0` is kept as a cut-side marker, and an exact value on a cut takes the upper or right side (§5.4).
+
+Principal values for `sqrt`, `ln`, `pow`, `asin`, `acos`, `atan` and the hyperbolic functions need an explicit table. **Proposed:** continuity as in ISO C99 Annex G for `num` parts (signed zero distinguishes the two sides), continuity from above (counter-clockwise) for exact parts, one vector per cut. The owner reviewed the table at Gate M2.
 
 ### MD9. Side conditions on solutions
 
@@ -895,6 +904,10 @@ MathML stays out of v1 (S21). A canvas plot viewer is proposed as optional work 
 ### MD18. Which options exist in v1
 
 Three (`math.mode`, `math.angle`, `math.complex`). Not proposed: a display precision or a number-format option (output format is a viewer concern), a "results as symbolic" mode (the explicit `>sym` word does it). The owner may add or remove.
+
+### MD19. The angle unit of results (added at Gate M2)
+
+**Decided (owner, 2026-12-21): degrees in `deg` mode.** `math.angle` governs the real angles a math function reads and returns. In `deg` mode `asin`, `acos`, `atan`, `atan2` (on a `rat` operand) and `math:arg` return degrees, exact where the angle is a whole number of degrees at an exactly known operand, else `E_RANGE` (exact mode) or the `num` `radians * 180 / pi` (approx). Complex results stay in radians. Plain-number core words are unchanged (§4.4). The alternative was radians always (only the angles a function reads converted), the behaviour of M2.1 to M2.5 before this decision.
 
 ---
 
