@@ -12,37 +12,36 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- */
 
 /*
- * The `rat` kind of the math pack: a PLACEHOLDER from M2.0 that registers the kind with its name and rank
- * (MATH.md section 5.2) and fails every call with "not implemented in M2.0". Work package M2.1 replaces this file
- * with the real kind (payload as in MATH.md section 5.1, text form, `equals`, `sizeOf`, `fromText`, methods, verbs and
- * the literal tag's parser) and adds its own files next to it; `src/worker.ts` does not change.
+ * The `rat` kind of the math pack: an exact rational number (MATH.md section 5.1). The payload is `{ n, d, bytes }`
+ * (`payload.ts`), the methods are in `methods.ts`, the demoting constructors and shared helpers in `value.ts`. The kind
+ * has a text form (`-7/2`, `3`), so it is a pipeline parameter type and has a tagged literal, `rat"1/3"`.
+ *
+ * Literals and `fromText` do not demote (MATH.md section 5.4): `rat"4/2"` is a `rat` whose `d` is 1, and `=` between it
+ * and the `int` 2 is false; `rat:norm` demotes it. Every result of a method does demote.
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
-import { notImplemented } from "../../kernel/stub.js";
 import { RANK } from "../../rank.js";
+import { ratMethods } from "./methods.js";
+import { parseRat, ratText } from "./payload.js";
+import type { RatPayload } from "./payload.js";
 
-/** The payload (MATH.md section 5.1); M2.1 may refine it. */
-export type RatPayload = { readonly n: bigint; readonly d: bigint };
-
-const missing = (): never => {
-  throw notImplemented("rat", "M2.1");
-};
+export type { RatPayload } from "./payload.js";
 
 export const ratKind: ExtKind<RatPayload> = {
   kind: "rat",
   rank: RANK.rat,
-  equals: missing,
-  sizeOf: missing,
-  toText: missing,
-  fromText: missing,
+  equals: (a, b) => a.n === b.n && a.d === b.d, // both are in lowest terms with d >= 1
+  sizeOf: (p) => p.bytes,
+  toText: ratText,
+  fromText: (text) => parseRat(text),
+  methods: ratMethods,
 };
 
 /** The tagged-literal tag `rat"..."` (the manifest's `kinds[].tag`). */
 export const ratTag: LiteralTag = {
   tag: "rat",
   kind: "rat",
-  parse: missing,
+  parse: (text) => parseRat(text),
 };

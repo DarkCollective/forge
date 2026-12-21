@@ -205,7 +205,6 @@ describe("the pack through the real loader and baker core, in node", () => {
   // M2.1 to M2.3 each delete the line of their kind from this list when they replace the placeholder.
   test("PLACEHOLDER (M2.0): every call on a stub kind fails with 'not implemented in M2.0'", async () => {
     for (const [name, wp] of [
-      ["rat", "M2.1"],
       ["cplx", "M2.2"],
       ["matrix", "M2.3"],
     ] as const) {
