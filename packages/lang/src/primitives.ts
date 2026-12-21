@@ -24,6 +24,7 @@
  */
 import { EFFECT_LABELS } from "./effects.js";
 import { ForgeError, isForgeError } from "./errors.js";
+import type { GenericSpec } from "./meta.js";
 import { GENERIC_WORDS, isReservedWord, isVocabName, isWordName } from "./meta.js";
 import type {
   CreatePrimitiveRegistryFn,
@@ -514,12 +515,17 @@ type MethodKey = keyof NonNullable<ExtKind["methods"]>;
  */
 function callMethod(
   k: ExtKind | undefined,
-  method: MethodKey,
+  method: string,
   args: readonly Value[],
   ctx: PrimitiveContext,
   word: string,
+  verbs = false,
 ): Value | undefined {
-  const m = k?.methods?.[method];
+  const m = verbs
+    ? k?.verbs !== undefined && Object.hasOwn(k.verbs, method)
+      ? k.verbs[method]
+      : undefined
+    : k?.methods?.[method as MethodKey];
   if (m === undefined) return undefined;
   try {
     return m(args, ctx);
@@ -536,20 +542,21 @@ function callMethod(
 
 /** The first non-undefined answer of the candidate kinds, in the order of section 5.3. */
 function runCandidates(
-  method: MethodKey,
+  method: string,
   args: readonly Value[],
   scan: number,
   at: number,
   ctx: PrimitiveContext,
   word: string,
+  verbs = false,
 ): Value | undefined {
   const first = args[at] as Extract<Value, { tag: "ext" }>;
-  const r = callMethod(getExtKind(first.kind), method, args, ctx, word);
+  const r = callMethod(getExtKind(first.kind), method, args, ctx, word, verbs);
   if (r !== undefined) return r;
   for (let i = at + 1; i < scan; i++) {
     const o = args[i] as Value;
     if (o.tag === "ext" && o.kind !== first.kind) {
-      return callMethod(getExtKind(o.kind), method, args, ctx, word);
+      return callMethod(getExtKind(o.kind), method, args, ctx, word, verbs);
     }
   }
   return undefined;
@@ -568,6 +575,24 @@ export function dispatchGeneric(
 ): Value[] | undefined {
   const spec = GENERIC_WORDS[def.name];
   if (spec === undefined) return undefined;
+  return dispatchSpec(def, spec, args, ctx);
+}
+
+/** The `compare` method as `ctx.generic` runs it: the kind's -1, 0 or 1, not made a `bool`. */
+export const COMPARE_SPEC: GenericSpec = Object.freeze({ method: "compare", operands: 2 });
+
+/** The method keys a `GenericWord` can name (`compare` stands for `< > <= >=`). */
+export const GENERIC_METHODS: ReadonlySet<string> = new Set(
+  Object.values(GENERIC_WORDS).map((s) => s.method),
+);
+
+/** `dispatchGeneric` for a given spec (the VM's words and `ctx.generic` share it). */
+export function dispatchSpec(
+  def: PrimitiveDef,
+  spec: GenericSpec,
+  args: readonly Value[],
+  ctx: PrimitiveContext,
+): Value[] | undefined {
   let at = -1;
   for (let i = 0; i < spec.operands; i++) {
     if ((args[i] as Value).tag === "ext") {
@@ -600,18 +625,48 @@ export function dispatchGeneric(
     const argPayloads: unknown[] = [];
     for (const a of args) argPayloads.push(a, a.v);
     const v = checkValue(def, r, 0, ctx.limits.maxIntBits, argPayloads);
-    if (spec.test !== undefined) {
+    if (spec.method === "compare") {
       const c = v.tag === "int" ? Number(v.v) : NaN;
       if (c !== -1 && c !== 0 && c !== 1) {
         throw resultError(word, "int -1, 0 or 1", v.tag === "int" ? String(v.v) : v.tag);
       }
-      return [{ tag: "bool", v: spec.test(c) }];
+      if (spec.test !== undefined) return [{ tag: "bool", v: spec.test(c) }];
     }
     if (word === "len" && v.tag !== "int") throw resultError(word, "int", v.tag);
     return [v];
   } catch (e) {
     throw annotate(e, def);
   }
+}
+
+/**
+ * `ctx.verb` (MATH.md section 4.2): the pack verb `name` of the kind of the first `ext` operand, then of the
+ * other operand's kind. No `ext` operand, or every candidate declining, is `E_TYPE`.
+ */
+export function dispatchVerb(name: string, args: readonly Value[], ctx: PrimitiveContext): Value {
+  let at = -1;
+  for (let i = 0; i < args.length; i++) {
+    if ((args[i] as Value).tag === "ext") {
+      at = i;
+      break;
+    }
+  }
+  const fail = (actual: string): ForgeError =>
+    new ForgeError({
+      code: "E_TYPE",
+      message: `verb ${name}: expected an ext operand whose kind answers it, got ${actual}`,
+      detail: { expected: "ext", actual, word: name, where: "verb" },
+    });
+  if (at < 0) {
+    throw fail(args.length === 0 ? "no operand" : (args[0] as Value).tag);
+  }
+  const r = runCandidates(name, args, args.length, at, ctx, name, true);
+  const first = args[at] as Extract<Value, { tag: "ext" }>;
+  if (r === undefined) throw fail(`ext{${first.kind}}`);
+  const pseudo = { vocab: "verb", name } as PrimitiveDef;
+  const argPayloads: unknown[] = [];
+  for (const a of args) argPayloads.push(a, a.v);
+  return checkValue(pseudo, r, 0, ctx.limits.maxIntBits, argPayloads);
 }
 
 /**

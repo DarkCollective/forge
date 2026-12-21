@@ -26,6 +26,13 @@ const ctx: PrimitiveContext = {
   limits: { ...DEFAULT_LIMITS },
   scope: { current: "user", using: [] },
   charge: () => undefined,
+  generic: () => {
+    throw new Error("no re-entry in this test context");
+  },
+  verb: () => {
+    throw new Error("no re-entry in this test context");
+  },
+  option: () => undefined,
 };
 
 const read = (t: string): Value => jsonToValue(t, ctx);

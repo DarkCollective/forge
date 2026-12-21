@@ -42,7 +42,19 @@ import {
   redactSnapshot,
   redactValue,
 } from "./errors.js";
-import { callPrimitive, dispatchGeneric, sortByExtKeys } from "./primitives.js";
+import {
+  COMPARE_SPEC,
+  GENERIC_METHODS,
+  callPrimitive,
+  dispatchGeneric,
+  dispatchSpec,
+  dispatchVerb,
+  primitiveEffect,
+  sortByExtKeys,
+} from "./primitives.js";
+import { GENERIC_WORDS } from "./meta.js";
+import type { GenericWord } from "./ext.js";
+import type { GenericSpec } from "./meta.js";
 import { DEFAULT_LIMITS } from "./types.js";
 import { Collector, emitOutsideCollect } from "./vm-collect.js";
 import { retainMemo } from "./vm-memo.js";
@@ -62,6 +74,7 @@ import type {
   Instruction,
   Limits,
   PrimitiveContext,
+  PrimitiveDef,
   PrimitiveWordEntry,
   Quotation,
   RunOptions,
@@ -334,6 +347,10 @@ function typeError(expected: string, actual: string, extra: Record<string, unkno
   });
 }
 
+/** Nesting cap of `ctx.generic` / `ctx.verb` (MATH.md section 4.2): a constant of the VM, not a `Limits` field. */
+const REENTRY_DEPTH_MAX = 32;
+const OPTION_KEY_RE = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9_-]*$/;
+
 function limitError(code: ErrorCode, what: string, limit: number, value: number): ForgeError {
   return new ForgeError({
     code,
@@ -451,6 +468,14 @@ class Machine {
   private readonly vars: VarStore;
   private pctx!: PrimitiveContext;
   private readonly chargeFn = (n: number): void => this.charge(n);
+  private readonly genericFn = (word: GenericWord, args: readonly Value[]): Value =>
+    this.reenterGeneric(word, args);
+  private readonly verbFn = (name: string, args: readonly Value[]): Value =>
+    this.reenterVerb(name, args);
+  private readonly optionFn = (key: string): string | number | boolean | undefined =>
+    this.readOption(key);
+  /** Nesting of `ctx.generic` / `ctx.verb` calls (MATH.md section 4.2); restored by `finally`, zeroed per segment. */
+  private reDepth = 0;
   private segCurrent = "user";
   /** The innermost active `collect*` frame, or null (LANGUAGE-0.2.md section 10). */
   private collFrame: LoopFrame | null = null;
@@ -533,7 +558,11 @@ class Machine {
       limits: this.limits,
       scope: seg.scope,
       charge: this.chargeFn,
+      generic: this.genericFn,
+      verb: this.verbFn,
+      option: this.optionFn,
     };
+    this.reDepth = 0;
     if (this.maxRet < 1) throw limitError("E_LIMIT_RETURN", "return stack depth", this.maxRet, 1);
     this.rs.length = 0;
     this.collFrame = null;
@@ -862,6 +891,84 @@ class Machine {
     if (n === 0 || Math.floor(this.steps / 1024) !== Math.floor(before / 1024)) this.poll();
   }
 
+  /** One step and one level of nesting for a `ctx.generic` / `ctx.verb` call; the caller restores the level. */
+  private enterReentry(): void {
+    this.charge(1);
+    if (this.reDepth >= REENTRY_DEPTH_MAX) {
+      throw new ForgeError({
+        code: "E_LIMIT_RETURN",
+        message: `generic re-entry depth limit of ${REENTRY_DEPTH_MAX} exceeded`,
+        detail: { limit: REENTRY_DEPTH_MAX, value: this.reDepth + 1, where: "generic" },
+      });
+    }
+    this.reDepth++;
+  }
+
+  /** `PrimitiveContext.generic` (MATH.md section 4.2). */
+  private reenterGeneric(word: GenericWord, args: readonly Value[]): Value {
+    if (typeof word !== "string" || !GENERIC_METHODS.has(word)) {
+      throw new RangeError(`generic: '${String(word)}' is not a generic word`);
+    }
+    if (!Array.isArray(args)) throw new TypeError("generic: args must be an array of values");
+    const compare = word === "compare";
+    const def = this.opts.coreDef?.(compare ? "<" : word);
+    if (def === undefined) throw internalError(`generic: no core word for '${word}'`);
+    const effect = primitiveEffect(def);
+    if (effect === undefined) throw internalError(`generic: ${word} is not registered`);
+    if (args.length !== effect.inputs.length) {
+      throw new RangeError(
+        `generic: ${word} takes ${effect.inputs.length} operands, got ${args.length}`,
+      );
+    }
+    this.enterReentry();
+    try {
+      const spec = compare ? COMPARE_SPEC : (GENERIC_WORDS[word] as GenericSpec);
+      const r = dispatchSpec(def, spec, args, this.pctx);
+      if (r !== undefined) return r[0] as Value;
+      // No ext operand: the core word runs with its own checks, errors and limits.
+      const qname = `${def.vocab}:${def.name}`;
+      const ops = args.slice();
+      this.bindOn(ops, 0, effect.inputs, qname, def.vocab);
+      const run = (d: PrimitiveDef, a: Value[]): Value => {
+        const out = callPrimitive(d, a, this.pctx);
+        if (!Array.isArray(out)) throw internalError(`generic: ${d.name} is asynchronous`);
+        return out[0] as Value;
+      };
+      if (!compare) return run(def, ops);
+      const lt = run(def, ops);
+      if (lt.v === true) return { tag: "int", v: -1 };
+      const gtDef = this.opts.coreDef?.(">");
+      const gtEffect = gtDef === undefined ? undefined : primitiveEffect(gtDef);
+      if (gtDef === undefined || gtEffect === undefined) throw internalError("generic: no core >");
+      return run(gtDef, ops).v === true ? { tag: "int", v: 1 } : { tag: "int", v: 0 };
+    } finally {
+      this.reDepth--;
+    }
+  }
+
+  /** `PrimitiveContext.verb` (MATH.md section 4.2). */
+  private reenterVerb(name: string, args: readonly Value[]): Value {
+    if (typeof name !== "string" || name === "") {
+      throw new RangeError("verb: name must be a non-empty string");
+    }
+    if (!Array.isArray(args)) throw new TypeError("verb: args must be an array of values");
+    this.enterReentry();
+    try {
+      return dispatchVerb(name, args, this.pctx);
+    } finally {
+      this.reDepth--;
+    }
+  }
+
+  /** `PrimitiveContext.option` (MATH.md section 4.4). */
+  private readOption(key: string): string | number | boolean | undefined {
+    if (typeof key !== "string" || !OPTION_KEY_RE.test(key)) {
+      throw new RangeError(`option: '${String(key)}' is not a key of the form <pack-id>.<name>`);
+    }
+    const o = this.opts.options;
+    return o !== undefined && Object.hasOwn(o, key) ? o[key] : undefined;
+  }
+
   /** Abort signal, abort flag and wall-clock deadline. */
   private poll(): void {
     if (
@@ -1161,7 +1268,16 @@ class Machine {
     qname: string,
     vocab: string,
   ): void {
-    const ds = this.ds;
+    this.bindOn(this.ds, start, inputs, qname, vocab);
+  }
+
+  private bindOn(
+    ds: Value[],
+    start: number,
+    inputs: readonly StackSlot[],
+    qname: string,
+    vocab: string,
+  ): void {
     try {
       for (let i = 0; i < inputs.length; i++) {
         const slot = inputs[i] as StackSlot;

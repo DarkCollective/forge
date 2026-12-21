@@ -74,6 +74,14 @@ export type ExtMethods<P = unknown> = Partial<
   Record<GenericWord, (args: readonly Value[], ctx: PrimitiveContext) => Value | undefined>
 >;
 
+/**
+ * The verbs of a kind (MATH.md section 4.2): named operations that are not core words, such as `>num` or
+ * `re`. Called through `ctx.verb(name, args)` with the decline rule and candidate order of methods.
+ */
+export type ExtVerbs = Readonly<
+  Record<string, (args: readonly Value[], ctx: PrimitiveContext) => Value | undefined>
+>;
+
 /** What a kind provides (LANGUAGE-0.3.md section 4.2). `P` is the payload type. */
 export interface ExtKind<P = unknown> {
   /** Lower-kebab-case name, `/^[a-z][a-z0-9-]{0,63}$/`, as written in `ext{kind}`. */
@@ -95,6 +103,13 @@ export interface ExtKind<P = unknown> {
   /** Default true; false for a mutable kind (LANGUAGE-0.3.md section 10). */
   readonly storable?: boolean;
   readonly methods?: ExtMethods<P>;
+  /** Pack verbs, called through `ctx.verb` (MATH.md section 4.2). */
+  readonly verbs?: ExtVerbs;
+  /**
+   * The kind's place in the tower (MATH.md section 5.2). The VM never reads it: it is published here so that a
+   * method can compare ranks and decline without importing another pack.
+   */
+  readonly rank?: number;
 }
 
 const KIND_RE = /^[a-z][a-z0-9-]{0,63}$/;
@@ -131,6 +146,19 @@ function validateKind(k: ExtKind): void {
   for (const f of ["equals", "sizeOf", "toText"] as const) {
     if (typeof k[f] !== "function") {
       throw new TypeError(`registerExtKind: kind '${k.kind}' needs a function '${f}'`);
+    }
+  }
+  if (k.rank !== undefined && (typeof k.rank !== "number" || !Number.isFinite(k.rank))) {
+    throw new TypeError(`registerExtKind: kind '${k.kind}' has a rank that is not a finite number`);
+  }
+  if (k.verbs !== undefined) {
+    if (typeof k.verbs !== "object" || k.verbs === null) {
+      throw new TypeError(`registerExtKind: kind '${k.kind}' has verbs that are not an object`);
+    }
+    for (const [name, fn] of Object.entries(k.verbs)) {
+      if (typeof fn !== "function") {
+        throw new TypeError(`registerExtKind: kind '${k.kind}' verb '${name}' is not a function`);
+      }
     }
   }
 }

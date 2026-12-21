@@ -204,7 +204,16 @@ describe("the section 17.0 kinds and tags", () => {
     };
     expect(registerExtFixtures(api)).toBe(true);
     expect(registerExtFixtures(api)).toBe(false);
-    expect(seen).toEqual(["kind fx-pair", "kind fx-other", "kind fx-big", "tag pair", "tag big"]);
+    expect(seen).toEqual([
+      "kind fx-pair",
+      "kind fx-other",
+      "kind fx-big",
+      "kind fx-num",
+      "kind fx-vec",
+      "kind fx-loop",
+      "tag pair",
+      "tag big",
+    ]);
   });
 
   it("uses the ext() builder of the api when it has one", () => {
@@ -226,7 +235,7 @@ describe("the section 17.0 kinds and tags", () => {
 });
 
 describe("the section 17.0 primitives", () => {
-  it("are the seven of the table, in order", () => {
+  it("are the seven of the table and the seven of section 17.12, in order", () => {
     expect(extPrimitives().map((d) => `${d.vocab}:${d.name}`)).toEqual([...EXT_PRIMITIVE_NAMES]);
   });
 
@@ -240,6 +249,13 @@ describe("the section 17.0 primitives", () => {
       "charge",
       "spin",
       "media-op",
+      "num",
+      "vec",
+      "loop",
+      "generic1",
+      "generic2",
+      "verb1",
+      "option",
     ]);
     expect(rejected).toEqual([]);
   });

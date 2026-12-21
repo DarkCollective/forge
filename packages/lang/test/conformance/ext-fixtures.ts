@@ -28,6 +28,7 @@
  *   ones the runtime under test accepts (it probes each with `createRuntime`).
  */
 import { ForgeError } from "../../src/errors.js";
+import { getExtKind } from "../../src/ext.js";
 import { definePrimitive } from "../../src/primitives.js";
 import type { PrimitiveDef, Value } from "../../src/types.js";
 
@@ -56,6 +57,12 @@ export interface ExtKindFixture {
   readonly methods?: Readonly<
     Record<string, (args: readonly AnyValue[], ctx: unknown) => AnyValue | undefined>
   >;
+  /** Pack verbs (MATH.md section 4.2). */
+  readonly verbs?: Readonly<
+    Record<string, (args: readonly AnyValue[], ctx: unknown) => AnyValue | undefined>
+  >;
+  /** The kind's place in the tower (MATH.md section 5.2). */
+  readonly rank?: number;
 }
 
 /** The argument of `registerLiteralTag` (section 6.3). */
@@ -208,9 +215,184 @@ export function bigKind(): ExtKindFixture {
   };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Toy kinds for re-entry (MATH.md section 4.2, LANGUAGE-0.3.md section 17.12)
+// ---------------------------------------------------------------------------------------------
+
+/** The parts of `PrimitiveContext` the re-entry fixtures call. */
+export interface ReentryContext {
+  generic(word: string, args: readonly AnyValue[]): AnyValue;
+  verb(name: string, args: readonly AnyValue[]): AnyValue;
+  option(key: string): string | number | boolean | undefined;
+}
+
+export const FX_NUM_RANK = 10;
+export const FX_VEC_RANK = 20;
+
+const rankOfKind = (kind: string): number | undefined => getExtKind(kind)?.rank;
+
+/** The decline rule of MATH.md section 5.3: an ext operand of a higher rank, or of no rank, declines. */
+function declinesByRank(args: readonly AnyValue[], self: number): boolean {
+  for (const a of args) {
+    if (a.tag !== "ext") continue;
+    const r = rankOfKind(a.kind);
+    if (r === undefined || r > self) return true;
+  }
+  return false;
+}
+
+const isScalar = (v: AnyValue): boolean =>
+  v.tag === "int" || (v.tag === "ext" && v.kind === "fx-num");
+
+const scalarText = (v: AnyValue): string => (v.tag === "int" ? String(v.v) : `${String(v.v)}u`);
+
+/**
+ * Kind `fx-num` (rank 10): payload a safe integer, written `3u`. `+` and `*` take an `int` or an `fx-num`
+ * and return an `fx-num` (the kind lifts the `int`); they decline an operand of a higher or no rank.
+ * Verb `value`: the payload as an `int`.
+ */
+export function numKind(mk: MakeExt = plainExt): ExtKindFixture {
+  const arith =
+    (f: (a: number, b: number) => number) =>
+    (args: readonly AnyValue[]): AnyValue | undefined => {
+      if (declinesByRank(args, FX_NUM_RANK)) return undefined;
+      const [x, y] = args as readonly [AnyValue, AnyValue];
+      if (!isScalar(x) || !isScalar(y)) return undefined;
+      return mk("fx-num", safe(f(Number(x.v), Number(y.v))));
+    };
+  return {
+    kind: "fx-num",
+    rank: FX_NUM_RANK,
+    equals: (a, b) => a === b,
+    sizeOf: () => 16,
+    toText: (p, max) => cut(`${String(p)}u`, max),
+    methods: { "+": arith((a, b) => a + b), "*": arith((a, b) => a * b) },
+    verbs: {
+      value: ([x]) =>
+        x !== undefined && x.tag === "ext" ? { tag: "int", v: x.v as number } : undefined,
+    },
+  };
+}
+
+/**
+ * Kind `fx-vec` (rank 20): payload an array of scalars (`int` or `fx-num`), written `<1,2u>`. `+` adds two vectors
+ * of one length, or a scalar to each element; `*` scales by a scalar or, vector by vector, gives the dot product.
+ * Every element operation goes back through `ctx.generic`, so `fx-num` elements stay `fx-num`. Verb `value`: the sum
+ * of the elements' values (each through `ctx.verb`).
+ */
+export function vecKind(mk: MakeExt = plainExt): ExtKindFixture {
+  const items = (v: AnyValue): readonly AnyValue[] | undefined =>
+    v.tag === "ext" && v.kind === "fx-vec" ? (v.v as readonly AnyValue[]) : undefined;
+  const length = (): ForgeError =>
+    new ForgeError({ code: "E_RANGE", message: "fx-vec lengths differ", detail: {} });
+  const sizeOfItems = (a: readonly unknown[]): number => 16 + 16 * a.length;
+  const add = (args: readonly AnyValue[], ctx: unknown): AnyValue | undefined => {
+    if (declinesByRank(args, FX_VEC_RANK)) return undefined;
+    const g = (ctx as ReentryContext).generic;
+    const [x, y] = args as readonly [AnyValue, AnyValue];
+    const a = items(x);
+    const b = items(y);
+    if (a !== undefined && b !== undefined) {
+      if (a.length !== b.length) throw length();
+      return mk(
+        "fx-vec",
+        a.map((e, i) => g("+", [e, b[i] as AnyValue])),
+      );
+    }
+    if (a !== undefined && isScalar(y))
+      return mk(
+        "fx-vec",
+        a.map((e) => g("+", [e, y])),
+      );
+    if (b !== undefined && isScalar(x))
+      return mk(
+        "fx-vec",
+        b.map((e) => g("+", [x, e])),
+      );
+    return undefined;
+  };
+  const mul = (args: readonly AnyValue[], ctx: unknown): AnyValue | undefined => {
+    if (declinesByRank(args, FX_VEC_RANK)) return undefined;
+    const g = (ctx as ReentryContext).generic;
+    const [x, y] = args as readonly [AnyValue, AnyValue];
+    const a = items(x);
+    const b = items(y);
+    if (a !== undefined && b !== undefined) {
+      if (a.length !== b.length) throw length();
+      let acc: AnyValue = { tag: "int", v: 0 };
+      for (let i = 0; i < a.length; i++) {
+        acc = g("+", [acc, g("*", [a[i] as AnyValue, b[i] as AnyValue])]);
+      }
+      return acc;
+    }
+    if (a !== undefined && isScalar(y))
+      return mk(
+        "fx-vec",
+        a.map((e) => g("*", [e, y])),
+      );
+    if (b !== undefined && isScalar(x))
+      return mk(
+        "fx-vec",
+        b.map((e) => g("*", [x, e])),
+      );
+    return undefined;
+  };
+  return {
+    kind: "fx-vec",
+    rank: FX_VEC_RANK,
+    equals: (a, b) => {
+      const x = a as readonly AnyValue[];
+      const y = b as readonly AnyValue[];
+      return (
+        x.length === y.length && x.every((e, i) => scalarText(e) === scalarText(y[i] as AnyValue))
+      );
+    },
+    sizeOf: (p) => sizeOfItems(p as readonly unknown[]),
+    toText: (p, max) => cut(`<${(p as readonly AnyValue[]).map(scalarText).join(",")}>`, max),
+    methods: { "+": add, "*": mul },
+    verbs: {
+      value: ([x], ctx) => {
+        const a = x === undefined ? undefined : items(x);
+        if (a === undefined) return undefined;
+        const c = ctx as ReentryContext;
+        let acc: AnyValue = { tag: "int", v: 0 };
+        for (const e of a) {
+          const n: AnyValue = e.tag === "int" ? e : c.verb("value", [e]);
+          acc = c.generic("+", [acc, n]);
+        }
+        return acc;
+      },
+    },
+  };
+}
+
+/**
+ * Kind `fx-loop` (no rank): `+` calls `ctx.generic("+")` on its own operands, so it recurses until the depth cap;
+ * `*` calls `ctx.generic` on plain numbers in a loop, so only the step limit stops it.
+ */
+export function loopKind(): ExtKindFixture {
+  return {
+    kind: "fx-loop",
+    equals: () => true,
+    sizeOf: () => 16,
+    toText: () => "loop",
+    methods: {
+      "+": (args, ctx) => (ctx as ReentryContext).generic("+", args),
+      "*": (_args, ctx) => {
+        const g = (ctx as ReentryContext).generic;
+        for (;;)
+          g("+", [
+            { tag: "int", v: 1 },
+            { tag: "int", v: 1 },
+          ]);
+      },
+    },
+  };
+}
+
 /** The kinds, in registration order. */
 export function extKinds(mk: MakeExt = plainExt): readonly ExtKindFixture[] {
-  return [pairKind(mk), otherKind(), bigKind()];
+  return [pairKind(mk), otherKind(), bigKind(), numKind(mk), vecKind(mk), loopKind()];
 }
 
 /** The literal tags `pair` and `big` (section 17.0). */
@@ -252,6 +434,13 @@ export const EXT_PRIMITIVE_NAMES = [
   "fx:charge",
   "fx:spin",
   "fx:media-op",
+  "fx:num",
+  "fx:vec",
+  "fx:loop",
+  "fx:generic1",
+  "fx:generic2",
+  "fx:verb1",
+  "fx:option",
 ] as const;
 
 /** The context argument of a primitive, as far as the fixtures use it. */
@@ -315,5 +504,56 @@ export function extPrimitives(): readonly PrimitiveDef[] {
       effects: ["+media"] as never,
       doc: "Returns 1 and carries the label +media (conformance fixture).",
     }),
+    definePrimitive("fx", "num", "( n:int -- ext{fx-num} )", (n) => Number(n), {
+      doc: "Builds an fx-num (re-entry fixture).",
+    }),
+    definePrimitive(
+      "fx",
+      "vec",
+      "( items:list -- ext{fx-vec} )",
+      (items) => {
+        const xs = items as readonly AnyValue[];
+        for (const e of xs) {
+          if (!isScalar(e)) throw new Error("fx:vec takes ints and fx-nums");
+        }
+        return xs.slice();
+      },
+      { doc: "Builds an fx-vec from a list of ints and fx-nums (re-entry fixture)." },
+    ),
+    definePrimitive("fx", "loop", "( -- ext{fx-loop} )", () => ({}), {
+      doc: "An fx-loop value, whose methods re-enter without end (re-entry fixture).",
+    }),
+    definePrimitive(
+      "fx",
+      "generic1",
+      "( x:any word:str -- any )",
+      (x, word, ctx) => (ctx as ReentryContext).generic(word as string, [x as AnyValue]),
+      { doc: "Runs ctx.generic(word, [x]) (re-entry fixture)." },
+    ),
+    definePrimitive(
+      "fx",
+      "generic2",
+      "( a:any b:any word:str -- any )",
+      (a, b, word, ctx) =>
+        (ctx as ReentryContext).generic(word as string, [a as AnyValue, b as AnyValue]),
+      { doc: "Runs ctx.generic(word, [a, b]) (re-entry fixture)." },
+    ),
+    definePrimitive(
+      "fx",
+      "verb1",
+      "( x:any name:str -- any )",
+      (x, name, ctx) => (ctx as ReentryContext).verb(name as string, [x as AnyValue]),
+      { doc: "Runs ctx.verb(name, [x]) (re-entry fixture)." },
+    ),
+    definePrimitive(
+      "fx",
+      "option",
+      "( key:str -- str )",
+      (key, ctx) => {
+        const v = (ctx as ReentryContext).option(key as string);
+        return v === undefined ? "unset" : `${typeof v}:${String(v)}`;
+      },
+      { doc: "The run's option `key` as `type:value`, or `unset` (re-entry fixture)." },
+    ),
   ];
 }

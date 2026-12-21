@@ -29,12 +29,12 @@ const spec = loadProposed();
 const proposed = spec.proposed;
 
 describe("the fl-proposed blocks of LANGUAGE-0.3.md parse", () => {
-  it("finds 192 cases, all in C401 to C594, each once", () => {
+  it("finds 209 cases, all in C401 to C611, each once", () => {
     const ids = proposed.map((c) => c.id);
-    expect(proposed).toHaveLength(192);
-    expect(new Set(ids).size).toBe(192);
+    expect(proposed).toHaveLength(209);
+    expect(new Set(ids).size).toBe(209);
     expect(Math.min(...ids)).toBe(401);
-    expect(Math.max(...ids)).toBe(594);
+    expect(Math.max(...ids)).toBe(611);
     expect(proposed.every((c) => c.proposed)).toBe(true);
   });
 
@@ -70,7 +70,7 @@ describe("opting in", () => {
     expect(labels("C585")).toEqual(["C585"]);
     expect(labels("C585-C587")).toEqual(["C585", "C586", "C587"]);
     expect(labels("C585 C587")).toEqual(["C585", "C587"]);
-    expect(labels("all")).toHaveLength(192);
+    expect(labels("all")).toHaveLength(209);
     expect(selectProposed(proposed, "C585", ["C587"]).map((c) => c.label)).toEqual([
       "C585",
       "C587",

@@ -26,6 +26,13 @@ const ctx = (over: Partial<typeof DEFAULT_LIMITS> = {}): PrimitiveContext => ({
   signal: undefined,
   scope: undefined as never,
   charge: () => undefined,
+  generic: () => {
+    throw new Error("no re-entry in this test context");
+  },
+  verb: () => {
+    throw new Error("no re-entry in this test context");
+  },
+  option: () => undefined,
 });
 const code = (f: () => unknown): string => {
   try {

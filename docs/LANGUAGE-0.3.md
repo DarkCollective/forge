@@ -2713,6 +2713,161 @@ META: f
 ;
 ```
 
+### 17.12 Re-entry and pack verbs (C595 and up)
+
+These cases belong to MATH.md §4.2 (`ctx.generic`, `ctx.verb`) and §5.3 (the decline rule by `rank`); they use the toy kinds `fx-num` (rank 10), `fx-vec` (rank 20) and `fx-loop` (no rank) and the primitives `fx:num`, `fx:vec`, `fx:loop`, `fx:generic1`, `fx:generic2` and `fx:verb1`, defined in `ext-fixtures.ts` of the harness. `fx:generic2` runs `ctx.generic(word, [a, b])` and `fx:verb1` runs `ctx.verb(name, [x])`.
+
+```fl-proposed
+# C595 a method re-enters generic dispatch for its elements, and the kind of the element lifts the int
+@run
+{ 1 2 } fx:vec 10 fx:num + .
+@out
+<11u,12u>
+```
+
+```fl-proposed
+# C596 a lower-ranked kind declines, so the higher one handles the operation whatever the order
+@run
+10 fx:num { 1 2 } fx:vec + .
+@out
+<11u,12u>
+```
+
+```fl-proposed
+# C597 re-entry on plain numbers is core's own: a dot product of ints is an int
+@run
+{ 1 2 3 } fx:vec { 4 5 6 } fx:vec * .
+@out
+32
+```
+
+```fl-proposed
+# C598 elements that are ext stay in their kind through re-entry
+@run
+{ 1 2 } fx:vec 3 fx:num * .
+@out
+<3u,6u>
+```
+
+```fl-proposed
+# C599 an error raised by the nested call reaches the caller unchanged
+@run
+{ 1 2 } fx:vec { 1 } fx:vec +
+@error
+E_RANGE
+```
+
+```fl-proposed
+# C600 an operand of no rank makes a math method decline, and the dispatcher raises E_TYPE
+@run
+{ 1 } fx:vec 1 2 fx:pair +
+@error
+E_TYPE
+```
+
+```fl-proposed
+# C601 ctx.generic with no ext operand is the core word: same result, same error
+@run
+2 3 "+" fx:generic2 .
+7 2 "/" fx:generic2 .
+"a" 1 "+" fx:generic2
+@out
+5
+3.5
+@error
+E_TYPE
+```
+
+```fl-proposed
+# C602 ctx.generic on plain numbers keeps the maxIntBits limit of the core word
+@limits maxIntBits=16
+@run
+1000 1000 "*" fx:generic2
+@error
+E_LIMIT_VALUE
+```
+
+```fl-proposed
+# C603 compare answers -1, 0 or 1 for plain numbers and for a kind
+@run
+1 2 "compare" fx:generic2 .
+2 2 "compare" fx:generic2 .
+3 2 "compare" fx:generic2 .
+1 2 fx:pair 1 3 fx:pair "compare" fx:generic2 .
+@out
+-1
+0
+1
+-1
+```
+
+```fl-proposed
+# C604 a word that is not a generic word is a programmer error
+@run
+1 "dup" fx:generic1
+@error
+E_PRIMITIVE
+```
+
+```fl-proposed
+# C605 a verb dispatches to the kind of its operand
+@run
+5 fx:num "value" fx:verb1 .
+{ 1 2 3 } fx:vec "value" fx:verb1 .
+@out
+5
+6
+```
+
+```fl-proposed
+# C606 a verb with no ext operand is E_TYPE
+@run
+5 "value" fx:verb1
+@error
+E_TYPE detail.where=verb detail.word=value
+```
+
+```fl-proposed
+# C607 a verb that every candidate declines is E_TYPE
+@run
+1 2 fx:pair "value" fx:verb1
+@error
+E_TYPE detail.where=verb detail.word=value
+```
+
+```fl-proposed
+# C608 an unknown verb declines
+@run
+5 fx:num "nope" fx:verb1
+@error
+E_TYPE detail.where=verb detail.word=nope
+```
+
+```fl-proposed
+# C609 nesting is capped at 32
+@run
+fx:loop 1 +
+@error
+E_LIMIT_RETURN detail.where=generic
+```
+
+```fl-proposed
+# C610 the cap cannot be caught
+@run
+[ fx:loop 1 + ] [ drop ] try
+@error
+E_LIMIT_RETURN
+```
+
+```fl-proposed
+# C611 a method that calls generic in a loop is stopped by maxSteps
+@limits maxSteps=1000
+@run
+fx:loop 2 *
+@error
+E_LIMIT_STEPS
+```
+
 ---
 
 ## 18. Design decisions (D69 to D96, approved at Gate T1)

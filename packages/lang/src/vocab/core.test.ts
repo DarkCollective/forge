@@ -45,6 +45,13 @@ function ctxOf(limits: Partial<Limits> = {}): PrimitiveContext {
     limits: { ...DEFAULT_LIMITS, ...limits },
     scope: { current: "user", using: [] },
     charge: () => undefined,
+    generic: () => {
+      throw new Error("no re-entry in this test context");
+    },
+    verb: () => {
+      throw new Error("no re-entry in this test context");
+    },
+    option: () => undefined,
   };
 }
 

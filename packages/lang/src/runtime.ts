@@ -186,7 +186,8 @@ export function createRuntime(options: RuntimeOptions = {}): ForgeRuntime {
     segments: readonly ConsoleSegment[],
     opts: RunOptions,
     limits: Readonly<Limits>,
-  ): Promise<RunResult> => runVm(segments, { ...opts, limits });
+  ): Promise<RunResult> =>
+    runVm(segments, { ...opts, limits, coreDef: (name) => registry.get("core", name) });
 
   const runtime: ForgeRuntime = {
     dictionary,

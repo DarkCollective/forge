@@ -33,6 +33,8 @@
  *   runtime.ts                   facade  createRuntime (CreateRuntimeFn) implementing ForgeRuntime
  */
 
+import type { GenericWord } from "./ext.js";
+
 // ---------------------------------------------------------------------------------------------
 // Source positions and tokens (spec section 2)
 // ---------------------------------------------------------------------------------------------
@@ -710,6 +712,22 @@ export interface PrimitiveContext {
    * call with `n` of 0 (`E_ABORTED`, `E_LIMIT_TIME`). The charge must depend only on the inputs and the algorithm.
    */
   charge(n: number): void;
+  /**
+   * Re-entry into generic dispatch (MATH.md section 4.2): runs `word` as the VM would on `args` (all the operands of
+   * the word, deepest first). With an `ext` operand the methods of its kind answer (candidate order of
+   * LANGUAGE-0.3.md section 5.3) and `E_TYPE` follows if all decline; without one the core word runs, with its own
+   * checks, errors and limits. A word that is not a `GenericWord`, or a wrong operand count, is a `RangeError`.
+   * Costs one step; nesting is capped at 32 (`E_LIMIT_RETURN`, `detail.where = "generic"`). Synchronous and pure.
+   */
+  generic(word: GenericWord, args: readonly Value[]): Value;
+  /**
+   * Calls the pack verb `name` of the kind of the first `ext` operand, then of the other operand's kind, with the
+   * decline rule of methods. No `ext` operand, or every candidate declining, is `E_TYPE` (`detail.word` is the
+   * verb, `detail.where = "verb"`). Costs one step and counts toward the same nesting cap as `generic`.
+   */
+  verb(name: string, args: readonly Value[]): Value;
+  /** A pipeline option of this run (`RunOptions.options`), or `undefined` when it is not set. */
+  option(key: string): string | number | boolean | undefined;
 }
 
 export interface PrimitiveDef {
@@ -851,6 +869,13 @@ export interface RunOptions {
   readonly scope?: Scope;
   /** Yield to the event loop every this many steps. Default 131072; 0 disables. */
   readonly yieldEvery?: number;
+  /**
+   * Pipeline options (MATH.md section 4.4), keys `<pack-id>.<name>`. Read through `ctx.option`; no core word reads
+   * them, so they never change what a core word does on plain numbers.
+   */
+  readonly options?: Readonly<Record<string, string | number | boolean>>;
+  /** Set by the runtime, not by callers: the `core` primitive of a name, which `ctx.generic` runs when no operand is `ext`. */
+  readonly coreDef?: (name: string) => PrimitiveDef | undefined;
 }
 
 export interface CoercionRecord {
