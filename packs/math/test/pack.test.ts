@@ -180,14 +180,15 @@ describe("the pack through the real loader and baker core, in node", () => {
     }
   });
 
-  test("the pack has no public op yet; calc, the one public vocabulary, is empty until M2.6", async () => {
+  test("calc, the one public vocabulary, holds the eleven ops of M2.6 and nothing else is in the catalogue", async () => {
     const loader = loaderOver(entry());
     const bundle = await loader.loadBundle("all", ["math"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["calc"],
       warn: () => undefined,
     });
-    expect(catalogue.ops).toEqual([]);
+    expect(catalogue.ops.length).toBe(11);
+    expect(catalogue.ops.every((o) => o.qname.startsWith("calc:"))).toBe(true);
   });
 
   test("kind-registered: the worker entry registers exactly the kinds and tags of the manifest, at their ranks", async () => {
