@@ -25,6 +25,7 @@ const ctx = (over: Partial<typeof DEFAULT_LIMITS> = {}): PrimitiveContext => ({
   limits: { ...DEFAULT_LIMITS, ...over },
   signal: undefined,
   scope: undefined as never,
+  charge: () => undefined,
 });
 const code = (f: () => unknown): string => {
   try {

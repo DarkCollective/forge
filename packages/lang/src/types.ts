@@ -701,6 +701,13 @@ export interface PrimitiveContext {
   readonly limits: Readonly<Limits>;
   /** Scope of the executing segment (used by introspection primitives such as `help`). */
   readonly scope: Scope;
+  /**
+   * Adds `n` to the run's step counter (LANGUAGE-0.3.md section 11.2). `n` must be a non-negative safe
+   * integer (else `RangeError`). Throws `E_LIMIT_STEPS` when the counter then exceeds `limits.maxSteps`; polls the
+   * abort signal, the abort flag and the deadline whenever the total crosses a multiple of 1024 and on every
+   * call with `n` of 0 (`E_ABORTED`, `E_LIMIT_TIME`). The charge must depend only on the inputs and the algorithm.
+   */
+  charge(n: number): void;
 }
 
 export interface PrimitiveDef {
@@ -724,6 +731,11 @@ export interface PrimitiveDef {
    * as it does for the regex primitives. Absent means false.
    */
   readonly hardKill?: boolean;
+  /**
+   * Extra steps the VM charges before `fn` runs (LANGUAGE-0.3.md section 11.2). Receives the same arguments as
+   * `fn`, without the context. Must be deterministic; its result follows the rules of `PrimitiveContext.charge`.
+   */
+  readonly cost?: (args: readonly unknown[]) => number;
 }
 
 /** The registry parses primitive effects with the header parser, which is injected (WP 1.7 gets it from WP 1.8). */

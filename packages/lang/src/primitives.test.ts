@@ -36,6 +36,7 @@ const ctx: PrimitiveContext = {
   signal: undefined,
   limits: DEFAULT_LIMITS,
   scope: { current: "user", using: [] },
+  charge: () => undefined,
 };
 
 function fresh(): PrimitiveRegistry {

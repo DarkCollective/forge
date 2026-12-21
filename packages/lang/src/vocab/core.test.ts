@@ -44,6 +44,7 @@ function ctxOf(limits: Partial<Limits> = {}): PrimitiveContext {
     signal: undefined,
     limits: { ...DEFAULT_LIMITS, ...limits },
     scope: { current: "user", using: [] },
+    charge: () => undefined,
   };
 }
 

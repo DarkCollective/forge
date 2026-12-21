@@ -450,6 +450,7 @@ class Machine {
   private readonly deny: ReadonlySet<EffectLabel> | null;
   private readonly vars: VarStore;
   private pctx!: PrimitiveContext;
+  private readonly chargeFn = (n: number): void => this.charge(n);
   private segCurrent = "user";
   /** The innermost active `collect*` frame, or null (LANGUAGE-0.2.md section 10). */
   private collFrame: LoopFrame | null = null;
@@ -527,7 +528,12 @@ class Machine {
   /** Starts a segment as a `word` frame with base 0, sharing the data stack. */
   private begin(seg: ConsoleSegment): void {
     this.segCurrent = seg.scope.current;
-    this.pctx = { signal: this.signal, limits: this.limits, scope: seg.scope };
+    this.pctx = {
+      signal: this.signal,
+      limits: this.limits,
+      scope: seg.scope,
+      charge: this.chargeFn,
+    };
     if (this.maxRet < 1) throw limitError("E_LIMIT_RETURN", "return stack depth", this.maxRet, 1);
     this.rs.length = 0;
     this.collFrame = null;
@@ -841,6 +847,19 @@ class Machine {
     }
     this.nextCheck = Math.min(this.nextPoll, this.nextYield, this.maxSteps + 1);
     return yieldDue;
+  }
+
+  /** `PrimitiveContext.charge` (LANGUAGE-0.3.md section 11.2). */
+  private charge(n: number): void {
+    if (!Number.isSafeInteger(n) || n < 0) {
+      throw new RangeError(`charge: n must be a non-negative safe integer, got ${String(n)}`);
+    }
+    const before = this.steps;
+    this.steps = before + n;
+    if (this.steps > this.maxSteps) {
+      throw limitError("E_LIMIT_STEPS", "step", this.maxSteps, this.steps);
+    }
+    if (n === 0 || Math.floor(this.steps / 1024) !== Math.floor(before / 1024)) this.poll();
   }
 
   /** Abort signal, abort flag and wall-clock deadline. */

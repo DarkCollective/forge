@@ -32,13 +32,14 @@ import type { TestCase } from "./parse.js";
 
 /**
  * Cases that are required to pass. X1 (the `ext` value) opts in C401 to C428; X4 (tagged literals) adds
- * C427 and C446 to C455; L3 (JSON in core) adds C456 to C470; L2 adds C471 to C492.
+ * C427 and C446 to C455; L3 (JSON in core) adds C456 to C470; L2 adds C471 to C492; L8 adds C567 to C572.
  */
 export const ENABLED_PROPOSED: readonly string[] = [
   "C401-C428",
   "C446-C455",
   "C456-C470",
   "C471-C492",
+  "C567-C572",
 ];
 
 export class SelectionError extends Error {

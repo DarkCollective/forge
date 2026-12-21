@@ -307,8 +307,10 @@ describe("a case that uses fixtures and @call runs against the v0.2 runtime", ()
     );
   });
 
-  it("a fixture primitive from section 17.0 fails cleanly without charge (E_PRIMITIVE)", async () => {
-    await run(block("# C9002 spin", "@run", "fx:spin", "@error", "E_PRIMITIVE"));
+  it("a fixture primitive from section 17.0 (fx:spin) is stopped by the deadline through ctx.charge", async () => {
+    await run(
+      block("# C9002 spin", "@limits maxMillis=100", "@run", "fx:spin", "@error", "E_LIMIT_TIME"),
+    );
   });
 
   it("the v0.2 fixture fx:add-async still works in the same run", async () => {
