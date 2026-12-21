@@ -6,7 +6,7 @@ Status: draft v1 (2026-11-23), **approved at Gate T1 on 2026-11-24**, and **buil
 
 > **Estimates are marked.** A figure that comes from a file cites it. A figure that is a proposal or an estimate says so. Sizes of work packages are relative (S, M, L). There are no calendar dates.
 
-> **Names shared with the other specifications.** `ext{kind}` is the header syntax for an extension kind. The kinds named here are `table` (core, T21), `relation` and `relix-expr` (the `relix` pack) and `rat` (the symbolic pack). The kind names `null` and `array` belong to the language (LANGUAGE-0.3.md §4.2, Q15) and are reserved with `table`: a pack may not claim them (section 2.4, `kind-reserved`). Pack ids are lower-kebab-case. `PackIndex`, `pack-not-enabled` and `packs-needed` are defined in RECIPES-1.2 §8 and used here without change. `input:tab` is core.
+> **Names shared with the other specifications.** `ext{kind}` is the header syntax for an extension kind. The kinds named here are `table` (core, T21), `relation` and `relix-expr` (the `relix` pack) and `rat` (the `math` pack). The kind names `null` and `array` belong to the language (LANGUAGE-0.3.md §4.2, Q15) and are reserved with `table`: a pack may not claim them (section 2.4, `kind-reserved`). Pack ids are lower-kebab-case. `PackIndex`, `pack-not-enabled` and `packs-needed` are defined in RECIPES-1.2 §8 and used here without change. `input:tab` is core.
 
 ## Contents
 

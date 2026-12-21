@@ -228,7 +228,7 @@ The HP 48 has mode flags. Forge has none, because a flag stored in the runtime w
 
 **Rule: modes never change what a core word does on plain numbers.** `-0.5 ln` is `E_RANGE` whatever the options are, and `2 sqrt` is `1.4142135623730951`. This is the bit-identity rule of LANGUAGE-0.3.md §5.1, and it is why options are read only by kind methods and pack words. Where a user wants the effect on plain numbers, they lift explicitly (`cplx:make`, `rat:make`).
 
-**Pipeline format v1.4** (Appendix D of RECIPES.md, written by M1.4), additive in the way v1.1, v1.2 and v1.3 were (RECIPES.md §3):
+**Pipeline format v1.4** (Appendix E of RECIPES.md, written by M1.4), additive in the way v1.1, v1.2 and v1.3 were (RECIPES.md §3):
 
 ```jsonc
 { "forge": 1, "name": "…", "options": { "math.mode": "approx", "math.angle": "deg" }, "steps": [ … ] }
@@ -242,7 +242,7 @@ The HP 48 has mode flags. Forge has none, because a flag stored in the runtime w
 
 ### 4.5 Names, registry and manifest (WP M1.5)
 
-- `RESERVED_EXT_KINDS` in `ext.ts` gains `cplx`, `qty`, `sym`, `matrix`, `symlib`, `unitlib` and `dec` (reserved, not built, MD6). The manifest check today refuses only the core names (§2.2), so M1.5 also makes `@forge/packs` refuse a reserved pack-owned name unless the pack is the declared owner (a small table of name to pack id: `relation` and `relix-expr` to `relix`, `rat`, `cplx`, `matrix` to `math`, `qty` and `unitlib` to `qty`, `sym` and `symlib` to `symbolic`). The words "the symbolic pack" in the comment and in LANGUAGE-0.3.md §4.2 become the three pack names.
+- `RESERVED_EXT_KINDS` in `ext.ts` gains `cplx`, `qty`, `sym`, `matrix`, `symlib`, `unitlib` and `dec` (reserved, not built, MD6). The list is informational: `registerExtKind` refuses only `null` and `array`, so the language does not guard the pack-owned names. Ownership is enforced by the manifest check: `kind-reserved`, with the owner table `KIND_OWNERS` in `@forge/packs`, makes `@forge/packs` refuse a reserved pack-owned name unless the pack is the declared owner (a small table of name to pack id: `relation` and `relix-expr` to `relix`, `rat`, `cplx`, `matrix` to `math`, `qty` and `unitlib` to `qty`, `sym` and `symlib` to `symbolic`). The words "the symbolic pack" in the comment and in LANGUAGE-0.3.md §4.2 become the three pack names.
 - `ExtKind` gains the optional `verbs` (§4.2) and an optional `rank?: number`, which the VM never reads: it is the kind's place in the tower (§5.2), published in the registry so that a method can compare ranks without importing another pack.
 - The manifest `kinds[]` entry gains an optional **`tag`**, the tagged-literal tag of the kind (`rat`, `cplx`, `qty`, `sym`, `matrix`, `symlib`, `unitlib`). Reason: `sourceVocabs` finds vocabularies by `USING:` forms and qualified words only (PACKS.md §4.4), so a user unit that writes `sym"x^2"` and names no vocabulary would not load the pack and the literal would fail with `E_LEX`. With `tag`, the closure also loads the pack that owns a tag the source uses.
 - Conformance cases for all of §4 start at **C595** (the next free number after LANGUAGE-0.3.md §17's C594).
