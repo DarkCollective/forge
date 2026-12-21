@@ -82,7 +82,19 @@ export const RECIPE_LIMITS = Object.freeze({
   maxRegisterNameChars: 32,
   /** Code points of an `ext` parameter's text (RECIPES-1.2.md section 3.2); the content is the bake's to check. */
   maxExtChars: 4096,
+  /** Entries of `options` (section 3.1, v1.4). */
+  maxOptions: 32,
+  /** Characters of an option key, `<pack-id>.<name>`. */
+  maxOptionKeyChars: 64,
+  /** Characters of a text option value. */
+  maxOptionValueChars: 64,
 });
+
+/** An option key: `<pack-id>.<name>`, both lower-kebab (RECIPES.md section 3.1, v1.4). */
+export const OPTION_KEY_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*\.[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
+/** The value of a pipeline option: a scalar (v1.4). A declared option is a `choice` (text) or a `toggle` (boolean). */
+export type OptionValue = string | number | boolean;
 
 /** Limits applied by the share codec to untrusted fragments. */
 export const SHARE_LIMITS = Object.freeze({
@@ -298,6 +310,11 @@ export interface Recipe {
   readonly description?: string;
   /** `Catalogue.version` of the catalogue the recipe was created with. */
   readonly catalogue?: string;
+  /**
+   * Pipeline options (v1.4, MATH.md section 4.4): `<pack-id>.<name>` to a scalar. Absent when empty; an option equal to
+   * its default is left out of the canonical form.
+   */
+  readonly options?: Readonly<Record<string, OptionValue>>;
   readonly steps: readonly Step[];
 }
 
@@ -355,6 +372,24 @@ export interface CatalogueView {
   readonly ops: readonly CatalogueOpView[];
   /** The conversions that the compiler inserts (RECIPES-1.2.md section 6.9); absent or empty when there are none. */
   readonly conversions?: readonly CatalogueConversionView[];
+  /**
+   * The options that the enabled packs declare (v1.4); absent or empty when there are none. The page builds it from the
+   * manifests (`options` of each enabled pack): the validator checks `options` against it, and the canonical form leaves
+   * out an option that equals its default.
+   */
+  readonly options?: readonly CatalogueOptionView[];
+}
+
+/** A pack option as the recipe package sees it (the manifest's `options` entry, PACKS.md section 2.2). */
+export interface CatalogueOptionView {
+  /** `<pack-id>.<name>`. */
+  readonly key: string;
+  readonly pack?: string;
+  readonly type: "choice" | "toggle";
+  /** The values of a `choice`. */
+  readonly choices?: readonly string[];
+  /** A text for a `choice`, a boolean for a `toggle`. */
+  readonly default: string | boolean;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -398,6 +433,9 @@ export const RECIPE_ISSUE_CODES = [
   "unused-pipe",
   // packs (RECIPES-1.2.md section 8.2)
   "pack-not-enabled",
+  // options (v1.4)
+  "unknown-option",
+  "bad-option",
 ] as const;
 
 export type RecipeIssueCode = (typeof RECIPE_ISSUE_CODES)[number];
@@ -424,6 +462,8 @@ export type PinPolicy = "ignore" | "warn" | "strict";
 export interface PackIndex {
   /** Vocabulary name -> id of the pack that owns it, for every pack this build knows. */
   readonly vocabs: ReadonlyMap<string, string>;
+  /** Option key -> id of the pack that declares it, for every pack this build knows (v1.4). Absent: none. */
+  readonly options?: ReadonlyMap<string, string>;
   /** Ids of the packs whose vocabularies are in the catalogue being used. */
   readonly enabled: ReadonlySet<string>;
 }

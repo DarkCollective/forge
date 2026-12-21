@@ -41,6 +41,8 @@ test("the package exports exactly what RECIPES.md section 11.5 lists", () => {
     "RECUR_OP",
     "SLOT_NAMES",
     "SLOT_FAMILIES",
+    // RECIPES.md Appendix E (format 1.4, M1.4)
+    "OPTION_KEY_RE",
   ];
   const functions = [
     "validateRecipe",
@@ -71,6 +73,7 @@ test("the package exports exactly what RECIPES.md section 11.5 lists", () => {
     // RECIPES-1.2.md section 8.2 (RW6)
     "opVocabs",
     "packsUsed",
+    "dropDefaultOptions",
   ];
   expect(Object.keys(recipe).sort()).toEqual([...consts, ...functions].sort());
   for (const name of functions)

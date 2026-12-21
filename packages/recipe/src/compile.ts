@@ -302,6 +302,11 @@ export function emitRecipe(
   if (recipe.catalogue !== undefined) {
     em.out.push(`\\ catalogue ${jsonStringLiteral(recipe.catalogue)}`);
   }
+  for (const key of Object.keys(recipe.options ?? {}).sort()) {
+    em.out.push(
+      `\\ option ${jsonStringLiteral(key)} ${JSON.stringify((recipe.options ?? {})[key])}`,
+    );
+  }
   em.out.push(`: ${word} ( bytes -- any )`);
   emitSteps(em, recipe.steps, "/steps", 0, 0);
   // With no enabled step the conversion at the end belongs to no step: it still runs, on the input.

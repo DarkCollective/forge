@@ -270,9 +270,31 @@ function isLimits(value: unknown): boolean {
   });
 }
 
+const OPTION_KEY = /^[a-z][a-z0-9]*(-[a-z0-9]+)*\.[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
+/** `BakeOptions.options`: at most 32 entries, keys `<pack-id>.<name>`, scalar values. Absent is fine. */
+function isRunOptions(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!isObject(value)) return false;
+  const keys = Reflect.ownKeys(value);
+  return (
+    keys.length <= 32 &&
+    keys.every((k) => {
+      if (typeof k !== "string" || k.length > 64 || !OPTION_KEY.test(k)) return false;
+      const v = ownData(value, k);
+      return (
+        (typeof v === "string" && v.length <= 256) ||
+        typeof v === "boolean" ||
+        (typeof v === "number" && Number.isFinite(v))
+      );
+    })
+  );
+}
+
 function isOptions(value: unknown): boolean {
-  if (!isObject(value) || !onlyKeys(value, ["trust", "limits", "pins", "debug", "deny"]))
+  if (!isObject(value) || !onlyKeys(value, ["trust", "limits", "pins", "debug", "deny", "options"]))
     return false;
+  if (!isRunOptions(ownData(value, "options"))) return false;
   const trust = ownData(value, "trust");
   if (trust !== undefined && trust !== "trusted" && trust !== "untrusted") return false;
   const pins = ownData(value, "pins");

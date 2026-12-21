@@ -20,7 +20,7 @@
  */
 import { childLists } from "./children.js";
 import { opIndex } from "./opindex.js";
-import { unescapePointer } from "./pointer.js";
+import { escapePointer, unescapePointer } from "./pointer.js";
 import { NAMED_INPUT_OPS, NAMED_INPUT_PARAM, SLOT_NAMES } from "./types.js";
 import type { CatalogueView, PackIndex, PackUse, Recipe, Step } from "./types.js";
 
@@ -227,6 +227,20 @@ export function packsUsed(recipe: Recipe, index: PackIndex): readonly PackUse[] 
       }
       if (!use.vocabs.includes(vocab)) use.vocabs.push(vocab);
       use.paths.push(op.path);
+    }
+  }
+  // v1.4: an option that a known pack declares makes the pipeline use that pack, at `/options/<key>`.
+  if (recipe.options !== undefined && index.options !== undefined) {
+    for (const key of Object.keys(recipe.options).sort()) {
+      const pack = index.options.get(key);
+      if (pack === undefined) continue;
+      let use = found.get(pack);
+      if (use === undefined) {
+        use = { vocabs: [], paths: [] };
+        found.set(pack, use);
+        order.push(pack);
+      }
+      use.paths.push(`/options/${escapePointer(key)}`);
     }
   }
   return order.map((pack) => {

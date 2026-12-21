@@ -19,6 +19,7 @@ export {
   DEFAULT_RECIPE_WORD,
   NAMED_INPUT_OPS,
   NAMED_INPUT_PARAM,
+  OPTION_KEY_RE,
   RECIPE_FORMAT_VERSION,
   RECIPE_ISSUE_CODES,
   RECIPE_LIMITS,
@@ -32,7 +33,13 @@ export {
   STEP_KINDS,
 } from "./types.js";
 export { validateRecipe } from "./validate.js";
-export { canonicalRecipe, normaliseRecipe, pinRecipe, resolveRecipe } from "./normalise.js";
+export {
+  canonicalRecipe,
+  dropDefaultOptions,
+  normaliseRecipe,
+  pinRecipe,
+  resolveRecipe,
+} from "./normalise.js";
 export { compileRecipe } from "./compile.js";
 export { planConversions } from "./conversions.js";
 export { attributeError, recipeNeedsHardKill, resolveStepIps } from "./stepmap.js";

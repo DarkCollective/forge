@@ -45,6 +45,8 @@ type Obj = Record<string, unknown>;
 const HASH_RE = /^[0-9a-f]{64}$/;
 const WORD_OPEN_RE = /^: (\S+) \( bytes -- any \)\s*$/;
 const META_RE = /^\\ (name|description|catalogue) (.*)$/s;
+/** v1.4: `\ option "<key>" <JSON scalar>`, one line per option, in key order. */
+const OPTION_RE = /^\\ option ("(?:[^"\\]|\\.)*") (.*)$/s;
 const CLOSERS: ReadonlySet<string> = new Set([
   "fork",
   "recipe:section",
@@ -549,8 +551,33 @@ function parse(text: string, catalogue: CatalogueView): ValidationResult {
     });
   }
   const meta: Obj = {};
+  const options: Obj = {};
   let at = 1;
   for (; at < lines.length; at++) {
+    const o = OPTION_RE.exec(lines[at] as string);
+    if (o !== null) {
+      const key = jsonString(o[1] as string);
+      let value: unknown;
+      try {
+        value = JSON.parse(o[2] as string);
+      } catch {
+        value = undefined;
+      }
+      if (key === null || !["string", "number", "boolean"].includes(typeof value)) {
+        stop(
+          "bad-value",
+          "",
+          "\\ option needs a JSON string key and a JSON string, number or boolean",
+          at + 1,
+          1,
+        );
+      }
+      if (Object.hasOwn(options, key as string)) {
+        stop("bad-value", "", `\\ option ${JSON.stringify(key)} appears twice`, at + 1, 1);
+      }
+      options[key as string] = value;
+      continue;
+    }
     const m = META_RE.exec(lines[at] as string);
     if (m === null) break;
     const key = m[1] as string;
@@ -990,6 +1017,7 @@ function parse(text: string, catalogue: CatalogueView): ValidationResult {
   for (const key of ["name", "description", "catalogue"]) {
     if (Object.hasOwn(meta, key)) recipe[key] = meta[key];
   }
+  if (Object.keys(options).length > 0) recipe.options = options;
   recipe.steps = root;
 
   const checked = validateRecipe(recipe, catalogue);

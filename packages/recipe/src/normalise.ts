@@ -155,12 +155,43 @@ function normaliseStep(step: Step): Step {
   return out as unknown as Step;
 }
 
+/** The options with sorted keys, or `undefined` when there are none (v1.4). */
+function sortedOptions(options: Recipe["options"]): Obj | undefined {
+  if (options === undefined) return undefined;
+  const keys = Object.keys(options).sort();
+  return keys.length === 0 ? undefined : Object.fromEntries(keys.map((k) => [k, options[k]]));
+}
+
+/**
+ * The recipe without the options that equal the default their pack declares (v1.4): equal pipelines have equal text. An
+ * option that the catalogue does not declare is kept as written.
+ */
+export function dropDefaultOptions(recipe: Recipe, catalogue: CatalogueView): Recipe {
+  if (recipe.options === undefined) return recipe;
+  const defaults = new Map((catalogue.options ?? []).map((o) => [o.key, o.default]));
+  const kept = Object.entries(recipe.options).filter(
+    ([k, v]) => !(defaults.has(k) && defaults.get(k) === v),
+  );
+  const { options: _dropped, ...rest } = recipe;
+  void _dropped;
+  if (kept.length === 0) return rest as Recipe;
+  // Rebuilt in canonical key order: `forge name description catalogue options steps`.
+  const out: Obj = {};
+  for (const [k, v] of Object.entries(rest)) {
+    if (k === "steps") out.options = Object.fromEntries(kept);
+    out[k] = v;
+  }
+  return out as unknown as Recipe;
+}
+
 /** The catalogue-free normal form: key order, omitted defaults, `flags` and encoded values normalised. */
 export function normaliseRecipe(recipe: Recipe): Recipe {
   const out: Obj = { forge: recipe.forge };
   if (nonEmpty(recipe.name)) out.name = recipe.name;
   if (nonEmpty(recipe.description)) out.description = recipe.description;
   if (recipe.catalogue !== undefined) out.catalogue = recipe.catalogue;
+  const options = sortedOptions(recipe.options);
+  if (options !== undefined) out.options = options;
   out.steps = recipe.steps.map(normaliseStep);
   return out as unknown as Recipe;
 }
@@ -272,7 +303,10 @@ function resolveOp<T extends OpLike>(index: OpIndex, o: T): T {
 /** Aliases replaced by canonical names; every parameter made explicit, in `ParamSpec` order; values normalised by type. */
 export function resolveRecipe(recipe: Recipe, catalogue: CatalogueView): Recipe {
   const index = opIndex(catalogue);
-  return { ...recipe, steps: mapSteps(recipe.steps, (o) => resolveOp(index, o)) };
+  return dropDefaultOptions(
+    { ...recipe, steps: mapSteps(recipe.steps, (o) => resolveOp(index, o)) },
+    catalogue,
+  );
 }
 
 /** `resolveRecipe(normaliseRecipe(recipe), catalogue)`. */

@@ -29,7 +29,7 @@ import { opIndex } from "./opindex.js";
 import type { OpIndex } from "./opindex.js";
 import { childPointer } from "./pointer.js";
 import { REGISTER_NAME_RE, findDuplicate, lookupRegister, scanScopes } from "./registers.js";
-import { RECIPE_LIMITS, SLOT_FAMILIES, SLOT_NAMES, STEP_KINDS } from "./types.js";
+import { OPTION_KEY_RE, RECIPE_LIMITS, SLOT_FAMILIES, SLOT_NAMES, STEP_KINDS } from "./types.js";
 import type {
   CatalogueOpView,
   CatalogueView,
@@ -54,7 +54,7 @@ const CANONICAL_INT_RE = /^-?(0|[1-9][0-9]*)$/;
 const ENCODINGS: readonly string[] = ["utf8", "hex", "latin1", "base64"];
 const SECTION_ENCODINGS: readonly string[] = ["utf8", "latin1"];
 
-const ROOT_FIELDS = new Set(["forge", "name", "description", "catalogue", "steps"]);
+const ROOT_FIELDS = new Set(["forge", "name", "description", "catalogue", "options", "steps"]);
 const COMMON = ["disabled", "breakpoint", "note"] as const;
 /** The five keys of a slot step, in the order that issues name the first of them (RECIPES-1.2.md section 5.2). */
 const SLOT_KEYS = ["pipe", "left", "right", "base", "step"] as const;
@@ -1136,6 +1136,100 @@ function validateScopes(ctx: Ctx, input: unknown): void {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Options (v1.4)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * `options`: structure first (keys of the form `<pack-id>.<name>`, scalar values), then, with a catalogue, each key against
+ * the options that the enabled packs declare. A key that a known pack declares while the pack is off is
+ * `pack-not-enabled`, as an op of a pack that is off is; a key nobody declares is `unknown-option`; a value of the wrong
+ * type or outside the choices is `bad-option`.
+ */
+function validateOptions(ctx: Ctx, value: unknown): void {
+  const fields = fieldsOf(ctx, value, "/options");
+  if (fields === null) return;
+  if (fields.size > RECIPE_LIMITS.maxOptions) {
+    err(ctx, "limit", "/options", `more than ${RECIPE_LIMITS.maxOptions} options`, {
+      limit: "maxOptions",
+      max: RECIPE_LIMITS.maxOptions,
+    });
+    return;
+  }
+  const declared = new Map(ctx.catalogue?.options?.map((o) => [o.key, o]));
+  for (const [key, v] of fields) {
+    const path = childPointer("/options", key);
+    if (key.length > RECIPE_LIMITS.maxOptionKeyChars || !OPTION_KEY_RE.test(key)) {
+      err(ctx, "bad-value", path, "an option key is <pack-id>.<name>, lower-kebab-case", {
+        constraint: "pattern <pack-id>.<name>",
+        key: clip(key, 40),
+      });
+      continue;
+    }
+    if (typeof v === "string") {
+      if (hasLoneSurrogate(v) || codePointLength(v) > RECIPE_LIMITS.maxOptionValueChars) {
+        badValue(
+          ctx,
+          path,
+          `maxLength ${RECIPE_LIMITS.maxOptionValueChars}`,
+          "the option value is too long",
+        );
+        continue;
+      }
+    } else if (typeof v === "number") {
+      if (!Number.isFinite(v)) {
+        typeIssue(ctx, path, "a finite number");
+        continue;
+      }
+    } else if (typeof v !== "boolean") {
+      typeIssue(ctx, path, "a string, a number or a boolean");
+      continue;
+    }
+    if (ctx.catalogue === undefined) continue;
+    const decl = declared.get(key);
+    if (decl === undefined) {
+      const pack = ctx.packs?.options?.get(key);
+      if (pack !== undefined) {
+        err(
+          ctx,
+          "pack-not-enabled",
+          path,
+          `the option '${clip(key, 60)}' is in a pack that is off`,
+          {
+            option: clip(key),
+            pack: clip(pack),
+          },
+        );
+      } else {
+        err(ctx, "unknown-option", path, `unknown option '${clip(key, 60)}'`, {
+          option: clip(key),
+        });
+      }
+      continue;
+    }
+    if (decl.type === "toggle") {
+      if (typeof v !== "boolean") {
+        err(ctx, "bad-option", path, `the option '${key}' is a toggle: true or false`, {
+          option: key,
+          expected: "boolean",
+        });
+      }
+    } else if (typeof v !== "string" || !(decl.choices ?? []).includes(v)) {
+      err(
+        ctx,
+        "bad-option",
+        path,
+        `the option '${key}' is one of ${(decl.choices ?? []).join(", ")}`,
+        {
+          option: key,
+          expected: "choice",
+          choices: [...(decl.choices ?? [])],
+        },
+      );
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // The document
 // ---------------------------------------------------------------------------------------------
 
@@ -1179,6 +1273,7 @@ function validateRoot(ctx: Ctx, input: unknown): void {
       );
     }
   }
+  if (fields.has("options")) validateOptions(ctx, fields.get("options"));
   if (!fields.has("steps")) {
     err(ctx, "required", "/steps", "missing required field 'steps'", { field: "steps" });
   } else {

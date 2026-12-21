@@ -373,6 +373,13 @@ export interface BakeOptions {
    * `E_FORBIDDEN` with `detail.effect` and, for a pack's word, `detail.pack`; `try` cannot catch it.
    */
   readonly deny?: readonly EffectLabel[];
+  /**
+   * Pipeline options, keys `<pack-id>.<name>` (RECIPES.md section 3.1, MATH.md section 4.4). They become `RunOptions.options`,
+   * so a primitive reads them with `ctx.option(key)`. The options of the pipeline itself (`recipe.options`) are applied first
+   * and these override them, so a host can pass the session settings of the console, or the options of a pipeline it has
+   * already validated. The baker does not check them against the packs' declarations (the page did).
+   */
+  readonly options?: Readonly<Record<string, string | number | boolean>>;
 }
 
 /** `BakeOptions` as sent over a message port (no functions, no typed arrays: the flag travels as `bake.abort`). */

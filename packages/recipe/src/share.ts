@@ -22,7 +22,7 @@
 import type { EncodingName } from "@forge/lang";
 import { deflateRaw, inflateRaw } from "./deflate.js";
 import { base64UrlDecode, base64UrlEncode, utf8DecodeStrict, utf8Encode } from "./encoding.js";
-import { isEncodedShape, normaliseRecipe, pinOps } from "./normalise.js";
+import { dropDefaultOptions, isEncodedShape, normaliseRecipe, pinOps } from "./normalise.js";
 import { opIndex } from "./opindex.js";
 import { isRegisterRef } from "./registers.js";
 import { inputNames, packsUsed } from "./uses.js";
@@ -226,7 +226,7 @@ async function encodeInner(
   const warnings: RecipeIssue[] = [...checked.issues];
   let recipe = checked.recipe;
   if (catalogue !== undefined) {
-    recipe = pinOps(recipe, catalogue, true);
+    recipe = dropDefaultOptions(pinOps(recipe, catalogue, true), catalogue);
     warnings.push(...secretWarnings(recipe, catalogue));
   }
   const recipeBytes = utf8Encode(JSON.stringify(normaliseRecipe(recipe)));

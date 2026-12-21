@@ -1269,6 +1269,12 @@ describe("validateRecipe: issue codes", () => {
         },
         undefined,
       ],
+      // options (v1.4): unknown-option, bad-option
+      [{ forge: 1, options: { "a.b": "x" }, steps: [] }, seed],
+      [
+        { forge: 1, options: { "a.b": "x" }, steps: [] },
+        { ...seed, options: [{ key: "a.b", type: "toggle", default: true }] },
+      ],
     ];
     for (const [doc, cat] of docs) for (const i of run(doc, cat).issues) seen.add(i.code);
     // pack-not-enabled needs a PackIndex (RECIPES-1.2.md section 8.2)

@@ -178,6 +178,17 @@ type Finish = (outcome: Outcome, extra: FinishExtra) => BakeResult;
 
 const TOP_LEVEL = /^\/steps\/\d+$/;
 
+/** A plain object whose own properties are all data properties: reading it runs no user code. */
+function isDataRecord(v: unknown): v is Record<string, unknown> {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v) as unknown;
+  if (proto !== Object.prototype && proto !== null) return false;
+  return Reflect.ownKeys(v).every((k) => {
+    const d = Object.getOwnPropertyDescriptor(v, k);
+    return typeof k === "string" && d !== undefined && "value" in d;
+  });
+}
+
 function errorMessage(e: unknown): string {
   if (isForgeError(e)) return formatErrorMessage(e);
   return e instanceof Error ? e.message : String(e);
@@ -580,7 +591,21 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     const badInputs = checkBakeInputs(opts.inputs, input.length, limits.maxTotalBytes);
     if (badInputs !== null) return finish({ ok: false, error: badInputs });
 
-    const validation = validateRecipe(recipe, catalogue, { pins: opts.pins ?? "warn" });
+    // v1.4: the pipeline's own `options` are checked for shape here and applied to the run. The baker's catalogue does not
+    // declare the packs' options (the page validated them against the manifests), so the member is taken out before the
+    // catalogue check. A pipeline with an accessor is left whole, and the validator reports the accessor.
+    let pipeline: unknown = recipe;
+    let pipelineOptions: Readonly<Record<string, string | number | boolean>> = {};
+    if (isDataRecord(recipe) && Object.hasOwn(recipe, "options")) {
+      const shape = validateRecipe({ forge: 1, options: recipe.options, steps: [] });
+      if (!shape.ok) {
+        return failed("E_RECIPE_INVALID", "the pipeline is not valid", { issues: shape.issues });
+      }
+      pipelineOptions = { ...(recipe.options as Record<string, string | number | boolean>) };
+      pipeline = Object.fromEntries(Object.entries(recipe).filter(([k]) => k !== "options"));
+    }
+    const runOptions = { ...pipelineOptions, ...opts.options };
+    const validation = validateRecipe(pipeline, catalogue, { pins: opts.pins ?? "warn" });
     if (!validation.ok) {
       return failed("E_RECIPE_INVALID", "the pipeline is not valid", { issues: validation.issues });
     }
@@ -672,6 +697,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         runtime,
         catalogue,
         limits,
+        runOptions,
       );
     } finally {
       for (const end of ends.reverse()) {
@@ -702,6 +728,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     runtime: ForgeRuntime,
     catalogue: Catalogue,
     limits: ReturnType<typeof effectiveLimits>,
+    runOptions: Readonly<Record<string, string | number | boolean>>,
   ): Promise<BakeResult> {
     const signal = act.controller.signal;
     const outputPreparers = ready?.outputPreparers ?? new Map<string, OutputPreparer>();
@@ -879,6 +906,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     try {
       res = await runtime.call(word, [bytesValue(input)], {
         limits,
+        ...(Object.keys(runOptions).length === 0 ? {} : { options: runOptions }),
         signal,
         deny: computeDeny(ready?.grants ?? [], opts.deny),
         ...(opts.abortFlag === undefined ? {} : { abortFlag: opts.abortFlag }),

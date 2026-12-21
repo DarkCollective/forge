@@ -19,6 +19,22 @@
       "type": "string",
       "pattern": "^[0-9a-f]{16}$"
     },
+    "options": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "maxLength": 64 },
+          { "type": "number" },
+          { "type": "boolean" }
+        ]
+      }
+    },
     "steps": {
       "$ref": "#/$defs/steps"
     }
