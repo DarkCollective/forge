@@ -40,18 +40,9 @@ IN: calc
   t _trim :> u
   u "[" starts-with? [ u _mat ] [ u _cplx cplx:norm ] if ;
 
-\ A plain num has no text word of its own, so it is printed as the one cell of a vector and the brackets are cut off.
-: _num-text ( x:num -- str )
-  { x } matrix:from-list ext>text :> t
-  t 1 t len 1 - slice ;
-
-\ The text of a result: an ext value prints itself, an int is decimal, a plain num goes through _num-text.
+\ The text of a result: an ext value prints itself (the text form of its kind), a plain int or num is written by value:to-text.
 : _text ( x:any -- str )
-  {
-    [ x type "ext" = ] [ x ext>text ]
-    [ x type "int" = ] [ x int>str ]
-    [ x _num-text ]
-  } cond ;
+  x type "ext" = [ x ext>text ] [ x value:to-text ] if ;
 
 \ ---- fractions and approximation ----
 
