@@ -1,0 +1,55 @@
+{
+  "$schema": "../../packages/packs/src/manifest.schema.json",
+  "format": 1,
+  "id": "math",
+  "name": "Math",
+  "summary": "Exact fractions, complex numbers and matrices.",
+  "description": "The math kernel: exact rational numbers, complex numbers and matrices as kinds with generic arithmetic, linear algebra, and text operations for pipelines. The base of the quantity, symbolic and topic packs.",
+  "version": "0.1.0",
+  "channel": "internal",
+  "licence": "Apache-2.0",
+  "requires": { "packApi": 1 },
+  "vocabularies": [
+    { "name": "rat", "internal": true },
+    { "name": "cplx", "internal": true },
+    { "name": "matrix", "internal": true },
+    { "name": "math", "internal": true },
+    { "name": "calc" }
+  ],
+  "kinds": [
+    { "name": "rat", "label": "fraction", "viewer": false, "paramHelper": false, "tag": "rat" },
+    {
+      "name": "cplx",
+      "label": "complex number",
+      "viewer": false,
+      "paramHelper": false,
+      "tag": "cplx"
+    },
+    { "name": "matrix", "label": "matrix", "viewer": false, "paramHelper": false, "tag": "matrix" }
+  ],
+  "options": [
+    {
+      "key": "math.mode",
+      "label": "Exact or approximate",
+      "type": "choice",
+      "choices": ["exact", "approx"],
+      "default": "exact"
+    },
+    {
+      "key": "math.angle",
+      "label": "Angle unit",
+      "type": "choice",
+      "choices": ["rad", "deg"],
+      "default": "rad"
+    },
+    {
+      "key": "math.complex",
+      "label": "Complex results",
+      "type": "toggle",
+      "default": true
+    }
+  ],
+  "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
+  "capabilities": { "effects": [] },
+  "budget": { "total": 250000, "worker": 230000, "page": 30000 }
+}
