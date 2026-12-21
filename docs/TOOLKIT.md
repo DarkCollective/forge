@@ -550,6 +550,8 @@ The rule set is therefore user-extensible in FL (the HP 48 spirit) and honours g
 
 With FL v0.3 (generic words, tagged literals, ext values) landing first, the pack starts at what SYMBOLIC.md called Stage B. Stage A's record encoding and shadowing are skipped. A SYMBOLIC.md v2 must be written (work package SP5).
 
+The SYMBOLIC.md v2 is drafted as [MATH.md](MATH.md) (proposal, 2026-12-21, for Gate M0).
+
 | SYMBOLIC.md decision | Status |
 |---|---|
 | S2 (two stages) | Superseded: one stage on v0.3 |
