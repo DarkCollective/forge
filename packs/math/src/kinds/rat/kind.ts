@@ -24,6 +24,7 @@
 import type { ExtKind, LiteralTag } from "@forge/lang";
 import { RANK } from "../../rank.js";
 import { ratMethods } from "./methods.js";
+import { ratVerbs } from "./verbs.js";
 import { parseRat, ratText } from "./payload.js";
 import type { RatPayload } from "./payload.js";
 
@@ -37,6 +38,7 @@ export const ratKind: ExtKind<RatPayload> = {
   toText: ratText,
   fromText: (text) => parseRat(text),
   methods: ratMethods,
+  verbs: ratVerbs,
 };
 
 /** The tagged-literal tag `rat"..."` (the manifest's `kinds[].tag`). */

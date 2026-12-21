@@ -27,6 +27,7 @@
 import type { ExtKind, LiteralTag, Value } from "@forge/lang";
 import { RANK } from "../../rank.js";
 import { cplxMethods } from "./methods.js";
+import { cplxVerbs } from "./verbs.js";
 import { cplxText, parseCplx } from "./payload.js";
 import type { CplxPayload } from "./payload.js";
 
@@ -50,6 +51,7 @@ export const cplxKind: ExtKind<CplxPayload> = {
   toText: cplxText,
   fromText: (text) => parseCplx(text),
   methods: cplxMethods,
+  verbs: cplxVerbs,
 };
 
 /** The tagged-literal tag `cplx"..."` (the manifest's `kinds[].tag`). */

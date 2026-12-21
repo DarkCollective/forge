@@ -26,6 +26,7 @@
 import type { ExtKind, LiteralTag } from "@forge/lang";
 import { RANK } from "../../rank.js";
 import { matrixMethods } from "./methods.js";
+import { matrixVerbs } from "./verbs.js";
 import { cellEquals, matrixText, parseMatrix } from "./payload.js";
 import type { MatrixPayload } from "./payload.js";
 
@@ -44,6 +45,7 @@ export const matrixKind: ExtKind<MatrixPayload> = {
   toText: matrixText,
   fromText: (text) => parseMatrix(text),
   methods: matrixMethods,
+  verbs: matrixVerbs,
 };
 
 /** The tagged-literal tag `matrix"..."` (the manifest's `kinds[].tag`). */
