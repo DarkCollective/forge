@@ -221,7 +221,21 @@ describe("the registry", () => {
   test("the names null and array are the language's", () => {
     expect(CORE_EXT_KINDS).toEqual(["null", "array"]);
     expect(RESERVED_EXT_KINDS).toEqual(
-      expect.arrayContaining(["null", "array", "table", "relation", "relix-expr", "rat"]),
+      expect.arrayContaining([
+        "null",
+        "array",
+        "table",
+        "relation",
+        "relix-expr",
+        "rat",
+        "cplx",
+        "qty",
+        "sym",
+        "matrix",
+        "symlib",
+        "unitlib",
+        "dec",
+      ]),
     );
     expect(() => registerExtKind({ ...pt, kind: "null" })).toThrow(/reserved/);
     expect(() => registerExtKind({ ...pt, kind: "array" })).toThrow(/reserved/);

@@ -44,6 +44,25 @@ export const RESERVED_PACK_IDS: readonly string[] = Object.freeze([
 export const CORE_KIND_NAMES: readonly string[] = Object.freeze(["table", ...CORE_EXT_KINDS]);
 
 /**
+ * The reserved pack-owned kind names and the one pack id that may claim each (MATH.md section 4.5,
+ * LANGUAGE-0.3.md section 4.2). Any other pack that lists one in `kinds[]` fails with `kind-reserved`.
+ * `dec` is reserved and not built (MD6); `math` owns it. Together with `CORE_KIND_NAMES` this is
+ * `RESERVED_EXT_KINDS` of `@forge/lang`, and a test keeps the two equal.
+ */
+export const KIND_OWNERS: Readonly<Record<string, string>> = Object.freeze({
+  relation: "relix",
+  "relix-expr": "relix",
+  rat: "math",
+  cplx: "math",
+  matrix: "math",
+  dec: "math",
+  qty: "qty",
+  unitlib: "qty",
+  sym: "symbolic",
+  symlib: "symbolic",
+});
+
+/**
  * The vocabulary names core owns that are known without reading the repository: the language's
  * `core`, the user unit's `user` and the internal vocabularies of `@forge/ops`. The vocabulary files
  * and primitive modules of core are passed in `ManifestContext.coreVocabs`.

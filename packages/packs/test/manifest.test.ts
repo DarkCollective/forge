@@ -18,12 +18,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 // Ajv compiles schemas with `new Function`, which the production CSP forbids: it is used by the tests only.
 import Ajv2020 from "ajv/dist/2020";
-import { CORE_EXT_KINDS, listExtKinds } from "@forge/lang";
+import { CORE_EXT_KINDS, RESERVED_EXT_KINDS, listExtKinds } from "@forge/lang";
 import { INTERNAL_VOCABS } from "@forge/ops";
 import { describe, expect, test } from "vitest";
 import schema from "../src/manifest.schema.json";
 import {
   CORE_KIND_NAMES,
+  KIND_OWNERS,
   CORE_VOCAB_NAMES,
   LICENCE_ALLOW_LIST,
   MANIFEST_EFFECTS,
@@ -317,17 +318,54 @@ describe("validateManifest", () => {
     );
   });
 
-  test("a pack may not claim a kind core owns, and a pack may claim the kinds other docs reserve for packs", () => {
+  test("a pack may not claim a kind core owns", () => {
     for (const name of ["table", "null", "array"]) {
       const m = { ...demo, kinds: [{ name, label: "x", viewer: false, paramHelper: false }] };
       expect(codesOf(validateManifest(m))).toEqual(["kind-reserved"]);
+      // Core names are refused for every pack, even one named like a would-be owner.
+      expect(codesOf(validateManifest({ ...m, id: "math" }))).toEqual(["kind-reserved"]);
     }
-    // `relation`, `relix-expr` and `rat` are reserved for the packs that own them, not by core (PK3).
-    const m = {
-      ...demo,
-      kinds: [{ name: "relation", label: "x", viewer: false, paramHelper: false }],
-    };
-    expect(validateManifest(m).ok).toBe(true);
+  });
+
+  test("a reserved pack-owned kind name is refused for a non-owner and accepted for its owner", () => {
+    expect(Object.keys(KIND_OWNERS).sort()).toEqual([
+      "cplx",
+      "dec",
+      "matrix",
+      "qty",
+      "rat",
+      "relation",
+      "relix-expr",
+      "sym",
+      "symlib",
+      "unitlib",
+    ]);
+    for (const [name, owner] of Object.entries(KIND_OWNERS)) {
+      const kinds = [{ name, label: "x", viewer: false, paramHelper: false }];
+      const bad = validateManifest({ ...demo, kinds });
+      expect(codesOf(bad), name).toEqual(["kind-reserved"]);
+      expect(bad.problems[0]?.message).toContain(owner);
+      // Another owner's pack id does not help either.
+      const other = owner === "math" ? "qty" : "math";
+      expect(codesOf(validateManifest({ ...demo, id: other, kinds })), `${name}/${other}`).toEqual([
+        "kind-reserved",
+      ]);
+      expect(codesOf(validateManifest({ ...demo, id: owner, kinds })), `${name}/${owner}`).toEqual(
+        [],
+      );
+    }
+  });
+
+  test("an ordinary kind name is still free, and two kinds of one name still clash", () => {
+    const k = { name: "point", label: "x", viewer: false, paramHelper: false };
+    expect(validateManifest({ ...demo, kinds: [k] }).ok).toBe(true);
+    expect(codesOf(validateManifest({ ...demo, kinds: [k, k] }))).toEqual(["kind-clash"]);
+  });
+
+  test("KIND_OWNERS plus CORE_KIND_NAMES is RESERVED_EXT_KINDS of the language", () => {
+    expect([...CORE_KIND_NAMES, ...Object.keys(KIND_OWNERS)].sort()).toEqual(
+      [...RESERVED_EXT_KINDS].sort(),
+    );
   });
 
   test("an empty NOTICE is refused only when the file exists", () => {

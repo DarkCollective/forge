@@ -88,11 +88,15 @@ The thresholds are proposals. T5 puts media and code-tidy ops in packs. The owne
 
 ### 1.4 The first packs
 
+The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The reserved pack-owned kind names and their owners are `relation` and `relix-expr` (`relix`), `rat`, `cplx` and `matrix` (`math`), `qty` and `unitlib` (`qty`), `sym` and `symlib` (`symbolic`) and `dec` (`math`, reserved and not built). The manifest check (`kind-reserved`, section 2.4) refuses a pack that lists one of these in `kinds[]` unless its id is the owner; `table`, `null` and `array` are refused for every pack.
+
 | Id | Vocabularies | Kinds it owns | Effects requested | Engine chunk | Channel | Specified by |
 |---|---|---|---|---|---|---|
 | `relix` | `relix` | `relation`, `relix-expr` | none (T3) | `relix-web`, at most 3 MB gzip (T12) | stable | RELIX.md (SP6), WPs R1 to R14 |
 | `demo` | `demo` | `demo-tally` | none | none | internal | this document, P8 |
-| `symbolic` | planned: `sym` and others | `sym`, `rat`, `cplx`, `qty`, `matrix` | none | none (a TypeScript kernel in primitives) | stable | SYMBOLIC.md v2 (SP5), WPs S1 to S10 |
+| `math` | planned: `math` and others | `rat`, `cplx`, `matrix`; `dec` reserved, not built (MD6) | none | none (a TypeScript kernel in primitives) | stable | MATH.md §4.5, §5.1 |
+| `qty` | planned: `qty` and others | `qty`, `unitlib` | none | none | stable | MATH.md §4.5, §5.1, §7 |
+| `symbolic` | planned: `sym` and others | `sym`, `symlib` | none | none (a TypeScript kernel in primitives) | stable | MATH.md §4.5, §5.1, §6, §7; SYMBOLIC.md v2 (SP5), WPs S1 to S10 |
 | `media` | planned: `image`, `audio`, `qr`, `chart` and others | `image`, `audio` | `+async`, `+media`; CSP `media-src blob:` | none | stable | WPs M1 to M7 |
 | `code` | planned: beautify, minify, highlight | none planned | none | none | stable | WP M8 |
 | `machines` | `enigma`, `typex`, `bombe`, `sigaba`, `lorenz`, `colossus` (moved in, PM1a); `hagelin`, `fialka`, `myszkowski`, `double-columnar`, `route`, `scytale`, `grille`, `checkerboard`, `chaocipher`, `solitaire`, `homophonic`, `running-key`, `book-cipher`, `tap-code`, `keyboard-shift`, `multitap` (PM1b); all done 2026-12-11 | none | none | none | stable | WP PM1 |

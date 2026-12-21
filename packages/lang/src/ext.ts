@@ -122,9 +122,12 @@ const TAG_RE = /^[a-z][a-z0-9-]{0,31}$/;
 export const CORE_EXT_KINDS: readonly string[] = Object.freeze(["null", "array"]);
 
 /**
- * Every name that is reserved for a kind (LANGUAGE-0.3.md section 4.2): the two the language owns,
- * `table` (`@forge/ops`), `relation` and `relix-expr` (the Relix pack) and `rat` (the symbolic pack).
- * A pack manifest refuses a pack that claims one of them for a kind it does not own (P1).
+ * Every name that is reserved for a kind (LANGUAGE-0.3.md section 4.2, MATH.md section 4.5): the two the
+ * language owns, `table` (`@forge/ops`), `relation` and `relix-expr` (the `relix` pack), `rat`, `cplx` and
+ * `matrix` (the `math` pack), `qty` and `unitlib` (the `qty` pack), `sym` and `symlib` (the `symbolic`
+ * pack) and `dec` (reserved and not built, MD6; owner `math`). `registerExtKind` refuses only the two
+ * `CORE_EXT_KINDS`; the rest guard the pack manifest, which refuses a pack that claims one unless the pack
+ * is its owner (`KIND_OWNERS` in `@forge/packs`, `kind-reserved`).
  */
 export const RESERVED_EXT_KINDS: readonly string[] = Object.freeze([
   "null",
@@ -133,6 +136,13 @@ export const RESERVED_EXT_KINDS: readonly string[] = Object.freeze([
   "relation",
   "relix-expr",
   "rat",
+  "cplx",
+  "qty",
+  "sym",
+  "matrix",
+  "symlib",
+  "unitlib",
+  "dec",
 ]);
 
 const kinds = new Map<string, ExtKind>();

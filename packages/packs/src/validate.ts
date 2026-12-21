@@ -16,6 +16,7 @@
 import {
   CORE_KIND_NAMES,
   CORE_VOCAB_NAMES,
+  KIND_OWNERS,
   LICENCE_ALLOW_LIST,
   LOGO_MAX_BYTES,
   PACK_API,
@@ -91,6 +92,15 @@ function checkKinds(m: PackManifest, ctx: ManifestContext, add: Add): void {
     const path = `/kinds/${i}/name`;
     if (CORE_KIND_NAMES.includes(k.name)) {
       add("kind-reserved", path, `'${k.name}' is a reserved core kind name`);
+      return;
+    }
+    const reservedFor = Object.hasOwn(KIND_OWNERS, k.name) ? KIND_OWNERS[k.name] : undefined;
+    if (reservedFor !== undefined && reservedFor !== m.id) {
+      add(
+        "kind-reserved",
+        path,
+        `'${k.name}' is reserved for the pack '${reservedFor}', not '${m.id}'`,
+      );
       return;
     }
     if (seen.has(k.name)) add("kind-clash", path, `kind '${k.name}' is listed twice`);

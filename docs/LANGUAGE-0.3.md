@@ -206,6 +206,8 @@ interface ExtKind<P = unknown> {
   view?(p: P, o: { maxRows: number }): unknown;   // structured-clone-safe; for X2, not used by the VM
   readonly storable?: boolean;                    // default true; false for a mutable kind (section 10)
   readonly methods?: ExtMethods<P>;               // generic words (section 5)
+  readonly verbs?: ExtVerbs;                      // pack verbs, called through ctx.verb (section 5.3)
+  readonly rank?: number;                         // place in the kind tower; the VM never reads it (MATH.md §5.2)
 }
 registerExtKind(k: ExtKind): void   // idempotent by name; the last registration wins (T18)
 getExtKind(name: string): ExtKind | undefined
@@ -215,7 +217,7 @@ ext(kind: string, payload: unknown): Value      // builds the Value; the kind mu
 
 - **The registry is process-wide**, in module scope, keyed by kind name (T18, X0 R1). `RuntimeOptions` gains nothing; TOOLKIT §6.1's "the host registers an `ext` tag through `RuntimeOptions`" is replaced by this. FL code can never register a kind: only TypeScript can (so untrusted code cannot invent one, D8).
 - **Registration is idempotent and the last one wins** (T18, X0 R2). A module that two entry points evaluate registers twice without error. A kind name that another **pack** owns is refused at the manifest (P1, PACKS.md (SP4)), not at run time. `registerExtKind` throws a `TypeError` (a programmer error, not a `ForgeError`) for a bad kind name or a missing `equals`, `sizeOf` or `toText`.
-- **Reserved kind names.** The language registers **`null`** (section 7) and **`array`** (section 10) when `@forge/lang` loads. `@forge/ops` registers **`table`** (D2, T21). The pack kinds are **`relation`** and **`relix-expr`** (RELIX.md §2) and **`rat`** (the symbolic pack). The manifest MUST refuse a pack that claims any of these names for a kind it does not own (T18).
+- **Reserved kind names.** The language registers **`null`** (section 7) and **`array`** (section 10) when `@forge/lang` loads. `@forge/ops` registers **`table`** (D2, T21). The pack kinds are reserved for the pack that owns them: **`relation`** and **`relix-expr`** to the `relix` pack (RELIX.md §2); **`rat`**, **`cplx`** and **`matrix`** to the `math` pack; **`qty`** and **`unitlib`** to the `qty` pack; **`sym`** and **`symlib`** to the `symbolic` pack (MATH.md §4.5, §5.1); and **`dec`**, reserved and not built (MD6), to `math`. `RESERVED_EXT_KINDS` of `@forge/lang` lists all of them. At run time `registerExtKind` refuses only `null` and `array`; the rest guard the manifest, which MUST refuse a pack that claims one of them for a kind it does not own (T18): a core name for every pack, a pack-owned name for every pack but its owner (`KIND_OWNERS` in `@forge/packs`; check code `kind-reserved`).
 - **Contract of `sizeOf`** (T19, X0 R8): O(1), a conservative upper bound (at least the bytes the payload holds), cached by the kind because payloads are immutable, and stable across calls. The VM charges `16 + sizeOf(payload)` wherever it meters a value (§10.8). Every kind ships a conformance test of these three properties (`kindConformance`, work package X1).
 - **Contract of `fromText`** (T20): pure, deterministic, and linear in the text. It throws `E_COERCE`; `detail.offset` is the UTF-16 offset of the first bad character. A kind with no faithful text form has no `fromText`, and so cannot be the type of a parameter (RECIPES-1.2 §3.1 rule 4).
 - **Contract of `toText`**: it returns a string of at most `max` code units and ends a cut text with `...`. The caller cuts again if the kind did not.
@@ -346,6 +348,10 @@ The result is metered like any primitive result (§10.8). A method that returns 
 User-written generic words (`GENERIC:`, `METHOD:`, `EXTENDS:` of SYMBOLIC.md S16) are **not** proposed. They would need early-binding rules (D5), a hash rule for method tables, and an `E_AMBIGUOUS` rule between two packs that extend one word, and the three clients named in TOOLKIT §6.4 (symbolic arithmetic, table words, matrices) all get their methods from a TypeScript kind. Q4 records the choice (decided at Gate T1). A pack that wants FL-level behaviour writes ordinary words that call a kind's functions.
 
 Cases: C431 to C445.
+
+**Status (2026-12-21).** L10 is implemented and C431 to C445 are enabled (`ENABLED_PROPOSED` of the conformance harness). `WordMeta.generic` marks the generic words.
+
+**Re-entry, verbs and rank (M1.3).** A method may call back into dispatch with `ctx.generic(word, args)` (the same candidate order and decline rule, nesting capped by a VM constant) and call a pack verb with `ctx.verb(name, args)`, which looks the name up in `ExtKind.verbs` in the same candidate order. `ExtKind.rank` is the kind's place in the tower; the VM never reads it, a method compares ranks to decline. The rules are MATH.md §4.2 and §5.3, and the cases are C595 to C611 (section 17.12).
 
 ---
 
@@ -645,6 +651,8 @@ It does not make an async primitive cooperative (it already is) and it does not 
 `EffectLabel` gains **`"+media"`** (TOOLKIT §5.4), for the media pack's primitives. It behaves as the three existing labels (§10.10): a colon word's `effects` is the union over its callees; `RunOptions.deny` containing it makes a call raise `E_FORBIDDEN` with `detail.effect = "+media"`. `core` has no labelled word. `+net` is **not** added (T3: no network in v1). Which packs may be granted which labels, and the wiring of `deny` into the runner, belong to PACKS.md (SP4) and work package P6; the language only declares the label. `meta.schema.json` adds it to the `effects` enum.
 
 Cases: C567 to C572.
+
+**Status (2026-12-21).** `PrimitiveContext.charge` (and the cost accounting of section 11.3) and the label `+media` are implemented, and C567 to C572 are enabled.
 
 ---
 

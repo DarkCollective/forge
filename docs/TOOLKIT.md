@@ -529,7 +529,7 @@ Forge publishes a single-file, dependency-free runtime bundle, `@forge/embed` (l
 
 ## 9. The symbolic pack
 
-**Deferred (T56).** The symbolic pack is a future goal. This section is kept as the design for when it resumes. It resumed on 2026-12-21 under [MATH.md](MATH.md) (Gate M0, MD1), which replaces §9.2 and §9.3 and the §13.7 table; this section stays as the record.
+**Deferred (T56).** The symbolic pack is a future goal. This section is kept as the design for when it resumes. It resumed on 2026-12-21 under [MATH.md](MATH.md) (Gate M0, MD1), which replaces §9.2 and §9.3 and the §13.7 table; this section stays as the record. Where it says the symbolic pack owns `rat`, `cplx`, `qty` or `matrix`, MATH.md §4.5 and §5.1 now divide them: `rat`, `cplx` and `matrix` belong to the `math` pack, `qty` and `unitlib` to the `qty` pack, `sym` and `symlib` to the `symbolic` pack.
 
 ### 9.1 Integral or plugin?
 
