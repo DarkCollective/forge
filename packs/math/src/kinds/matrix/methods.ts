@@ -55,6 +55,7 @@ import {
   mulCells,
   mustDecline,
   notDefined,
+  refuseOver,
   shapeMismatch,
 } from "./value.js";
 
@@ -77,6 +78,7 @@ function elementwise(word: "+" | "-"): Method {
     const a = matrixOf(args[0] as Value);
     const b = matrixOf(args[1] as Value);
     if (a === undefined || b === undefined) return undefined;
+    refuseOver(ctx, a, b);
     if (a.rows !== b.rows || a.cols !== b.cols || a.vector !== b.vector) {
       throw shapeMismatch(word, a, b, a.vector !== b.vector ? "a vector and a matrix" : undefined);
     }
@@ -92,6 +94,7 @@ const neg: Method = (args, ctx) => {
   if (mustDecline(args)) return undefined;
   const a = matrixOf(args[0] as Value);
   if (a === undefined) return undefined;
+  refuseOver(ctx, a);
   return sameShape(
     a,
     a.cells.map((c) => cellOp(ctx, "neg", [c])),
@@ -107,6 +110,7 @@ function broadcast(
   scalarFirst: boolean,
   ctx: PrimitiveContext,
 ): Value {
+  refuseOver(ctx, a);
   return sameShape(
     a,
     a.cells.map((c) => cellOp(ctx, word, scalarFirst ? [s, c] : [c, s])),
@@ -116,6 +120,7 @@ function broadcast(
 
 /** The product of two matrices or of a vector and a matrix (a vector is a row on the left, a column on the right). */
 function product(a: MatrixPayload, b: MatrixPayload, ctx: PrimitiveContext): Value {
+  refuseOver(ctx, a, b);
   if (a.vector && b.vector) {
     throw notDefined(
       "*",
@@ -197,6 +202,7 @@ const pow: Method = (args, ctx) => {
       detail: { reason: "not square", word: "pow", shape: [a.rows, a.cols] },
     });
   }
+  refuseOver(ctx, a);
   let k = BigInt(e.v);
   let base = dimsOf(a);
   if (k < 0n) {
@@ -266,6 +272,7 @@ const nth: Method = (args, ctx) => {
   if (mustDecline(args)) return undefined;
   const a = matrixOf(args[0] as Value);
   if (a === undefined) return undefined;
+  refuseOver(ctx, a);
   const i = indexArg(args[1] as Value, "nth");
   if (i < 0 || i >= itemsOf(a)) throw outOfRange("nth", i, itemsOf(a));
   if (a.vector) return a.cells[i] as Value;
@@ -277,6 +284,7 @@ const slice: Method = (args, ctx) => {
   if (mustDecline(args)) return undefined;
   const a = matrixOf(args[0] as Value);
   if (a === undefined) return undefined;
+  refuseOver(ctx, a);
   const from = indexArg(args[1] as Value, "slice");
   const to = indexArg(args[2] as Value, "slice");
   if (from < 0 || from > to || to > itemsOf(a)) {
@@ -293,6 +301,7 @@ const rev: Method = (args, ctx) => {
   if (mustDecline(args)) return undefined;
   const a = matrixOf(args[0] as Value);
   if (a === undefined) return undefined;
+  refuseOver(ctx, a);
   ctx.charge(a.cells.length);
   if (a.vector) return build(1, a.cols, true, a.cells.slice().reverse(), ctx);
   const out: Value[] = [];
@@ -312,6 +321,7 @@ const cat: Method = (args, ctx) => {
       "wrap the scalar in a vector first",
     );
   }
+  refuseOver(ctx, a, b);
   ctx.charge(a.cells.length + b.cells.length);
   if (a.vector && b.vector) {
     return build(1, a.cols + b.cols, true, [...a.cells, ...b.cells], ctx);

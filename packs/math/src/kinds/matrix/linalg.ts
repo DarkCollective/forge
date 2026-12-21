@@ -54,7 +54,7 @@ import { isqrt } from "../rat/methods.js";
 import type { RatPayload } from "../rat/payload.js";
 import { chargeOps, fractionBits, reducedValue } from "../rat/value.js";
 import type { MatrixPayload } from "./payload.js";
-import { build, cellOp, notDefined, shapeMismatch } from "./value.js";
+import { build, cellOp, notDefined, refuseOver, shapeMismatch } from "./value.js";
 
 // ---------------------------------------------------------------------------------------------
 // Cells
@@ -232,6 +232,7 @@ function working(
 
 /** The determinant of a square matrix. */
 export function det(a: MatrixPayload, ctx: PrimitiveContext): Value {
+  refuseOver(ctx, a);
   requireSquare("det", a);
   const { cells, numeric } = working(a.cells, ctx);
   if (a.rows === 1) return cells[0] as Value;
@@ -274,6 +275,7 @@ function readSolution(e: Eliminated, n: number, bCols: number, ctx: PrimitiveCon
 
 /** The cells of the inverse of a square matrix (`n x n`, row-major). */
 export function inverseCells(a: MatrixPayload, ctx: PrimitiveContext): Value[] {
+  refuseOver(ctx, a);
   requireSquare("inv", a);
   const n = a.rows;
   const { m, width, numeric } = augment(a, identity(n), n, ctx);
@@ -293,6 +295,7 @@ export function inv(a: MatrixPayload, ctx: PrimitiveContext): Value {
  * when a row of zeros in `a` meets a non-zero in `b`), and `m > n` is allowed when the extra rows agree.
  */
 export function solve(a: MatrixPayload, b: MatrixPayload, ctx: PrimitiveContext): Value {
+  refuseOver(ctx, a, b);
   if (a.vector) throw notSquare("solve", a);
   const bRows = b.vector ? b.cols : b.rows;
   const bCols = b.vector ? 1 : b.cols;
@@ -335,6 +338,7 @@ export function solve(a: MatrixPayload, b: MatrixPayload, ctx: PrimitiveContext)
  * a vector therefore gives a `1 x n` matrix, not the vector.
  */
 export function transpose(a: MatrixPayload, ctx: PrimitiveContext): Value {
+  refuseOver(ctx, a);
   ctx.charge(a.cells.length);
   const out: Value[] = new Array<Value>(a.cells.length);
   for (let i = 0; i < a.rows; i++) {
@@ -352,6 +356,7 @@ function sum(cells: readonly Value[], ctx: PrimitiveContext): Value {
 
 /** The trace of a square matrix: the sum of its diagonal. */
 export function trace(a: MatrixPayload, ctx: PrimitiveContext): Value {
+  refuseOver(ctx, a);
   requireSquare("trace", a);
   const d: Value[] = [];
   for (let i = 0; i < a.rows; i++) d.push(a.cells[i * a.cols + i] as Value);
@@ -370,6 +375,7 @@ function needVectors(word: string, a: MatrixPayload, b: MatrixPayload): void {
 
 /** The dot product of two vectors of one length: the plain sum of products (no conjugation, see the file comment). */
 export function dot(a: MatrixPayload, b: MatrixPayload, ctx: PrimitiveContext): Value {
+  refuseOver(ctx, a, b);
   needVectors("dot", a, b);
   if (a.cols !== b.cols) throw shapeMismatch("dot", a, b, "the vectors must have equal length");
   const prods: Value[] = [];
@@ -381,6 +387,7 @@ export function dot(a: MatrixPayload, b: MatrixPayload, ctx: PrimitiveContext): 
 
 /** The cross product of two vectors of length 3. */
 export function cross(a: MatrixPayload, b: MatrixPayload, ctx: PrimitiveContext): Value {
+  refuseOver(ctx, a, b);
   needVectors("cross", a, b);
   if (a.cols !== 3 || b.cols !== 3)
     throw shapeMismatch("cross", a, b, "both vectors must have length 3");
@@ -404,6 +411,7 @@ function squareModulus(v: Value, ctx: PrimitiveContext): Value {
  * kind's `sqrt` (exact for a perfect square, else `E_RANGE` or `num` by `math.mode`); a `num` sum is a `num`.
  */
 export function vnorm(a: MatrixPayload, ctx: PrimitiveContext): Value {
+  refuseOver(ctx, a);
   const total = sum(
     a.cells.map((c) => squareModulus(c, ctx)),
     ctx,

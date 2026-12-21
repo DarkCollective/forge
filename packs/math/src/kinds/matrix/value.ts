@@ -77,6 +77,18 @@ export function checkResultShape(rows: number, cols: number, ctx: PrimitiveConte
   checkShape(rows, cols, maxCellsOf(ctx.limits));
 }
 
+/**
+ * Refuses an operand over the cap of the run (`E_LIMIT_VALUE`) before any work is done. A literal or a parameter is
+ * parsed without the limits of the run, so a matrix over the untrusted cap can reach a method; every method calls this
+ * first, which makes such a matrix fail at once instead of after the work on it.
+ */
+export function refuseOver(
+  ctx: PrimitiveContext,
+  ...ps: readonly { rows: number; cols: number }[]
+): void {
+  for (const p of ps) checkShape(p.rows, p.cols, maxCellsOf(ctx.limits));
+}
+
 const shapeOf = (p: { rows: number; cols: number; vector?: boolean }): string =>
   `${p.rows}x${p.cols}${p.vector === true ? " vector" : ""}`;
 

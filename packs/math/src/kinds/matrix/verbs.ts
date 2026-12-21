@@ -28,7 +28,7 @@ import { VERB_NAMES, isPlain, scalarVerb } from "../rat/verbs.js";
 import type { VerbName } from "../rat/verbs.js";
 import { isScalar } from "./payload.js";
 import type { MatrixPayload } from "./payload.js";
-import { build } from "./value.js";
+import { build, refuseOver } from "./value.js";
 
 /** One verb on one cell. */
 function cellVerb(name: VerbName, cell: Value, ctx: PrimitiveContext): Value {
@@ -50,6 +50,7 @@ function mapVerb(
   return (args, ctx) => {
     const p = matrixOperand(args);
     if (p === undefined) return undefined;
+    refuseOver(ctx, p);
     const cells = p.cells.map((c) => {
       const r = cellVerb(name, c, ctx);
       if (!isScalar(r)) {
@@ -68,6 +69,7 @@ function mapVerb(
 function exactVerb(args: readonly Value[], ctx: PrimitiveContext): Value | undefined {
   const p = matrixOperand(args);
   if (p === undefined) return undefined;
+  refuseOver(ctx, p);
   for (const c of p.cells) {
     const r = cellVerb("exact?", c, ctx);
     if (r.v !== true) return r;

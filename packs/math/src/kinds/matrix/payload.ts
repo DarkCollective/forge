@@ -60,6 +60,8 @@ export interface MatrixPayload {
 export const MAX_CELLS = 4096;
 /** The most cells in an untrusted run. */
 export const MAX_CELLS_UNTRUSTED = 1024;
+/** The most code units in the text of a matrix (MATH.md section 10). */
+export const MAX_TEXT = 65_536;
 /** The most rows, and the most columns. */
 export const MAX_SIDE = 256;
 
@@ -278,6 +280,13 @@ export interface ParseOptions {
  * read, so a hostile text builds at most `maxCells` cells before it is refused.
  */
 export function parseMatrix(text: string, o: ParseOptions = {}): MatrixPayload {
+  if (text.length > MAX_TEXT) {
+    throw new ForgeError({
+      code: "E_LIMIT_VALUE",
+      message: `matrix text of ${text.length} code units exceeds the limit of ${MAX_TEXT}`,
+      detail: { limit: MAX_TEXT, value: text.length, what: "text" },
+    });
+  }
   const maxIntBits = o.maxIntBits ?? DEFAULT_LIMITS.maxIntBits;
   const maxCells = o.maxCells ?? MAX_CELLS;
   const n = text.length;

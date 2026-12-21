@@ -24,14 +24,16 @@
  *
  * Findings are marked `it.fails` with a comment naming the bug, so the suite is green and the bug is on record.
  */
-import { DEFAULT_LIMITS, coerce, ext, getExtKind, str } from "@forge/lang";
+import { DEFAULT_LIMITS, coerce, ext, getExtKind, int, str } from "@forge/lang";
 import type { ForgeRuntime, Limits, RunResult, Value } from "@forge/lang";
 import { UNTRUSTED_LIMITS } from "@forge/worker";
 import { afterAll, beforeAll, describe, expect, it, test } from "vitest";
 import {
   MAX_CELLS,
   MAX_CELLS_UNTRUSTED,
+  MAX_TEXT,
   maxCellsOf,
+  matrixPayload,
   parseMatrix,
 } from "../src/kinds/matrix/payload.js";
 import { parseRat } from "../src/kinds/rat/payload.js";
@@ -285,10 +287,15 @@ describe("hostile text: the kind's fromText, the parameter coercion and the lite
               caught(() => readBy(route, k, cs.text)),
             );
             expect(e, `${route} must refuse`).toBeDefined();
-            expect(e?.code, route).toBe(cs.code);
-            if (cs.offset !== undefined)
-              expect(e?.detail.offset, `${route} offset`).toBe(cs.offset);
-            if (cs.what !== undefined) expect(e?.detail.what, `${route} what`).toBe(cs.what);
+            // A matrix text over 64 KiB is refused by its length alone, before it is read (MATH.md section 10).
+            const overText = k === "matrix" && cs.text.length > MAX_TEXT;
+            expect(e?.code, route).toBe(overText ? "E_LIMIT_VALUE" : cs.code);
+            if (overText) expect(e?.detail.what, `${route} what`).toBe("text");
+            else {
+              if (cs.offset !== undefined)
+                expect(e?.detail.offset, `${route} offset`).toBe(cs.offset);
+              if (cs.what !== undefined) expect(e?.detail.what, `${route} what`).toBe(cs.what);
+            }
             if (cs.code === "E_LIMIT_VALUE") expect(e?.detail.limit).toBeGreaterThan(0);
           }
           if (printable(cs.text)) {
@@ -377,33 +384,27 @@ describe("hostile text: what is accepted stays small and exact", () => {
 
   test("a matrix of 256 rows of 1 cell is accepted, 257 are not, however long the rest of the text is", () => {
     expect(timed("256 rows", () => parseMatrix("[" + rep("[1],", 255) + "[1]]")).rows).toBe(256);
-    const e = timed("1M of rows", () =>
-      caught(() => parseMatrix("[" + rep("[1],", 1_000_000) + "[1]]")),
+    const e = timed("10K of rows", () =>
+      caught(() => parseMatrix("[" + rep("[1],", 10_000) + "[1]]")),
     );
     expect(e?.detail).toMatchObject({ what: "rows", limit: 256, value: 257 });
   });
 
   test("white space alone is accepted around a matrix and cannot be made to cost more than its length", () => {
-    const m = timed("1M of white space", () =>
-      parseMatrix("[" + rep(" ", 1_000_000) + "1" + rep("\n", 1_000_000) + "]"),
+    const m = timed("60K of white space", () =>
+      parseMatrix("[" + rep(" ", 30_000) + "1" + rep("\n", 30_000) + "]"),
     );
     expect(m.cells.length).toBe(1);
     expect(
-      timed("padding", () => parseMatrix(`${rep(" ", 500_000)}[[1, 2]]${rep("\t", 500_000)}`)).cols,
+      timed("padding", () => parseMatrix(`${rep(" ", 30_000)}[[1, 2]]${rep("\t", 30_000)}`)).cols,
     ).toBe(2);
   });
 
-  // FOUND (M2.7): MATH.md section 10 says every `fromText` and literal body of `matrix` is held to 64 KiB, and a literal
-  // over the cap fails at compile time. `parseMatrix` has no length check: a body of 100 KiB of padding is accepted.
-  // Time and memory stay linear and the cell caps still hold, so this is a conformance gap, not a hang.
-  // Likely file: packs/math/src/kinds/matrix/payload.ts (`parseMatrix` start), and the `matrixTag.parse` in kind.ts.
-  it.fails(
-    "BUG: a matrix body over 64 KiB is refused with E_LIMIT_VALUE (MATH.md section 10)",
-    () => {
-      const body = "[" + rep(" ", 70_000) + "1]";
-      expect(caught(() => parseMatrix(body))?.code).toBe("E_LIMIT_VALUE");
-    },
-  );
+  // M2.7b: `parseMatrix` refuses a text over 64 KiB (MATH.md section 10) before it reads a character.
+  it("a matrix body over 64 KiB is refused with E_LIMIT_VALUE (MATH.md section 10)", () => {
+    const body = "[" + rep(" ", 70_000) + "1]";
+    expect(caught(() => parseMatrix(body))?.code).toBe("E_LIMIT_VALUE");
+  });
 
   test("a seeded fuzz of short random strings over the alphabet of the three kinds never hangs and only gives the three codes", () => {
     const alphabet = [
@@ -531,7 +532,16 @@ describe("det and inv at the 64 by 64 cap with large entries stop deterministica
     "]";
   const rng = createRng(2026_12_21);
   const big = (bits: number): Value =>
-    ext("matrix", parseMatrix(grid(64, () => String(rng.bigInt(bits)))));
+    // built from cells: the text of a 64 by 64 matrix of 2000-bit entries is over the 64 KiB text cap
+    ext(
+      "matrix",
+      matrixPayload(
+        64,
+        64,
+        false,
+        Array.from({ length: 64 * 64 }, () => int(rng.bigInt(bits))),
+      ),
+    );
   let wide: Value;
   let narrow: Value;
   beforeAll(() => {
@@ -574,7 +584,7 @@ describe("det and inv at the 64 by 64 cap with large entries stop deterministica
     }
   });
 
-  test("the default limits and the untrusted limits end the run with E_LIMIT_STEPS, in bounded time and at a fixed step", async () => {
+  test("the default limits and the untrusted limits end the run with a limit error, in bounded time and at a fixed step", async () => {
     const [a, b] = await timedAsync(
       "det wide default",
       () => sameTwice("matrix:det", { stack: [wide] }),
@@ -583,15 +593,29 @@ describe("det and inv at the 64 by 64 cap with large entries stop deterministica
     expect(codeOf(a)).toBe("E_LIMIT_STEPS");
     expect(b.steps).toBe(a.steps);
     expect(a.steps).toBeGreaterThan(DEFAULT_LIMITS.maxSteps);
+    // A 64x64 matrix is over the untrusted cap of 1024 cells: refused at once, not after the work (M2.7b).
+    const refused = await run("matrix:det", { stack: [wide], limits: UNTRUSTED_LIMITS });
+    expect(codeOf(refused)).toBe("E_LIMIT_VALUE");
+    expect(refused.steps).toBeLessThan(50);
+    // A 32x32 matrix of wide entries is within the cap and still ends at the step limit.
+    const mid = ext(
+      "matrix",
+      matrixPayload(
+        32,
+        32,
+        false,
+        Array.from({ length: 32 * 32 }, () => int(rng.bigInt(2000))),
+      ),
+    );
     const [u, v] = await timedAsync(
-      "det wide untrusted",
-      () => sameTwice("matrix:det", { stack: [wide], limits: UNTRUSTED_LIMITS }),
+      "det 32x32 wide untrusted",
+      () => sameTwice("matrix:det", { stack: [mid], limits: UNTRUSTED_LIMITS }),
       5000,
     );
-    expect(codeOf(u)).toBe("E_LIMIT_STEPS");
+    // The entries outgrow the untrusted maxIntBits before the steps run out: either limit ends it, at a fixed step.
+    expect(["E_LIMIT_STEPS", "E_LIMIT_VALUE"]).toContain(codeOf(u));
+    expect(codeOf(v)).toBe(codeOf(u));
     expect(v.steps).toBe(u.steps);
-    expect(u.steps).toBeGreaterThan(UNTRUSTED_LIMITS.maxSteps ?? 0);
-    expect(u.steps).toBeLessThan(a.steps);
   });
 
   test("small entries finish: det of a dense 64x64 of 8-bit entries is ok and its step count is stable", async () => {
@@ -714,25 +738,35 @@ describe("untrusted limits: the 1024-cell cap is inferred from a lowered maxValu
     expect(e?.code).toBe("E_LIMIT_VALUE");
   });
 
-  // FOUND (M2.7): the untrusted cap of 1024 cells (MATH.md 5.6 and 10) is applied to the result of a method, but a
-  // matrix literal or a `fromText` is parsed with the trusted cap, because `matrixTag.parse` and `matrixKind.fromText`
-  // have no access to the run's limits. An untrusted pipeline can therefore carry a literal or parameter of 4096 cells
-  // (64 KiB of text) that every method then refuses, but that `len`, `nth` and `=` accept. Bounded and low severity;
-  // probably covered by the owner's accepted heuristic limitation, but the literal path is not the methods' path.
-  // Likely file: packs/math/src/kinds/matrix/kind.ts (`fromText`, `matrixTag.parse`) with a language change to pass limits.
-  it.fails(
-    "BUG: under UNTRUSTED_LIMITS a 33x32 matrix literal is refused (MATH.md 5.6: 1024 cells untrusted)",
-    async () => {
-      const r = await run(`matrix"${grid(33, 32)}" len`, { limits: UNTRUSTED_LIMITS });
-      expect(r.ok).toBe(false);
-    },
-  );
-
-  test("today the literal is accepted and the first method refuses it (pinned so the finding above is visible)", async () => {
+  // ACCEPTED LIMITATION (M2.7b, owner 2026-12-21; MATH.md section 5.6 note): the untrusted cap of 1024 cells is
+  // applied by the methods, which infer it from a lowered `maxValueBytes`. A literal or a `fromText` is parsed
+  // without the run's limits (`matrixTag.parse` and `fromText` cannot see them, and `packages/*` is frozen), so an
+  // untrusted run can carry a literal of up to 4096 cells. `len` and `nth` accept it; every other method refuses it
+  // at once, before doing any work (`refuseOver`), so the cost is bounded by the 64 KiB text cap.
+  test("today the literal is accepted and the first method refuses it, at once (accepted limitation, pinned)", async () => {
     const lit = await run(`matrix"${grid(33, 32)}" len`, { limits: UNTRUSTED_LIMITS });
     expect(stackText(lit)).toBe("int:33");
-    const used = await run(`matrix"${grid(33, 32)}" neg`, { limits: UNTRUSTED_LIMITS });
-    expect(!used.ok && used.error.code).toBe("E_LIMIT_VALUE");
+    for (const w of ["neg", "matrix:transpose", "rev", "2 *"]) {
+      const used = await run(`matrix"${grid(33, 32)}" ${w}`, { limits: UNTRUSTED_LIMITS });
+      expect(!used.ok && used.error.code, w).toBe("E_LIMIT_VALUE");
+      expect(used.steps, w).toBeLessThan(50);
+    }
+  });
+
+  test("an over-cap square matrix is refused by inv, pow and transpose within a few steps (untrusted)", async () => {
+    const big = `matrix"${grid(33, 33)}"`;
+    for (const w of ["matrix:inv", "-2 pow", "3 pow", "matrix:transpose", "matrix:det"]) {
+      const r = await run(`${big} ${w}`, { limits: UNTRUSTED_LIMITS });
+      expect(!r.ok && r.error.code, w).toBe("E_LIMIT_VALUE");
+      expect(r.steps, w).toBeLessThan(50);
+    }
+  });
+
+  test("abs of an exact complex number is its real modulus: a num in approx mode, E_RANGE in exact mode", async () => {
+    const approx = await run('cplx"1+2i" abs', { options: { "math.mode": "approx" } });
+    expect(stackText(approx)).toBe(`num:${Math.sqrt(5)}`);
+    const exact = await run('cplx"1+2i" abs');
+    expect(!exact.ok && exact.error.code).toBe("E_RANGE");
   });
 
   test("a hostile run is bounded by a handful of words: the literal text of a trusted 64x64 is accepted, 65x64 is E_SYNTAX", async () => {
