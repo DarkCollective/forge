@@ -24,7 +24,7 @@
  */
 import { EFFECT_LABELS } from "./effects.js";
 import { ForgeError, isForgeError } from "./errors.js";
-import { isReservedWord, isVocabName, isWordName } from "./meta.js";
+import { GENERIC_WORDS, isReservedWord, isVocabName, isWordName } from "./meta.js";
 import type {
   CreatePrimitiveRegistryFn,
   EffectLabel,
@@ -38,6 +38,7 @@ import type {
   Value,
 } from "./types.js";
 import { getExtKind } from "./ext.js";
+import type { ExtKind } from "./ext.js";
 import { normaliseInt, num, runtimeTypeOf } from "./values.js";
 
 const KNOWN_LABELS: readonly string[] = EFFECT_LABELS;
@@ -459,4 +460,198 @@ export function callPrimitive(
     });
   }
   return convert(r);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Generic dispatch (LANGUAGE-0.3.md section 5)
+// ---------------------------------------------------------------------------------------------
+
+const isNumberTag = (v: Value): boolean => v.tag === "int" || v.tag === "num";
+
+/**
+ * The `expected` of the `E_TYPE` of a generic word whose methods all declined: what the word's own
+ * check says for the first `ext` operand (`at`), so the error reads as it did before dispatch.
+ */
+function expectedFor(word: string, args: readonly Value[], at: number): string {
+  switch (word) {
+    case "<":
+    case ">":
+    case "<=":
+    case ">=": {
+      if (at === 0) return "number, str or bytes";
+      const a = args[0] as Value;
+      return isNumberTag(a) ? "number" : a.tag;
+    }
+    case "len":
+    case "rev":
+    case "nth":
+    case "slice":
+      return "str, bytes or list";
+    case "cat": {
+      const a = args[0] as Value;
+      return at === 0 || a.tag === "ext" ? "str, bytes or list" : a.tag;
+    }
+    case "pow":
+      return "int";
+    default:
+      return "number";
+  }
+}
+
+function resultError(word: string, expected: string, actual: string): ForgeError {
+  return new ForgeError({
+    code: "E_TYPE",
+    message: `${word}: a method result should be ${expected}, got ${actual}`,
+    detail: { expected, actual, where: "result", word },
+  });
+}
+
+type MethodKey = keyof NonNullable<ExtKind["methods"]>;
+
+/**
+ * The method of `kind` for `method`, called with the operands; a throw that is not a `ForgeError`
+ * is `E_PRIMITIVE`, as for a primitive.
+ */
+function callMethod(
+  k: ExtKind | undefined,
+  method: MethodKey,
+  args: readonly Value[],
+  ctx: PrimitiveContext,
+  word: string,
+): Value | undefined {
+  const m = k?.methods?.[method];
+  if (m === undefined) return undefined;
+  try {
+    return m(args, ctx);
+  } catch (e) {
+    if (isForgeError(e)) throw e;
+    throw new ForgeError({
+      code: "E_PRIMITIVE",
+      message: e instanceof Error ? e.message : String(e),
+      word,
+      cause: e,
+    });
+  }
+}
+
+/** The first non-undefined answer of the candidate kinds, in the order of section 5.3. */
+function runCandidates(
+  method: MethodKey,
+  args: readonly Value[],
+  scan: number,
+  at: number,
+  ctx: PrimitiveContext,
+  word: string,
+): Value | undefined {
+  const first = args[at] as Extract<Value, { tag: "ext" }>;
+  const r = callMethod(getExtKind(first.kind), method, args, ctx, word);
+  if (r !== undefined) return r;
+  for (let i = at + 1; i < scan; i++) {
+    const o = args[i] as Value;
+    if (o.tag === "ext" && o.kind !== first.kind) {
+      return callMethod(getExtKind(o.kind), method, args, ctx, word);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Dispatches a generic word whose operands include an `ext` value (section 5.3). Returns undefined
+ * when no operand in the dispatching positions is `ext`: the caller then runs the old path.
+ * `args` are all the operands, deepest first. The result is checked like the result of an `any`
+ * output (a registered kind, ints in normal form) and, for the ordering words, made a `bool`.
+ */
+export function dispatchGeneric(
+  def: PrimitiveDef,
+  args: readonly Value[],
+  ctx: PrimitiveContext,
+): Value[] | undefined {
+  const spec = GENERIC_WORDS[def.name];
+  if (spec === undefined) return undefined;
+  let at = -1;
+  for (let i = 0; i < spec.operands; i++) {
+    if ((args[i] as Value).tag === "ext") {
+      at = i;
+      break;
+    }
+  }
+  if (at < 0) return undefined;
+  const word = def.name;
+  const qname = qnameOf(def);
+  let r: Value | undefined;
+  try {
+    r = runCandidates(spec.method, args, spec.operands, at, ctx, qname);
+  } catch (e) {
+    throw annotate(e, def);
+  }
+  if (r === undefined) {
+    const first = args[at] as Extract<Value, { tag: "ext" }>;
+    const expected = expectedFor(word, args, at);
+    const actual = `ext{${first.kind}}`;
+    throw new ForgeError({
+      code: "E_TYPE",
+      message: `expected ${expected}, got ${actual}`,
+      word: qname,
+      vocab: def.vocab,
+      detail: { expected, actual, param: at, word },
+    });
+  }
+  try {
+    const argPayloads: unknown[] = [];
+    for (const a of args) argPayloads.push(a, a.v);
+    const v = checkValue(def, r, 0, ctx.limits.maxIntBits, argPayloads);
+    if (spec.test !== undefined) {
+      const c = v.tag === "int" ? Number(v.v) : NaN;
+      if (c !== -1 && c !== 0 && c !== 1) {
+        throw resultError(word, "int -1, 0 or 1", v.tag === "int" ? String(v.v) : v.tag);
+      }
+      return [{ tag: "bool", v: spec.test(c) }];
+    }
+    if (word === "len" && v.tag !== "int") throw resultError(word, "int", v.tag);
+    return [v];
+  } catch (e) {
+    throw annotate(e, def);
+  }
+}
+
+/**
+ * `sort` and `sort-by` on `ext` keys (section 4.5): when the first key is `ext`, every key must be
+ * `ext` of one kind whose `compare` method answers for each pair; the items are ordered stably by it.
+ * Returns undefined when the first key is not `ext` (the old path, and its errors, apply).
+ */
+export function sortByExtKeys(
+  word: "sort" | "sort-by",
+  items: readonly Value[],
+  keys: readonly Value[],
+  ctx: PrimitiveContext,
+): Value[] | undefined {
+  const k0 = keys[0];
+  if (k0 === undefined || k0.tag !== "ext") return undefined;
+  const bad = (expected: string, actual: string, index: number): ForgeError =>
+    new ForgeError({
+      code: "E_TYPE",
+      message: `expected ${expected}, got ${actual}`,
+      detail: { expected, actual, word, index },
+    });
+  for (let i = 1; i < keys.length; i++) {
+    const k = keys[i] as Value;
+    if (k.tag !== "ext" || k.kind !== k0.kind) {
+      throw bad(`ext{${k0.kind}}`, k.tag === "ext" ? `ext{${k.kind}}` : k.tag, i);
+    }
+  }
+  const kind = getExtKind(k0.kind);
+  if (kind?.methods?.compare === undefined) {
+    throw bad("an ext kind with a compare method", `ext{${k0.kind}}`, 0);
+  }
+  const idx = keys.map((_, i) => i);
+  idx.sort((a, b) => {
+    const r = callMethod(kind, "compare", [keys[a] as Value, keys[b] as Value], ctx, word);
+    if (r === undefined) throw bad("a compare method that answers", `ext{${k0.kind}}`, a);
+    const c = r.tag === "int" ? Number(r.v) : NaN;
+    if (c !== -1 && c !== 0 && c !== 1) {
+      throw resultError(word, "int -1, 0 or 1", r.tag === "int" ? String(r.v) : r.tag);
+    }
+    return c;
+  });
+  return idx.map((i) => items[i] as Value);
 }

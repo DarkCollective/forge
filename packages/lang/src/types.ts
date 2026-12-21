@@ -418,6 +418,8 @@ export interface WordMeta {
   readonly source: SourceInfo;
   /** Discovery metadata; omitted (not `{}`) when empty. */
   readonly discovery?: WordDiscovery;
+  /** True for a generic `core` word (LANGUAGE-0.3.md section 5.1); omitted for every other word. */
+  readonly generic?: true;
 }
 
 /**

@@ -67,7 +67,7 @@ export type GenericWord =
 
 /**
  * The methods of a kind. `args` are the operands, deepest first. A method returns a `Value`, or
- * `undefined` to decline. Declared here so that kinds can carry methods; dispatch is work package L10.
+ * `undefined` to decline. Dispatch is `dispatchGeneric` in `primitives.ts` (work package L10).
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `P` keeps the shape of LANGUAGE-0.3.md section 5.3
 export type ExtMethods<P = unknown> = Partial<

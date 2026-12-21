@@ -26,7 +26,7 @@
  */
 import { ForgeError } from "../errors.js";
 import { CORE_VOCAB } from "../dictionary.js";
-import { definePrimitive } from "../primitives.js";
+import { definePrimitive, sortByExtKeys } from "../primitives.js";
 import { INT_PRIMITIVES } from "./intwords.js";
 import { JSON_PRIMITIVES } from "./json.js";
 import { LA_PRIMITIVES } from "./la-words.js";
@@ -1191,8 +1191,10 @@ const CORE_PRIMITIVES_V02: readonly PrimitiveDef[] = Object.freeze([
     "sequence",
     "A new list, stably ascending: all numbers, all strings (code point order) or all bytes " +
       "(lexicographic). Any other mixture or tag is E_TYPE.",
-    (items: readonly Value[]) => {
+    (items: readonly Value[], ctx: PrimitiveContext) => {
       if (items.length < 2) return items.slice();
+      const byKind = sortByExtKeys("sort", items, items, ctx);
+      if (byKind !== undefined) return byKind;
       const first = sortClass(items[0] as Value);
       for (let i = 1; i < items.length; i++) {
         const c = sortClass(items[i] as Value);

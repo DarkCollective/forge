@@ -42,7 +42,7 @@ import {
   redactSnapshot,
   redactValue,
 } from "./errors.js";
-import { callPrimitive } from "./primitives.js";
+import { callPrimitive, dispatchGeneric, sortByExtKeys } from "./primitives.js";
 import { DEFAULT_LIMITS } from "./types.js";
 import { Collector, emitOutsideCollect } from "./vm-collect.js";
 import { retainMemo } from "./vm-memo.js";
@@ -1356,9 +1356,35 @@ class Machine {
       });
     }
     const start = ds.length - n;
+    // A generic word (LANGUAGE-0.3.md section 5) with an `ext` operand dispatches to the methods of
+    // its kind and skips the slot check of that operand. Without one, the path below is the old path.
+    for (let i = start; i < ds.length; i++) {
+      if ((ds[i] as Value).tag === "ext") {
+        if (entry.meta.generic === true) {
+          const r = this.dispatch(entry, start);
+          if (r !== undefined) return r;
+        }
+        break;
+      }
+    }
     if (n > 0) this.bindInputs(inputs, start, entry.qname, entry.vocab);
     if (effs !== undefined) for (const label of effs) this.effects.add(label);
     return callPrimitive(def, n === 0 ? NO_ARGS : ds.slice(start), this.pctx);
+  }
+
+  /** Generic dispatch; undefined when no dispatching operand is `ext`. Errors carry the word and a stack snapshot. */
+  private dispatch(entry: PrimitiveWordEntry, start: number): Value[] | undefined {
+    const ds = this.ds;
+    try {
+      return dispatchGeneric(entry.def, ds.slice(start), this.pctx);
+    } catch (e) {
+      const err = e as ForgeError;
+      throw err.with({
+        word: entry.qname,
+        vocab: entry.vocab,
+        stackSnapshot: ds.slice(Math.max(0, ds.length - 16)),
+      });
+    }
   }
 
   private primFinish(entry: PrimitiveWordEntry, results: readonly Value[]): void {
@@ -1814,7 +1840,10 @@ class Machine {
           lf.outList.push(ds.pop() as Value);
         }
         if (lf.i >= lf.n) {
-          const v: Value = { tag: "list", v: sortByKeys(lf.list as readonly Value[], lf.outList) };
+          const items = lf.list as readonly Value[];
+          const sorted =
+            sortByExtKeys("sort-by", items, lf.outList, this.pctx) ?? sortByKeys(items, lf.outList);
+          const v: Value = { tag: "list", v: sorted };
           this.meter(v);
           return this.endLoop(lf, v);
         }

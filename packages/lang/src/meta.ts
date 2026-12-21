@@ -25,6 +25,7 @@
  */
 import { ForgeError } from "./errors.js";
 import schema from "./meta.schema.json" with { type: "json" };
+import type { GenericWord } from "./ext.js";
 import { DEFAULT_LIMITS } from "./types.js";
 import type {
   ChoiceResolver,
@@ -887,6 +888,65 @@ export interface WordMetaInit {
   readonly isNameTaken?: (name: string) => boolean;
 }
 
+/**
+ * The closed list of generic `core` words (LANGUAGE-0.3.md section 5.2): for each, the method key a
+ * kind answers to and how many leading operands may be `ext` (the rest keep their slot check).
+ */
+export interface GenericSpec {
+  readonly method: GenericWord;
+  /** The leading operands that dispatch when they are `ext`. */
+  readonly operands: 1 | 2;
+  /** `compare` word: the result is a `bool` made from the kind's -1, 0 or 1. */
+  readonly test?: (c: number) => boolean;
+}
+
+const bin = (method: GenericWord): GenericSpec => ({ method, operands: 2 });
+const un = (method: GenericWord): GenericSpec => ({ method, operands: 1 });
+
+export const GENERIC_WORDS: Readonly<Record<string, GenericSpec>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<string, GenericSpec>, {
+    "+": bin("+"),
+    "-": bin("-"),
+    "*": bin("*"),
+    "/": bin("/"),
+    pow: bin("pow"),
+    min: bin("min"),
+    max: bin("max"),
+    fpow: bin("fpow"),
+    atan2: bin("atan2"),
+    neg: un("neg"),
+    abs: un("abs"),
+    sqrt: un("sqrt"),
+    ln: un("ln"),
+    log2: un("log2"),
+    log10: un("log10"),
+    exp: un("exp"),
+    sin: un("sin"),
+    cos: un("cos"),
+    tan: un("tan"),
+    asin: un("asin"),
+    acos: un("acos"),
+    atan: un("atan"),
+    sinh: un("sinh"),
+    cosh: un("cosh"),
+    tanh: un("tanh"),
+    floor: un("floor"),
+    ceil: un("ceil"),
+    round: un("round"),
+    "<": { method: "compare", operands: 2, test: (c: number) => c < 0 },
+    ">": { method: "compare", operands: 2, test: (c: number) => c > 0 },
+    "<=": { method: "compare", operands: 2, test: (c: number) => c <= 0 },
+    ">=": { method: "compare", operands: 2, test: (c: number) => c >= 0 },
+    len: un("len"),
+    nth: un("nth"),
+    cat: bin("cat"),
+    slice: un("slice"),
+    rev: un("rev"),
+  }),
+);
+
+const GENERIC_DOC_NOTE = " Generic: an ext operand dispatches to the methods of its kind.";
+
 const DOC_MAX = 2000;
 const TEXT_MAX = 200;
 
@@ -914,6 +974,8 @@ export class WordMetaBuilder {
   private expects: string | undefined;
   private readonly optionDocs: Record<string, Record<string, string>>;
   private helper = false;
+  /** A generic `core` primitive (LANGUAGE-0.3.md section 5.1). */
+  private readonly generic: boolean;
 
   constructor(private readonly init: WordMetaInit) {
     this.useWhen = init.discovery?.useWhen;
@@ -925,7 +987,12 @@ export class WordMetaBuilder {
     this.qname = `${init.vocab}:${init.name}`;
     this.exported = !isPrivateName(init.name);
     this.category = init.category ?? null;
-    this.doc = init.doc ?? null;
+    this.generic =
+      init.kind === "primitive" && init.vocab === "core" && GENERIC_WORDS[init.name] !== undefined;
+    this.doc =
+      this.generic && init.doc !== undefined && init.doc !== null
+        ? init.doc + GENERIC_DOC_NOTE
+        : (init.doc ?? null);
     this.version = init.version ?? "1";
     this.isSet.category = init.category !== undefined && init.category !== null;
     this.isSet.doc = init.doc !== undefined && init.doc !== null;
@@ -1216,6 +1283,7 @@ export class WordMetaBuilder {
       hash,
       source: init.source ?? { unit: null, text: null, pos: null },
       ...this.discoveryMember(),
+      ...(this.generic ? { generic: true as const } : {}),
     };
   }
 }
