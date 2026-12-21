@@ -15,39 +15,40 @@
  */
 
 /*
- * The `matrix` kind of the math pack: a PLACEHOLDER from M2.0 that registers the kind with its name and rank
- * (MATH.md section 5.2) and fails every call with "not implemented in M2.0". Work package M2.3 replaces this file
- * with the real kind (payload as in MATH.md section 5.1, text form, `equals`, `sizeOf`, `fromText`, methods, verbs and
- * the literal tag's parser) and adds its own files next to it; `src/worker.ts` does not change.
+ * The `matrix` kind of the math pack: a rectangle of scalars of any kind below `matrix` (MATH.md section 5.1), or a
+ * vector, a flat sequence flagged `vector` (MD7, proposal C). The payload and the text form are in `payload.ts`, the
+ * methods in `methods.ts`, the shared operations in `value.ts`. The kind has a text form (`[[1, 2], [3, 4]]`, vector
+ * `[1 2 3]`), so it is a pipeline parameter type and has a tagged literal, `matrix"[[1, 2], [3, 4]]"`.
+ *
+ * Equality: the same shape and flag, and every cell equal by its kind's `equals` (so `1` and `1.0` differ, `0.0` and
+ * `-0.0` do not). A matrix is never demoted: a 1x1 matrix stays a matrix, and `matrix"[[1]]"` is not `1`.
  */
-import type { ExtKind, LiteralTag, Value } from "@forge/lang";
-import { notImplemented } from "../../kernel/stub.js";
+import type { ExtKind, LiteralTag } from "@forge/lang";
 import { RANK } from "../../rank.js";
+import { matrixMethods } from "./methods.js";
+import { cellEquals, matrixText, parseMatrix } from "./payload.js";
+import type { MatrixPayload } from "./payload.js";
 
-/** The payload (MATH.md section 5.1); M2.3 may refine it. */
-export type MatrixPayload = {
-  readonly rows: number;
-  readonly cols: number;
-  readonly vector: boolean;
-  readonly cells: readonly Value[];
-};
-
-const missing = (): never => {
-  throw notImplemented("matrix", "M2.3");
-};
+export type { MatrixPayload } from "./payload.js";
 
 export const matrixKind: ExtKind<MatrixPayload> = {
   kind: "matrix",
   rank: RANK.matrix,
-  equals: missing,
-  sizeOf: missing,
-  toText: missing,
-  fromText: missing,
+  equals: (a, b) =>
+    a === b ||
+    (a.rows === b.rows &&
+      a.cols === b.cols &&
+      a.vector === b.vector &&
+      a.cells.every((c, i) => cellEquals(c, b.cells[i] as (typeof a.cells)[number]))),
+  sizeOf: (p) => p.bytes,
+  toText: matrixText,
+  fromText: (text) => parseMatrix(text),
+  methods: matrixMethods,
 };
 
 /** The tagged-literal tag `matrix"..."` (the manifest's `kinds[].tag`). */
 export const matrixTag: LiteralTag = {
   tag: "matrix",
   kind: "matrix",
-  parse: missing,
+  parse: (text) => parseMatrix(text),
 };

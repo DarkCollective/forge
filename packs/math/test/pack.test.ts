@@ -26,7 +26,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createPackLoader, KIND_OWNERS, validateManifest } from "@forge/packs";
 import type { PackManifest, WorkerPackEntry } from "@forge/packs";
-import { ForgeError, getExtKind, getLiteralTag, listExtKinds } from "@forge/lang";
+import { getExtKind, getLiteralTag, listExtKinds } from "@forge/lang";
 import { assembleRuntime, buildCatalogue } from "@forge/ops";
 import type { WorkerPack } from "@forge/ops";
 import { createNodePackProvider, createNodeProvider } from "@forge/ops/node";
@@ -199,29 +199,6 @@ describe("the pack through the real loader and baker core, in node", () => {
       expect(listExtKinds()).toContain(k.name);
       expect(getExtKind(k.name)?.rank).toBe(RANK[k.name as keyof typeof RANK]);
       expect(getLiteralTag(k.tag as string)).toMatchObject({ tag: k.tag, kind: k.name });
-    }
-  });
-
-  // M2.1 to M2.3 each delete the line of their kind from this list when they replace the placeholder.
-  test("PLACEHOLDER (M2.0): every call on a stub kind fails with 'not implemented in M2.0'", async () => {
-    for (const [name, wp] of [["matrix", "M2.3"]] as const) {
-      const k = getExtKind(name);
-      for (const call of [
-        () => k?.equals({}, {}),
-        () => k?.sizeOf({}),
-        () => k?.toText({}, 10),
-        () => k?.fromText?.("1"),
-        () => getLiteralTag(name)?.parse("1"),
-      ]) {
-        try {
-          call();
-          expect.unreachable("a stub must throw");
-        } catch (e) {
-          expect(e).toBeInstanceOf(ForgeError);
-          expect((e as ForgeError).message).toContain("not implemented in M2.0");
-          expect((e as ForgeError).message).toContain(wp);
-        }
-      }
     }
   });
 });
