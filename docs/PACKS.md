@@ -190,12 +190,38 @@ The schema is `$id` `urn:forge:schema:pack-manifest:1`, draft 2020-12, in the st
           "label": { "type": "string", "minLength": 1, "maxLength": 40 },
           "viewer": { "type": "boolean" },
           "paramHelper": { "type": "boolean" },
-          "parser": { "$ref": "#/$defs/path" }
+          "parser": { "$ref": "#/$defs/path" },
+          "tag": { "$ref": "#/$defs/kebab" }
         },
         "required": ["name", "label", "viewer", "paramHelper"],
         "additionalProperties": false,
         "if": { "properties": { "paramHelper": { "const": true } }, "required": ["paramHelper"] },
         "then": { "type": "object", "properties": { "parser": true }, "required": ["parser"] }
+      }
+    },
+    "options": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "$ref": "#/$defs/optionKey" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "type": { "enum": ["choice", "toggle"] },
+          "choices": {
+            "type": "array", "minItems": 2, "maxItems": 16, "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 32 }
+          },
+          "default": { "oneOf": [{ "type": "string" }, { "type": "boolean" }] }
+        },
+        "required": ["key", "label", "type", "default"],
+        "additionalProperties": false,
+        "allOf": [
+          { "if": { "properties": { "type": { "const": "choice" } }, "required": ["type"] },
+            "then": { "type": "object", "properties": { "choices": true, "default": { "type": "string" } }, "required": ["choices"] } },
+          { "if": { "properties": { "type": { "const": "toggle" } }, "required": ["type"] },
+            "then": { "type": "object", "properties": { "choices": false, "default": { "type": "boolean" } } } }
+        ]
       }
     },
     "conversions": {
@@ -368,6 +394,8 @@ Two properties of this schema are deliberate. **No manifest that validates can a
 | `requires.packs` | no | Ids of packs that must be enabled for this one to work. Ids only, no version ranges (decision PK4). The graph must be acyclic. Core is always present and is not listed. |
 | `vocabularies` | yes | The vocabularies the pack provides. Each is one file, `vocab/<name>.fth`, or a primitives-only module `src/prims/<name>.ts`, or both (the rule of RECIPES §2.1). `internal: true` means the vocabulary is a helper space: it is never in the catalogue and a pipeline that names it is `unknown-op`, as for the core `INTERNAL_VOCABS`. |
 | `kinds` | no | The extension kinds the pack **owns**. A kind name is owned by exactly one pack, and the names `table`, `null` and `array` are owned by core and reserved (T18; LANGUAGE-0.3.md Q15). A pack may not claim them (`kind-reserved`). `label` is the noun the UI shows ("table", "rational number"; UI-TOOLKIT §6.7 calls it `noun`). `viewer` says the page entry registers a viewer. `paramHelper` says the kind can be a pipeline parameter, and then `parser` names the one module the worker and the page share. |
+| `kinds[].tag` | no | The tagged-literal tag of the kind (`rat"1/3"`, LANGUAGE-0.3.md §6): lower-kebab-case, unique across the packs and the core kind names (`tag-clash`). Its reason is closure loading (section 4.4): a unit that writes `sym"x^2"` names no vocabulary, so only the tag tells the page which pack to load. The pack still registers the tag with its kind in the worker (section 4.5); the manifest only publishes it, and the registries carry it as `PackKindInfo.tag` and `WorkerPackEntry.tags`. |
+| `options` | no | The pipeline options the pack declares (RECIPES §3.1, v1.4; MATH.md §4.4): `key` (`<pack-id>.<name>`; it must start with the pack's own id and a dot, `option-key`; unique across the packs, `option-clash`), `label` (the text of the control, at most 40 characters), `type` (`choice` or `toggle`), `choices` (a choice has two to sixteen distinct lower-case words, a toggle has none) and `default` (one of the `choices`, `option-default`, or a boolean). The validator, the share decoder and the UI read them from the generated registries (`PackInfo.options`, `WorkerPackEntry.options`) with no pack code loaded. A default may not change after release. A pack's code reads an option with `ctx.option(key)`. |
 | `conversions` | no | The conversions of RECIPES-1.2 §6.9. `buildCatalogue` copies them into the pack's catalogue fragment. |
 | `entries` | yes | `worker`: the module that provides the vocabulary sources and registers the kinds (section 4.5). `page`: the module that registers viewers and helpers. A pack with a viewer or a helper must have a page entry (the schema says so). |
 | `capabilities.effects` | yes | The effect labels the pack's primitives use beyond what core grants (section 6). An explicit `[]` states that the pack asks for nothing. |
@@ -389,6 +417,8 @@ The generator (`packs:gen`) and the build run these. Each has a stable code, whi
 | `vocab-clash` | A vocabulary name is also a core vocabulary (a file in `packages/ops/vocab`, a module in `packages/ops/src/prims`, a name in `INTERNAL_VOCABS`, `core` or `user`) or another pack's vocabulary. |
 | `vocab-file` | A listed vocabulary has no `.fth` file and no primitive module, or a file under `vocab/` or `src/prims/` is not listed. One `.fth` file belongs to one vocabulary, and its `IN:` names it (RECIPES §2.4 rule 1). |
 | `kind-clash` | A kind name is owned by another pack. This is the T18 refusal "at the manifest". |
+| `option-key`, `option-clash`, `option-default` | An option key does not start with the pack's id and a dot; a key is listed twice or declared by another pack; the default of a `choice` is not one of its `choices`. (`options` shape rules, such as a toggle with `choices`, are schema problems.) |
+| `tag-clash` | A `kinds[].tag` is used twice in the manifest, is the name or the tag of a kind of another pack, is the name of another kind of the pack, or is a core kind name. |
 | `kind-reserved` | A kind name is one of the **reserved core kind names**: `table` (`@forge/ops`, T21), `null` and `array` (`@forge/lang`, LANGUAGE-0.3.md §4.2, §7 and §10). A pack never owns them. The set is the constant `CORE_KIND_NAMES` in `@forge/packs`, and a test compares it with the kinds that `@forge/lang` and `@forge/ops` register when they load, so a new core kind cannot be missed. |
 | `kind-unknown` | An `ext{kind}` header in the pack's FL names a kind that the pack does not own, core does not own and a required pack does not own. |
 | `kind-registered` | The pack's worker entry registers a set of kinds that differs from `kinds`. (A test, section 10.) |
@@ -802,6 +832,8 @@ Today the controller calls `init({ vocabs: "all" })`, so all 70 primitive module
 ```text
 S0 = opVocabs(recipe)                       RECIPES-1.2 §8.2, pure and catalogue-free
    ∪ sourceVocabs(userSource)               vocabularies a user unit names (section below)
+  ∪ tagVocabs(userSource, enabledPacks)    a vocabulary of the pack that owns each tagged-literal
+                                           tag the user unit uses (kinds[].tag, section below)
    ∪ conversionVocabs(enabledPacks, S0)     the vocabulary of each conversion op of any
                                             enabled pack that owns a vocabulary in S0
 S  = S0, plus every vocabulary of core if S0 contains a catalogue-wide vocabulary
@@ -810,6 +842,7 @@ S  = S0, plus every vocabulary of core if S0 contains a catalogue-wide vocabular
 The loader adds the transitive dependencies of `S` and the vocabulary `recipe` (RECIPES §8.2). The result is `InitInfo.vocabs`.
 
 - **`sourceVocabs(source)`** is a new pure function in `@forge/ops`. It returns the vocabularies that a unit's text names (`USING:` forms and qualified words), by the same extraction that `scanVocab` uses for rule 2 of RECIPES §2.4. A user word may call any op, so the user unit's closure belongs in `S`.
+- **`tagVocabs` (tagged literals, M1.4).** A tagged literal `sym"x^2"` names no vocabulary, so `sourceVocabs` cannot find the pack that owns the tag, and without the pack the literal fails with `E_LEX`. The manifest's `kinds[].tag` (section 2.3) tells the page which pack owns each tag. The page gives the baker's reader the set of known tags (`sourceTags(source, tags)` in `@forge/ops`; the reader recognises a tag only when it is registered, and `sourceVocabs(source, tags)` takes the same set so that a unit that uses a literal still reads and its qualified words are still found). For each tag the unit uses whose pack is **enabled**, `tagVocabs` (in `apps/web/src/bake/closure.ts`) adds the first public vocabulary of that pack, in name order, to `S0`; the loader loads a pack when one of its vocabularies is asked for, so this loads the pack and what it requires. A tag whose pack is off adds nothing and the compiler reports the unknown tag. `PackView.tags` (tag to pack id) is built from the generated registry.
 - **`conversionVocabs`.** A pipeline that has `relix:` steps and a `csv:parse` step gets `relix:from` inserted by the compiler. If the pipeline's only Relix words were in another vocabulary of the same pack, the conversion's vocabulary might not be in `opVocabs`. Adding the conversion vocabularies of the packs that the pipeline touches closes that gap (RECIPES-1.2 §6.9).
 - **The catalogue-wide exception.** The vocabulary `magic` searches the catalogue with a nested runner that has "the same vocabularies" (RECIPES §8.6). A pipeline that names a `magic:` op therefore loads all of core. The list of such vocabularies is a core constant, `CATALOGUE_WIDE_VOCABS`, which holds `magic` (decision PK8). Detect does not search packs in v1 (question PQ5). This concerns Detect only; the search of the Operations pane can cover packs that are off (section 7.4).
 - **Grow only.** The controller keeps the set `loaded` that the runner has. Before a run it computes `S` for the pipeline. If `S ⊆ loaded` it runs. Otherwise it re-inits with `loaded ∪ S` and then runs. A re-init rebuilds the runtime, so the set only grows within a session. A change of the enabled packs or of the user source resets it (section 4.7).

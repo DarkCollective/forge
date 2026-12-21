@@ -19,7 +19,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 1. Overview and design decisions
 2. Operations and the catalogue
-3. Pipeline JSON v1.3
+3. Pipeline JSON v1.4
 4. The `regex`, `recipe` and `magic` vocabularies
 5. Pipeline to FL compilation
 6. The canonical text form
@@ -33,6 +33,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 14. Appendix B: Changes in v1.2
 15. Appendix C: Changes in v1.3
 16. Appendix D: Data into text
+17. Appendix E: Changes in v1.4
 
 ---
 
@@ -520,7 +521,7 @@ A user word never gets help from the document, whatever its name. Help from user
 
 ---
 
-## 3. Pipeline JSON v1.3
+## 3. Pipeline JSON v1.4
 
 Types: `packages/recipe/src/types.ts`. The accept/reject behaviour of the JSON Schema in §3.9 and of the reference
 validator (§3.7) MUST agree on every structural question; the validator additionally knows the catalogue and
@@ -536,6 +537,8 @@ Version 1.2 (the Relix wave, Appendix B) adds, on the `op` step, the **slots** `
 
 Version 1.3 (Appendix C) lets a register reference carry a **path**, `{ "ref": "solved", "path": "key" }`: the part of the register's value at that path, in the grammar of `value:get` (§3.4.1). It is additive in the same way: a pipeline without a path is a v1.2 pipeline, with the same canonical JSON, text and share fragment, and `forge` stays `1` (R36), so an older reader rejects a pipeline that has a path with `unknown-field` at the `path` member and never misreads it (Appendix C.9).
 
+Version 1.4 (Appendix E) adds the top-level, optional **`options`**: the pipeline options that packs declare (the modes of the math packs, MATH.md §4.4), `{ "options": { "math.angle": "deg" } }` (§3.1). It is additive in the same way: a pipeline without `options` is a v1.3 pipeline, with the same canonical JSON, text and share fragment, and `forge` stays `1`, so an older reader rejects a pipeline that has `options` with `unknown-field` at `/options` and never misreads it (Appendix E.8). It adds the issue codes `unknown-option` and `bad-option` (§3.7).
+
 ### 3.1 The document
 
 ```jsonc
@@ -544,13 +547,21 @@ Version 1.3 (Appendix C) lets a register reference carry a **path**, `{ "ref": "
   "name": "Decode blob",           // optional, at most 120 characters
   "description": "…",              // optional, at most 2000 characters
   "catalogue": "5b1c9e7f02a4d3c8", // optional: Catalogue.version the recipe was created with
+  "options": { "math.angle": "deg" }, // optional (v1.4): pipeline options, see below
   "steps": [ /* Step[] */ ]        // required
 }
 ```
 
 No other keys. `name`, `description` and `catalogue` are metadata and never affect running. A pipeline with a different
 `catalogue` than the one in use is valid and produces a `catalogue-mismatch` warning; the real safeguard is per-step
-pinning (§3.10). The `forge` field is `1` for v1, v1.1 and v1.2 pipelines.
+pinning (§3.10). The `forge` field is `1` for every version of the format, v1 to v1.4.
+
+**`options`** (v1.4). An object of **scalar** values (a string of at most 64 code points, a finite number or a boolean), at most 32 entries (`RECIPE_LIMITS.maxOptions`). A key is `<pack-id>.<name>`, both lower-kebab-case, at most 64 characters (`OPTION_KEY_RE`). A pack declares the options it understands in its manifest: key, label, type (`choice` or `toggle`), the choices of a choice, and the default (PACKS.md §2.2). The options change what a **kind method or a pack word** does and never what a core word does on plain numbers (MATH.md §4.4). At run time they become `RunOptions.options`, which a primitive reads with `ctx.option(key)` (§8.2: `BakeOptions.options` is applied over the pipeline's `options`). FL code cannot set an option. Rules:
+
+- *Structure* (with or without a catalogue): the value of `options` is an object (`type`), at most 32 entries (`limit`), each key matches `OPTION_KEY_RE` (`bad-value`), each value is a scalar (`type`; a string over 64 code points or with a lone surrogate is `bad-value`).
+- *Against the catalogue* (the page gives the validator `CatalogueView.options`, the options of the **enabled** packs, and `ValidateOptions.packs.options`, the key to pack map of **every** pack of the build): a key that an enabled pack declares is checked against its declaration, and a wrong type or a value outside the choices is `bad-option`; a key that a known pack declares while the pack is off is `pack-not-enabled` (an error, as for an op of a pack that is off, §8.2, so a share link asks to enable the pack: `packs-needed`); a key that no known pack declares is `unknown-option`. Without a catalogue only the structure is checked.
+- *Canonical form*: keys sorted, and an option equal to the **default** that the manifest declares is omitted, so equal pipelines have equal canonical text (`canonicalRecipe` and `resolveRecipe` need the catalogue for this; `normaliseRecipe` does not know defaults and keeps every option). An option that the catalogue does not declare is kept as written. `options` is omitted when empty. The order of the keys of a pipeline is `forge name description catalogue options steps`.
+- *A default never changes after release*: a changed behaviour is a new key.
 
 **`catalogue` and packs.** With packs, the merged catalogue differs in `version` for each set of enabled packs, so a `catalogue` stamp taken from it would raise `catalogue-mismatch` for every reader with another set. The rule: **`recipe.catalogue` is the core catalogue version, or it is absent.** The page keeps the merged catalogue for the operations pane, the forms and `fit`, and passes the pipeline layer (`validateRecipe`, `encodeShare`, `compileRecipe` and every stamp) a view of it whose `version` is the core version. A pipeline with no pack op is therefore compared against the core version whatever packs are on. For a pipeline that has at least one op in a pack vocabulary (which needs `packs`, §8.2) the validator does not raise `catalogue-mismatch`, `encodeShare` omits `catalogue`, and the page never stamps it. The runner drops `catalogue-mismatch` from the warnings it returns: under closure loading its catalogue is partial (neither the core version nor the merged one), the page validated the pipeline against the full catalogue and owns that warning, and the per-step pins are the safeguard.
 
@@ -1007,7 +1018,9 @@ user-supplied value.
 | `bad-slot` | error | a slot key on an op that has no slots; keys of both families; the keys of the other family; the piped slot also present; the slot parameter in `params` | `reason` (`not-slot-op`, `mixed-slots`, `wrong-slots`, `piped-slot-present`, `slot-in-params`), `op`, `slot?`, `expected?` |
 | `missing-slot` | error | a slot that must be present is absent, a lane has no enabled step other than a comment, or a slot op has no slot keys | `slot?`, `reason` (`absent`, `empty`, `no-slots`), `op?` |
 | `unused-pipe` | warning | a slot step with no `pipe` after other enabled steps of its list | `op` |
-| `pack-not-enabled` | error | an op that is not in the catalogue, in a vocabulary of a known pack that is off (needs `ValidateOptions.packs`, §8.2) | `op`, `vocab`, `pack` |
+| `pack-not-enabled` | error | an op that is not in the catalogue, in a vocabulary of a known pack that is off (needs `ValidateOptions.packs`, §8.2); or (v1.4) an option that a known pack that is off declares (needs `ValidateOptions.packs.options`) | `op`, `vocab`, `pack`; for an option `option`, `pack` |
+| `unknown-option` | error | (v1.4) a key of `options` that no pack of the build declares; checked only with a catalogue | `option` |
+| `bad-option` | error | (v1.4) a declared option with a value of the wrong type (a text for a toggle, a boolean or a number for a choice) or outside its choices | `option`, `expected` (`"boolean"` or `"choice"`), `choices?` |
 
 Limits are checked first, on the whole input, so a hostile document costs a bounded amount of work. Structural
 checks run before catalogue checks, and catalogue checks only run on structurally valid steps. All issues of one
@@ -2234,7 +2247,8 @@ insignificant to the parser (the compiler writes the indentation of §5.3). `FL-
 ```ebnf
 text        = header , { meta } , word-open , { line } , word-close , { blank-line } ;
 header      = "\ forge-recipe 1" , EOL ;
-meta        = "\ " , ( "name" | "description" | "catalogue" ) , " " , json-string , EOL ;
+meta        = "\ " , ( "name" | "description" | "catalogue" ) , " " , json-string , EOL
+            | "\ option " , json-string , " " , json-scalar , EOL ;       (* v1.4: one line per option, in key order *)
 word-open   = ": " , word-name , " ( bytes -- any )" , EOL ;
 word-close  = ";" , EOL ;
 
@@ -2273,7 +2287,7 @@ ann         = "@pin=" , hex64 | "@break" | "@note=" , json-string
 ```
 
 - `name`, `description` and `catalogue` set the pipeline fields of the same name (values are JSON strings); a missing line
-  is a missing field. The header MUST be the first line and its version MUST be `1`.
+  is a missing field. (v1.4) `\ option "<key>" <value>` sets one entry of `options`; the key is a JSON string and the value a JSON string, number or boolean (`json-scalar`); the lines come after `catalogue`, sorted by key, and a repeated key is `bad-value`. The line is an FL comment, so the text still runs as FL, and the options of a run come from the pipeline, not from the text (§8.2). The header MUST be the first line and its version MUST be `1`.
 - A **disabled prefix** `\ ~ ` is repeated once per disabled level. The number of prefixes on a line is its **level**.
 - The annotations are one trailing comment that starts with two spaces and `\ @`. They appear at most once per line,
   in the fixed order `@pin`, `@break`, `@note`. They sit on op lines, on the **open line** of a container or register, and on a `core:exit` line (v1.1); else,
@@ -2546,6 +2560,8 @@ them, and `key` values, are in the clear in the link and in the text form, which
 (path of the parameter) for every op step whose `key` parameter is present and differs from its default. The UI is
 expected to ask before creating such a link. The input bytes are never inspected.
 
+**Options** (v1.4). The fragment carries `options` inside the pipeline's canonical JSON, with default-valued options left out when `encodeShare` has a catalogue (so a pipeline that sets only defaults has the v1.3 fragment). An option of a pack that is off is `pack-not-enabled`, so `decodeShare` answers `packs-needed` with the pack in `packs` (`packsUsed` lists a pack that only an option names, with no vocabularies and the path `/options/<key>`). Options are not secret and give no `secret-in-url` warning.
+
 **Registers** (v1.1; v1.3). A reference with a path is not a literal either: the link carries `{ "ref", "path" }`, the path is not a secret, and `encodeShare` adds no warning for it. A `key` parameter that a reference supplies has no literal in the pipeline, so `encodeShare` adds no
 `secret-in-url` warning for it: its key material comes from the input, which is not inspected. A register is **secret**
 when at least one reference to it, in its scope, is the value of a `key` parameter (`registerInfo`, `RegisterInfo.secret`,
@@ -2690,6 +2706,8 @@ The format needs three things of both: the data input accepts **any** value; `ta
 (case-sensitive, no trimming, no Unicode normalisation); and `tab` may be a literal or a `{ "ref": … }`. The constants `NAMED_INPUT_OPS`
 (`["input:tab", "relix:input"]`) and `NAMED_INPUT_PARAM` (`"tab"`) are in `@forge/recipe`, used by name as `recipe:peek` and `RECUR_OP` are; a pack op that is
 named there is `unknown-op` when its pack is off, as any pack op is, and `input:tab` is core and never is.
+
+(v1.4) `BakeOptions` gains `options?: Readonly<Record<string, string | number | boolean>>`: the pipeline options of the run, keys `<pack-id>.<name>`. The pipeline's own `options` (§3.1) are applied first and these override them key by key; the union becomes `RunOptions.options`, so `ctx.option(key)` in a primitive sees it, in Node and in a Worker (it is a member of `SerialBakeOptions`, and the message guard checks its shape). Appendix E.6.
 
 `BakeOptions` gains `inputs?: readonly BakeInput[]`, with `BakeInput { name: string; bytes: Uint8Array }`: the set of all named tabs. The main input is **not**
 named implicitly: a host that wants `input:tab` or `relix:input` to read the active tab passes it in `inputs` as well, under its name, which keeps the call
@@ -3908,6 +3926,7 @@ aliases in each `types.ts` (a WP implements a function with exactly that type). 
 | export | signature |
 |---|---|
 | consts | `RECIPE_FORMAT_VERSION`, `SHARE_FORMAT_VERSION`, `STEP_KINDS`, `RECIPE_LIMITS`, `SHARE_LIMITS`, `RECIPE_VOCAB`, `DEFAULT_RECIPE_WORD`, `DEFAULT_RECIPE_VOCAB`, `RECIPE_ISSUE_CODES`, `SHARE_ERROR_CODES`, and (v1.2) `NAMED_INPUT_OPS`, `NAMED_INPUT_PARAM`, `RECUR_OP`, `SLOT_NAMES`, `SLOT_FAMILIES` |
+| (v1.4) | `dropDefaultOptions(recipe, catalogue) => Recipe` (the options equal to a declared default left out), `OPTION_KEY_RE`; `RECIPE_LIMITS.maxOptions`, `maxOptionKeyChars`, `maxOptionValueChars`; the types `OptionValue`, `CatalogueOptionView`; `CatalogueView.options`, `PackIndex.options`, `Recipe.options` (Appendix E) |
 | (v1.2) | `planConversions(recipe, catalogue) => Conversion[]`, `inputNames(recipe) => InputName[]`, `dataSourcePath(recipe, path) => string \| null`, `opVocabs(recipe) => ReadonlySet<string>`, `packsUsed(recipe, index) => PackUse[]`, `recipeUsesSlots(recipe) => boolean`, `recipeUsesV12(recipe, options?) => boolean` (Appendix B.8) |
 | `validateRecipe` | `(input: unknown, catalogue?: CatalogueView, options?: ValidateOptions) => ValidationResult` |
 | `normaliseRecipe` | `(recipe: Recipe) => Recipe` |
@@ -6555,3 +6574,62 @@ A second change that adds no field, step kind, issue code or limit; only the com
   is), so the "Suggested next" ranking after a table is unchanged. A pipeline that has no generic op after a relation compiles to
   the text it has today, and one that had a generic op after a relation, which failed with `E_TYPE` at run time, now runs.
 - **Type fit** (UI.md). A generic op still fits any data and still ranks last after a relation, as after any other kind.
+
+## Appendix E. Changes in v1.4
+
+This appendix lists what Pipeline JSON v1.4 adds, with the section that defines it, and how an older reader fails. The owner approved the change at Gate M0 (2026-12-21); the design is MATH.md §4.4. (It is Appendix E because Appendix D, "Data into text", already exists.)
+
+### E.1 What did not change
+
+- A pipeline without `options` has the same canonical JSON, the same text (byte for byte), the same issues and the same share fragment as in v1.3.
+- `"forge"` is `1`. `RECIPE_FORMAT_VERSION`, `SHARE_FORMAT_VERSION`, the text header `\ forge-recipe 1` and the schema `$id` are unchanged. The step kinds are the eight of A.2, and no catalogue op is added and no hash changes.
+- The options of the math packs themselves (`math.mode`, `math.angle`, `math.complex`) are declared by that pack in its manifest when it exists; this version builds the mechanism only.
+
+### E.2 The document (§3.1)
+
+```jsonc
+{ "forge": 1, "name": "Right angle", "options": { "math.angle": "deg" }, "steps": [ /* … */ ] }
+```
+
+A top-level, optional object of scalars with keys `<pack-id>.<name>` (§3.1). The schema member is `"options": { "type": "object", "maxProperties": 32, "propertyNames": { "pattern": … }, "additionalProperties": { "oneOf": [string of at most 64, number, boolean] } }`.
+
+### E.3 Issue codes (§3.7)
+
+`unknown-option` (a key no pack of the build declares) and `bad-option` (wrong type or outside the choices) are new; `pack-not-enabled` also covers an option of a known pack that is off. Structural problems keep the codes `type`, `limit` and `bad-value`. Unknown and bad options are errors; they are never warnings, because an option changes what a run computes.
+
+### E.4 Text form (§6.2, §6.3)
+
+```text
+\ forge-recipe 1
+\ name "Right angle"
+\ option "math.angle" "deg"
+\ option "math.complex" false
+: main ( bytes -- any )
+  …
+;
+```
+
+One `\ option` line per option, after `catalogue`, in key order. The parser reads a JSON string key and a JSON string, number or boolean value; a repeated key, a key that is not a JSON string and any other value are `bad-value` with the line. Default-valued options are not written, because the compiler works on the canonical pipeline.
+
+### E.5 Share links (§7)
+
+`v=1&r=<payload>` as before: `options` is a member of the pipeline JSON inside `r`. A pipeline with only default options has the fragment of the same pipeline without them (CR412).
+
+### E.6 Running (§8.2)
+
+`BakeOptions.options` (a `Readonly<Record<string, string | number | boolean>>`, also a member of the `bake` message options, checked by the protocol guard: at most 32 entries, keys of the `OPTION_KEY_RE` form, scalar values) and the pipeline's own `options` are merged, the former over the latter, key by key, and become `RunOptions.options`. The baker's catalogue has no pack options, so the baker checks only the **shape** of a pipeline's `options` (the structural rules of §3.1) and takes the member out before the catalogue check; the page has validated the keys and values against the manifests (§3.1) and owns that check, as it owns `catalogue-mismatch` (§3.1). The console passes the options of the UI's session settings in `BakeOptions.options` (UI work, M6.4).
+
+### E.7 Exports
+
+`dropDefaultOptions`, `OPTION_KEY_RE` and the types of §11.5; `RECIPE_ISSUE_CODES` gains the two codes; `PackIndex.options` and `CatalogueView.options` are optional, so a caller that does not know options is unchanged.
+
+### E.8 An older reader and a v1.4 pipeline
+
+| feature | what a v1.3 reader does | safe? |
+|---|---|---|
+| `"options": {…}` at the top level | the document is closed to its five members: `unknown-field` at `/options`, and the pipeline is `invalid-recipe` (the text is not run) | yes: it fails closed |
+| the same in a share link | the fragment decodes, validation fails as above, and the link is refused with `invalid-recipe` | yes |
+| the text line `\ option "k" v` | the meta lines are `name`, `description` and `catalogue`: the line is not a meta line, so the parser expects the word line and refuses with `required` at that line | yes |
+| a v1.4 pipeline's FL run by hand | runs: the option lines are plain FL comments, and the options are not set (the pack words then use their defaults) | n/a |
+
+CR413 shows the first row with the schema of v1.3 (the schema without `options`). A **new reader** reads every v1 to v1.3 pipeline, text and link unchanged.
