@@ -236,7 +236,7 @@ describe("sym:poly-divmod", () => {
         `${fl(a)} "x" sym:from-coeffs ${fl(b)} "x" sym:from-coeffs "x" sym:poly-divmod ` +
           `"x" sym:coeffs swap "x" sym:coeffs swap`,
       );
-      const [qq, rr] = parts(out);
+      const [qq, rr] = parts(out) as [Q[], Q[]];
       const back = padd(pmul(qq, b), rr);
       expect(peq(back, a), `${fl(a)} / ${fl(b)}`).toBe(true);
       expect(rr.length === 1 && rr[0]?.n === 0n ? 0 : rr.length).toBeLessThan(b.length);
