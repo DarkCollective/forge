@@ -134,3 +134,30 @@ IN: sym
   "Top-down passes of the rules of a section until a pass leaves the expression unchanged. At most 1000 passes (E_LIMIT_STEPS); a form that comes round again within the last 64 is a cycle, E_RANGE with detail.cycle listing the expressions of the cycle. A section the library lacks is E_RANGE. The same word as symlib:rewrite." doc
   "Expressions" category
   e lib section symlib:rewrite ;
+
+\ ---- Part 3 (M4.4): collect, expand, simplify, simplify-with, zero? (kernel/simplify.ts, kinds/sym/algprims.ts) ----
+
+: collect ( x:any -- any )
+  "Combine like terms and like factors, exactly: x+x is 2*x, 2*x+3*x is 5*x, x*x^2 is x^3, x*x^-1 is 1, x^a*x^b is x^(a+b). Terms that differ only in a numeric coefficient are combined (a coefficient that is a quantity too, unless the units do not match, then they stay apart). Nothing else is done: no function identity is applied. The result is the lowest kind that holds it. Deterministic and idempotent." doc
+  "Algebra" category
+  x sym:_collect ;
+
+: expand ( x:any -- any )
+  "Distribute products over sums and expand an integer power of a sum by the multinomial theorem: (x+1)*(x+2) is x^2+2*x+x+2: like terms are NOT combined (use collect), but the like factors of one term are (x*(x+1) is x^2+x). The number of terms is predicted first from the shape of the expression, and a prediction above 5000 is E_LIMIT_VALUE before any term is built; so is the k-th power of a sum for k above 64, so (x+1)^500 is refused at once. The rules of the base library section expand then apply (exp(a+b), the double angles of sin and cos, ln of a positive number times an expression). Function arguments and both sides of an equation are expanded too." doc
+  "Algebra" category
+  x sym:_expand ;
+
+: simplify ( x:any -- any )
+  "Simplify with the base rule library: collect, then the rules of its section simplify bottom-up to a fixed point, then collect, repeated until nothing changes, so simplify of a result is the result. It is a fixed list of rules (MATH.md section 7.2), not a search: the result is not guaranteed minimal. A rule loop is E_RANGE with detail.cycle, more than 1000 passes E_LIMIT_STEPS." doc
+  "Algebra" category
+  x sym:_simplify ;
+
+: simplify-with ( x:any lib:ext{symlib} -- any )
+  "Simplify with the section simplify of the given library only: nothing is merged in, so pass symlib:base merged with the topic libraries to keep the base rules. A library without the section gives collect." doc
+  "Algebra" category
+  x lib sym:_simplify_with ;
+
+: zero? ( x:any -- bool )
+  "True when the expression simplifies to 0, after expanding if need be ((x+1)^2-x^2-2*x-1 is zero). True is a proof; false means not shown zero, which includes an expansion over the limits. An equation or a function is never zero." doc
+  "Algebra" category
+  x sym:_zero ;

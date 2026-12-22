@@ -34,6 +34,7 @@ import { makeEnv, mkEq, mkVar } from "../kernel/canon.js";
 import { printNode } from "../kernel/print.js";
 import { MAX_NODES, nodeCap } from "../kernel/types.js";
 import type { EqNode, SymPayload } from "../kernel/types.js";
+import { algPrimitives } from "../kinds/sym/algprims.js";
 import { evalPrimitives } from "../kinds/sym/evalprims.js";
 import { symKind } from "../kinds/sym/kind.js";
 import { polyPrimitives } from "../kinds/sym/polyprims.js";
@@ -145,4 +146,7 @@ export const primitives: readonly PrimitiveDef[] = [
     (e: Value, ctx: PrimitiveContext) => symValue(payloadOf(equation(e, "sym:both", ctx).args[1])),
     { doc: "Private. The right side of an equation." },
   ),
+
+  // ---- M4.4: collect, expand, simplify, simplify-with, zero? (kinds/sym/algprims.ts) ----
+  ...algPrimitives,
 ];

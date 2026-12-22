@@ -565,6 +565,79 @@ sinc(?u) -> (?u*cos(?u) - sin(?u))/?u^2
 
 **The base library** is `symlib:base ( -- ext{symlib} )`: the function table (`sin`, `cos`, `exp`, `ln`, …), the fixed simplification rules of SYMBOLIC.md §3.9, and the numeric folding hooks. It is a constant of the pack, written as a `symlib"…"` literal in the pack's FL source, so it is data, versioned with the pack, and readable.
 
+**The rules of the base library (M4.4).** `sym:simplify` reads the section `simplify` and `sym:expand` the section `expand`; the section `fn` is empty until M4.8, which adds the function table and the rest of the rule data, a vector per entry. The table below is the library's text, rule for rule and in order (a test compares the two, and the hash of the library is recorded in `packs/symbolic/test/simplify.test.ts`). Every rule is an identity wherever both sides are defined, for real and complex arguments, or carries the condition that makes it one. **Left out on purpose** because they hold for real arguments only and a symbol may be complex: `ln(exp(x)) = x` for a symbol, `sqrt(x^2) = abs(x)`, `ln(x^n) = n*ln(x)`, `ln(x*y) = ln(x) + ln(y)`, `asin(sin(x)) = x`, `atan(tan(x)) = x` (MD9 decides side conditions of solutions, not these). Cancelling a common factor of a quotient needs the polynomial gcd and is not among the rules. A quotient `x/x` is collected to 1 (the removable singularity is ignored, as in any CAS). `sym:expand` expands an integer power of a sum only up to the exponent 64 (SYMBOLIC.md §3.9); the term-count cap of §10 alone would admit `(x+1)^500` (501 terms), so the exponent cap is what refuses it.
+
+<!-- base-rules:start -->
+| Section | Rule | Identity |
+|---|---|---|
+| `simplify` | `sin(?u)^2 + cos(?u)^2 -> 1` | sin^2 u + cos^2 u = 1 |
+| `simplify` | `?c*sin(?u)^2 + ?c*cos(?u)^2 -> ?c` | c sin^2 u + c cos^2 u = c |
+| `simplify` | `1 - sin(?u)^2 -> cos(?u)^2` | 1 - sin^2 u = cos^2 u |
+| `simplify` | `1 - cos(?u)^2 -> sin(?u)^2` | 1 - cos^2 u = sin^2 u |
+| `simplify` | `cosh(?u)^2 - sinh(?u)^2 -> 1` | cosh^2 u - sinh^2 u = 1 |
+| `simplify` | `sin(0) -> 0` | sin 0 = 0 |
+| `simplify` | `cos(0) -> 1` | cos 0 = 1 |
+| `simplify` | `tan(0) -> 0` | tan 0 = 0 |
+| `simplify` | `asin(0) -> 0` | asin 0 = 0 |
+| `simplify` | `atan(0) -> 0` | atan 0 = 0 |
+| `simplify` | `sinh(0) -> 0` | sinh 0 = 0 |
+| `simplify` | `cosh(0) -> 1` | cosh 0 = 1 |
+| `simplify` | `tanh(0) -> 0` | tanh 0 = 0 |
+| `simplify` | `sin(pi) -> 0` | sin pi = 0 |
+| `simplify` | `cos(pi) -> -1` | cos pi = -1 |
+| `simplify` | `tan(pi) -> 0` | tan pi = 0 |
+| `simplify` | `sin(pi/2) -> 1` | sin(pi/2) = 1 |
+| `simplify` | `cos(pi/2) -> 0` | cos(pi/2) = 0 |
+| `simplify` | `sin(?n) -> -sin(-?n) if num?(?n) and lt(?n, 0)` | sin(-t) = -sin t |
+| `simplify` | `sin(?c*?u) -> -sin(-?c*?u) if num?(?c) and lt(?c, 0)` | sin(-t) = -sin t |
+| `simplify` | `tan(?n) -> -tan(-?n) if num?(?n) and lt(?n, 0)` | tan(-t) = -tan t |
+| `simplify` | `tan(?c*?u) -> -tan(-?c*?u) if num?(?c) and lt(?c, 0)` | tan(-t) = -tan t |
+| `simplify` | `asin(?n) -> -asin(-?n) if num?(?n) and lt(?n, 0)` | asin(-t) = -asin t |
+| `simplify` | `asin(?c*?u) -> -asin(-?c*?u) if num?(?c) and lt(?c, 0)` | asin(-t) = -asin t |
+| `simplify` | `atan(?n) -> -atan(-?n) if num?(?n) and lt(?n, 0)` | atan(-t) = -atan t |
+| `simplify` | `atan(?c*?u) -> -atan(-?c*?u) if num?(?c) and lt(?c, 0)` | atan(-t) = -atan t |
+| `simplify` | `sinh(?n) -> -sinh(-?n) if num?(?n) and lt(?n, 0)` | sinh(-t) = -sinh t |
+| `simplify` | `sinh(?c*?u) -> -sinh(-?c*?u) if num?(?c) and lt(?c, 0)` | sinh(-t) = -sinh t |
+| `simplify` | `tanh(?n) -> -tanh(-?n) if num?(?n) and lt(?n, 0)` | tanh(-t) = -tanh t |
+| `simplify` | `tanh(?c*?u) -> -tanh(-?c*?u) if num?(?c) and lt(?c, 0)` | tanh(-t) = -tanh t |
+| `simplify` | `cos(?n) -> cos(-?n) if num?(?n) and lt(?n, 0)` | cos(-t) = cos t |
+| `simplify` | `cos(?c*?u) -> cos(-?c*?u) if num?(?c) and lt(?c, 0)` | cos(-t) = cos t |
+| `simplify` | `cosh(?n) -> cosh(-?n) if num?(?n) and lt(?n, 0)` | cosh(-t) = cosh t |
+| `simplify` | `cosh(?c*?u) -> cosh(-?c*?u) if num?(?c) and lt(?c, 0)` | cosh(-t) = cosh t |
+| `simplify` | `sin(asin(?u)) -> ?u` | sin(asin u) = u |
+| `simplify` | `cos(acos(?u)) -> ?u` | cos(acos u) = u |
+| `simplify` | `tan(atan(?u)) -> ?u` | tan(atan u) = u |
+| `simplify` | `exp(ln(?u)) -> ?u` | exp(ln u) = u |
+| `simplify` | `ln(exp(?n)) -> ?n if num?(?n)` | ln(exp x) = x for a real number x |
+| `simplify` | `sqrt(?u)^2 -> ?u` | sqrt(u)^2 = u |
+| `simplify` | `exp(0) -> 1` | exp 0 = 1 |
+| `simplify` | `ln(1) -> 0` | ln 1 = 0 |
+| `simplify` | `ln(e) -> 1` | ln e = 1 |
+| `simplify` | `exp(?a)*exp(?b) -> exp(?a+?b)` | exp a * exp b = exp(a+b) |
+| `simplify` | `exp(?u)^?n -> exp(?n*?u) if int?(?n)` | exp(u)^n = exp(n u) for an integer n |
+| `simplify` | `sqrt(0) -> 0` | sqrt 0 = 0 |
+| `simplify` | `sqrt(1) -> 1` | sqrt 1 = 1 |
+| `simplify` | `abs(0) -> 0` | abs 0 = 0 |
+| `simplify` | `abs(?n) -> ?n if num?(?n) and gt(?n, 0)` | abs x = x for a positive number |
+| `simplify` | `abs(?n) -> -?n if num?(?n) and lt(?n, 0)` | abs x = -x for a negative number |
+| `simplify` | `abs(abs(?u)) -> abs(?u)` | abs(abs u) = abs u |
+| `simplify` | `(?u^?a)^?n -> ?u^(?a*?n) if int?(?n)` | (u^a)^n = u^(a n) for an integer n |
+| `simplify` | `1^?u -> 1` | 1^u = 1 |
+| `simplify` | `i^2 -> -1` | i^2 = -1 |
+| `simplify` | `i^3 -> -i` | i^3 = -i |
+| `simplify` | `i^4 -> 1` | i^4 = 1 |
+| `simplify` | `i^-1 -> -i` | 1/i = -i |
+| `simplify` | `i^-2 -> -1` | i^-2 = -1 |
+| `simplify` | `i^-3 -> i` | i^-3 = i |
+| `simplify` | `i^-4 -> 1` | i^-4 = 1 |
+| `simplify` | `i^?n -> i^(?n-4) if int?(?n) and gt(?n, 4)` | i^n = i^(n-4) |
+| `simplify` | `i^?n -> i^(?n+4) if int?(?n) and lt(?n, -4)` | i^n = i^(n+4) |
+| `expand` | `exp(?a+?b) -> exp(?a)*exp(?b)` | exp(a+b) = exp a * exp b |
+| `expand` | `sin(2*?u) -> 2*sin(?u)*cos(?u)` | sin 2u = 2 sin u cos u |
+| `expand` | `cos(2*?u) -> cos(?u)^2 - sin(?u)^2` | cos 2u = cos^2 u - sin^2 u |
+| `expand` | `ln(?c*?u) -> ln(?c) + ln(?u) if num?(?c) and gt(?c, 0)` | ln(c u) = ln c + ln u for a positive number c |
+<!-- base-rules:end -->
+
 ### 7.3 `unitlib`
 
 A `unitlib` has the sections `unit`, `prefix`, `const`, in the form below, and the same merge rule (later overrides; a unit symbol defined twice with different dimension or factor is a conflict).

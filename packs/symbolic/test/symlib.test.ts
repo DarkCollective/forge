@@ -133,9 +133,9 @@ describe("the text form", () => {
     expect(problems).toEqual([]);
   });
 
-  test("the base library is empty until M4.4 and is the empty library of the kind", () => {
-    expect(baseLibrary().entries).toBe(0);
-    expect(baseLibrary().text).toBe("");
+  test("the base library is the library its text names (the rules are tested in simplify.test.ts)", () => {
+    expect(baseLibrary().entries).toBeGreaterThan(0);
+    expect(parseSymlib(baseLibrary().text).hash).toBe(baseLibrary().hash);
   });
 });
 
@@ -399,7 +399,7 @@ describe("the words", () => {
     );
     expect(await r.text(`"[r]\nx -> 1" symlib:parse`)).toBe("symlib:[r]\nx -> 1");
     expect((await r.fail(`"[r]\nx = 1" symlib:parse`)).error.code).toBe("E_COERCE");
-    expect(await r.text(`symlib:base symlib:sections`)).toBe("[]");
+    expect(await r.text(`symlib:base symlib:sections`)).toBe("[str:expand str:simplify]");
   });
 
   test("rules gives the entries as records; a missing section is empty", async () => {
