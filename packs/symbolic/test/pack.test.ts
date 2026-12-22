@@ -237,13 +237,17 @@ describe("the pack through the real loader and baker core, in node", () => {
     }
   });
 
-  test("algebra, the one public vocabulary, holds no op yet (M4.7 adds them)", async () => {
+  test("algebra, the one public vocabulary, holds the eight ops of M4.7", async () => {
     const bundle = await loaderOver(entry()).loadBundle("all", ["math", "qty", "symbolic"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["algebra"],
       warn: () => undefined,
     });
-    expect(catalogue.ops).toEqual([]);
+    expect(catalogue.ops.map((o) => o.qname).sort()).toEqual(
+      ["approximate", "collect", "eval", "expand", "pretty", "rewrite", "simplify", "where"].map(
+        (n) => `algebra:${n}`,
+      ),
+    );
   });
 
   test("kind-registered: the worker entry registers exactly the kinds and tags of the manifest", async () => {

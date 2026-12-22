@@ -1,4 +1,164 @@
 \ Copyright 2026 Darkcollective, LLC. Licensed under the Apache License, Version 2.0.
-\ algebra: the public text ops of the pack (M4.7): simplify, collect, expand, eval, where, rewrite and pretty on expressions written as text (MATH.md section 6.3). The only vocabulary of the pack that is in the catalogue.
-\ This file is the placeholder of M4.0 and defines no words yet; the work package named above fills it in.
+\ algebra: the public text ops of the pack (M4.7): simplify, collect, expand, eval, where, approximate, rewrite and pretty on
+\ expressions written as text (MATH.md section 6.3). The only vocabulary of the pack that is in the catalogue. Every op takes
+\ an expression in the text grammar of `sym:parse` (x^2+3*x, 2[m]*x, sin(x)=1/2; no implicit multiplication) and gives the
+\ canonical text of the result, as `sym:>str` writes it. Everything is FL over the words of `sym` and `symlib`; there is no
+\ TypeScript of its own, so a text the grammar refuses is E_COERCE with the offset of the first bad character, and the limits
+\ and errors of the engine (E_LIMIT_VALUE, E_LIMIT_STEPS, E_RANGE for a rule cycle, E_UNITS) come through unchanged. The
+\ options of the run (math.mode, math.angle) are read by the engine, never by a parameter, so the same pipeline means the same
+\ in every session.
+\
+\ A binding list is text: `x=1, y=1/2` (also one binding to a line, or separated by semicolons). A comma that does not
+\ follow a complete `name=value` continues the value before it, so `x=atan2(1,2)` is one binding. The names are variable
+\ names (pi, e and i are reserved), the values expressions or numbers; a later binding of a name replaces an earlier one.
+\
+\   algebra:simplify    ( x:str -- str )                                           simplify with the base rule library
+\   algebra:collect     ( x:str -- str )                                           combine like terms and like factors
+\   algebra:expand      ( x:str -- str )                                           distribute products and integer powers
+\   algebra:eval        ( x:str bindings:str -- str )                              exact evaluation under the bindings
+\   algebra:where       ( x:str bindings:str -- str )                              substitution of the variables only
+\   algebra:approximate ( x:str bindings:str -- str )                              evaluation, then the decimal value
+\   algebra:rewrite     ( x:str rules:str section mode with-base -- str )          rewrite with a rule library written as text
+\   algebra:pretty      ( x:str width:int -- str )                                 the 2-D layout, the lines joined by line breaks
 IN: algebra
+
+\ ---- private: text in, text out ----
+
+\ Pipeline text often ends with a line break, so the text is trimmed of white space before it is read.
+: _trim ( t:str -- str )
+  t [ space? ] trim-start [ space? ] trim-end ;
+
+: _in ( t:str -- any )
+  t _trim sym:parse ;
+
+\ ---- bindings ----
+
+\ The pieces of a binding list: one binding to a line or one after a comma or a semicolon. A piece with no = continues the
+\ one before it (a comma inside a call), a blank piece is dropped, and a first piece with no = is not a binding.
+: _add-piece ( acc:list p:str -- list )
+  acc len 1 - :> last
+  {
+    [ p _trim len 0 = ] [ acc ]
+    [ p "=" index-of 0 < acc len 0 = and ] [ "a binding is written name=value" fail-range ]
+    [ p "=" index-of 0 < ] [ acc last acc last nth "," cat p cat set-nth ]
+    [ acc { p } cat ]
+  } cond ;
+
+: _pieces ( b:str -- list )
+  b "\n" split "," join ";" split "," join "," split { } [ _add-piece ] reduce ;
+
+\ One binding put into the environment: the name must be a variable name, the value an expression that is not an equation.
+: _put-binding ( env:record p:str -- record )
+  p "=" index-of :> at
+  p 0 at slice _trim sym:var sym:>str :> name
+  p at 1 + p len slice _trim :> text
+  text "=" index-of 0 < [ ] [ "the value of a binding cannot be an equation" fail-range ] if
+  env name text sym:parse put ;
+
+: _env ( b:str -- record )
+  b _pieces { } >record [ _put-binding ] reduce ;
+
+\ ---- the ops ----
+
+: simplify ( x:str -- str )
+  "Simplify an expression with the base rule library: like terms and factors are combined, then the rules of the base section simplify are applied until nothing changes. It is a fixed list of rules, not a search, so the result is not guaranteed to be the shortest form: sin(x)^2+cos(x)^2 is 1 and x+x is 2*x, but a sum that needs a clever factoring stays. Simplifying a result gives the result. A text that is not an expression is E_COERCE with the offset of the first wrong character; a rule loop is E_RANGE and a pass count over 1000 is E_LIMIT_STEPS." doc
+  "Algebra" category
+  x _in sym:simplify sym:>str ;
+
+META: simplify
+  use-when "You have an expression such as x+x+0 or sin(x)^2+cos(x)^2 and want it in a shorter form, exactly." ;
+  expects "An expression such as x^2+2*x+1 (use * for products)" ;
+  see-also collect expand ;
+;
+
+: collect ( x:str -- str )
+  "Combine like terms and like factors exactly: x+x is 2*x, 2*x+3*x is 5*x, x*x^2 is x^3. Terms that differ only in a numeric coefficient are combined. Nothing else is done: no product is expanded and no identity of a function is applied. Collecting a result gives the result." doc
+  "Algebra" category
+  x _in sym:collect sym:>str ;
+
+META: collect
+  use-when "You have a sum such as 2*x+3*x+y-x and want like terms and like factors combined, with nothing expanded or rewritten." ;
+  expects "An expression such as 2*x+3*x (use * for products)" ;
+  see-also expand ;
+;
+
+: expand ( x:str -- str )
+  "Distribute products over sums and expand an integer power of a sum: (x+1)*(x+2) gives x^2+2*x+x+2, with the like terms not yet combined (follow it with collect or simplify). The like factors of one term are combined. A result of more than 5000 terms is refused before it is built (E_LIMIT_VALUE), so is the power of a sum above 64." doc
+  "Algebra" category
+  x _in sym:expand sym:>str ;
+
+META: expand
+  use-when "You have a product of sums such as (x+1)*(x+2) or a power such as (a+b)^3 and want it written out term by term." ;
+  expects "An expression such as (x+1)^3 (use * for products)" ;
+;
+
+: eval ( x:str bindings:str="" -- str )
+  "Evaluate an expression exactly, replacing each variable of the bindings by its value, written x=1, y=1/2 (or one to a line). Where the math kinds give an exact result the function is applied: sqrt(4) is 2, sin(pi/6) is 1/2, abs(-3) is 3; where there is none the call stays (sqrt(2), ln(2)), and pi and e stay symbols. What is left unbound stays an unknown, so the result may still be an expression. math.mode approx lets a function of an exact number give a decimal, math.angle deg reads the plain number argument of sin, cos and tan as degrees. A text that is not an expression, or a name or value of the bindings the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE; more than 256 bindings is E_LIMIT_VALUE; the work cap is E_LIMIT_STEPS." doc
+  "Algebra" category
+  x _in bindings _env sym:eval sym:>str ;
+
+META: eval
+  use-when "You have a formula such as x^2+y and values for its unknowns, such as x=3, y=1/2, and want the exact value, or the formula with them put in." ;
+  param bindings "Values for the unknowns, written name=value and separated by commas or line breaks." ;
+  expects "An expression such as x^2+y (use * for products)" ;
+  see-also where approximate ;
+;
+
+: where ( x:str bindings:str -- str )
+  "Substitute only: each variable named in the bindings (x=1, y=a+1) is replaced by its value and the result is put in canonical form, so numbers fold, but no function is applied and nothing is simplified: where of sin(x) with x=0 is sin(0), and of x*y with x=2 is 2*y. Use eval to apply the functions. A text that is not an expression, or a name or value the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE." doc
+  "Algebra" category
+  x _in bindings _env sym:where sym:>str ;
+
+META: where
+  use-when "You want to put an expression, such as a+1, in place of a variable of a formula, without any function being evaluated or simplified." ;
+  param bindings "The variables to replace, written name=value and separated by commas or line breaks." ;
+  expects "An expression such as x^2+y (use * for products)" ;
+  see-also eval ;
+;
+
+: approximate ( x:str bindings:str="" -- str )
+  "Evaluate an expression and write its value as a decimal: sqrt(2) gives 1.4142135623730951, and with x=2, sin(x) gives the value of the sine of 2. The bindings are written x=2, y=1/2. An unknown left unbound stays, with the numbers around it made decimals (x+1 gives 1.0+x); math.angle deg reads the plain number argument of sin, cos and tan as degrees. A text that is not an expression is E_COERCE, a binding that is not written name=value is E_RANGE." doc
+  "Algebra" category
+  x _in bindings _env sym:eval math:>num sym:>str ;
+
+META: approximate
+  use-when "You have an exact expression such as sqrt(2)+pi, or a formula with values for its unknowns, and want the number as a decimal." ;
+  param bindings "Values for the unknowns, written name=value and separated by commas or line breaks." ;
+  expects "An expression such as sqrt(2)+pi (use * for products)" ;
+  see-also eval ;
+;
+
+: rewrite ( x:str rules:str section:str="simplify" mode:choice{fixed|down|up}=fixed with-base:bool=false -- str )
+  "Rewrite an expression with rules written as text: sections in brackets, then rules lhs -> rhs or lhs -> rhs if condition, with ?x for a pattern variable, as in [simplify] then ?a+0 -> ?a. The named section is applied until nothing changes (fixed), or once top-down (down) or bottom-up (up). With with-base the rules go in front of the base library, so they win and its rules still apply. The same text and expression always give the same result; a rule loop is E_RANGE with the cycle in the detail, a section the rules lack is E_RANGE, a bad rule text is E_COERCE with its offset and line, and a pass count over 1000 is E_LIMIT_STEPS." doc
+  "Algebra" category
+  rules _trim symlib:parse :> lib
+  with-base [ symlib:base lib symlib:merge ] [ lib ] if :> all
+  x _in :> e
+  mode {
+    "down" [ e all section symlib:rewrite-down ]
+    "up" [ e all section symlib:rewrite-up ]
+    [ e all section symlib:rewrite ]
+  } case
+  sym:>str ;
+
+META: rewrite
+  use-when "You have an expression and your own rewrite rules, such as ?a+0 -> ?a, and want the rules applied for you, one pass or until nothing changes." ;
+  param rules "The rule text: a section header such as [simplify], then one rule per line, lhs -> rhs." ;
+  param section "The section of the rules to apply." ;
+  param mode "fixed repeats top-down passes until nothing changes; down and up make one pass." ;
+  param with-base "Put the rules in front of the base library instead of using them alone." ;
+  expects "An expression such as x+0 (use * for products)" ;
+  see-also simplify ;
+;
+
+: pretty ( x:str width:int[8..512]=80 -- str )
+  "Draw an expression in two dimensions as monospace text, the lines joined by line breaks: a fraction has a bar, an exponent is raised one line, a square root has a radical sign, and parentheses grow with their content. A sum or equation wider than the width wraps between terms; anything still wider is cut and ends in an ellipsis. At most 2000 lines; the same expression and width always give the same text. A text that is not an expression is E_COERCE with the offset of the first wrong character." doc
+  "Algebra" category
+  x _in width sym:layout "\n" join ;
+
+META: pretty
+  use-when "You have an expression such as (x+1)/(x-1) or sqrt(a^2+b^2) and want it laid out in two dimensions to read." ;
+  param width "The widest line, in characters." ;
+  expects "An expression such as (x+1)/(x-1) (use * for products)" ;
+  see-also simplify ;
+;

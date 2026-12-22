@@ -1,0 +1,1362 @@
+[
+  {
+    "name": "like terms and a zero",
+    "ref": "x+x = 2x, and adding 0 changes nothing",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "x+x+0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2*x",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Simplify a sum",
+      "note": "Like terms are combined and the zero is dropped."
+    }
+  },
+  {
+    "name": "the Pythagorean identity",
+    "ref": "sin^2(x)+cos^2(x) = 1",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "sin(x)^2+cos(x)^2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A trigonometric identity",
+      "note": "The rules of the base library know sin(x)^2+cos(x)^2 = 1."
+    }
+  },
+  {
+    "name": "a term cancels itself",
+    "ref": "x^2-x^2 = 0",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "x^2-x^2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "fractions add exactly",
+    "ref": "1/2+1/3 = 3/6+2/6 = 5/6",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "1/2+1/3",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "5/6",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "quantities with equal dimensions add",
+    "ref": "2 m + 3 m = 5 m",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "2[m]+3[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "5[m]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "both sides of an equation",
+    "ref": "y+y = 2y on the right side",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "x=y+y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x=2*y",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "like terms spread over a sum",
+    "ref": "x+x+x = 3x and -y+y = 0",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "x+x+x-y+y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3*x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a trailing line break is ignored",
+    "ref": "x+x = 2x",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "x+x\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2*x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an expression that ends too soon",
+    "ref": "nothing follows the + at offset 2",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "no text at all",
+    "ref": "an expression is expected",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a length and a time do not add",
+    "ref": "L and T differ",
+    "op": "algebra:simplify",
+    "params": {},
+    "input": {
+      "value": "2[m]+3[s]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_UNITS"
+    }
+  },
+  {
+    "name": "combine the coefficients of x",
+    "ref": "2+3-1 = 4 for x, y stays",
+    "op": "algebra:collect",
+    "params": {},
+    "input": {
+      "value": "2*x+3*x+y-x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "y+4*x",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Combine like terms",
+      "note": "Only like terms are combined; nothing is expanded or rewritten."
+    }
+  },
+  {
+    "name": "like factors add their exponents",
+    "ref": "x*x^2 = x^(1+2)",
+    "op": "algebra:collect",
+    "params": {},
+    "input": {
+      "value": "x*x^2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x^3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "symbolic exponents add too",
+    "ref": "x^a*x^b = x^(a+b)",
+    "op": "algebra:collect",
+    "params": {},
+    "input": {
+      "value": "x^a*x^b",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x^(a+b)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a factor cancels its inverse",
+    "ref": "x*x^-1 = x^0 = 1",
+    "op": "algebra:collect",
+    "params": {},
+    "input": {
+      "value": "x*x^-1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a repeated sum factor becomes a power",
+    "ref": "(x+1)*(x+1) = (x+1)^2, not expanded",
+    "op": "algebra:collect",
+    "params": {},
+    "input": {
+      "value": "(x+1)*(x+1)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "(1+x)^2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a quantity coefficient is combined",
+    "ref": "2 m * x + 3 m * x = 5 m * x",
+    "op": "algebra:collect",
+    "params": {},
+    "input": {
+      "value": "2[m]*x+3[m]*x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "5[m]*x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "no function identity is applied",
+    "ref": "sin^2+cos^2 is only reordered",
+    "op": "algebra:collect",
+    "params": {},
+    "input": {
+      "value": "sin(x)^2+cos(x)^2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "cos(x)^2+sin(x)^2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an expression that ends too soon",
+    "ref": "nothing follows the + at offset 2",
+    "op": "algebra:collect",
+    "params": {},
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a product of two sums",
+    "ref": "x*x + x*2 + 1*x + 1*2, like terms not combined",
+    "op": "algebra:expand",
+    "params": {},
+    "input": {
+      "value": "(x+1)*(x+2)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2+x+x^2+2*x",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Multiply out",
+      "note": "Every term of one sum meets every term of the other; the like terms are not yet combined (use collect)."
+    }
+  },
+  {
+    "name": "the cube of a binomial",
+    "ref": "binomial coefficients 1, 3, 3, 1",
+    "op": "algebra:expand",
+    "params": {},
+    "input": {
+      "value": "(x+1)^3",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1+x^3+3*x+3*x^2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a difference of squares",
+    "ref": "a*a - a*b + b*a - b*b; the two mixed terms are not combined",
+    "op": "algebra:expand",
+    "params": {},
+    "input": {
+      "value": "(a+b)*(a-b)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "a^2-b^2+a*b-a*b",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "like factors of one term are combined",
+    "ref": "x*x + x*1",
+    "op": "algebra:expand",
+    "params": {},
+    "input": {
+      "value": "x*(x+1)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x+x^2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a number times a sum",
+    "ref": "2*3 + 2*x",
+    "op": "algebra:expand",
+    "params": {},
+    "input": {
+      "value": "2*(x+3)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "6+2*x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "both sides of an equation",
+    "ref": "(x+1)^2 = 1 + 2x + x^2",
+    "op": "algebra:expand",
+    "params": {},
+    "input": {
+      "value": "(x+1)^2=0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1+x^2+2*x=0",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the double angle of the sine",
+    "ref": "sin(2x) = 2 sin(x) cos(x)",
+    "op": "algebra:expand",
+    "params": {},
+    "input": {
+      "value": "sin(2*x)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2*cos(x)*sin(x)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a power too large to expand is refused at once",
+    "ref": "the power of a sum is limited to 64",
+    "op": "algebra:expand",
+    "params": {},
+    "input": {
+      "value": "(x+1)^500",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_LIMIT_VALUE"
+    }
+  },
+  {
+    "name": "an expression that ends too soon",
+    "ref": "nothing follows the + at offset 2",
+    "op": "algebra:expand",
+    "params": {},
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "evaluate with two bindings",
+    "ref": "3^2 + 1/2 = 19/2",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=3, y=1/2"
+    },
+    "input": {
+      "value": "x^2+y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "19/2",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Evaluate a formula",
+      "note": "The values are exact: the result is a fraction."
+    }
+  },
+  {
+    "name": "functions of exact arguments",
+    "ref": "sin(pi/6) = 1/2 and sqrt(4) = 2",
+    "op": "algebra:eval",
+    "params": {},
+    "input": {
+      "value": "sin(pi/6)+sqrt(4)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "5/2",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Exact functions",
+      "note": "sin(pi/6) is 1/2 and sqrt(4) is 2, so the sum is exact."
+    }
+  },
+  {
+    "name": "one binding to a line",
+    "ref": "x=1 and y=2 on separate lines, 1*2 = 2",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=1\ny=2"
+    },
+    "input": {
+      "value": "x*y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an unbound unknown stays",
+    "ref": "no bindings: the sum stays, in canonical order",
+    "op": "algebra:eval",
+    "params": {},
+    "input": {
+      "value": "x+1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1+x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a later binding replaces an earlier one",
+    "ref": "x=1 then x=2",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=1,x=2"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a binding may hold an expression",
+    "ref": "2*(y+1)",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=y+1"
+    },
+    "input": {
+      "value": "x*2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2*(1+y)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the sine of a quarter turn",
+    "ref": "sin(pi/2) = 1",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=pi/2"
+    },
+    "input": {
+      "value": "sin(x)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the root of a non-square stays",
+    "ref": "sqrt(2) has no exact value",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=2"
+    },
+    "input": {
+      "value": "sqrt(x)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "sqrt(2)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the root of a square",
+    "ref": "sqrt(9) = 3",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=9"
+    },
+    "input": {
+      "value": "sqrt(x)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a negative exponent gives a fraction",
+    "ref": "2^-2 = 1/4",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=2, y=-2"
+    },
+    "input": {
+      "value": "x^y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1/4",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a float makes a float",
+    "ref": "1 + 1.5 = 2.5",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=1"
+    },
+    "input": {
+      "value": "x+1.5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2.5",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a quantity is multiplied exactly",
+    "ref": "2 m * 3 = 6 m",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=3"
+    },
+    "input": {
+      "value": "2[m]*x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "6[m]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "i squared",
+    "ref": "i is the imaginary unit, i^2 = -1",
+    "op": "algebra:eval",
+    "params": {},
+    "input": {
+      "value": "i^2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a comma inside a call does not split the binding",
+    "ref": "atan2(1,2) is one value",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "a=1,b=2;"
+    },
+    "input": {
+      "value": "atan2(a,b)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "atan2(1,2)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a call with a comma in a value",
+    "ref": "the value of a is atan2(1,2), a whole call",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "a=atan2(1,2),b=2"
+    },
+    "input": {
+      "value": "atan2(a,b)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "atan2(atan2(1,2),2)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a semicolon separates bindings",
+    "ref": "x=1; y=2, only x is used",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=1;y=2"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a binding of a reserved name",
+    "ref": "pi is a constant",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "pi=2"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a binding with no value",
+    "ref": "nothing follows =",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x="
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a binding with no =",
+    "ref": "the first piece must be name=value",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "2"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "a value that is an equation",
+    "ref": "only an expression can be bound",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=y=2"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "division by zero",
+    "ref": "1/0 is not defined",
+    "op": "algebra:eval",
+    "params": {},
+    "input": {
+      "value": "1/0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_DIV_ZERO"
+    }
+  },
+  {
+    "name": "a length and a time do not add",
+    "ref": "L and T differ",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=2[m], y=3[s]"
+    },
+    "input": {
+      "value": "x+y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_UNITS"
+    }
+  },
+  {
+    "name": "a power over the limit",
+    "ref": "the exponent is limited to 1000",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "x=a"
+    },
+    "input": {
+      "value": "(x+1)^1000000",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_LIMIT_VALUE"
+    }
+  },
+  {
+    "name": "an expression that ends too soon",
+    "ref": "nothing follows the + at offset 2",
+    "op": "algebra:eval",
+    "params": {},
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "substitute without evaluating",
+    "ref": "x=0 gives sin(0) and the two 0 fold, but sin is not applied",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "x=0"
+    },
+    "input": {
+      "value": "sin(x)+x+x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "sin(0)",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Substitute",
+      "note": "Nothing but the replacement is done: sin(0) stays, the numbers fold."
+    }
+  },
+  {
+    "name": "a product with one unknown left",
+    "ref": "x=2 gives 2*y",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "x=2"
+    },
+    "input": {
+      "value": "x*y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2*y",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an expression for a variable",
+    "ref": "(a+1)^2 + 1",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "x=a+1"
+    },
+    "input": {
+      "value": "x^2+1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1+(1+a)^2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an equation is substituted on both sides",
+    "ref": "x=2 gives 2=y",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "x=2"
+    },
+    "input": {
+      "value": "x=y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2=y",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a root is not taken",
+    "ref": "sqrt(4) stays",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "x=4"
+    },
+    "input": {
+      "value": "sqrt(x)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "sqrt(4)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "all variables replaced gives a number",
+    "ref": "1+2 = 3",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "x=1, y=2"
+    },
+    "input": {
+      "value": "x+y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a variable not in the text changes nothing",
+    "ref": "q is not used",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "q=1"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a binding of a reserved name",
+    "ref": "e is a constant",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "e=1"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a value that is an equation",
+    "ref": "x==1 binds x to the equation =1",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "x==1"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "a root and a constant as a decimal",
+    "ref": "1.4142135623730951 + 3.141592653589793",
+    "op": "algebra:approximate",
+    "params": {},
+    "input": {
+      "value": "sqrt(2)+pi",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "4.555806215962888",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A decimal value",
+      "note": "The exact sqrt(2)+pi as the nearest double."
+    }
+  },
+  {
+    "name": "a fraction",
+    "ref": "1/3 as a double",
+    "op": "algebra:approximate",
+    "params": {},
+    "input": {
+      "value": "1/3",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.3333333333333333",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a quarter",
+    "ref": "1/4 is exact in binary",
+    "op": "algebra:approximate",
+    "params": {},
+    "input": {
+      "value": "1/4",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.25",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "bound unknowns",
+    "ref": "3/2 = 1.5",
+    "op": "algebra:approximate",
+    "params": {
+      "bindings": "x=3"
+    },
+    "input": {
+      "value": "x/2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.5",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an unbound unknown stays, the numbers become decimals",
+    "ref": "1 + x with a decimal 1",
+    "op": "algebra:approximate",
+    "params": {},
+    "input": {
+      "value": "x+1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.0+x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a quantity keeps its unit",
+    "ref": "2 m as a decimal",
+    "op": "algebra:approximate",
+    "params": {},
+    "input": {
+      "value": "2[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2.0[m]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an expression that ends too soon",
+    "ref": "nothing follows the + at offset 2",
+    "op": "algebra:approximate",
+    "params": {},
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a rule removes a zero",
+    "ref": "?a+0 -> ?a with ?a = x",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[simplify]\n?a+0 -> ?a"
+    },
+    "input": {
+      "value": "x+0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Your own rule",
+      "note": "The rules are text: a section, then one rule per line."
+    }
+  },
+  {
+    "name": "a rule applies to every node until nothing changes",
+    "ref": "f(f(x)): the outer call in pass 1, the inner in pass 2",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[s]\nf(?a) -> g(?a)",
+      "section": "s"
+    },
+    "input": {
+      "value": "f(f(x))",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "g(g(x))",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "one top-down pass stops at the outer call",
+    "ref": "h(h(x)) -> h(x), the result is not looked into again",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[s]\nh(?a) -> ?a",
+      "section": "s",
+      "mode": "down"
+    },
+    "input": {
+      "value": "h(h(x))",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "h(x)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "one bottom-up pass takes the inner call first",
+    "ref": "h(x) inside, then the rebuilt h(x) again: x",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[s]\nh(?a) -> ?a",
+      "section": "s",
+      "mode": "up"
+    },
+    "input": {
+      "value": "h(h(x))",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the fixed mode repeats until nothing changes",
+    "ref": "h(h(x)) -> h(x) -> x",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[s]\nh(?a) -> ?a",
+      "section": "s"
+    },
+    "input": {
+      "value": "h(h(x))",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Rewrite to a fixed point",
+      "note": "Passes repeat until the expression stops changing; mode down or up makes one pass."
+    }
+  },
+  {
+    "name": "with-base adds the rules of the base library",
+    "ref": "the rule removes +0, the base library removes *1",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[simplify]\n?a+0 -> ?a",
+      "with-base": true
+    },
+    "input": {
+      "value": "(x+0)*1+0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "rules alone leave the rest as it is",
+    "ref": "no rule for *1 without the base library",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[simplify]\n?a+0 -> ?a"
+    },
+    "input": {
+      "value": "x*1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a rule loop is refused",
+    "ref": "a -> b -> a never settles",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[simplify]\na -> b\nb -> a"
+    },
+    "input": {
+      "value": "a",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "a section the rules do not have",
+    "ref": "only [simplify] is written",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[simplify]\n?a+0 -> ?a",
+      "section": "expand"
+    },
+    "input": {
+      "value": "x+0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "rules with no section header",
+    "ref": "an entry must follow [name]",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "?a+0 -> ?a"
+    },
+    "input": {
+      "value": "x+0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "an expression that ends too soon",
+    "ref": "nothing follows the + at offset 2",
+    "op": "algebra:rewrite",
+    "params": {
+      "rules": "[simplify]\n?a+0 -> ?a"
+    },
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a fraction has a bar",
+    "ref": "the bar is as wide as the wider side plus two",
+    "op": "algebra:pretty",
+    "params": {},
+    "input": {
+      "value": "x/y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": " x\n───\n y",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Draw a fraction",
+      "note": "A fraction has a bar, an exponent is raised, a root has a radical sign."
+    }
+  },
+  {
+    "name": "a number over a number",
+    "ref": "1 over 2",
+    "op": "algebra:pretty",
+    "params": {},
+    "input": {
+      "value": "1/2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": " 1\n───\n 2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a sum over a sum",
+    "ref": "1+x over -1+x, centred on the bar",
+    "op": "algebra:pretty",
+    "params": {},
+    "input": {
+      "value": "(x+1)/(x-1)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": " 1 + x\n────────\n -1 + x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an exponent is raised one line",
+    "ref": "x^2 puts the 2 above the x",
+    "op": "algebra:pretty",
+    "params": {},
+    "input": {
+      "value": "x^2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": " 2\nx",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a square root has a radical sign",
+    "ref": "a bar above x and the radical",
+    "op": "algebra:pretty",
+    "params": {},
+    "input": {
+      "value": "sqrt(x)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": " ─\n√x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a root of a sum of squares",
+    "ref": "the exponents rise over the radicand",
+    "op": "algebra:pretty",
+    "params": {
+      "width": 20
+    },
+    "input": {
+      "value": "sqrt(a^2+b^2)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": " ───────\n│ 2    2\n√a  + b",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an equation",
+    "ref": "1 + x^2 on the left of =",
+    "op": "algebra:pretty",
+    "params": {},
+    "input": {
+      "value": "x^2+1=0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "     2\n1 + x  = 0",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a sum wider than the width wraps between terms",
+    "ref": "a + b is 5 wide, the next term goes on a line starting with +",
+    "op": "algebra:pretty",
+    "params": {
+      "width": 8
+    },
+    "input": {
+      "value": "a+b+c",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "a + b\n+ c",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a plain number",
+    "ref": "one line",
+    "op": "algebra:pretty",
+    "params": {},
+    "input": {
+      "value": "3",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an expression that ends too soon",
+    "ref": "nothing follows the + at offset 2",
+    "op": "algebra:pretty",
+    "params": {},
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  }
+]
