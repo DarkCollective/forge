@@ -8,6 +8,7 @@
 \   unitlib:parse     ( s:str -- ext{unitlib} )                    the library written in s
 \   unitlib:merge     ( a:ext{unitlib} b:ext{unitlib} -- ext{unitlib} )  a then b; a symbol defined differently is E_RANGE
 \   unitlib:base      ( -- ext{unitlib} )                          the base library: SI, its prefixes, common non-SI units
+\   unitlib:constants ( -- ext{unitlib} )                       the physical constants (merge it with the base library)
 \   unitlib:hash      ( lib:ext{unitlib} -- str )                  the content hash (SHA-256 of the canonical text)
 \   unitlib:unit      ( lib:ext{unitlib} expr:str -- str )         the canonical text of a unit expression
 \   unitlib:dimension ( lib:ext{unitlib} expr:str -- str )         its dimension: the SI base dimensions L M T I Th N J
@@ -33,6 +34,11 @@ IN: unitlib
   "The base unit library: the SI base units, the coherent derived units with special names, the SI prefixes (ronna to quecto included) and the common units that are exact, such as the international foot, pound, mile and nautical mile." doc
   "Unit libraries" category
   unitlib:_base ;
+
+: constants ( -- ext{unitlib} )
+  "The library of physical constants: the seven defining constants of the SI and the others exact by definition (c0, h_P, e_c, k_B, N_A, K_cd, dnu_Cs, g_n, R_gas, F_C, sigma_SB) and the measured CODATA 2022 constants with their year and uncertainty. It defines the electronvolt (eV) and otherwise names units of the base library, so merge it with unitlib:base before reading a constant with qty:const." doc
+  "Unit libraries" category
+  unitlib:_constants ;
 
 : hash ( lib:ext{unitlib} -- str )
   "The content hash of a library: SHA-256 (lowercase hex) of its canonical text, so two libraries with the same entries have the same hash whatever the order, spaces or number spellings of the text they were read from." doc

@@ -15,33 +15,38 @@
  */
 
 /*
- * The `qty` kind of the qty pack: a PLACEHOLDER from M3.0 that registers the kind by its name and its rank (MATH.md section 5.2) and fails every call
- * with "not implemented". Work package M3.2 replaces this file with the real kind and adds its own files next to it;
- * `src/worker.ts` does not change.
+ * The `qty` kind of the qty pack: a number with a unit (MATH.md sections 5.1 and 6.2). The payload and the text form are
+ * in `payload.ts`, the shared helpers in `value.ts`, the methods in `methods.ts` and the verbs in `verbs.ts`.
+ *
+ * Equality (`=` never dispatches, so this is the `equals` of the kind) is structural: the same value, of the same kind
+ * (`1` and `1.0` differ, as in core), in the same unit. `1000[m]` and `1[km]` are different quantities; convert one to
+ * the other's unit (`qty:convert`) or both to the base unit (`qty:base`) to compare them, or use `compare`, which
+ * converts. A literal and `fromText` read the unit against the base library and do not demote (`qty"2[1]"` is a
+ * quantity); every result of a method does.
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
-import { notImplemented } from "../../kernel/stub.js";
 import { RANK } from "../../rank.js";
+import { qtyMethods } from "./methods.js";
+import { parseQty, qtyEquals, qtyText } from "./payload.js";
+import type { QtyPayload } from "./payload.js";
+import { qtyVerbs } from "./verbs.js";
 
-/** The payload; M3.2 defines it. */
-export type QtyPayload = Readonly<Record<string, never>>;
-
-const missing = (): never => {
-  throw notImplemented("qty", "M3.2");
-};
+export type { QtyPayload } from "./payload.js";
 
 export const qtyKind: ExtKind<QtyPayload> = {
   kind: "qty",
   rank: RANK.qty,
-  equals: missing,
-  sizeOf: missing,
-  toText: missing,
-  fromText: missing,
+  equals: qtyEquals,
+  sizeOf: (p) => p.bytes,
+  toText: qtyText,
+  fromText: (text) => parseQty(text),
+  methods: qtyMethods,
+  verbs: qtyVerbs,
 };
 
 /** The tagged-literal tag `qty"..."` (the manifest's `kinds[].tag`). */
 export const qtyTag: LiteralTag = {
   tag: "qty",
   kind: "qty",
-  parse: missing,
+  parse: (text) => parseQty(text),
 };

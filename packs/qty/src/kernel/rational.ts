@@ -76,3 +76,12 @@ export function pow(a: Rat, e: number): Rat {
   const d = a.d ** k;
   return e > 0 ? { n, d } : rat(d, n);
 }
+
+/** `a / b`; `b` must not be zero. */
+export const div = (a: Rat, b: Rat): Rat => rat(a.n * b.d, a.d * b.n);
+
+/** `a - b`. */
+export const sub = (a: Rat, b: Rat): Rat => rat(a.n * b.d - b.n * a.d, a.d * b.d);
+
+/** Whether `a` is the integer 1. */
+export const isOne = (a: Rat): boolean => a.n === 1n && a.d === 1n;

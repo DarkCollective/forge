@@ -19,6 +19,9 @@
  * the two in agreement). A pack cannot import another pack's source, so the table is repeated here. `unitlib` has no
  * rank: it is a library, not a number, so every math method declines it.
  */
+import { getExtKind } from "@forge/lang";
+import type { Value } from "@forge/lang";
+
 export const RANK = Object.freeze({
   dec: 5,
   rat: 10,
@@ -27,3 +30,17 @@ export const RANK = Object.freeze({
   sym: 40,
   matrix: 50,
 } as const);
+
+/**
+ * The decline rule of MATH.md section 5.3, as a predicate (the same function as `declineAbove` in the math pack's
+ * `rank.ts`, which a pack cannot import). True when a method of a kind of rank `selfRank` must decline: some operand
+ * is an `ext` value of a higher rank or of a kind with no rank. Plain `int` and `num` never make a method decline.
+ */
+export function declineAbove(selfRank: number, args: readonly Value[]): boolean {
+  for (const a of args) {
+    if (a.tag !== "ext") continue;
+    const r = getExtKind(a.kind)?.rank;
+    if (r === undefined || r > selfRank) return true;
+  }
+  return false;
+}

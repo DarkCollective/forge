@@ -22,6 +22,8 @@
  * the kind, so a `unitlib` can exist wherever the vocabulary is loaded.
  *
  *  - `_base ( -- any )`: the base library (`src/tables/base.unitlib`), parsed once.
+
+ *  - `_constants ( -- any )`: the constants library (`src/tables/constants.unitlib`), parsed once.
  *  - `_merge ( a:any b:any -- any )`: `a` then `b` under the rule of `merge.ts`; charged one step per entry.
  *  - `_hash ( lib:any -- str )`: the content hash.
  *  - `_unit ( lib:any expr:str -- str )`: the canonical text of a unit expression, resolved against the library.
@@ -48,6 +50,14 @@ let baseLib: UnitlibPayload | undefined;
 export function baseLibrary(): UnitlibPayload {
   baseLib ??= parseUnitlib(TABLES.base as string);
   return baseLib;
+}
+
+let constantsLib: UnitlibPayload | undefined;
+
+/** The constants library (`src/tables/constants.unitlib`), parsed on first use. Alone it is open: merge it with the base. */
+export function constantsLibrary(): UnitlibPayload {
+  constantsLib ??= parseUnitlib(TABLES.constants as string);
+  return constantsLib;
 }
 
 function lib(x: Value, word: string): UnitlibPayload {
@@ -87,6 +97,9 @@ const resolver = (
 export const primitives: readonly PrimitiveDef[] = [
   definePrimitive("unitlib", "_base", "( -- any )", () => ext("unitlib", baseLibrary()), {
     doc: "Private. The base unit library.",
+  }),
+  definePrimitive("unitlib", "_constants", "( -- any )", () => ext("unitlib", constantsLibrary()), {
+    doc: "Private. The constants library.",
   }),
   definePrimitive(
     "unitlib",
