@@ -29,8 +29,11 @@
  *    halved, an odd one is `E_RANGE`.
  *  - `min`, `max`, `compare`: equal dimensions; a complex value has no order (`E_TYPE`); `min` and `max` return the
  *    operand they pick as it was (ties go to the first).
- *  - `sin`, `cos`, `tan`: of a dimensionless quantity, read as radians (an angle unit is converted first: a `num`,
- *    whatever `math.angle` and `math.mode` say, MD19); a dimension is `E_UNITS` against 1. `atan2`: two quantities of
+ *  - A plain number beside an angle quantity (`+ - min max compare`) is `E_UNITS`: write 1[rad] or 1[deg].
+ *  - `sin`, `cos`, `tan`: of a dimensionless quantity, read as radians. An angle quantity (rad, deg, grad, turn, arcmin,
+ *    arcsec) of an exact value is exact at the known angles (a multiple of 30 degrees, 45 for `tan`; 0 in any unit),
+ *    whatever `math.angle` says (the unit names the angle); any other follows `math.mode`: `E_RANGE` in exact mode, a
+ *    `num` in approx mode. A dimension is `E_UNITS` against 1. `atan2`: two quantities of
  *    one dimension, a plain number whose unit follows `math.angle` as for `rat` (an `int` value is read as a fraction).
  *  - An offset unit (degC, degF) in any operand is `E_TYPE` in every method; `qty:convert` is the way out.
  *  - Everything else (`fpow`, `floor`, `ln`, ...) has no method here: the dispatcher raises `E_TYPE`.
@@ -44,6 +47,7 @@ import {
   convertValue,
   exactDiv,
   exactLift,
+  fromRat,
   isComplex,
   makeResult,
   readOperands,
@@ -54,7 +58,8 @@ import {
   unitsError,
 } from "./value.js";
 import type { Q } from "./value.js";
-import { UNIT_AGG } from "./payload.js";
+import { UNIT_AGG, isDimensionlessUnit } from "./payload.js";
+import { dimText } from "../unitlib/api.js";
 
 type Method = (args: readonly Value[], ctx: PrimitiveContext) => Value | undefined;
 
@@ -83,6 +88,7 @@ function unary(word: GenericWord, body: (a: Q, ctx: PrimitiveContext) => Value):
 /** `+` and `-`. */
 function additive(word: "+" | "-"): Method {
   return binary(word, (a, b, ctx) => {
+    requireNoBareAngle(word, a, b);
     requireSameDim(word, a, b);
     const bv = convertValue(b.value, b, a, ctx);
     return makeResult(ctx.generic(word, [a.value, bv]), a.terms, ctx);
@@ -150,6 +156,7 @@ const sqrt = unary("sqrt", (a, ctx) => {
 
 /** Compares `a` and `b` (equal dimensions) in the unit of `a`: -1, 0 or 1. */
 function order(word: GenericWord, a: Q, b: Q, ctx: PrimitiveContext): Value {
+  requireNoBareAngle(word, a, b);
   requireSameDim(word, a, b);
   if (isComplex(a.value) || isComplex(b.value)) throw complexError(word);
   return ctx.generic("compare", [a.value, convertValue(b.value, b, a, ctx)]);
@@ -165,9 +172,113 @@ function pick(word: "min" | "max"): Method {
   });
 }
 
+/** Whether a quantity is in one angle unit: rad (with a prefix), deg, grad, turn, arcmin or arcsec. */
+function isAngle(q: Q): boolean {
+  const t = q.terms[0];
+  if (q.terms.length !== 1 || t === undefined || t.exp !== 1 || !isDimensionlessUnit(t))
+    return false;
+  return ["deg", "grad", "turn", "arcmin", "arcsec"].includes(t.sym) || t.sym.endsWith("rad");
+}
+
+/** `E_UNITS`: a plain number beside an angle quantity has no unit (MATH.md section 6.2, Gate M3). */
+function requireNoBareAngle(word: string, a: Q, b: Q): void {
+  const bare = (q: Q): boolean => q.terms.length === 0;
+  if ((isAngle(a) && bare(b)) || (bare(a) && isAngle(b))) {
+    throw new ForgeError({
+      code: "E_UNITS",
+      message:
+        `${word}: a plain number beside an angle quantity has no unit; write it as a quantity, ` +
+        "e.g. 1[rad] or 1[deg]",
+      detail: {
+        dimension: { left: dimText(a.dim), right: dimText(b.dim) },
+        word,
+        reason: "bare number beside an angle",
+      },
+    });
+  }
+}
+
+/** `sin` of `k` times 30 degrees as `[numerator, denominator]`, or `undefined` when it is irrational. */
+const SIN_30K: ReadonlyArray<readonly [bigint, bigint] | undefined> = [
+  [0n, 1n],
+  [1n, 2n],
+  undefined,
+  [1n, 1n],
+  undefined,
+  [1n, 2n],
+  [0n, 1n],
+  [-1n, 2n],
+  undefined,
+  [-1n, 1n],
+  undefined,
+  [-1n, 2n],
+];
+
+const mod = (a: bigint, m: bigint): number => Number(((a % m) + m) % m);
+
+/** The value as an exact fraction, or `undefined` for a `num` or a complex value. */
+function fractionOf(v: Value): { n: bigint; d: bigint } | undefined {
+  if (v.tag === "int") return { n: BigInt(v.v), d: 1n };
+  if (v.tag === "ext" && v.kind === "rat") return v.v as { n: bigint; d: bigint };
+  return undefined;
+}
+
+const fractionText = (f: { n: bigint; d: bigint }): string =>
+  f.d === 1n ? String(f.n) : `${f.n}/${f.d}`;
+
+/**
+ * The exact `sin`, `cos` or `tan` of an angle quantity of an exact value, where the angle is a multiple of 30 degrees
+ * (45 for `tan`), or 0 in any unit; `undefined` elsewhere. The logic of the `rat` kind in degree mode (a pack imports
+ * no other pack's source, so it is repeated here).
+ */
+function exactTrig(word: "sin" | "cos" | "tan", a: Q, ctx: PrimitiveContext): Value | undefined {
+  const f = fractionOf(a.value);
+  if (f === undefined) return undefined;
+  if (f.n === 0n) return int(word === "cos" ? 1 : 0);
+  if (a.pi !== 1) return undefined; // radians: only 0 is exact
+  // degrees = value * factor * 180, the fraction p / q
+  const p = f.n * a.factor.n * 180n;
+  const q = f.d * a.factor.d;
+  const multipleOf = (unit: bigint): bigint | undefined =>
+    p % (unit * q) === 0n ? p / (unit * q) : undefined;
+  if (word === "tan") {
+    const k = multipleOf(45n);
+    if (k === undefined) return undefined;
+    const r = mod(k, 4n);
+    if (r === 2) {
+      const what = `${fractionText(f)}[${a.unitText}]`;
+      throw new ForgeError({
+        code: "E_RANGE",
+        message: `tan of ${what}: the tangent is undefined at an odd multiple of 90 degrees`,
+        detail: { reason: "domain", word: "tan", value: what },
+      });
+    }
+    return int(r === 0 ? 0 : r === 1 ? 1 : -1);
+  }
+  const k = multipleOf(30n);
+  if (k === undefined) return undefined;
+  const s = SIN_30K[mod(word === "sin" ? k : k + 3n, 12n)];
+  return s === undefined ? undefined : fromRat({ n: s[0], d: s[1] }, ctx);
+}
+
 function trig(word: "sin" | "cos" | "tan"): Method {
   return unary(word, (a, ctx) => {
     if (!sameDim(a, UNIT_AGG)) throw unitsError(word, a, UNIT_AGG);
+    if (isAngle(a)) {
+      const exact = exactTrig(word, a, ctx);
+      if (exact !== undefined) return exact;
+      const f = fractionOf(a.value);
+      if (f !== undefined && ctx.option("math.mode") !== "approx") {
+        const what = `${fractionText(f)}[${a.unitText}]`;
+        throw new ForgeError({
+          code: "E_RANGE",
+          message:
+            `${word} of ${what} has no exact result: use math:>num to approximate it, set the ` +
+            "option math.mode to approx, or use the symbolic pack to keep it symbolic",
+          detail: { reason: "no exact result", word, value: what },
+        });
+      }
+    }
     const radians = toNumValue(convertValue(a.value, a, UNIT_AGG, ctx), ctx);
     return ctx.generic(word, [radians]);
   });

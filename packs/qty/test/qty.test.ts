@@ -38,9 +38,16 @@ const text = (src: string, options?: Record<string, string | number | boolean>):
   R.text(src, options);
 
 /** The code and the detail of a failing run. */
-async function failure(src: string): Promise<{ code: string; detail: Record<string, unknown> }> {
-  const r = await R.fail(src);
-  return { code: r.error.code, detail: (r.error.detail ?? {}) as Record<string, unknown> };
+async function failure(
+  src: string,
+  opts?: Record<string, string>,
+): Promise<{ code: string; message: string; detail: Record<string, unknown> }> {
+  const r = await R.fail(src, opts);
+  return {
+    code: r.error.code,
+    message: r.error.message,
+    detail: (r.error.detail ?? {}) as Record<string, unknown>,
+  };
 }
 
 /** The error a function throws, as a `ForgeError`. */
@@ -292,15 +299,31 @@ describe("dimensionless results", () => {
     expect(await text('qty"3[rad]" qty"1[deg]" /')).toBe("qty:3[rad/deg]");
   });
 
-  test("an angle quantity adds in the unit of the left; a plain number beside it is radians", async () => {
+  test("an angle quantity adds in the unit of the left; a plain number beside it is E_UNITS", async () => {
     expect(await text('qty"90[deg]" qty"100[grad]" +')).toBe("qty:180[deg]");
     expect(await text('qty"1[turn]" qty"90[deg]" +')).toBe("qty:5/4[turn]");
     expect(await text('qty"1[rad]" qty"1[rad]" +')).toBe("qty:2[rad]");
     expect(await text('qty"180[deg]" qty"1[rad]" +')).toMatch(
       /^qty:2\.\d+e?\d*\[deg\]$|^qty:\d+\.\d+\[deg\]$/,
     );
-    expect(await text('qty"2[rad]" 1 +')).toBe("qty:3[rad]");
-    expect(await text('1 qty"2[rad]" +')).toBe("int:3");
+    for (const src of [
+      'qty"2[rad]" 1 +',
+      '1 qty"2[rad]" +',
+      'qty"90[deg]" 1 -',
+      'qty"90[deg]" 1 <',
+      '1 qty"90[deg]" min',
+      'qty"1[turn]" 3 max',
+      'qty"1[turn]" 0.5 +',
+    ]) {
+      const e = await failure(src);
+      expect(e.code, src).toBe("E_UNITS");
+      expect(e.detail.dimension, src).toEqual({ left: "1", right: "1" });
+      expect(e.message, src).toContain("1[rad] or 1[deg]");
+    }
+    // multiplying or dividing by a plain number still works; so does a plain number beside another unit-1 quantity
+    expect(await text('qty"2[rad]" 3 *')).toBe("qty:6[rad]");
+    expect(await text('qty"6[deg]" 3 /')).toBe("qty:2[deg]");
+    expect(await text('qty"2[rad]" qty"1[1]" *')).toBe("qty:2[rad]");
   });
 });
 
@@ -393,20 +416,52 @@ describe("converting", () => {
     expect(await text('2 "pc" qty:make "au" qty:convert')).toMatch(/^qty:\d+\.\d+e?\+?\d*\[au\]$/);
   });
 
-  test("trig of an angle quantity reads its unit, whatever math.angle says (MD19)", async () => {
+  test("trig of an angle quantity is exact at the known angles and follows math.mode elsewhere (MD19)", async () => {
     const variants: (Record<string, string> | undefined)[] = [
       undefined,
       { "math.angle": "deg" },
       { "math.mode": "approx" },
+      { "math.mode": "approx", "math.angle": "deg" },
     ];
     for (const opts of variants) {
-      expect(await text('qty"30[deg]" sin', opts)).toBe("num:0.49999999999999994");
-      expect(await text('qty"180[deg]" cos', opts)).toBe("num:-1");
+      expect(await text('qty"90[deg]" sin', opts)).toBe("int:1");
+      expect(await text('qty"30[deg]" sin', opts)).toBe("rat:1/2");
+      expect(await text('qty"60[deg]" cos', opts)).toBe("rat:1/2");
+      expect(await text('qty"180[deg]" cos', opts)).toBe("int:-1");
+      expect(await text('qty"45[deg]" tan', opts)).toBe("int:1");
+      expect(await text('qty"135[deg]" tan', opts)).toBe("int:-1");
+      expect(await text('qty"100[grad]" sin', opts)).toBe("int:1");
+      expect(await text('qty"1/2[turn]" cos', opts)).toBe("int:-1");
+      expect(await text('qty"1/4[turn]" sin', opts)).toBe("int:1");
+      expect(await text('qty"5400[arcmin]" sin', opts)).toBe("int:1");
+      expect(await text('qty"0[rad]" sin', opts)).toBe("int:0");
+      expect(await text('qty"0[rad]" cos', opts)).toBe("int:1");
+      expect(await text('qty"0[deg]" tan', opts)).toBe("int:0");
+      expect(await text('qty"-30[deg]" sin', opts)).toBe("rat:-1/2");
+      // a decimal value is a num: the float word
+      expect(await text('qty"30.0[deg]" sin', opts)).toBe("num:0.5");
+    }
+    // any other angle: exact mode has no exact result, approx gives a num
+    for (const src of [
+      'qty"1[rad]" sin',
+      'qty"1/2[rad]" cos',
+      'qty"1[deg]" sin',
+      'qty"60[deg]" tan',
+    ]) {
+      const e = await failure(src);
+      expect(e.code, src).toBe("E_RANGE");
+      expect(e.message, src).toContain("math:>num");
+      expect(e.message, src).toContain("math.mode");
+    }
+    for (const angle of ["rad", "deg"]) {
+      const opts = { "math.mode": "approx", "math.angle": angle };
       expect(await text('qty"1[rad]" sin', opts)).toBe(`num:${Math.sin(1)}`);
       expect(await text('qty"1/2[rad]" cos', opts)).toBe(`num:${Math.cos(0.5)}`);
-      expect(await text('qty"45[deg]" tan', opts)).toBe(`num:${Math.tan(Math.PI / 4)}`);
-      expect(await text('qty"1/4[turn]" sin', opts)).toBe("num:1");
+      expect(await text('qty"60[deg]" tan', opts)).toBe(`num:${Math.tan(Math.PI / 3)}`);
     }
+    expect((await failure('qty"90[deg]" tan')).code).toBe("E_RANGE");
+    expect((await failure('qty"1/4[turn]" tan', { "math.mode": "approx" })).code).toBe("E_RANGE");
+    expect(await text('qty"1/2[turn]" tan')).toBe("int:0");
     expect((await failure('qty"2[m]" sin')).code).toBe("E_UNITS");
     expect((await failure('qty"2[m]" cos')).detail.dimension).toEqual({ left: "L", right: "1" });
     expect((await failure('qty"2[rad]" asin')).code).toBe("E_TYPE");
