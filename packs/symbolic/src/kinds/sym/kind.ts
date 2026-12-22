@@ -15,34 +15,34 @@
  */
 
 /*
- * The `sym` kind of the symbolic pack: a PLACEHOLDER from M4.0 that registers the kind by its name and its rank (MATH.md
- * section 5.2) and fails every call with "not implemented". Work package M4.1 replaces this file with the real kind and
- * adds its own files next to it (M4.2 adds `methods.ts`, M4.6 `view.ts`); `src/worker.ts` does not change. The payload
- * type is the real one (`../../kernel/types.ts`).
+ * The `sym` kind of the symbolic pack: an algebraic expression with unknowns (MATH.md sections 5.1 and 6.3). The payload is
+ * a canonical tree (`kernel/types.ts`); the text form is the grammar of `kernel/parse.ts`, printed by `kernel/print.ts`.
+ * `=` is syntactic equality of canonical forms (`equals`): `x+x` and `2*x` differ until `collect` or `simplify`.
+ *
+ * Literals and `fromText` read the text with the default limits and no run behind them (`MAX_NODES`, `MAX_TEXT`); a
+ * top-level number keeps its kind (`sym"2"` holds the int 2, MATH.md section 5.4), while the operators inside a larger
+ * expression fold and demote what they build. The arithmetic methods are M4.2: until then the kind has none and every
+ * generic word on a `sym` is `E_TYPE`.
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
-import { notImplemented } from "../../kernel/stub.js";
-import type { SymPayload } from "../../kernel/types.js";
 import { RANK } from "../../rank.js";
+import type { SymPayload } from "../../kernel/types.js";
+import { parsePayload, symEquals, symText } from "./payload.js";
 
 export type { SymPayload } from "../../kernel/types.js";
-
-const missing = (): never => {
-  throw notImplemented("sym", "M4.1");
-};
 
 export const symKind: ExtKind<SymPayload> = {
   kind: "sym",
   rank: RANK.sym,
-  equals: missing,
-  sizeOf: missing,
-  toText: missing,
-  fromText: missing,
+  equals: symEquals,
+  sizeOf: (p) => p.bytes,
+  toText: (p, max) => symText(p, max),
+  fromText: (text) => parsePayload(text),
 };
 
 /** The tagged-literal tag `sym"..."` (the manifest's `kinds[].tag`). */
 export const symTag: LiteralTag = {
   tag: "sym",
   kind: "sym",
-  parse: missing,
+  parse: (text) => parsePayload(text),
 };
