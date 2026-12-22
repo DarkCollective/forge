@@ -1,0 +1,30 @@
+{
+  "$schema": "../../packages/packs/src/manifest.schema.json",
+  "format": 1,
+  "id": "qty",
+  "name": "Quantities",
+  "summary": "Quantities with units, and libraries of units.",
+  "description": "The quantity kernel: numbers with units as a kind with exact conversion, dimension checking and unit arithmetic, and libraries of units and constants as values. Builds on the math pack.",
+  "version": "0.1.0",
+  "channel": "internal",
+  "licence": "Apache-2.0",
+  "requires": { "packApi": 1, "packs": ["math"] },
+  "vocabularies": [
+    { "name": "qty", "internal": true },
+    { "name": "unitlib", "internal": true },
+    { "name": "quantity" }
+  ],
+  "kinds": [
+    { "name": "qty", "label": "quantity", "viewer": false, "paramHelper": false, "tag": "qty" },
+    {
+      "name": "unitlib",
+      "label": "unit library",
+      "viewer": false,
+      "paramHelper": false,
+      "tag": "unitlib"
+    }
+  ],
+  "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
+  "capabilities": { "effects": [] },
+  "budget": { "total": 40000, "worker": 40000, "page": 2000 }
+}
