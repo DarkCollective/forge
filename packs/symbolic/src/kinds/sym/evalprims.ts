@@ -46,7 +46,9 @@ import { envFor, liftValue, payloadOf, symPayload, symValue } from "./payload.js
 const typeOf = (v: Value): string => (v.tag === "ext" ? `ext{${v.kind}}` : v.tag);
 
 const isNumberValue = (v: Value): boolean =>
-  v.tag === "int" || v.tag === "num" || (v.tag === "ext" && ["rat", "cplx", "qty"].includes(v.kind));
+  v.tag === "int" ||
+  v.tag === "num" ||
+  (v.tag === "ext" && ["rat", "cplx", "qty"].includes(v.kind));
 
 function checkCap(root: SymNode, ctx: PrimitiveContext): void {
   const cap = nodeCap(ctx.limits);

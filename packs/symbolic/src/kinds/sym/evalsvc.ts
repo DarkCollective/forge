@@ -84,7 +84,10 @@ export function makeServices(ctx: PrimitiveContext, ops: NumOps): EvalServices {
   };
 
   /** One call of a function with the exactness rule: `undefined` for "no exact result". */
-  const exactCall = (word: Parameters<PrimitiveContext["generic"]>[0], args: Value[]): Value | undefined => {
+  const exactCall = (
+    word: Parameters<PrimitiveContext["generic"]>[0],
+    args: Value[],
+  ): Value | undefined => {
     try {
       return demote(ctx.generic(word, args));
     } catch (e) {

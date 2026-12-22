@@ -188,7 +188,10 @@ function trigOfPi(
 }
 
 /** The inverse functions at the known values, as a multiple `[p, q]` of pi: `asin(1/2)` is `[1, 6]`. */
-function inverseTable(name: string, x: { n: bigint; d: bigint }): readonly [bigint, bigint] | undefined {
+function inverseTable(
+  name: string,
+  x: { n: bigint; d: bigint },
+): readonly [bigint, bigint] | undefined {
   const key = `${x.n}/${x.d}`;
   switch (name) {
     case "asin":
@@ -209,8 +212,7 @@ function inverseTable(name: string, x: { n: bigint; d: bigint }): readonly [bigi
       }[key] as readonly [bigint, bigint] | undefined;
     case "atan":
       return { "0/1": [0n, 1n], "1/1": [1n, 4n], "-1/1": [-1n, 4n] }[key] as
-        | readonly [bigint, bigint]
-        | undefined;
+        readonly [bigint, bigint] | undefined;
     default:
       return undefined;
   }
@@ -298,7 +300,9 @@ class Evaluator {
     const { env, svc } = this;
     switch (n.t) {
       case "val":
-        return val(this.numeric && !(keep && svc.ops.intValue(n.v) !== undefined) ? svc.toNum(n.v) : n.v);
+        return val(
+          this.numeric && !(keep && svc.ops.intValue(n.v) !== undefined) ? svc.toNum(n.v) : n.v,
+        );
       case "var": {
         const bound = locals?.get(n.name) ?? this.scope.vars.get(n.name);
         return bound ?? tree(n);
@@ -362,7 +366,7 @@ class Evaluator {
   }
 
   private call(name: string, kids: readonly R[], depth: number): R {
-    const { env, svc } = this;
+    const { env } = this;
     const lambda = this.scope.fns.get(name);
     if (lambda !== undefined && !isReservedFn(name)) {
       if (lambda.params.length !== kids.length) {
@@ -474,7 +478,11 @@ export function evaluate(
  * canonical form C1' (a sum of numbers folds, a power of a number folds). No function is applied and no lambda is
  * expanded. Iterative.
  */
-export function substitute(env: Env, root: SymNode, bindings: ReadonlyMap<string, SymNode>): SymNode {
+export function substitute(
+  env: Env,
+  root: SymNode,
+  bindings: ReadonlyMap<string, SymNode>,
+): SymNode {
   if (bindings.size === 0) return root;
   interface Frame {
     readonly node: SymNode;

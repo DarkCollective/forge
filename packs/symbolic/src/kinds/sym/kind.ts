@@ -29,6 +29,7 @@ import { RANK } from "../../rank.js";
 import type { SymPayload } from "../../kernel/types.js";
 import { symMethods } from "./methods.js";
 import { parsePayload, symEquals, symText } from "./payload.js";
+import { symView } from "./view-data.js";
 import { symVerbs } from "./verbs.js";
 
 export type { SymPayload } from "../../kernel/types.js";
@@ -42,6 +43,7 @@ export const symKind: ExtKind<SymPayload> = {
   fromText: (text) => parsePayload(text),
   methods: symMethods,
   verbs: symVerbs,
+  view: symView,
 };
 
 /** The tagged-literal tag `sym"..."` (the manifest's `kinds[].tag`). */

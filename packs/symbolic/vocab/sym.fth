@@ -18,6 +18,7 @@
 \   sym:eval   ( x:any env:record -- any )                         exact evaluation: variables, lambdas, exact functions
 \   sym:where  ( x:any env:record -- any )                         substitution of the variables only
 \   sym:define ( env:record name:str params:list body:any -- record )  the environment with a function added
+\   sym:layout ( e:any width:int -- list )                          the 2-D text lines of an expression (M4.6)
 \ The verbs math:>num, math:exact?, math:re, math:im, math:conj and math:arg answer for a sym through the kind.
 IN: sym
 
@@ -67,3 +68,8 @@ IN: sym
   "The environment env with the function name(params) = body added: params is a list of distinct variable names (at most 16) and body an expression or a number that may use them, and any other variable or function of the environment when it is called (the parameters hide the variables of the environment). A function of the same name is replaced. The name cannot be a built-in function (sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, ln, sqrt, abs, atan2, d, int, sum) or a constant: E_COERCE with reason reserved." doc
   "Expressions" category
   env name params body sym:_define ;
+
+: layout ( e:any width:int -- list )
+  "The expression e (a number or a quantity is lifted) drawn as lines of monospace text, a list of str, none longer than width (8 to 512, else E_RANGE): a fraction has a bar, an exponent is raised one line, a square root has a radical sign. A sum or equation wider than width wraps between terms; anything still wider is cut and ends in an ellipsis. At most 2000 lines; the same expression and width always give the same lines. The word of the symlayout vocabulary, here under the name of MATH.md section 6.3." doc
+  "Expressions" category
+  e width symlayout:layout ;

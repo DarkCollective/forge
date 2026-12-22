@@ -495,3 +495,22 @@ describe("limits and the budget", () => {
     expect(["E_LIMIT_VALUE", "E_LIMIT_STEPS"]).toContain(e.code);
   });
 });
+
+describe("sym:layout and the view of the kind", () => {
+  test("sym:layout is the layout word under the kernel name", async () => {
+    const direct = await str('sym"x^2/y" 40 symlayout:layout');
+    expect(await str('sym"x^2/y" 40 sym:layout')).toBe(direct);
+    expect(direct).toMatch(/^\[.*\]$/);
+    expect(await code('sym"x" 3 sym:layout')).toBe("E_RANGE");
+  });
+
+  test("the kind's view returns lines", async () => {
+    const { getExtKind } = await import("@forge/lang");
+    const k = getExtKind("sym");
+    const p = k?.fromText?.("x^2/y+1");
+    const view = k?.view?.(p as never, { maxRows: 10 }) as
+      { lines?: readonly string[] } | undefined;
+    expect(Array.isArray(view?.lines)).toBe(true);
+    expect((view?.lines ?? []).length).toBeGreaterThan(0);
+  });
+});

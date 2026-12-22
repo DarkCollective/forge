@@ -58,11 +58,19 @@ beforeAll(async () => {
 });
 
 describe("the kind", () => {
-  test("has the name, the rank and the tag of the manifest; it has no methods before M4.2", () => {
+  test("has the name, the rank and the tag of the manifest; it has the methods and verbs of M4.2", () => {
     expect(symKind.kind).toBe("sym");
     expect(symKind.rank).toBe(40);
     expect(symTag).toMatchObject({ tag: "sym", kind: "sym" });
-    expect(symKind.methods).toBeUndefined();
+    expect(Object.keys(symKind.methods ?? {})).toContain("+");
+    expect(Object.keys(symKind.verbs ?? {}).sort()).toEqual([
+      ">num",
+      "arg",
+      "conj",
+      "exact?",
+      "im",
+      "re",
+    ]);
     expect(Object.isFrozen(parsePayload("x+1"))).toBe(true);
   });
 
