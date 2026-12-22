@@ -1,6 +1,6 @@
 # Math platform: kinds, kernel packs and topic packs (design, v2 of SYMBOLIC.md)
 
-Status: approved at Gate M0 on 2026-12-21 for MD1 to MD6, which the owner accepted as recommended (§14). Gate M2 passed on 2026-12-21 (owner approved); MD7 and MD8 were decided there (with the angle decision, MD19); MD9 to MD18 are still proposed. This document is now the plan (§12). It is work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
+Status: approved at Gate M0 on 2026-12-21 for MD1 to MD6, which the owner accepted as recommended (§14). Gate M2 passed on 2026-12-21 (owner approved); MD7 and MD8 were decided there (with the angle decision, MD19). MD11, MD13 and MD15 were decided by the owner on 2026-12-21 (work package M1.6); MD9, MD10, MD12, MD14 and MD16 to MD18 are still proposed. This document is now the plan (§12). It is work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
 
 It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 to §9 work packages, orchestration and decisions), [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (FL v0.3: §4 the `ext` value, §5 generic words, §6 tagged literals, §11 `charge`), [PACKS.md](PACKS.md) (manifest, kinds, dependency-closure loading, capabilities), [TOOLKIT.md](TOOLKIT.md) (§5.3.1 third-party vocabularies, §6 extension values, §9 the symbolic pack, T56), [RECIPES.md](RECIPES.md) (pipeline JSON, currently v1.3), [UI-TOOLKIT.md](UI-TOOLKIT.md) (viewers, ext parameters) and [UI.md](UI.md) (§4 CSP). Section references to code are to files in this repository as of the date above.
 
@@ -153,7 +153,7 @@ Notes:
 
 - `symbolic` requires `qty` because the `sym` text grammar accepts `2[m]` (§6.3) and `sym` holds `qty` leaves. The code does not import `qty`: it reaches the kind through the registry (`getExtKind("qty")`), so M3 and M4 can be built in parallel against a stub (§12).
 - A topic pack owns no kind and no primitive. If a topic needs a new kind (a polynomial type, a finite-field element, a graph), that topic is first-party and its kind goes to a kernel pack or a new first-party pack with a rank in the tower (MD5, §5.2).
-- **Where the code lives (MD11, proposed).** The three kernel packs live in this repository (`packs/math`, `packs/qty`, `packs/symbolic`): they own kinds and must move in step with `packages/lang`. Topic packs live in `DarkCollective/forge-packs`, as the eight packs of PQ16 do (PLAN.md §9 item 22).
+- **Where the code lives (MD11, decided 2026-12-21).** The three kernel packs live in this repository (`packs/math`, `packs/qty`, `packs/symbolic`): they own kinds and must move in step with `packages/lang`. Topic packs live in `DarkCollective/forge-packs`, as the eight packs of PQ16 do (PLAN.md §9 item 22).
 - Packs are never loaded from a remote source and the manifest rules of PACKS.md §1.2 hold: same-origin, built with the site, off by default (PK14), with the enable offer for a shared pipeline (PACKS.md §7.4).
 
 ### 3.1 Why layers, and why three kernel packs
@@ -262,7 +262,7 @@ User-written generic words stay out (LANGUAGE-0.3.md §5.4). No new tag, no glob
 | `rat` | `math` | `{ n: bigint, d: bigint }`, `d >= 1`, `gcd(n,d) = 1` | integers | `1/3`, `-7/2` |
 | `cplx` | `math` | `{ re: Value, im: Value }`, each `int`, `num` or `rat` | below `cplx` | `1/2+3i`, `1.5-2i`, `i` |
 | `matrix` | `math` | `{ rows, cols, vector, cells: Value[] }` row-major; at most 4096 cells | any scalar kind below `matrix`, mixed | `[[1, 2], [3, 4]]`, vector `[1 2 3]` |
-| `qty` | `qty` | `{ value: Value, unit: UnitExp }`; `value` is `int`, `num` or `rat`; `unit` is a record of unit symbol to non-zero integer exponent, keys sorted | below `qty` | `2[m]`, `9.81[m/s^2]` |
+| `qty` | `qty` | `{ value: Value, unit: UnitExp }`; `value` is `int`, `num`, `rat` or `cplx` (MD13); `unit` is a record of unit symbol to non-zero integer exponent, keys sorted | below `qty` | `2[m]`, `9.81[m/s^2]` |
 | `unitlib` | `qty` | tables of units and constants (§7) | n/a (a library, not a number) | §7.3 |
 | `sym` | `symbolic` | a canonical expression tree (§6.3) with a cached node count and byte size | leaves of any kind below `sym` | `x^2+3*x`, `2[m]*x` |
 | `symlib` | `symbolic` | sections of ordered rules and definitions (§7) | n/a | §7.2 |
@@ -283,7 +283,7 @@ rank:                  5         10      20      30     40       50
 The gaps leave room for a later first-party kind (MD5) without renumbering. Reasons for each step:
 
 - `rat` embeds in `cplx` (real part), `qty` (value), `sym` (leaf) and `matrix` (cell), so it is lowest.
-- `cplx` embeds in `qty` only if complex quantities are admitted (impedance); the order allows it without change (MD13). A `cplx` is a number, a `qty` is a number with a unit, so `cplx < qty`.
+- `cplx` embeds in `qty`: a quantity may hold a complex value (impedance `(3+4i)[ohm]`, phasors; MD13, decided 2026-12-21). A `cplx` is a number, a `qty` is a number with a unit, so `cplx < qty`.
 - `sym` holds `qty` leaves (`2[m]*x`), so `qty < sym`. A `qty` never holds a `sym`: a unit of an unknown amount is a `sym` product, not a quantity.
 - `matrix` holds cells of any scalar kind, `sym` included, so it is highest. A `sym` never holds a `matrix`: a matrix whose entries are symbolic is a `matrix` of `sym`.
 
@@ -304,7 +304,7 @@ for (const a of args) {
 }
 ```
 
-A method that cannot handle a lower kind (for example `qty` given a `cplx`, MD13) also returns `undefined`; if no candidate handles it the dispatcher raises `E_TYPE`. A method that **can** tell the operands are inconsistent (a dimension mismatch) throws instead of declining, so a later candidate cannot give a misleading answer.
+A method that cannot handle a lower kind also returns `undefined` (`qty` handles `cplx`, MD13, so it does not decline one); if no candidate handles it the dispatcher raises `E_TYPE`. A method that **can** tell the operands are inconsistent (a dimension mismatch, `E_UNITS`, MD15) throws instead of declining, so a later candidate cannot give a misleading answer.
 
 ### 5.4 Lifting and demotion
 
@@ -312,10 +312,10 @@ A method that cannot handle a lower kind (for example `qty` given a `cplx`, MD13
 
 | Operand | into `rat` | into `cplx` | into `qty` | into `sym` | into `matrix` |
 |---|---|---|---|---|---|
-| `int` | `n/1` | `(n, 0)` | dimensionless value (only for `*`, `/`, `pow`; for `+ -` a mismatch error) | number leaf | scalar for `* /` only; `+ -` decline |
+| `int` | `n/1` | `(n, 0)` | dimensionless value (only for `*`, `/`, `pow`; for `+ -` an `E_UNITS` mismatch) | number leaf | scalar for `* /` only; `+ -` decline |
 | `num` | not a `rat` (the result is `num`, §5.5) | `(x, 0)` as `num` parts | as `int` | number leaf (float coefficient) | as `int` |
 | `rat` | itself | real part | as `int` | leaf | as `int` |
-| `cplx` | not lifted | itself | declines (MD13) | leaf | as `int` |
+| `cplx` | not lifted | itself | as `int`: a dimensionless value that is the `cplx` (MD13) | leaf | as `int` |
 | `qty` | not lifted | not lifted | itself | leaf, folded into the coefficient (§6.3) | as `int`, units kept per cell |
 | `sym` | not lifted | not lifted | not lifted | itself | as `int` (cells become `sym`) |
 
@@ -332,7 +332,7 @@ A method that cannot handle a lower kind (for example `qty` given a `cplx`, MD13
 - Core `/` on two `int`s stays float division (D29, and the bit-identity rule). **Exact division is a word**, `rat:ratio ( a:any b:any -- any )`: the exact quotient of two exact numbers, demoted (`6 3 rat:ratio` is `2`, `1 3 rat:ratio` is `1/3`). This resolves SYMBOLIC.md open question 9; SYMBOLIC.md S10's "`sym:/` is exact on ints" cannot hold, because a plain `int` pair never reaches a method.
 - A function of an exact operand that has no exact result (`sin` of `rat"1/2"`, `sqrt` of `rat"2"`): with `math.mode` = `exact` the method raises `E_RANGE` with `detail.reason = "no exact result"` and a message that names `math:>num` and the `symbolic` pack; with `approx` it returns `num` (MD10). A perfect square returns an exact result in both modes. With the `symbolic` pack the user writes `sym"sqrt(2)"`, which stays symbolic.
 - **`rat` rules as built (M2.1).** `fpow` is the float word: it always gives a `num`, whatever the operands. `pow` takes an `int` exponent only (a `num` base, or a `num` or non-integer `rat` exponent, is `E_TYPE`; `fpow` is the float word); a negative exponent inverts. The limit on a literal's size is the default `maxIntBits`. `atan2(0, 0)` is 0, as the host gives it. **`cplx` as built (M2.2):** `fpow` accepts a `num` base with a `cplx` exponent (and the converse), approximately; `pow` is for an `int` exponent only, so `int` to a `cplx` power and `cplx` to a `num` power through `pow` are `E_TYPE`. `math:arg` and the inverse functions in degree mode: see §6.1 and MD19.
-- `rat` ordering: `<`, `>`, `<=`, `>=` through `compare` against `int`, `num` and `rat`. `cplx` has no order (`E_TYPE`). `qty` orders values of one dimension. `sym` and `matrix` have none.
+- `rat` ordering: `<`, `>`, `<=`, `>=` through `compare` against `int`, `num` and `rat`. `cplx` has no order (`E_TYPE`). `qty` orders values of one dimension; `compare` of quantities with a `cplx` value is `E_TYPE`, as `cplx` is. `sym` and `matrix` have none.
 
 ### 5.6 Limits that belong to the kinds
 
@@ -367,9 +367,15 @@ Notation: `[a, b]` are the operands, deepest first; "candidates" is the list of 
 
 **T4. `qty"1[m]" qty"1[s]" +`** (a dimension error)
 
-Candidates `[qty]`. The `qty` method sees two quantities of different dimension and **throws** `E_TYPE` with `detail.dimension = { left: "L", right: "T" }`. It does not decline, because no other kind could give a correct result. `qty"1[m]" 1 +` throws the same way (a plain number is dimensionless); `qty"1[m]" 2 *` gives `2[m]`.
+Candidates `[qty]`. The `qty` method sees two quantities of different dimension and **throws** `E_UNITS` (MD15) with `detail.dimension = { left: "L", right: "T" }`. It does not decline, because no other kind could give a correct result. `qty"1[m]" 1 +` throws the same way (a plain number is dimensionless); `qty"1[m]" 2 *` gives `2[m]`.
 
-**T5. `cplx"1+i" qty"2[m]" *`**: candidates `[cplx, qty]`. `cplx` declines (a `qty` is above it). `qty` declines (a `cplx` cannot be a quantity's value, MD13). Both decline, so the dispatcher raises `E_TYPE` with `detail.word = "*"` and `detail.actual = "ext{cplx}"`.
+**T5. `cplx"1+i" qty"2[m]" *`** (a complex value in a quantity, MD13)
+
+1. Candidates `[cplx, qty]` (the first `ext` operand is the `cplx`, then the other operand's kind). The `cplx` method is called first: a `qty` is above it in rank (§5.2), so it **declines**.
+2. The `qty` method is called with `[cplx(1, 1), qty(2, {m: 1})]`. It lifts the `cplx` to a dimensionless quantity whose value is `cplx(1, 1)` (the `cplx` becomes the value; its unit record is empty).
+3. For `*` it multiplies the values and combines the exponents. The values go through `ctx.generic("*", [cplx(1, 1), int 2])`: candidates `[cplx]`; the `cplx` method lifts `2` to `(2, 0)` and gives `cplx(2, 2)` (one step charged, §4.2). The exponents are `{}` and `{m: 1}`, so `{m: 1}`.
+4. The result is `qty(cplx(2, 2), {m: 1})`. The unit is not empty, so it does not demote to a number; the value is kept as a `cplx` (a `cplx` with a zero imaginary part would have demoted to its real part first). The viewer shows `(2+2i)[m]`.
+5. For contrast, `cplx"1+i" qty"2[m]" +` is `E_UNITS`: the `cplx` is dimensionless and `2[m]` is not. And `(1+i)[m] (1-i)[m] *` has the value `cplx(2, 0)`, which demotes to the `int` 2, so the result is `2[m^2]`.
 
 ---
 
@@ -425,9 +431,9 @@ Kinds `rat`, `cplx`, `matrix` (§5.1). Written in TypeScript for the kinds and t
 Kind `qty`, kind `unitlib`, and the **unit tables** as data (§7.3). Reference: SYMBOLIC.md §3.8, with the changes below.
 
 - **Name.** The pack is `qty`, its value vocabulary `qty` (internal) and its pipeline vocabulary `quantity`, because core already owns the pipeline vocabulary `units` (§2.2) and a pack cannot define into a core vocabulary. The core `units` ops (text conversion of length, mass and so on) stay as they are; `quantity:convert` is the quantity-aware equivalent.
-- **Representation.** `{ value, unit }` as in §5.1. `value` is `int`, `num` or `rat`. The unit is an exponent record of unit symbols, normalised: equal symbols merge, zero exponents drop, keys sort by code point (D30).
-- **Arithmetic.** `+` and `-` need equal dimensions (the right operand converts to the left's unit); `*`, `/` and `pow` (integer exponent) combine exponents; a dimensionless result demotes to a number; `compare` for equal dimensions. A dimension mismatch is `E_TYPE` with `detail.dimension` (T4). `sqrt` of a quantity halves even exponents, else `E_RANGE`.
-- **Affine units** (degC, degF) are accepted only by `qty:convert`; arithmetic on them is `E_TYPE` (SYMBOLIC.md S12 stands).
+- **Representation.** `{ value, unit }` as in §5.1. `value` is `int`, `num`, `rat` or `cplx` (MD13: impedance `(3+4i)[ohm]`; the part types of a `cplx` value are those of §5.1). The unit is an exponent record of unit symbols, normalised: equal symbols merge, zero exponents drop, keys sort by code point (D30).
+- **Arithmetic.** `+` and `-` need equal dimensions (the right operand converts to the left's unit); `*`, `/` and `pow` (integer exponent) combine exponents; a dimensionless result demotes to a number; `compare` for equal dimensions (a quantity with a `cplx` value has no order: `E_TYPE`, as `cplx`). A dimension mismatch is `E_UNITS` with `detail.dimension` (MD15, T4). The arithmetic on the values goes through `ctx.generic`, so a `cplx` value follows the `cplx` rules (§5.4, §5.5). `sqrt` of a quantity halves even exponents, else `E_RANGE`.
+- **Affine units** (degC, degF) are accepted only by `qty:convert`; arithmetic on them is `E_TYPE` (SYMBOLIC.md S12 stands), and an affine unit with a `cplx` value is `E_TYPE` too.
 - **Tables.** A **unit table** gives, for each unit symbol, its dimension (exponents of the seven SI base dimensions) and an **exact** factor to the SI coherent unit, as a rational. The base table covers SI base and derived units, SI prefixes and the common non-SI units, from the SI brochure and the exact definitions of the international yard and pound (the same sources `units.fth` cites). Standard data tables are allowed (PLAN.md §9 item 19) and each records its source in its file header. Angle units (`rad`, `deg`, `grad`, `turn`) have the one irrational factor, a rational multiple of pi: a conversion to or from `rad` gives a `num` (documented, with vectors).
 - **Constants** are `qty` values named in a `unitlib` section: the SI defining constants are exact; measured constants are exact decimals with their source year in the entry and the uncertainty kept as a field that arithmetic does not propagate.
 - **Words** (internal vocabulary `qty`): `qty:make ( value:any unit:str -- any )`, `qty:convert ( q:any to:str -- any )`, `qty:base ( any -- any )`, `qty:value`, `qty:unit`, `qty:dimension ( any -- str )`, and the `-with` forms that take a `unitlib` (§7). `unitlib:parse`, `unitlib:merge`, `unitlib:base` as in §7.
@@ -632,7 +638,7 @@ Pipelines and shared URLs are untrusted (PLAN.md §1, §5) and a CAS is the clas
 | An option a pipeline sets | validated against the manifest declaration; unknown keys refused (`unknown-option`) | validator issue |
 | A hostile third-party library | explicit values, merged by pure functions under the untrusted limits; a conflicting `fn` is an error, not an override | `E_RANGE` |
 
-Error mapping follows SYMBOLIC.md §6: syntax error to `E_COERCE` (`E_SYNTAX` for a literal), domain error to `E_RANGE` or `E_DIV_ZERO`, "no closed form" and "no exact result" to `E_RANGE` with `detail.reason`, a dimension mismatch to `E_TYPE` with `detail.dimension`. **As built, a matrix shape mismatch is `E_RANGE` with `detail.shape` (`{ left, right }` as `[rows, cols]`) and `detail.reason = "shape mismatch"`**; MD15 stays open, and if it is decided for a dedicated code the shape mismatch moves with it. All `E_LIMIT_*` are uncatchable by `try` (D19).
+Error mapping follows SYMBOLIC.md §6: syntax error to `E_COERCE` (`E_SYNTAX` for a literal), domain error to `E_RANGE` or `E_DIV_ZERO`, "no closed form" and "no exact result" to `E_RANGE` with `detail.reason`, a dimension mismatch to `E_UNITS` with `detail.dimension` (MD15, decided 2026-12-21; LANGUAGE-0.3.md §15.1). **A matrix shape mismatch stays `E_RANGE` with `detail.shape` (`{ left, right }` as `[rows, cols]`) and `detail.reason = "shape mismatch"`**; MD15 does not cover it. All `E_LIMIT_*` are uncatchable by `try` (D19).
 
 ---
 
@@ -707,7 +713,7 @@ M2.0 writes the manifest with **all** kinds, vocabularies and the `calc` ops dec
 |---|---|---|---|---|---|
 | M3.0 | Skeleton: manifest (requires `math`), entries, budget | `packs/qty/manifest.json`, `package.json`, `src/worker.ts`, `src/page.ts`, tests | Gate M2 | So | loads with the `math` closure |
 | M3.1 | `unitlib` kind: text grammar, parse, merge, hash, limits; base table: SI base and derived units, prefixes, common non-SI units, exact factors with the source cited | `src/kinds/unitlib/*`, `src/tables/*`, tests | M3.0 | So | merge conflicts detected; every factor checked against its definition |
-| M3.2 | `qty` kind: payload, unit exponent record, methods, `convert`, `base`, affine units, angle rule, `compare` | `src/kinds/qty/*`, `src/prims/qty.ts`, `vocab/qty.fth`, tests | M3.1 | So | T4; dimension errors; conversion round trip; dimensionless demotion |
+| M3.2 | `qty` kind: payload, unit exponent record, methods, `convert`, `base`, affine units, angle rule, `compare` | `src/kinds/qty/*`, `src/prims/qty.ts`, `vocab/qty.fth`, tests | M3.1 | So | T4 (`E_UNITS`) and T5 (a `cplx` value); dimension errors; conversion round trip; dimensionless demotion; complex values |
 | M3.3 | Pipeline ops `quantity:*` and vectors | `vocab/quantity.fth`, `vocab/quantity.test.json` | M3.2 | Ha | vectors pass in Node and in the browser |
 | M3.4 | Base constants section (SI defining constants, selected measured constants with source year) | `src/tables/constants.unitlib`, tests | M3.1 | Ha | each value checked against its source; none from a calculator's ROM |
 
@@ -800,13 +806,13 @@ What stands from SYMBOLIC.md: the representation (§3.2), canonical form C1 as C
 | S20 | Named, tightened limits; iterative walkers | **Stands** (§10) |
 | S21 | Output is text; 2-D layout is text; no MathML | **Stands** (MD17) |
 
-**Open questions of SYMBOLIC.md §9:** Q1 (own CAS or npm) carried as MD14. Q2 (MathML) closed by S21, reopenable (MD17). Q3 (is B2 needed) answered: yes, T37. Q4 (angle) answered (S14 row). Q5 (branch cuts) carried as MD8. Q6 (matrices) carried as MD7. Q7 (property-test library) carried to M2.0 and M4.0. Q8 (`E_UNITS`) carried as MD15. Q9 (exact `/`) answered (§5.5). Q10 (how much integration) becomes the scope of M5.1. Q11 (conditions on solutions) carried as MD9.
+**Open questions of SYMBOLIC.md §9:** Q1 (own CAS or npm) carried as MD14. Q2 (MathML) closed by S21, reopenable (MD17). Q3 (is B2 needed) answered: yes, T37. Q4 (angle) answered (S14 row). Q5 (branch cuts) carried as MD8. Q6 (matrices) carried as MD7. Q7 (property-test library) carried to M2.0 and M4.0. Q8 (`E_UNITS`) decided as MD15 (a new code). Q9 (exact `/`) answered (§5.5). Q10 (how much integration) becomes the scope of M5.1. Q11 (conditions on solutions) carried as MD9.
 
 ---
 
 ## 14. Decisions and open questions
 
-MD1 to MD6 were decided at Gate M0 on 2026-12-21: the owner accepted each as recommended (marked under each heading; the options and reasoning are kept as the record). MD7 and MD8 were decided at Gate M2 on 2026-12-21, and MD19 (the angle unit of results) was added and decided then. MD9 to MD18 are still **proposed**: the further questions this specification found.
+MD1 to MD6 were decided at Gate M0 on 2026-12-21: the owner accepted each as recommended (marked under each heading; the options and reasoning are kept as the record). MD7 and MD8 were decided at Gate M2 on 2026-12-21, and MD19 (the angle unit of results) was added and decided then. MD11, MD13 and MD15 were decided by the owner on 2026-12-21 (work package M1.6). The rest (MD9, MD10, MD12, MD14, MD16 to MD18) are still **proposed**: the further questions this specification found.
 
 ### MD1. Resume symbolic and math now, superseding T56
 
@@ -884,7 +890,9 @@ Principal values for `sqrt`, `ln`, `pow`, `asin`, `acos`, `atan` and the hyperbo
 
 ### MD11. Where the packs live
 
-**Proposed:** kernel packs in this repository's `packs/` (they move with `packages/lang`); topic packs in `DarkCollective/forge-packs` (PQ16). Alternative: everything in `forge-packs`. Needs the owner's confirmation because PLAN.md §9 item 22 names only the eight existing packs.
+**Decided (owner, 2026-12-21): kernels here, topics in forge-packs (as recommended).** The kernel packs (`math`, `qty`, `symbolic`) live in this repository's `packs/`; topic packs live in `DarkCollective/forge-packs` with the existing eight.
+
+Kernel packs in this repository's `packs/` (they move with `packages/lang`); topic packs in `DarkCollective/forge-packs` (PQ16). Alternative: everything in `forge-packs`. Needed the owner's confirmation because PLAN.md §9 item 22 names only the eight existing packs.
 
 ### MD12. FL-level mode setting
 
@@ -892,7 +900,9 @@ Principal values for `sqrt`, `ln`, `pow`, `asin`, `acos`, `atan` and the hyperbo
 
 ### MD13. Complex quantities
 
-`qty` holds `int`, `num` or `rat`. Impedance and phasors want `(3+4i)[ohm]`. **Proposed:** not in v1; the order allows adding it later by letting `qty` hold `cplx` (`cplx < qty`), with no change to the other packs. Alternative: allow now (every `qty` method handles `cplx` values).
+**Decided (owner, 2026-12-21): allow now.** A `qty` value may be `int`, `num`, `rat` or `cplx` (impedance `(3+4i)[ohm]`). Every `qty` method handles `cplx` values by going through `ctx.generic`; `cplx` still declines when a higher-ranked operand is present, and `qty` lifts a `cplx` operand to a dimensionless quantity whose value is that `cplx` (T5). An affine unit with a `cplx` value, and the order of complex quantities, are `E_TYPE`.
+
+`qty` held `int`, `num` or `rat`. Impedance and phasors want `(3+4i)[ohm]`. Proposed: not in v1; the order allows adding it later by letting `qty` hold `cplx` (`cplx < qty`), with no change to the other packs. Alternative: allow now (every `qty` method handles `cplx` values).
 
 ### MD14. Hand-written kernel or an npm library
 
@@ -900,7 +910,9 @@ SYMBOLIC.md Q1, with its 2026-12-08 correction: npm dependencies are allowed in 
 
 ### MD15. A dedicated error code for dimension mismatch
 
-`E_UNITS`, or `E_TYPE` with `detail.dimension` (proposed; no new code, as SYMBOLIC.md Q8). A new code is a language change and would be added in M1 if wanted.
+**Decided (owner, 2026-12-21): a new code, `E_UNITS`.** A dimension mismatch between quantities (`2[m] 3[s] +`) raises `E_UNITS` with `detail.dimension` (the two dimensions); it is catchable like `E_TYPE`. Added to `packages/lang` by work package M1.6 (LANGUAGE-0.3.md §15.1). A matrix shape mismatch stays `E_RANGE` with `detail.shape`.
+
+`E_UNITS`, or `E_TYPE` with `detail.dimension` (proposed: no new code, as SYMBOLIC.md Q8). A new code is a language change and would be added in M1 if wanted.
 
 ### MD16. Pack verbs: a `verbs` table, or core words
 

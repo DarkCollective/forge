@@ -161,7 +161,7 @@ L9b is the only item that must wait for the boundary. Everything else may merge 
 
 **Corpus numbers.** The numbers are those that TOOLKIT §2.5 and §11 cite (1,853 colon words; 237 `choice{}` headers with 116 distinct lists; 234 else-if chains, 96 of them at depth 3 or more; 12 `try` uses; 101 zero-input constants, 22 of which rebuild tables; 106 `VARIABLE`s, 89 in five machine simulations; 119 primitives; TEA 478 steps per byte, SHA-1 186; 4,488 vectors; 161 `.fth` files). **Where this file measured something new it says so**, with the command. Two of the TOOLKIT numbers are older than the tree: `packages/ops/README.md` now counts 7,302 vectors in 201 vocabularies and the vocabulary directory holds 208 `.fth` files. Work package L1 (`npm run corpus-stats -w @forge/ops`) fixes the baseline before the sweep. This file does not repeat the newer numbers except in section 14, where they decide a count.
 
-**Writing a rule.** MUST, MUST NOT, SHOULD and MAY are used as in LANGUAGE.md. "Error `E_X`" means a `ForgeError` with that code. **This wave adds no error code**: the list stays at the 34 codes of LANGUAGE.md §11.1 (decision D68 is the precedent: a case that needs a reason uses `detail.reason`).
+**Writing a rule.** MUST, MUST NOT, SHOULD and MAY are used as in LANGUAGE.md. "Error `E_X`" means a `ForgeError` with that code. **This wave adds one error code, `E_UNITS`** (section 15.1, MATH.md MD15): the list is the 34 codes of LANGUAGE.md §11.1 and `E_UNITS`, 35 in all. Apart from that one, a case that needs a reason uses `detail.reason` (decision D68 is the precedent).
 
 **Conformance cases.** The cases are numbered **C401 to C594**. The numbers C347 to C400 are left free for corrections to v0.2. Each is a fenced block with the info string `fl-proposed` while its feature does not exist, and the harness ignores it (LANGUAGE.md §16.1). The package that implements a feature flips its blocks to `fl-test` and moves them into LANGUAGE.md §16 with their numbers; the numbers do not change. **No block has been run**, because none of the features exists. The expected output of each follows from the rules of its section; the implementing package corrects a block if the rule and the block disagree and says so in its report. The blocks that use only v0.2 behaviour (C573 and, for its output format, C591) were checked against the v0.2 code on 2026-11-23.
 
@@ -791,7 +791,7 @@ The table follows X0 §7. "Source-breaking" is the third word of section 3.
 | `types.ts` | `WordDiscovery` | adds `friends?`, `kernel?` | additive |
 | `types.ts` | `Instruction`, `Opcode`, `IntrinsicName` | adds `recClose`, `aop` (the five array intrinsics); `IntrinsicName` adds `aget aset! apush! alen freeze` | source-breaking |
 | `types.ts` | `RunOptions` | adds `kernels?` (conditional on L0) | additive |
-| `types.ts` | `ErrorCode` | **no change** (34 codes) | |
+| `types.ts` | `ErrorCode` | adds `"E_UNITS"` (35 codes; section 15.1) | source-breaking for a `Record<ErrorCode, …>` |
 | `ext.ts` (new) | `ExtKind`, `ExtMethods`, `GenericWord`, `registerExtKind`, `getExtKind`, `listExtKinds`, `ext`, `registerLiteralTag`, `getLiteralTag`, `listLiteralTags`, `kindConformance` | new exports | additive |
 | `index.ts` | the exports above; `FORGE_LANG_VERSION` `"0.3.0"` (at L12) | | additive |
 | `values.ts` | `equals`, `repr`, `display`, `sizeOf`, `validate`, `coerceTracked` | an `ext` branch each; `coerceTracked` takes the kind | additive |
@@ -803,6 +803,20 @@ The table follows X0 §7. "Source-breaking" is the third word of section 3.
 | `runtime.ts` | `call` applies defaults; `warm` unchanged | | additive in effect |
 | `test/conformance/parse.ts` | `TAG_TABLE: Record<Tag, true>` adds `ext` | | test-only, forced |
 | `RESERVED_WORDS` | adds `DEFER:` | | additive (not a valid name) |
+
+### 15.1 The error code `E_UNITS`
+
+Added by work package M1.6 (MATH.md MD15, owner decision of 2026-12-21). It is the one error code of v0.3, placed after `E_RANGE` in the `run` group of `ErrorCode`, `CODE_TABLE` and the conformance `parse.ts`.
+
+| Code | When | `detail` |
+|------|------|----------|
+| `E_UNITS` | a dimension mismatch between quantities, raised by a pack method (`2[m] 3[s] +`); the language itself never raises it | `dimension`: the two dimensions |
+
+- **Catchable.** `try` catches it like `E_TYPE` (§8: every code except `E_ABORTED`, `E_LIMIT_*`, `E_INTERNAL` and `E_FORBIDDEN`). `isCatchable` needed no change; the catchable count is 24.
+- **Transport.** A run reports it as any other code: `code`, `message` and `detail` reach `RunResult.error` and, in a pipeline, the worker's `BakeError` unchanged.
+- **Hash and catalogue.** No word hash and no catalogue entry changes: a word's hash covers its source text and effect, not the code list.
+- **Not covered.** A matrix shape mismatch stays `E_RANGE` with `detail.shape` (MATH.md §6); a unit that is unknown is `E_COERCE`.
+- Tests: `src/units-code.test.ts` (a toy kind throws it; `try` catches it), `src/errors.test.ts` (the list of 35 and the catchable set), `packages/worker/src/core.faults.test.ts` (the transport).
 
 Outside `packages/lang` the forced one-line cases are those of X0 §7: `packages/ops/src/types.ts` (`UI_PARAM_TYPES`), `packages/recipe/src/validate.ts`, `packages/worker/src/{types,render}.ts` and `apps/web/src/{ops/fit.ts,bake/format.ts,io/output-model.ts}`.
 
