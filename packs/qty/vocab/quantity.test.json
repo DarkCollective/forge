@@ -1,0 +1,1248 @@
+[
+  {
+    "name": "5280 feet is one mile",
+    "ref": "1 mi = 5280 ft by definition (1 ft = 0.3048 m, 1 mi = 1609.344 m)",
+    "op": "quantity:convert",
+    "params": {
+      "to": "mi"
+    },
+    "input": {
+      "value": "5280[ft]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1[mi]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Feet to miles",
+      "note": "The conversion is exact, so a whole number of miles prints as a whole number."
+    }
+  },
+  {
+    "name": "100 degC is 212 degF",
+    "ref": "K = degC + 273.15 = (degF - 32) * 5/9 + 273.15, so 100 degC = 373.15 K = 212 degF",
+    "op": "quantity:convert",
+    "params": {
+      "to": "degF"
+    },
+    "input": {
+      "value": "100[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "212[degF]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Celsius to Fahrenheit",
+      "note": "An offset unit is handled exactly: degC and degF are accepted by convert and base, and by no arithmetic."
+    }
+  },
+  {
+    "name": "32 degF is 0 degC",
+    "ref": "freezing point of water: 32 degF = 0 degC",
+    "op": "quantity:convert",
+    "params": {
+      "to": "degC"
+    },
+    "input": {
+      "value": "32[degF]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0[degC]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "0 degC in kelvin, as a fraction",
+    "ref": "273.15 K = 27315/100 = 5463/20",
+    "op": "quantity:convert",
+    "params": {
+      "to": "K"
+    },
+    "input": {
+      "value": "0[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "5463/20[K]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "0 degC in kelvin, as a decimal",
+    "ref": "273.15 K",
+    "op": "quantity:convert",
+    "params": {
+      "to": "K",
+      "as": "decimal"
+    },
+    "input": {
+      "value": "0[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "273.15[K]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "one mile in metres, exact",
+    "ref": "1 mi = 1609.344 m = 1609344/1000 = 201168/125",
+    "op": "quantity:convert",
+    "params": {
+      "to": "m"
+    },
+    "input": {
+      "value": "1[mi]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "201168/125[m]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "one mile in metres, as a decimal",
+    "ref": "1 mi = 1609.344 m exactly",
+    "op": "quantity:convert",
+    "params": {
+      "to": "m",
+      "as": "decimal"
+    },
+    "input": {
+      "value": "1[mi]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1609.344[m]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Miles to kilometres as decimals",
+      "note": "as: decimal prints the value as a decimal number instead of a fraction."
+    }
+  },
+  {
+    "name": "one mile in kilometres is a fraction",
+    "ref": "1609.344 m = 1.609344 km = 1609344/1000000 = 25146/15625",
+    "op": "quantity:convert",
+    "params": {
+      "to": "km"
+    },
+    "input": {
+      "value": "1[mi]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "25146/15625[km]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "one pound in kilograms",
+    "ref": "1 lb = 0.45359237 kg exactly (international pound)",
+    "op": "quantity:convert",
+    "params": {
+      "to": "kg",
+      "as": "decimal"
+    },
+    "input": {
+      "value": "1[lb]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.45359237[kg]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "one pound in kilograms, exact",
+    "ref": "0.45359237 = 45359237/100000000",
+    "op": "quantity:convert",
+    "params": {
+      "to": "kg"
+    },
+    "input": {
+      "value": "1[lb]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "45359237/100000000[kg]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "36 km/h is 10 m/s",
+    "ref": "36 km/h = 36000 m / 3600 s = 10 m/s",
+    "op": "quantity:convert",
+    "params": {
+      "to": "m/s"
+    },
+    "input": {
+      "value": "36[km/h]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "10[m/s]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "one hour in seconds",
+    "ref": "1 h = 3600 s",
+    "op": "quantity:convert",
+    "params": {
+      "to": "s"
+    },
+    "input": {
+      "value": "1[h]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3600[s]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a quantity with a fraction value",
+    "ref": "1/2 h = 30 min",
+    "op": "quantity:convert",
+    "params": {
+      "to": "min"
+    },
+    "input": {
+      "value": "1/2[h]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "30[min]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a decimal value",
+    "ref": "1.5 km = 1500 m; a decimal value is a num, so the result is a decimal",
+    "op": "quantity:convert",
+    "params": {
+      "to": "m"
+    },
+    "input": {
+      "value": "1.5[km]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1500.0[m]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "ninety degrees in radians is a decimal",
+    "ref": "pi/2 = 1.5707963267948966 (the factor has a power of pi)",
+    "op": "quantity:convert",
+    "params": {
+      "to": "rad"
+    },
+    "input": {
+      "value": "90[deg]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.5707963267948966[rad]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "degrees to gradians stay exact",
+    "ref": "90 deg = 100 grad (360 deg = 400 grad)",
+    "op": "quantity:convert",
+    "params": {
+      "to": "grad"
+    },
+    "input": {
+      "value": "90[deg]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "100[grad]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a complex value converts both parts",
+    "ref": "3+4i ohm = 3000+4000i mohm",
+    "op": "quantity:convert",
+    "params": {
+      "to": "mohm"
+    },
+    "input": {
+      "value": "(3+4i)[ohm]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "(3000+4000i)[mohm]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a negative temperature",
+    "ref": "-40 degC = -40 degF",
+    "op": "quantity:convert",
+    "params": {
+      "to": "degF"
+    },
+    "input": {
+      "value": "-40[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-40[degF]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the dimensions must agree",
+    "ref": "a length is not a time",
+    "op": "quantity:convert",
+    "params": {
+      "to": "s"
+    },
+    "input": {
+      "value": "3[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_UNITS"
+    }
+  },
+  {
+    "name": "a temperature is not a length",
+    "ref": "K and m have different dimensions",
+    "op": "quantity:convert",
+    "params": {
+      "to": "m"
+    },
+    "input": {
+      "value": "3[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_UNITS"
+    }
+  },
+  {
+    "name": "the space form is not a quantity",
+    "ref": "a quantity is written 2[m], with brackets",
+    "op": "quantity:convert",
+    "params": {
+      "to": "m"
+    },
+    "input": {
+      "value": "2 m",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a bare number is not a quantity",
+    "ref": "write 5[1] for a number with no unit",
+    "op": "quantity:convert",
+    "params": {
+      "to": "m"
+    },
+    "input": {
+      "value": "5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "an unknown unit in the data",
+    "ref": "furlong is not in the base library",
+    "op": "quantity:convert",
+    "params": {
+      "to": "m"
+    },
+    "input": {
+      "value": "2[furlong]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "an unknown target unit",
+    "ref": "no such unit",
+    "op": "quantity:convert",
+    "params": {
+      "to": "furlongs"
+    },
+    "input": {
+      "value": "2[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "an offset unit with a complex value",
+    "ref": "a complex temperature has no meaning",
+    "op": "quantity:convert",
+    "params": {
+      "to": "K"
+    },
+    "input": {
+      "value": "(1+2i)[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "kilometres per hour in SI",
+    "ref": "1 km/h = 1000 m / 3600 s = 5/18 m/s",
+    "op": "quantity:base",
+    "params": {},
+    "input": {
+      "value": "1[km/h]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "5/18[m/s]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Speed in SI units",
+      "note": "base writes a quantity in the coherent SI unit of its dimension."
+    }
+  },
+  {
+    "name": "kilometres per hour as a decimal",
+    "ref": "5/18 = 0.2777777777777778",
+    "op": "quantity:base",
+    "params": {
+      "as": "decimal"
+    },
+    "input": {
+      "value": "1[km/h]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.2777777777777778[m/s]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "100 degC in kelvin",
+    "ref": "373.15 K = 7463/20",
+    "op": "quantity:base",
+    "params": {},
+    "input": {
+      "value": "100[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "7463/20[K]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "100 degC in kelvin as a decimal",
+    "ref": "373.15 K",
+    "op": "quantity:base",
+    "params": {
+      "as": "decimal"
+    },
+    "input": {
+      "value": "100[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "373.15[K]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "two feet in metres",
+    "ref": "2 ft = 0.6096 m = 381/625",
+    "op": "quantity:base",
+    "params": {},
+    "input": {
+      "value": "2[ft]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "381/625[m]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a derived unit in base units",
+    "ref": "1 N = 1 kg*m/s^2",
+    "op": "quantity:base",
+    "params": {},
+    "input": {
+      "value": "1[N]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1[kg*m/s^2]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a watt hour in joules",
+    "ref": "1 Wh = 1 W * 3600 s = 3600 J = 3600 kg*m^2/s^2",
+    "op": "quantity:base",
+    "params": {},
+    "input": {
+      "value": "1[Wh]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3600[kg*m^2/s^2]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an angle in degrees is a plain number",
+    "ref": "90 deg = pi/2 rad = 1.5707963267948966",
+    "op": "quantity:base",
+    "params": {},
+    "input": {
+      "value": "90[deg]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.5707963267948966",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a pressure",
+    "ref": "1 atm = 101325 Pa = 101325 kg/(m*s^2)",
+    "op": "quantity:base",
+    "params": {},
+    "input": {
+      "value": "1[atm]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "101325[kg/m/s^2]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "base of an unparsable text",
+    "ref": "not a quantity",
+    "op": "quantity:base",
+    "params": {},
+    "input": {
+      "value": "hello",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "base of a number with no unit text",
+    "ref": "5 is not a quantity",
+    "op": "quantity:base",
+    "params": {},
+    "input": {
+      "value": "5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "add in the unit of the left operand",
+    "ref": "1 km + 500 m = 1.5 km",
+    "op": "quantity:arith",
+    "params": {
+      "b": "500[m]",
+      "op": "add"
+    },
+    "input": {
+      "value": "1[km]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3/2[km]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Add lengths in different units",
+      "note": "The sum is in the unit of the first quantity; dimensions that differ are E_UNITS."
+    }
+  },
+  {
+    "name": "subtract",
+    "ref": "1 km - 500 m = 0.5 km",
+    "op": "quantity:arith",
+    "params": {
+      "b": "500[m]",
+      "op": "sub"
+    },
+    "input": {
+      "value": "1[km]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1/2[km]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "add is the default",
+    "ref": "the op defaults to add",
+    "op": "quantity:arith",
+    "params": {
+      "b": "2[m]"
+    },
+    "input": {
+      "value": "1[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3[m]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "multiply combines the units",
+    "ref": "2 m * 3 s = 6 m*s",
+    "op": "quantity:arith",
+    "params": {
+      "b": "3[s]",
+      "op": "mul"
+    },
+    "input": {
+      "value": "2[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "6[m*s]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "multiply never merges prefixes",
+    "ref": "2 m * 3 km = 6 km*m",
+    "op": "quantity:arith",
+    "params": {
+      "b": "3[km]",
+      "op": "mul"
+    },
+    "input": {
+      "value": "2[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "6[km*m]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "divide combines the units",
+    "ref": "6 m / 2 s = 3 m/s",
+    "op": "quantity:arith",
+    "params": {
+      "b": "2[s]",
+      "op": "div"
+    },
+    "input": {
+      "value": "6[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3[m/s]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an exact quotient is a fraction",
+    "ref": "1 m / 3 s = 1/3 m/s",
+    "op": "quantity:arith",
+    "params": {
+      "b": "3[s]",
+      "op": "div"
+    },
+    "input": {
+      "value": "1[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1/3[m/s]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an exact quotient as a decimal",
+    "ref": "1/3 = 0.3333333333333333",
+    "op": "quantity:arith",
+    "params": {
+      "b": "3[s]",
+      "op": "div",
+      "as": "decimal"
+    },
+    "input": {
+      "value": "1[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.3333333333333333[m/s]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a quotient with no dimension is a number",
+    "ref": "2 m / 3 km = 2/3000 = 1/1500",
+    "op": "quantity:arith",
+    "params": {
+      "b": "3[km]",
+      "op": "div"
+    },
+    "input": {
+      "value": "2[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1/1500",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "equal quantities divide to one",
+    "ref": "2 m / 2 m = 1",
+    "op": "quantity:arith",
+    "params": {
+      "b": "2[m]",
+      "op": "div"
+    },
+    "input": {
+      "value": "2[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "force from mass and acceleration",
+    "ref": "5 kg * 2 m/s^2 = 10 kg*m/s^2",
+    "op": "quantity:arith",
+    "params": {
+      "b": "2[m/s^2]",
+      "op": "mul"
+    },
+    "input": {
+      "value": "5[kg]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "10[kg*m/s^2]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a complex value multiplies",
+    "ref": "(3+4i) ohm * 2 A = (6+8i) A*ohm",
+    "op": "quantity:arith",
+    "params": {
+      "b": "2[A]",
+      "op": "mul"
+    },
+    "input": {
+      "value": "(3+4i)[ohm]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "(6+8i)[A*ohm]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a complex sum",
+    "ref": "(3+4i) + (1-2i) = 4+2i ohm",
+    "op": "quantity:arith",
+    "params": {
+      "b": "(1-2i)[ohm]",
+      "op": "add"
+    },
+    "input": {
+      "value": "(3+4i)[ohm]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "(4+2i)[ohm]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "adding a length and a time",
+    "ref": "dimensions L and T differ",
+    "op": "quantity:arith",
+    "params": {
+      "b": "3[s]",
+      "op": "add"
+    },
+    "input": {
+      "value": "3[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_UNITS"
+    }
+  },
+  {
+    "name": "subtracting a length and a time",
+    "ref": "dimensions L and T differ",
+    "op": "quantity:arith",
+    "params": {
+      "b": "3[s]",
+      "op": "sub"
+    },
+    "input": {
+      "value": "3[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_UNITS"
+    }
+  },
+  {
+    "name": "division by zero",
+    "ref": "6 m / 0 s",
+    "op": "quantity:arith",
+    "params": {
+      "b": "0[s]",
+      "op": "div"
+    },
+    "input": {
+      "value": "6[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_DIV_ZERO"
+    }
+  },
+  {
+    "name": "arithmetic on a temperature is refused",
+    "ref": "degC is an offset unit: convert it first",
+    "op": "quantity:arith",
+    "params": {
+      "b": "5[degC]",
+      "op": "add"
+    },
+    "input": {
+      "value": "1[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
+  },
+  {
+    "name": "the second operand is not a quantity",
+    "ref": "2 m is not bracket form",
+    "op": "quantity:arith",
+    "params": {
+      "b": "2 m",
+      "op": "add"
+    },
+    "input": {
+      "value": "1[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "the first operand is not a quantity",
+    "ref": "no brackets",
+    "op": "quantity:arith",
+    "params": {
+      "b": "2[m]",
+      "op": "add"
+    },
+    "input": {
+      "value": "1 m",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "acceleration",
+    "ref": "m/s^2 is L T^-2",
+    "op": "quantity:dimension",
+    "params": {},
+    "input": {
+      "value": "9.81[m/s^2]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "L T^-2",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "What does a quantity measure",
+      "note": "dimension writes the exponents of the seven SI base dimensions, L M T I Th N J."
+    }
+  },
+  {
+    "name": "force",
+    "ref": "N = kg*m/s^2 is L M T^-2",
+    "op": "quantity:dimension",
+    "params": {},
+    "input": {
+      "value": "2[N]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "L M T^-2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a number with no unit",
+    "ref": "dimension 1",
+    "op": "quantity:dimension",
+    "params": {},
+    "input": {
+      "value": "5[1]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an angle has no dimension",
+    "ref": "rad is dimensionless",
+    "op": "quantity:dimension",
+    "params": {},
+    "input": {
+      "value": "1[rad]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a temperature",
+    "ref": "K is Th",
+    "op": "quantity:dimension",
+    "params": {},
+    "input": {
+      "value": "3[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Th",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a surrounding line break is ignored",
+    "ref": "pipeline text often ends with a newline",
+    "op": "quantity:dimension",
+    "params": {},
+    "input": {
+      "value": "2[m]\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "L",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "dimension of text that is not a quantity",
+    "ref": "no brackets",
+    "op": "quantity:dimension",
+    "params": {},
+    "input": {
+      "value": "2 m",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a compound unit is canonical",
+    "ref": "m*kg/s^2 is written kg*m/s^2 (sorted)",
+    "op": "quantity:unit",
+    "params": {},
+    "input": {
+      "value": "2[m*kg/s^2]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "kg*m/s^2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a plain number has the unit 1",
+    "ref": "the unit of 5[1] is 1",
+    "op": "quantity:unit",
+    "params": {},
+    "input": {
+      "value": "5[1]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a unit with a prefix keeps its symbol",
+    "ref": "km is not changed to m",
+    "op": "quantity:unit",
+    "params": {},
+    "input": {
+      "value": "3[km/h]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "km/h",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "unit of text that is not a quantity",
+    "ref": "no brackets",
+    "op": "quantity:unit",
+    "params": {},
+    "input": {
+      "value": "3 km",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a decimal value",
+    "ref": "the number before the bracket",
+    "op": "quantity:value",
+    "params": {},
+    "input": {
+      "value": "9.81[m/s^2]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "9.81",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "The number of a quantity",
+      "note": "value does not convert: it is the number as written, in the quantity's own unit."
+    }
+  },
+  {
+    "name": "a fraction value",
+    "ref": "1/3 is kept exact",
+    "op": "quantity:value",
+    "params": {},
+    "input": {
+      "value": "1/3[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1/3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a complex value",
+    "ref": "the number of an impedance",
+    "op": "quantity:value",
+    "params": {},
+    "input": {
+      "value": "(3+4i)[ohm]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3+4i",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the value is not converted",
+    "ref": "3 km has the value 3",
+    "op": "quantity:value",
+    "params": {},
+    "input": {
+      "value": "3[km]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "value of text that is not a quantity",
+    "ref": "no brackets",
+    "op": "quantity:value",
+    "params": {},
+    "input": {
+      "value": "3",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "the speed of light is exact",
+    "ref": "c = 299792458 m/s (SI defining constant)",
+    "op": "quantity:constant",
+    "params": {},
+    "input": {
+      "value": "c0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "299792458[m/s]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A physical constant",
+      "note": "A measured constant has a second line with its year and its standard uncertainty."
+    }
+  },
+  {
+    "name": "the Planck constant is exact",
+    "ref": "h = 6.62607015e-34 J*s (SI defining constant)",
+    "op": "quantity:constant",
+    "params": {},
+    "input": {
+      "value": "h_P",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "6.62607015e-34[J*s]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the Boltzmann constant",
+    "ref": "k = 1.380649e-23 J/K (SI defining constant)",
+    "op": "quantity:constant",
+    "params": {},
+    "input": {
+      "value": "k_B",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.380649e-23[J/K]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "standard gravity",
+    "ref": "g_n = 9.80665 m/s^2 by convention (CGPM 1901)",
+    "op": "quantity:constant",
+    "params": {},
+    "input": {
+      "value": "g_n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "9.80665[m/s^2]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a measured constant has its year and uncertainty",
+    "ref": "CODATA 2022: G = 6.67430e-11 m^3/(kg*s^2), u = 1.5e-15",
+    "op": "quantity:constant",
+    "params": {},
+    "input": {
+      "value": "G_N",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "6.6743e-11[m^3/kg/s^2]\nyear=2022, u=1.5e-15[m^3/kg/s^2]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the fine-structure constant has no unit",
+    "ref": "CODATA 2022: alpha = 7.2973525643e-3, u = 1.1e-12",
+    "op": "quantity:constant",
+    "params": {},
+    "input": {
+      "value": "alpha",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.0072973525643\nyear=2022, u=1.1e-12",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a surrounding line break is ignored in the name",
+    "ref": "pipeline text often ends with a newline",
+    "op": "quantity:constant",
+    "params": {},
+    "input": {
+      "value": "c0\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "299792458[m/s]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an unknown constant",
+    "ref": "there is no constant zz",
+    "op": "quantity:constant",
+    "params": {},
+    "input": {
+      "value": "zz",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "a unit is not a constant",
+    "ref": "m is a unit, not a constant",
+    "op": "quantity:constant",
+    "params": {},
+    "input": {
+      "value": "m",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  }
+]

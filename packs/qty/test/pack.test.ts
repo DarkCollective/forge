@@ -223,13 +223,17 @@ describe("the pack through the real loader and baker core, in node", () => {
     }
   });
 
-  test("quantity, the one public vocabulary, holds no op yet (M3.3 adds them)", async () => {
+  test("quantity, the one public vocabulary, holds the seven ops of M3.3", async () => {
     const bundle = await loaderOver(entry()).loadBundle("all", ["math", "qty"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["quantity"],
       warn: () => undefined,
     });
-    expect(catalogue.ops).toEqual([]);
+    expect(catalogue.ops.map((o) => o.qname).sort()).toEqual(
+      ["arith", "base", "constant", "convert", "dimension", "unit", "value"].map(
+        (n) => `quantity:${n}`,
+      ),
+    );
   });
 
   test("kind-registered: the worker entry registers exactly the kinds and tags of the manifest", async () => {
