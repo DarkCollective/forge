@@ -1,0 +1,36 @@
+{
+  "$schema": "../../packages/packs/src/manifest.schema.json",
+  "format": 1,
+  "id": "symbolic",
+  "name": "Symbolic",
+  "summary": "Algebraic expressions with unknowns, and libraries of rewrite rules.",
+  "description": "The symbolic kernel: algebraic expressions as a kind with a canonical form, evaluation, substitution, collecting, expanding and simplifying, and libraries of rewrite rules and function definitions as values. Builds on the math and qty packs.",
+  "version": "0.1.0",
+  "channel": "internal",
+  "licence": "Apache-2.0",
+  "requires": { "packApi": 1, "packs": ["math", "qty"] },
+  "vocabularies": [
+    { "name": "sym", "internal": true },
+    { "name": "symlib", "internal": true },
+    { "name": "algebra" }
+  ],
+  "kinds": [
+    {
+      "name": "sym",
+      "label": "algebraic expression",
+      "viewer": false,
+      "paramHelper": false,
+      "tag": "sym"
+    },
+    {
+      "name": "symlib",
+      "label": "rule library",
+      "viewer": false,
+      "paramHelper": false,
+      "tag": "symlib"
+    }
+  ],
+  "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
+  "capabilities": { "effects": [] },
+  "budget": { "total": 60000, "worker": 58000, "page": 2000 }
+}
