@@ -632,10 +632,85 @@ sinc(?u) -> (?u*cos(?u) - sin(?u))/?u^2
 | `simplify` | `i^-4 -> 1` | i^-4 = 1 |
 | `simplify` | `i^?n -> i^(?n-4) if int?(?n) and gt(?n, 4)` | i^n = i^(n-4) |
 | `simplify` | `i^?n -> i^(?n+4) if int?(?n) and lt(?n, -4)` | i^n = i^(n+4) |
+| `simplify` | `sin(pi/6) -> 1/2` | sin(pi/6) = 1/2 |
+| `simplify` | `sin(pi/4) -> sqrt(2)/2` | sin(pi/4) = sqrt(2)/2 |
+| `simplify` | `sin(pi/3) -> sqrt(3)/2` | sin(pi/3) = sqrt(3)/2 |
+| `simplify` | `sin(2*pi/3) -> sqrt(3)/2` | sin(2 pi/3) = sqrt(3)/2 |
+| `simplify` | `sin(3*pi/4) -> sqrt(2)/2` | sin(3 pi/4) = sqrt(2)/2 |
+| `simplify` | `sin(5*pi/6) -> 1/2` | sin(5 pi/6) = 1/2 |
+| `simplify` | `sin(3*pi/2) -> -1` | sin(3 pi/2) = -1 |
+| `simplify` | `sin(2*pi) -> 0` | sin(2 pi) = 0 |
+| `simplify` | `cos(pi/6) -> sqrt(3)/2` | cos(pi/6) = sqrt(3)/2 |
+| `simplify` | `cos(pi/4) -> sqrt(2)/2` | cos(pi/4) = sqrt(2)/2 |
+| `simplify` | `cos(pi/3) -> 1/2` | cos(pi/3) = 1/2 |
+| `simplify` | `cos(2*pi/3) -> -1/2` | cos(2 pi/3) = -1/2 |
+| `simplify` | `cos(3*pi/4) -> -sqrt(2)/2` | cos(3 pi/4) = -sqrt(2)/2 |
+| `simplify` | `cos(5*pi/6) -> -sqrt(3)/2` | cos(5 pi/6) = -sqrt(3)/2 |
+| `simplify` | `cos(3*pi/2) -> 0` | cos(3 pi/2) = 0 |
+| `simplify` | `cos(2*pi) -> 1` | cos(2 pi) = 1 |
+| `simplify` | `tan(pi/6) -> sqrt(3)/3` | tan(pi/6) = sqrt(3)/3 |
+| `simplify` | `tan(pi/4) -> 1` | tan(pi/4) = 1 |
+| `simplify` | `tan(pi/3) -> sqrt(3)` | tan(pi/3) = sqrt(3) |
+| `simplify` | `tan(2*pi/3) -> -sqrt(3)` | tan(2 pi/3) = -sqrt(3) |
+| `simplify` | `tan(3*pi/4) -> -1` | tan(3 pi/4) = -1 |
+| `simplify` | `tan(5*pi/6) -> -sqrt(3)/3` | tan(5 pi/6) = -sqrt(3)/3 |
+| `simplify` | `tan(2*pi) -> 0` | tan(2 pi) = 0 |
+| `simplify` | `asin(1) -> pi/2` | asin 1 = pi/2 |
+| `simplify` | `asin(1/2) -> pi/6` | asin(1/2) = pi/6 |
+| `simplify` | `acos(1) -> 0` | acos 1 = 0 |
+| `simplify` | `acos(0) -> pi/2` | acos 0 = pi/2 |
+| `simplify` | `acos(1/2) -> pi/3` | acos(1/2) = pi/3 |
+| `simplify` | `acos(-1) -> pi` | acos(-1) = pi |
+| `simplify` | `atan(1) -> pi/4` | atan 1 = pi/4 |
+| `simplify` | `sin(?u+pi) -> -sin(?u)` | sin(u + pi) = -sin u |
+| `simplify` | `cos(?u+pi) -> -cos(?u)` | cos(u + pi) = -cos u |
+| `simplify` | `tan(?u+pi) -> tan(?u)` | tan(u + pi) = tan u |
+| `simplify` | `sin(?u+2*pi) -> sin(?u)` | sin(u + 2 pi) = sin u |
+| `simplify` | `cos(?u+2*pi) -> cos(?u)` | cos(u + 2 pi) = cos u |
+| `simplify` | `cosh(?u)^2 - 1 -> sinh(?u)^2` | cosh^2 u - 1 = sinh^2 u |
+| `simplify` | `1 + sinh(?u)^2 -> cosh(?u)^2` | 1 + sinh^2 u = cosh^2 u |
+| `simplify` | `sinh(ln(?u)) -> (?u - 1/?u)/2` | sinh(ln u) = (u - 1/u)/2 for u not 0 |
+| `simplify` | `cosh(ln(?u)) -> (?u + 1/?u)/2` | cosh(ln u) = (u + 1/u)/2 for u not 0 |
+| `simplify` | `sinh(?u)/cosh(?u) -> tanh(?u)` | sinh u / cosh u = tanh u |
+| `simplify` | `sin(?u)/cos(?u) -> tan(?u)` | sin u / cos u = tan u |
+| `simplify` | `2*sin(?u)*cos(?u) -> sin(2*?u)` | 2 sin u cos u = sin 2u |
+| `simplify` | `cos(?u)^2 - sin(?u)^2 -> cos(2*?u)` | cos^2 u - sin^2 u = cos 2u |
+| `simplify` | `exp(?n*ln(?u)) -> ?u^?n if int?(?n)` | exp(n ln u) = u^n for an integer n |
+| `simplify` | `ln(e^?n) -> ?n if num?(?n)` | ln(e^x) = x for a real number x |
+| `simplify` | `exp(1) -> e` | exp 1 = e |
+| `simplify` | `exp(i*pi) -> -1` | exp(i pi) = -1 (Euler) |
+| `simplify` | `exp(-i*pi) -> -1` | exp(-i pi) = -1 |
+| `simplify` | `exp(2*i*pi) -> 1` | exp(2 i pi) = 1 |
+| `simplify` | `exp(i*pi/2) -> i` | exp(i pi/2) = i |
+| `simplify` | `exp(-i*pi/2) -> -i` | exp(-i pi/2) = -i |
+| `simplify` | `(?c*sqrt(?u))^2 -> ?c^2*?u if num?(?c)` | (c sqrt u)^2 = c^2 u |
+| `simplify` | `abs(i) -> 1` | abs i = 1 |
+| `simplify` | `abs(pi) -> pi` | abs pi = pi |
+| `simplify` | `abs(e) -> e` | abs e = e |
+| `simplify` | `abs(?c*?u) -> abs(-?c*?u) if num?(?c) and lt(?c, 0)` | abs(-u) = abs u |
+| `simplify` | `abs(?c*?u) -> ?c*abs(?u) if num?(?c) and gt(?c, 0)` | abs(c u) = c abs u for a positive number c |
 | `expand` | `exp(?a+?b) -> exp(?a)*exp(?b)` | exp(a+b) = exp a * exp b |
 | `expand` | `sin(2*?u) -> 2*sin(?u)*cos(?u)` | sin 2u = 2 sin u cos u |
 | `expand` | `cos(2*?u) -> cos(?u)^2 - sin(?u)^2` | cos 2u = cos^2 u - sin^2 u |
 | `expand` | `ln(?c*?u) -> ln(?c) + ln(?u) if num?(?c) and gt(?c, 0)` | ln(c u) = ln c + ln u for a positive number c |
+
+The function table (section `fn`, M4.8): the derived functions that have no built-in of their own, each with its body. The kernel applies the built-ins itself and a definition cannot take their names. A test `define`s each from the library and checks a vector.
+
+| Section | Definition | Identity |
+|---|---|---|
+| fn | `fn sec(?u) = 1/cos(?u)` | sec u = 1/cos u |
+| fn | `fn csc(?u) = 1/sin(?u)` | csc u = 1/sin u |
+| fn | `fn cot(?u) = cos(?u)/sin(?u)` | cot u = cos u/sin u |
+| fn | `fn sech(?u) = 1/cosh(?u)` | sech u = 1/cosh u |
+| fn | `fn csch(?u) = 1/sinh(?u)` | csch u = 1/sinh u |
+| fn | `fn coth(?u) = cosh(?u)/sinh(?u)` | coth u = cosh u/sinh u |
+| fn | `fn asinh(?u) = ln(?u + sqrt(?u^2 + 1))` | asinh u = ln(u + sqrt(u^2 + 1)), principal branches |
+| fn | `fn acosh(?u) = ln(?u + sqrt(?u + 1)*sqrt(?u - 1))` | acosh u = ln(u + sqrt(u + 1) sqrt(u - 1)), principal branches |
+| fn | `fn atanh(?u) = (ln(1 + ?u) - ln(1 - ?u))/2` | atanh u = (ln(1 + u) - ln(1 - u))/2, principal branches |
+| fn | `fn log10(?u) = ln(?u)/ln(10)` | log10 u = ln u / ln 10 |
+
+Each rule and each function has a reference in `packs/symbolic/rules/*.symlib` (DLMF, the NIST Digital Library of Mathematical Functions, chapters 4 and 1.9, or Abramowitz and Stegun chapter 4) and a vector in `packs/symbolic/test/rules.vectors.json` (M4.8: the rules added after M4.4 are in that file, the earlier ones in `simplify.test.ts`).
+
 <!-- base-rules:end -->
 
 ### 7.3 `unitlib`

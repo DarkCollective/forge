@@ -59,7 +59,7 @@ const out = async (word: string, e: string): Promise<string> =>
 // The base library: its hash, its rule table, a vector per rule
 // ---------------------------------------------------------------------------------------------------------------------
 
-const BASE_HASH = "b6c2dcdb1d63dfb21dd0114b78aa0d2ba9f987a7b0246cbbdc0932c8f927e603";
+const BASE_HASH = "d4790811f1c0887b138c54e3c5ffaea2df1d8dbf17398734cd3a260b3e4c8981";
 
 const docRules = (): { section: string; rule: string }[] => {
   const md = readFileSync(fileURLToPath(new URL("../../../docs/MATH.md", import.meta.url)), "utf8");
@@ -84,9 +84,10 @@ describe("the base library", () => {
     expect(baseLibrary().hash).toBe(BASE_HASH);
   });
 
-  test("it has the sections simplify and expand, and every entry is a rule", () => {
-    expect(baseLibrary().sections.map((s) => s.name)).toEqual(["expand", "simplify"]);
-    for (const s of baseLibrary().sections) for (const e of s.entries) expect(e.kind).toBe("rule");
+  test("it has the sections expand, fn and simplify, and every entry but those of fn is a rule", () => {
+    expect(baseLibrary().sections.map((s) => s.name)).toEqual(["expand", "fn", "simplify"]);
+    for (const s of baseLibrary().sections)
+      for (const e of s.entries) expect(e.kind).toBe(s.name === "fn" ? "fn" : "rule");
   });
 
   test("the rule table of MATH.md section 7.2 is the library text, rule for rule and in order", () => {
@@ -97,10 +98,11 @@ describe("the base library", () => {
       const text = parseSymlib(`[${section}]\n${rule}`).sections[0]?.entries[0]?.text as string;
       fromDoc.set(section, [...(fromDoc.get(section) ?? []), text]);
     }
-    for (const s of lib.sections) {
+    const ruleSections = lib.sections.filter((s) => s.name !== "fn");
+    for (const s of ruleSections) {
       expect(fromDoc.get(s.name), s.name).toEqual(s.entries.map((e) => e.text));
     }
-    expect([...fromDoc.keys()].sort()).toEqual(lib.sections.map((s) => s.name).sort());
+    expect([...fromDoc.keys()].sort()).toEqual(ruleSections.map((s) => s.name).sort());
   });
 });
 
@@ -187,7 +189,13 @@ describe("a vector for each rule of the base library", () => {
     const table = new Set(
       docRules().map(({ section, rule }) => `${section}: ${canon(section, rule)}`),
     );
-    expect([...table].filter((x) => !have.has(x))).toEqual([]);
+    // the rules added after M4.4 have their vectors in baserules.test.ts (rules.vectors.json), the first 62 `simplify` rules here
+    const later = new Set(
+      (baseLibrary().sections.find((s) => s.name === "simplify")?.entries ?? [])
+        .slice(62)
+        .map((e) => `simplify: ${e.text}`),
+    );
+    expect([...table].filter((x) => !have.has(x) && !later.has(x))).toEqual([]);
     expect([...have].filter((x) => !table.has(x))).toEqual([]);
   });
 

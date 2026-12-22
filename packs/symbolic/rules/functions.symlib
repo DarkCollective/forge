@@ -1,0 +1,32 @@
+# Copyright 2026 Darkcollective, LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The function table of the symbolic kernel (MATH.md section 7.2): the section `fn` of `symlib:base`. The kernel applies
+# the built-in functions (sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, ln, sqrt, abs, atan2) itself, and a
+# definition cannot take such a name, so the table holds the derived functions that have no built-in of their own, each
+# defined by the identity in its comment. A function of the table is used where an environment is built from the
+# library: `define` it by its parameters and body (the test `baserules.test.ts` does, and checks the vector of each).
+# A topic pack's own definition of the same name must agree with these or the merge is E_RANGE (reason conflict).
+
+[fn]
+fn sec(?u) = 1/cos(?u)                              # sec u = 1/cos u; [DLMF 4.14, A&S 4.3]
+fn csc(?u) = 1/sin(?u)                              # csc u = 1/sin u; [DLMF 4.14, A&S 4.3]
+fn cot(?u) = cos(?u)/sin(?u)                        # cot u = cos u/sin u; [DLMF 4.14, A&S 4.3]
+fn sech(?u) = 1/cosh(?u)                            # sech u = 1/cosh u; [DLMF 4.28, A&S 4.5]
+fn csch(?u) = 1/sinh(?u)                            # csch u = 1/sinh u; [DLMF 4.28, A&S 4.5]
+fn coth(?u) = cosh(?u)/sinh(?u)                     # coth u = cosh u/sinh u; [DLMF 4.28, A&S 4.5]
+fn asinh(?u) = ln(?u + sqrt(?u^2 + 1))              # asinh u = ln(u + sqrt(u^2 + 1)), principal branches; [DLMF 4.37, A&S 4.6]
+fn acosh(?u) = ln(?u + sqrt(?u + 1)*sqrt(?u - 1))   # acosh u = ln(u + sqrt(u + 1) sqrt(u - 1)), principal branches; [DLMF 4.37, A&S 4.6]
+fn atanh(?u) = (ln(1 + ?u) - ln(1 - ?u))/2          # atanh u = (ln(1 + u) - ln(1 - u))/2, principal branches; [DLMF 4.37, A&S 4.6]
+fn log10(?u) = ln(?u)/ln(10)                        # log10 u = ln u / ln 10; [DLMF 4.2, A&S 4.1]

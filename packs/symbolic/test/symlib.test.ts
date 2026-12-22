@@ -399,7 +399,7 @@ describe("the words", () => {
     );
     expect(await r.text(`"[r]\nx -> 1" symlib:parse`)).toBe("symlib:[r]\nx -> 1");
     expect((await r.fail(`"[r]\nx = 1" symlib:parse`)).error.code).toBe("E_COERCE");
-    expect(await r.text(`symlib:base symlib:sections`)).toBe("[str:expand str:simplify]");
+    expect(await r.text(`symlib:base symlib:sections`)).toBe("[str:expand str:fn str:simplify]");
   });
 
   test("rules gives the entries as records; a missing section is empty", async () => {
