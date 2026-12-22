@@ -354,3 +354,30 @@ describe("limits and the charge", () => {
     if (a.ok && b.ok) expect(a.steps).toBe(b.steps);
   });
 });
+
+describe("the rewrite words under their sym: names", () => {
+  const lib = `"[simplify]\\n?a+0 -> ?a\\n?a*1 -> ?a\\n[swap]\\n?a+?b -> ?b+?a\\n" symlib:parse`;
+  const same = async (word: string, args: string): Promise<void> => {
+    const a = await str(`${args} sym:${word}`);
+    const b = await str(`${args} symlib:${word}`);
+    expect(a, word).toBe(b);
+    expect(a.startsWith("error"), `${word}: ${a}`).toBe(false);
+  };
+
+  test("each wrapper gives the same result as the symlib word", async () => {
+    await same("match", `sym"x+a+b" "x+?y"`);
+    await same("match", `sym"sin(x)" "sin(?u)"`);
+    await same("rewrite-down", `sym"(x+0)*1" ${lib} "simplify"`);
+    await same("rewrite-up", `sym"(x+0)*1" ${lib} "simplify"`);
+    await same("rewrite", `sym"(x+0)*1+0" ${lib} "simplify"`);
+  });
+
+  test("the same errors", async () => {
+    for (const w of ["rewrite-down", "rewrite-up", "rewrite"]) {
+      const a = await fail(`sym"x" ${lib} "nope" sym:${w}`);
+      const b = await fail(`sym"x" ${lib} "nope" symlib:${w}`);
+      expect(a.code).toBe(b.code);
+      expect(a.code).toBe("E_RANGE");
+    }
+  });
+});

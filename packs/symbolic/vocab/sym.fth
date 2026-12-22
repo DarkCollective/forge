@@ -107,3 +107,30 @@ IN: sym
   "True when the expression x (a number or a quantity is lifted; an equation counts both sides) does not hold the variable named v. A name that is not a variable name is E_COERCE; the constants pi, e and i are reserved, not variables." doc
   "Expressions" category
   x v sym:_freeof ;
+
+\ Part 4 (M4.5): the rewrite words under their names of MATH.md section 6.3, one-line wrappers of the words of the
+\ symlib vocabulary (a vocabulary is one file, so the engine's words live in symlib.fth).
+\   sym:match        ( e:any pattern:any -- list )                     every way a pattern matches an expression
+\   sym:rewrite-down ( e:any lib:ext{symlib} section:str -- any )      one top-down pass of a section
+\   sym:rewrite-up   ( e:any lib:ext{symlib} section:str -- any )      one bottom-up pass of a section
+\   sym:rewrite      ( e:any lib:ext{symlib} section:str -- any )      top-down passes until nothing changes
+
+: match ( e:any pattern:any -- list )
+  "Every way the pattern matches the expression e as a whole, as a list of records from pattern variable (with its ?) to the expression it stands for, in a fixed order that is the same on every host. The pattern is a text with ?x variables or an expression. A sum or a product matches in any order of its terms or factors, and a bare variable among them takes a share of the rest (x+?y against x+a+b gives ?y = a+b). A pattern sum or product with no bare variable may match some of the terms of e, and then the record has a key rest holding the others. More than 256 matches is E_LIMIT_VALUE. The same word as symlib:match." doc
+  "Expressions" category
+  e pattern symlib:match ;
+
+: rewrite-down ( e:any lib:ext{symlib} section:str -- any )
+  "One top-down pass of the rules of a section over e: each node, outermost first, takes the first rule that matches it (and whose condition holds), once, and the result is not looked into again in the same pass. A section the library lacks is E_RANGE. The same word as symlib:rewrite-down." doc
+  "Expressions" category
+  e lib section symlib:rewrite-down ;
+
+: rewrite-up ( e:any lib:ext{symlib} section:str -- any )
+  "One bottom-up pass of the rules of a section over e: the children first, then the node rebuilt from them takes the first rule that matches it, once. A section the library lacks is E_RANGE. The same word as symlib:rewrite-up." doc
+  "Expressions" category
+  e lib section symlib:rewrite-up ;
+
+: rewrite ( e:any lib:ext{symlib} section:str -- any )
+  "Top-down passes of the rules of a section until a pass leaves the expression unchanged. At most 1000 passes (E_LIMIT_STEPS); a form that comes round again within the last 64 is a cycle, E_RANGE with detail.cycle listing the expressions of the cycle. A section the library lacks is E_RANGE. The same word as symlib:rewrite." doc
+  "Expressions" category
+  e lib section symlib:rewrite ;
