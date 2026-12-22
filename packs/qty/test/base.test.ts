@@ -545,7 +545,7 @@ describe("the base library against its definitions (exact arithmetic)", () => {
   });
 
   test("the table text is the canonical text of its parse and the generated module is current", () => {
-    expect(Object.keys(TABLES)).toEqual(["base"]);
+    expect(Object.keys(TABLES)).toEqual(["base", "constants"]);
     expect(TABLES.base).toBe(baseText);
     expect(parseUnitlib(base.text).text).toBe(base.text);
     expect(parseUnitlib(base.text).hash).toBe(base.hash);

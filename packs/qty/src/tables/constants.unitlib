@@ -1,0 +1,62 @@
+# Copyright 2026 Darkcollective, LLC. Licensed under the Apache License, Version 2.0.
+#
+# The constants library of the qty pack (MATH.md sections 6.2, 7.3 and 12 M3.4): the physical constants, in the
+# text form of a `unitlib` (see src/kinds/unitlib/parse.ts). `unitlib:base` does not include it: the constants are a
+# library of their own (`unitlib:constants`, wired by M3.2/M3.5), which the user merges with the base library. Its
+# units are written in the symbols of `base.unitlib`, so alone it is open (a constant names units it does not define);
+# merged with the base library every constant resolves. The only unit it defines is the electronvolt.
+#
+# Sources
+#   Exact constants: the seven defining constants of the SI (SI Brochure, 9th edition, BIPM, 2019, section 2.1, table 1)
+#        and the conventional standard acceleration of gravity (CGPM 1901, 9.80665 m/s^2 exactly). The molar gas
+#        constant, the Faraday constant and the Stefan-Boltzmann constant are exact because they follow from the
+#        defining constants (R = NA k, F = NA e, sigma = 2 pi^5 k^4 / (15 h^3 c^2)); their values here were worked out
+#        with exact integer arithmetic, not copied. NIST prints them rounded ("8.314 462 618...").
+#   Measured constants: CODATA 2022 recommended values (Mohr, Newell, Taylor, Tiesinga, Rev. Mod. Phys. 97, 2025; NIST
+#        SP, published 2024), the values in the "Fundamental Physical Constants, Complete Listing" of NIST:
+#        https://physics.nist.gov/cuu/Constants/Table/allascii.txt (retrieved 2026-12-22). Each value is the printed
+#        decimal exactly, with the digits grouped by NIST joined up; `u` is the printed standard uncertainty written
+#        out in full. The uncertainty is data: arithmetic does not propagate it. The test test/constants.test.ts holds
+#        the source strings as NIST prints them and compares.
+#
+# Symbols are ASCII and case sensitive, and no constant symbol is also a unit symbol or a prefix-and-unit reading of
+# the base library (the test checks): `c0` not `c` (centi), `h_P` not `h` (hour), `e_c` not `e`, `G_N` not `G` (giga),
+# `R_gas` not `R` (ronna), `F_C` not `F` (farad), `K_cd` not `K` (kelvin). A subscript follows an underscore.
+#
+# The electronvolt is a unit, here: it is exact (the elementary charge times one volt), so it has a factor and takes the
+# SI prefixes (keV, MeV, GeV). The dalton is NOT a unit: its value is measured, and a unit's factor is exact, so the dalton
+# is the constant `Da` (equal to `m_u`, the atomic mass constant, in kg). The standard atmosphere is the unit `atm` of
+# the base table (exactly 101325 Pa) and is not repeated here. The sigma constant carries pi as the atom @pi (a power of
+# pi in the factor, as the angle units do), so it stays exact.
+
+[unit]
+eV = 1.602176634e-19[J] {prefix}
+
+[const]
+# ---- the seven defining constants of the SI, exact (SI Brochure 2019, table 1)
+dnu_Cs = 9192631770[Hz]
+c0 = 299792458[m/s]
+h_P = 6.62607015e-34[J*s]
+e_c = 1.602176634e-19[C]
+k_B = 1.380649e-23[J/K]
+N_A = 6.02214076e23[1/mol]
+K_cd = 683[lm/W]
+
+# ---- constants exact by convention or by derivation from the above
+g_n = 9.80665[m/s^2]
+R_gas = 8.31446261815324[J/(mol*K)]
+F_C = 96485.3321233100184[C/mol]
+sigma_SB = 5454781984210512994952000000/29438455734650141042413712126365436049[W/(m^2*K^4)*@pi^5]
+
+# ---- measured constants, CODATA 2022 (NIST, retrieved 2026-12-22)
+G_N = 6.67430e-11[m^3/(kg*s^2)] {year=2022, u=1.5e-15}
+m_e = 9.1093837139e-31[kg] {year=2022, u=2.8e-40}
+m_p = 1.67262192595e-27[kg] {year=2022, u=5.2e-37}
+m_n = 1.67492750056e-27[kg] {year=2022, u=8.5e-37}
+m_u = 1.66053906892e-27[kg] {year=2022, u=5.2e-37}
+Da = 1.66053906892e-27[kg] {year=2022, u=5.2e-37}
+alpha = 7.2973525643e-3[1] {year=2022, u=1.1e-12}
+R_inf = 10973731.568157[1/m] {year=2022, u=0.000012}
+a_0 = 5.29177210544e-11[m] {year=2022, u=8.2e-21}
+eps0 = 8.8541878188e-12[F/m] {year=2022, u=1.4e-21}
+mu0 = 1.25663706127e-6[N/A^2] {year=2022, u=2.0e-16}
