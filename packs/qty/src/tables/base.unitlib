@@ -1,0 +1,179 @@
+# Copyright 2026 Darkcollective, LLC. Licensed under the Apache License, Version 2.0.
+#
+# The base unit library of the qty pack (MATH.md sections 6.2 and 7.3): the units and the prefixes that `unitlib:base`
+# returns, in the text form of a `unitlib` (see src/kinds/unitlib/parse.ts). Every factor is exact: the value of a unit
+# in the coherent SI unit of its dimension, written as the definition gives it. Written by hand from the sources below;
+# no table of another calculator or program was copied. The test test/base.test.ts checks every entry against its
+# definition with exact arithmetic that does not use this file's parser.
+#
+# Sources
+#   SI   The International System of Units (SI Brochure), 9th edition, BIPM, 2019 (with the 2022 amendment, CGPM 27,
+#        Resolution 3, which added the prefixes ronna, quetta, ronto and quecto):
+#        base units (section 2.3.1, table 2), derived units with special names (table 4), non-SI units accepted for
+#        use with the SI (table 8: minute, hour, day, astronomical unit, degree, arcminute, arcsecond, hectare, litre,
+#        tonne), the prefixes (table 7, section 3.2). The kilogram is the base unit of mass and the prefixes are put
+#        on the gram, as section 3.2 says, so `g` is 1/1000 of the coherent unit (`@M`, the kilogram) and `kg` is the
+#        prefix k on g. The metre, second, ampere, kelvin, mole and candela are `@L`, `@T`, `@I`, `@Th`, `@N`, `@J`.
+#   IYP  The international yard and pound agreement of 1959 (the yard is exactly 0.9144 m, the pound exactly
+#        0.45359237 kg), and NIST SP 811 (2008), appendix B.8, for the units derived from them (foot, inch, mile,
+#        ounce, grain, stone, ton, acre, US gallon, fluid ounce, pound-force, psi, BTU (International Table), the
+#        thermochemical calorie, horsepower, the conventional millimetre of mercury, the standard atmosphere), and
+#        for the exact degree Fahrenheit and Rankine of table B.1 notes.
+#   Other exact definitions: the nautical mile (International Hydrographic Conference 1929, adopted by the CIPM 1948:
+#        exactly 1852 m), the knot (one nautical mile per hour), the bar (exactly 100 kPa, ISO 80000-4), the troy
+#        ounce (480 grains), the metric carat (exactly 200 mg, CGPM 1907), the international light year and the
+#        parsec (IAU 2012 Resolution B2: au = 149 597 870 700 m, pc = 648000/pi au, ly = c x 365.25 days), and the
+#        curie (exactly 3.7e10 Bq, a definition).
+#
+# Not here, on purpose: the dalton (Da) and the electronvolt (eV) are in the SI table of accepted units, but their
+# values are measured (CODATA), not exact, so they belong with the measured constants of the constants table
+# (M3.4), not in this exact table. Nor are the logarithmic units (neper, bel, decibel: not multiplicative), the
+# data units (bit and byte, with binary prefixes: the core `units` vocabulary has them) or any year or month.
+#
+# Angles: the radian is the coherent unit and is dimensionless. The other angle units are rational multiples of
+# pi, written with the atom @pi, so a conversion between degrees, gradians, turns and arc units is exact and a
+# conversion to or from radians keeps a power of pi (a `num` in the `qty` kind).
+#
+# Symbols are case sensitive. Prefixes apply to the units marked {prefix} only (SI units, the litre and the tonne),
+# never twice, and never to an offset unit.
+
+[unit]
+# ---- the seven base units (SI Brochure, table 2); the gram stands for the kilogram so that kg is k + g
+m = 1[@L] {prefix}
+g = 1/1000[@M] {prefix}
+s = 1[@T] {prefix}
+A = 1[@I] {prefix}
+K = 1[@Th] {prefix}
+mol = 1[@N] {prefix}
+cd = 1[@J] {prefix}
+
+# ---- the 22 coherent derived units with special names (SI Brochure, table 4)
+rad = 1[1] {prefix}
+sr = 1[1] {prefix}
+Hz = 1[1/s] {prefix}
+N = 1[kg*m/s^2] {prefix}
+Pa = 1[N/m^2] {prefix}
+J = 1[N*m] {prefix}
+W = 1[J/s] {prefix}
+C = 1[A*s] {prefix}
+V = 1[W/A] {prefix}
+F = 1[C/V] {prefix}
+Ω = 1[V/A] {prefix}
+Ω = 1[V/A] {prefix}
+S = 1[A/V] {prefix}
+Wb = 1[V*s] {prefix}
+T = 1[Wb/m^2] {prefix}
+H = 1[Wb/A] {prefix}
+degC = 1[K] + 273.15
+lm = 1[cd*sr] {prefix}
+lx = 1[lm/m^2] {prefix}
+Bq = 1[1/s] {prefix}
+Gy = 1[J/kg] {prefix}
+Sv = 1[J/kg] {prefix}
+kat = 1[mol/s] {prefix}
+# the ohm written in ASCII
+Ohm = 1[V/A] {prefix}
+ohm = 1[V/A] {prefix}
+
+# ---- non-SI units accepted for use with the SI (SI Brochure, table 8), exact
+min = 60[s]
+h = 3600[s]
+d = 86400[s]
+au = 149597870700[m]
+deg = 1/180[@pi]
+arcmin = 1/60[deg]
+arcsec = 1/60[arcmin]
+ha = 10000[m^2]
+L = 1/1000[m^3] {prefix}
+l = 1/1000[m^3] {prefix}
+t = 1000[kg] {prefix}
+
+# ---- other angle units (exact multiples of pi)
+grad = 1/200[@pi]
+gon = 1/200[@pi]
+turn = 2[@pi]
+
+# ---- length: the international yard, foot, inch and mile (IYP), the nautical mile, and astronomy
+in = 0.0254[m]
+ft = 0.3048[m]
+yd = 0.9144[m]
+mi = 1609.344[m]
+mil = 0.0000254[m]
+nmi = 1852[m]
+angstrom = 1e-10[m]
+Å = 1e-10[m]
+Å = 1e-10[m]
+ly = 9460730472580800[m]
+pc = 648000[au/@pi]
+
+# ---- mass: the international pound and what is defined from it (IYP), the carat
+lb = 0.45359237[kg]
+oz = 1/16[lb]
+gr = 1/7000[lb]
+st = 14[lb]
+ton = 2000[lb]
+lton = 2240[lb]
+ozt = 480[gr]
+ct = 0.0002[kg]
+
+# ---- area and volume (IYP)
+ac = 43560[ft^2]
+gal = 231[in^3]
+galUK = 4.54609[L]
+floz = 1/128[gal]
+
+# ---- speed
+kn = 1852/3600[m/s]
+mph = 1[mi/h]
+
+# ---- force, pressure, energy, power
+dyn = 0.00001[N]
+kgf = 9.80665[N]
+lbf = 4.4482216152605[N]
+bar = 100000[Pa]
+atm = 101325[Pa]
+torr = 101325/760[Pa]
+mmHg = 133.322387415[Pa]
+psi = 1[lbf/in^2]
+erg = 0.0000001[J]
+Wh = 3600[J]
+cal = 4.184[J]
+calIT = 4.1868[J]
+BTU = 1055.05585262[J]
+hp = 550[ft*lbf/s]
+
+# ---- radioactivity
+Ci = 3.7e10[Bq]
+
+# ---- temperature scales other than the kelvin and the degree Celsius (offset units; no prefix)
+degF = 5/9[K] + 45967/180
+degR = 5/9[K]
+
+[prefix]
+# ---- SI prefixes (SI Brochure, table 7, with the 2022 additions)
+Q = 1e30
+R = 1e27
+Y = 1e24
+Z = 1e21
+E = 1e18
+P = 1e15
+T = 1e12
+G = 1e9
+M = 1e6
+k = 1e3
+h = 1e2
+da = 1e1
+d = 1e-1
+c = 1e-2
+m = 1e-3
+µ = 1e-6
+μ = 1e-6
+u = 1e-6
+n = 1e-9
+p = 1e-12
+f = 1e-15
+a = 1e-18
+z = 1e-21
+y = 1e-24
+r = 1e-27
+q = 1e-30

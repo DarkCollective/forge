@@ -15,31 +15,38 @@
  */
 
 /*
- * The `unitlib` kind of the qty pack: a PLACEHOLDER from M3.0 that registers the kind by its name and fails every call
- * with "not implemented". Work package M3.1 replaces this file with the real kind and adds its own files next to it;
- * `src/worker.ts` does not change.
+ * The `unitlib` kind of the qty pack: a library of units, prefixes and constants (MATH.md sections 5.1 and 7.3). A
+ * library is not a number, so the kind has no rank (every math method declines it) and no methods or verbs. The
+ * payload is `UnitlibPayload` (`types.ts`), built by `build.ts`; the text form is in `parse.ts`; `merge.ts` and `api.ts`
+ * are what the words and the `qty` kind call.
+ *
+ * Equality is the canonical text (so the hash too): two libraries are equal when they hold the same entries, whatever
+ * order, spaces, comments or number spellings the texts they were read from had. The text form is the canonical text,
+ * which `fromText` reads back to an equal library. A library with `unitlib"..."` is a literal of at most 64 KiB.
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
-import { notImplemented } from "../../kernel/stub.js";
+import { parseUnitlib } from "./parse.js";
+import type { UnitlibPayload } from "./types.js";
 
-/** The payload; M3.1 defines it. */
-export type UnitlibPayload = Readonly<Record<string, never>>;
+export type { UnitlibPayload } from "./types.js";
 
-const missing = (): never => {
-  throw notImplemented("unitlib", "M3.1");
-};
+/** The text cut to `max` code units, a cut text ending in `...`. */
+function cut(text: string, max: number): string {
+  if (text.length <= max) return text;
+  return max <= 3 ? text.slice(0, Math.max(0, max)) : `${text.slice(0, max - 3)}...`;
+}
 
 export const unitlibKind: ExtKind<UnitlibPayload> = {
   kind: "unitlib",
-  equals: missing,
-  sizeOf: missing,
-  toText: missing,
-  fromText: missing,
+  equals: (a, b) => a === b || a.text === b.text,
+  sizeOf: (p) => p.bytes,
+  toText: (p, max) => cut(p.text, max),
+  fromText: (text) => parseUnitlib(text),
 };
 
 /** The tagged-literal tag `unitlib"..."` (the manifest's `kinds[].tag`). */
 export const unitlibTag: LiteralTag = {
   tag: "unitlib",
   kind: "unitlib",
-  parse: missing,
+  parse: (text) => parseUnitlib(text),
 };
