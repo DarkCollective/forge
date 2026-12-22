@@ -56,8 +56,10 @@ export interface NodeBase {
 }
 
 /**
- * A leaf that is a number: an `int`, a `num`, or an `ext` of kind `rat`, `cplx` or `qty` (MATH.md section 5.1,
- * containment rule: a `sym` leaf is of a kind below `sym`). It is stored as it is, not re-encoded. A `num` is finite.
+ * A leaf that is a number: an `int`, a `num`, or an `ext` of kind `rat` or `qty` (MATH.md section 5.1, containment rule:
+ * a `sym` leaf is of a kind below `sym`). It is stored as it is, not re-encoded. A `num` is finite. A complex number is
+ * not a leaf outside a quantity: it is the tree `re + im*i`, and the evaluator builds `cplx` values from it; only the
+ * value of a `qty` may be complex.
  * A leaf is not demoted by the node (`sym"2"` holds the `int` 2); the canonicaliser demotes the results it builds.
  */
 export interface ValNode extends NodeBase {

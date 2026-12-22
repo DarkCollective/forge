@@ -38,6 +38,10 @@ import { EMPTY_SCOPE, evaluate, isReservedFn, makeLambda, substitute } from "../
 import type { EvalServices, R, Scope } from "../../kernel/eval.js";
 import { MAX_BINDINGS, nodeCap } from "../../kernel/types.js";
 import type { LambdaNode, SymNode } from "../../kernel/types.js";
+import { expand, simplify } from "../../kernel/simplify.js";
+import { rulesOf } from "./algprims.js";
+import { baseLibrary } from "../symlib/base.js";
+import { parse } from "../../kernel/parse.js";
 import { makeServices } from "./evalsvc.js";
 import { finish } from "./methods.js";
 import { resultValue } from "./verbs.js";
@@ -80,6 +84,7 @@ function scopeOf(
   svc: EvalServices,
   rec: ReadonlyMap<string, Value>,
   ctx: PrimitiveContext,
+  used: { value: boolean },
 ): Scope {
   checkRecord(rec);
   const vars = new Map<string, R>();
@@ -107,7 +112,39 @@ function scopeOf(
     if (!isNumberValue(v)) throw bindingError(key, v);
     vars.set(key, { k: "v", v });
   }
-  return { vars, fns };
+  return { vars, fns, baseFn: baseFnLookup(env, used) };
+}
+
+/**
+ * The `fn` section of the base library as lambdas, made on first use of a name for one evaluation: the body is the
+ * entry's text with the `?` of its pattern variables dropped. An environment definition of the name wins (the caller asks
+ * here only when it has none), and a built-in name is never taken (`isReservedFn`).
+ */
+function baseFnLookup(
+  env: Env,
+  used: { value: boolean },
+): (name: string) => LambdaNode | undefined {
+  const made = new Map<string, LambdaNode | undefined>();
+  return (name) => {
+    if (made.has(name)) {
+      used.value ||= made.get(name) !== undefined;
+      return made.get(name);
+    }
+    let out: LambdaNode | undefined;
+    if (!isReservedFn(name)) {
+      const e = baseLibrary()
+        .sections.find((s) => s.name === "fn")
+        ?.entries.find((x) => x.kind === "fn" && x.name === name);
+      if (e?.kind === "fn") {
+        const params = e.params.map((q) => q.replace(/^\?/, ""));
+        const body = parse(e.text.slice(e.text.indexOf("=") + 1).replace(/\?/g, ""), env);
+        out = makeLambda(env, name, params, body);
+      }
+    }
+    made.set(name, out);
+    used.value ||= out !== undefined;
+    return out;
+  };
 }
 
 /** The trees of an environment record for `where` (functions are not substituted). */
@@ -144,8 +181,17 @@ export const evalPrimitives: readonly PrimitiveDef[] = [
         ctx.charge(1);
         const root = rootOf(env, x, ctx);
         const svc = makeServices(ctx, env.ops);
-        const scope = scopeOf(env, svc, rec, ctx);
-        return resultValue(evaluate(env, svc, root, scope, false));
+        const used = { value: false };
+        const scope = scopeOf(env, svc, rec, ctx, used);
+        const r = evaluate(env, svc, root, scope, false);
+        // a library function leaves its identity's parts (cos(pi/4)/sin(pi/4) for cot(pi/4)): the base rules finish them
+        if (used.value && r.k === "n") {
+          const sRules = rulesOf(baseLibrary(), "simplify");
+          const first = simplify(env, r.n, sRules);
+          const done = simplify(env, expand(env, first, rulesOf(baseLibrary(), "expand")), sRules);
+          return finish(done);
+        }
+        return resultValue(r);
       } finally {
         env.meter.flush();
       }

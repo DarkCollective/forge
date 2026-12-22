@@ -514,3 +514,36 @@ describe("sym:layout and the view of the kind", () => {
     expect((view?.lines ?? []).length).toBeGreaterThan(0);
   });
 });
+
+describe("sym:eval: the functions of the base library (MATH.md section 7.2, section fn)", () => {
+  test("a library function evaluates at exact points", async () => {
+    expect(await ev("sec(0)")).toBe("int:1");
+    expect(await ev("cot(pi/4)")).toBe("int:1");
+    expect(await ev("csc(pi/2)")).toBe("int:1");
+    expect(await ev("sech(0)")).toBe("int:1");
+    expect(await ev("sec(x)")).toBe("sym:cos(x)^-1");
+    expect(await ev("sec(x)", bind('"x" 0'))).toBe("int:1");
+  });
+
+  test("an environment definition of the name wins", async () => {
+    const env = '{ } >record "sec" { "u" } sym"2*u" sym:define';
+    expect(await ev("sec(3)", env)).toBe("int:6");
+  });
+
+  test("a library function is expanded through another, within the depth cap", async () => {
+    expect(await ev("log10(1)")).toBe("int:0");
+    expect(await ev("cot(x)+sec(y)")).toBe("sym:cos(y)^-1+sin(x)^-1*cos(x)");
+    expect(await ev("log10(100)")).toBe("sym:ln(10)^-1*ln(100)");
+  });
+
+  test("a built-in name is never taken from the library, and a wrong arity is an error", async () => {
+    expect(await ev("sin(0)")).toBe("int:0");
+    expect(await code('sym"sec(1, 2)" { } >record sym:eval')).toBe("E_COERCE");
+  });
+
+  test("the expansion is charged", async () => {
+    const plain = await r.run('sym"sec(0)" { } >record sym:eval');
+    const direct = await r.run('sym"1/cos(0)" { } >record sym:eval');
+    expect(plain.steps).toBeGreaterThan(direct.steps);
+  });
+});

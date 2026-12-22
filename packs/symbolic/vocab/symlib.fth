@@ -8,7 +8,7 @@
 \
 \   symlib:parse        ( s:str -- ext{symlib} )                               the library written in s
 \   symlib:merge        ( a:ext{symlib} b:ext{symlib} -- ext{symlib} )         a then b; b's entries come first in a section
-\   symlib:base         ( -- ext{symlib} )                                     the base library (simplify and expand rules)
+\   symlib:base         ( -- ext{symlib} )                                     the base library (fn, simplify and expand sections)
 \   symlib:hash         ( lib:ext{symlib} -- str )                             the content hash (SHA-256 of the canonical text)
 \   symlib:sections     ( lib:ext{symlib} -- list )                            the section names
 \   symlib:rules        ( lib:ext{symlib} section:str -- list )                the entries of a section, as records
@@ -32,7 +32,7 @@ IN: symlib
   a b symlib:_merge ;
 
 : base ( -- ext{symlib} )
-  "The base rule library of the kernel: the function table, the simplification rules and the numeric folding hooks. Its sections are simplify and expand (MATH.md section 7.2); the function table comes with work package M4.8." doc
+  "The base rule library of the kernel: the function table (section fn: sec, csc, cot, sech, csch, coth, asinh, acosh, atanh, log10), the simplification rules (section simplify) and the expansion rules (section expand) (MATH.md section 7.2). sym:eval uses the function table without being given it." doc
   "Rule libraries" category
   symlib:_base ;
 

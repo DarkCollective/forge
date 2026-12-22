@@ -32,6 +32,8 @@
  *    math kinds give an exact result (`sqrt(4)` is 2, `sin(0)` is 0, `abs(-3)` is 3, `sin(30[deg])` is 1/2), and the node
  *    is kept where they have none (`sqrt(2)`, `ln(2)`, `sin(1)`). `math.mode` approx makes the math kinds return a `num`
  *    for such an argument, as it does for them.
+ *  - a call of a function of the base library (`sec`, `cot`, ..., section `fn`) that the environment does not define is
+ *    expanded like a lambda (`Scope.baseFn`; charged and depth-capped the same; an environment definition wins).
  *  - `pi` and `e` stay symbols. The trigonometric functions are exact at a rational multiple of `pi` that is a known angle
  *    (a multiple of pi/6 for `sin` and `cos`, of pi/4 for `tan`; `sin(pi/6)` is 1/2), whatever `math.angle` says: `pi`
  *    names radians. `asin`, `acos` and `atan` give a multiple of `pi` at the known values (`asin(1/2)` is `pi/6`), in
@@ -134,6 +136,11 @@ const tree = (n: SymNode): R => ({ k: "n", n });
 export interface Scope {
   readonly vars: ReadonlyMap<string, R>;
   readonly fns: ReadonlyMap<string, LambdaNode>;
+  /**
+   * The function of the base library of that name (MATH.md section 7.2, section `fn`), or `undefined`: used for a call
+   * whose name the environment does not define. Built once per evaluation, at most once per name.
+   */
+  readonly baseFn?: (name: string) => LambdaNode | undefined;
 }
 
 export const EMPTY_SCOPE: Scope = Object.freeze({ vars: new Map(), fns: new Map() });
@@ -367,7 +374,7 @@ class Evaluator {
 
   private call(name: string, kids: readonly R[], depth: number): R {
     const { env } = this;
-    const lambda = this.scope.fns.get(name);
+    const lambda = this.scope.fns.get(name) ?? this.scope.baseFn?.(name);
     if (lambda !== undefined && !isReservedFn(name)) {
       if (lambda.params.length !== kids.length) {
         throw coerceError(

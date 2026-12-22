@@ -53,7 +53,7 @@ function libOf(x: Value, word: string): SymlibPayload {
 const compiled = new WeakMap<SymlibSection, CompiledRules>();
 
 /** The rules of a section of a library, indexed; `undefined` for a library without the section. */
-function rulesOf(lib: SymlibPayload, name: string): CompiledRules | undefined {
+export function rulesOf(lib: SymlibPayload, name: string): CompiledRules | undefined {
   const s = lib.sections.find((x) => x.name === name);
   if (s === undefined) return undefined;
   let c = compiled.get(s);
