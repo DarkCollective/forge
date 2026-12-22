@@ -255,26 +255,31 @@ describe("catchability", () => {
     "E_LIMIT_SOURCE",
   ];
 
-  test("the code list has exactly the 34 codes of the spec", () => {
-    expect(ERROR_CODES).toHaveLength(34);
-    expect(new Set(ERROR_CODES).size).toBe(34);
+  test("the code list has exactly the 35 codes of the spec", () => {
+    expect(ERROR_CODES).toHaveLength(35);
+    expect(new Set(ERROR_CODES).size).toBe(35);
   });
 
   test("exactly the documented codes are uncatchable", () => {
     expect(ERROR_CODES.filter((c) => !isCatchable(c)).sort()).toEqual([...uncatchable].sort());
-    expect(ERROR_CODES.filter(isCatchable)).toHaveLength(23);
+    expect(ERROR_CODES.filter(isCatchable)).toHaveLength(24);
   });
 
   test.each(uncatchable)("%s is not catchable", (c) => {
     expect(isCatchable(c)).toBe(false);
   });
 
-  test.each(["E_USER", "E_TYPE", "E_RANGE", "E_PRIMITIVE", "E_DIV_ZERO", "E_LEX"] as const)(
-    "%s is catchable",
-    (c) => {
-      expect(isCatchable(c)).toBe(true);
-    },
-  );
+  test.each([
+    "E_USER",
+    "E_TYPE",
+    "E_RANGE",
+    "E_UNITS",
+    "E_PRIMITIVE",
+    "E_DIV_ZERO",
+    "E_LEX",
+  ] as const)("%s is catchable", (c) => {
+    expect(isCatchable(c)).toBe(true);
+  });
 
   test("isCatchableError", () => {
     expect(isCatchableError(new ForgeError({ code: "E_USER", message: "m" }))).toBe(true);

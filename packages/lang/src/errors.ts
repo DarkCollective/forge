@@ -66,6 +66,7 @@ const CODE_TABLE: Record<ErrorCode, true> = {
   E_EFFECT: true,
   E_DIV_ZERO: true,
   E_RANGE: true,
+  E_UNITS: true,
   E_USER: true,
   E_PRIMITIVE: true,
   E_FORBIDDEN: true,
@@ -81,7 +82,7 @@ const CODE_TABLE: Record<ErrorCode, true> = {
   E_INTERNAL: true,
 };
 
-/** All 34 error codes. */
+/** All 35 error codes. */
 export const ERROR_CODES: readonly ErrorCode[] = Object.freeze(
   Object.keys(CODE_TABLE) as ErrorCode[],
 );

@@ -196,6 +196,7 @@ export type ErrorCode =
   | "E_EFFECT"
   | "E_DIV_ZERO"
   | "E_RANGE"
+  | "E_UNITS"
   | "E_USER"
   | "E_PRIMITIVE"
   | "E_FORBIDDEN"

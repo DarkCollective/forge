@@ -87,6 +87,7 @@ const ERROR_CODE_TABLE: Record<ErrorCode, true> = {
   E_EFFECT: true,
   E_DIV_ZERO: true,
   E_RANGE: true,
+  E_UNITS: true,
   E_USER: true,
   E_PRIMITIVE: true,
   E_FORBIDDEN: true,

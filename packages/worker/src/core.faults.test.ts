@@ -185,6 +185,20 @@ describe("faults", () => {
     expect(error(r)).toMatchObject({ code: "E_RANGE", path: null });
   });
 
+  test("E_UNITS keeps its code and detail through the transport", async () => {
+    const baker = await ready();
+    const base = { output: "", steps: 1, elapsedMs: 0, coercions: [], effects: [] };
+    const err = new ForgeError({
+      code: "E_UNITS",
+      message: "dimension mismatch",
+      detail: { dimension: ["L", "T"] },
+      frames: [],
+    });
+    fault.call = () => Promise.resolve({ ...base, ok: false, stack: [], error: err } as RunResult);
+    const r = await baker.bake(recipe, utf8("6162"), T);
+    expect(error(r)).toMatchObject({ code: "E_UNITS", detail: { dimension: ["L", "T"] } });
+  });
+
   test("only coercions of the data input count", async () => {
     const baker = await ready();
     fault.call = async (real) => {
