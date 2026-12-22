@@ -12,13 +12,14 @@
   "vocabularies": [
     { "name": "sym", "internal": true },
     { "name": "symlib", "internal": true },
+    { "name": "symlayout", "internal": true },
     { "name": "algebra" }
   ],
   "kinds": [
     {
       "name": "sym",
       "label": "algebraic expression",
-      "viewer": false,
+      "viewer": true,
       "paramHelper": false,
       "tag": "sym"
     },

@@ -136,17 +136,18 @@ describe("the manifest (PACKS.md section 2.4)", () => {
     expect(result.problems.some((p) => p.code === "requires-unknown")).toBe(true);
   });
 
-  test("vocabularies: two internal ones and the public algebra", () => {
+  test("vocabularies: three internal ones and the public algebra", () => {
     expect(manifestJson.vocabularies).toEqual([
       { name: "sym", internal: true },
       { name: "symlib", internal: true },
+      { name: "symlayout", internal: true },
       { name: "algebra" },
     ]);
   });
 
-  test("the kinds carry their literal tag, and no viewer or helper", () => {
+  test("the kinds carry their literal tag; sym has a viewer, neither has a helper", () => {
     expect(manifestJson.kinds).toEqual([
-      { name: "sym", label: "algebraic expression", viewer: false, paramHelper: false, tag: "sym" },
+      { name: "sym", label: "algebraic expression", viewer: true, paramHelper: false, tag: "sym" },
       { name: "symlib", label: "rule library", viewer: false, paramHelper: false, tag: "symlib" },
     ]);
   });
@@ -171,7 +172,7 @@ describe("the manifest (PACKS.md section 2.4)", () => {
       readdirSync(`${root}/vocab`)
         .filter((f) => f.endsWith(".fth"))
         .sort(),
-    ).toEqual(["algebra", "sym", "symlib"].map((v) => `${v}.fth`));
+    ).toEqual(["algebra", "sym", "symlayout", "symlib"].map((v) => `${v}.fth`));
   });
 
   test("the rank table is the one of the math pack and of the qty pack", () => {
