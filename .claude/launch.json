@@ -4,8 +4,21 @@
     {
       "name": "forge-prod",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["apps/web/scripts/serve-prod.mjs"],
+      "runtimeArgs": [
+        "apps/web/scripts/serve-prod.mjs"
+      ],
       "port": 4783
+    },
+    {
+      "name": "forge-prod-internal",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "apps/web/scripts/serve-prod.mjs",
+        "4785",
+        "--dist",
+        "internal/dist"
+      ],
+      "port": 4785
     }
   ]
 }
