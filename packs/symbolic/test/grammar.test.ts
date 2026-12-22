@@ -254,10 +254,10 @@ describe("errors: E_COERCE at the offset of the first character no reading allow
     expect(() => parse("?f(x)", env)).toThrow(ForgeError);
   });
 
-  test("a dimension mismatch, 0^0, a zero divisor and an exponent over 1000 are their own codes, not E_COERCE", () => {
+  test("a dimension mismatch, a zero divisor and an exponent over 1000 are their own codes, not E_COERCE", () => {
     expect(fail("2[m]+3[s]").code).toBe("E_UNITS");
     expect(fail("2[m]+3").code).toBe("E_UNITS");
-    expect(fail("0^0").code).toBe("E_RANGE");
+    expect(canon("0^0")).toBe("1"); // as core pow and the math kinds
     expect(fail("1/0").code).toBe("E_DIV_ZERO");
     expect(fail("0^-2").code).toBe("E_DIV_ZERO");
     expect(fail("x^1001").code).toBe("E_LIMIT_VALUE");

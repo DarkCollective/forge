@@ -21,13 +21,15 @@
  *
  * Literals and `fromText` read the text with the default limits and no run behind them (`MAX_NODES`, `MAX_TEXT`); a
  * top-level number keeps its kind (`sym"2"` holds the int 2, MATH.md section 5.4), while the operators inside a larger
- * expression fold and demote what they build. The arithmetic methods are M4.2: until then the kind has none and every
- * generic word on a `sym` is `E_TYPE`.
+ * expression fold and demote what they build. The arithmetic methods and the pack verbs (`>num`,
+ * `exact?`, `re`, `im`, `conj`, `arg`) are in `methods.ts` and `verbs.ts` (M4.2).
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
 import { RANK } from "../../rank.js";
 import type { SymPayload } from "../../kernel/types.js";
+import { symMethods } from "./methods.js";
 import { parsePayload, symEquals, symText } from "./payload.js";
+import { symVerbs } from "./verbs.js";
 
 export type { SymPayload } from "../../kernel/types.js";
 
@@ -38,6 +40,8 @@ export const symKind: ExtKind<SymPayload> = {
   sizeOf: (p) => p.bytes,
   toText: (p, max) => symText(p, max),
   fromText: (text) => parsePayload(text),
+  methods: symMethods,
+  verbs: symVerbs,
 };
 
 /** The tagged-literal tag `sym"..."` (the manifest's `kinds[].tag`). */

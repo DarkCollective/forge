@@ -84,7 +84,6 @@ describe("sym:parse and sym:>str", () => {
     expect(await code('"x+" sym:parse')).toBe("E_COERCE");
     expect(await code('"?x" sym:parse')).toBe("E_COERCE");
     expect(await code('"2[m]+3[s]" sym:parse')).toBe("E_UNITS");
-    expect(await code('"0^0" sym:parse')).toBe("E_RANGE");
     expect(await code('"1/0" sym:parse')).toBe("E_DIV_ZERO");
     expect(await code('sym"2x"')).toBe("E_SYNTAX");
   });
@@ -185,11 +184,11 @@ describe("T1 of MATH.md section 5.7: a quantity times a symbol, with the real qt
     expect(await str('sym"3[m]*x*2[s]" sym:>str')).toBe("str:6[m*s]*x");
   });
 
-  test("until the sym methods of M4.2 land, the generic words on a sym are E_TYPE (every candidate declines)", async () => {
-    expect(await code('qty"2[m]" sym"x" *')).toBe("E_TYPE");
-    expect(await code('sym"x" qty"2[m]" *')).toBe("E_TYPE");
-    expect(await code('sym"x" 1 +')).toBe("E_TYPE");
-    expect(await code('rat"1/2" sym"x" *')).toBe("E_TYPE");
+  test("T1: a quantity beside a sym is handled by sym, in both operand orders (the methods of M4.2)", async () => {
+    expect(await str('qty"2[m]" sym"x" *')).toBe("sym:2[m]*x");
+    expect(await str('sym"x" qty"2[m]" *')).toBe("sym:2[m]*x");
+    expect(await str('sym"x" 1 +')).toBe("sym:1+x");
+    expect(await str('rat"1/2" sym"x" *')).toBe("sym:1/2*x");
   });
 
   test("rat, cplx and qty all decline a sym operand (it ranks above them); matrix ranks above sym", () => {

@@ -12,6 +12,13 @@
 \   sym:>sym  ( x:any -- any )              a number, a fraction, a quantity or a complex number as an expression
 \   sym:eq    ( l:any r:any -- any )        the equation l = r
 \   sym:both  ( e:any f:quot -- any )       the equation of f applied to each side of the equation e
+\
+\ Part 2 (M4.2): evaluation. An environment is a record of name to value; a value is a number, a quantity, a complex
+\ number or an expression, and a function made by sym:define is the function of its name.
+\   sym:eval   ( x:any env:record -- any )                         exact evaluation: variables, lambdas, exact functions
+\   sym:where  ( x:any env:record -- any )                         substitution of the variables only
+\   sym:define ( env:record name:str params:list body:any -- record )  the environment with a function added
+\ The verbs math:>num, math:exact?, math:re, math:im, math:conj and math:arg answer for a sym through the kind.
 IN: sym
 
 : parse ( s:str -- any )
@@ -45,3 +52,18 @@ IN: sym
   e sym:_lhs f call
   e sym:_rhs f call
   sym:eq ;
+
+: eval ( x:any env:record -- any )
+  "Evaluate the expression x in the environment env, a record of name to value. Each variable of env is replaced by its value (the values are evaluated on their own, so the replacement is simultaneous), each call of a function made by define is expanded (at most 100 deep, E_LIMIT_STEPS beyond), and each built-in function of a number is applied where the math kinds give an exact result: sqrt(4) is 2, sin(0) is 0, sin(pi/6) is 1/2, asin(1/2) is pi/6, abs(-3) is 3, and i^2 is -1. Where there is no exact result the call is kept: sqrt(2), ln(2), sin(1), and pi and e stay symbols. The result is the lowest kind that holds it: a number when nothing is left, else an expression. A float anywhere makes the numbers it meets floats. math.mode approx lets the math kinds return a float for an exact argument; math.angle deg makes a plain number argument of sin, cos, tan, asin, acos and atan degrees, as for the math kinds, while pi always names radians. A value of env that is not a number, a quantity or an expression is E_TYPE; an environment of more than 256 entries is E_LIMIT_VALUE; a work cap of 2,000,000 steps (E_LIMIT_STEPS) bounds a call." doc
+  "Expressions" category
+  x env sym:_eval ;
+
+: where ( x:any env:record -- any )
+  "Substitute: x with each variable named in env replaced by its value, and nothing else done: no function is applied, no function of env is expanded, and the result is only put in canonical form (numbers and quantities fold, as in any expression). A function made by define is ignored. The result is the lowest kind that holds it, as for eval." doc
+  "Expressions" category
+  x env sym:_where ;
+
+: define ( env:record name:str params:list body:any -- record )
+  "The environment env with the function name(params) = body added: params is a list of distinct variable names (at most 16) and body an expression or a number that may use them, and any other variable or function of the environment when it is called (the parameters hide the variables of the environment). A function of the same name is replaced. The name cannot be a built-in function (sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, ln, sqrt, abs, atan2, d, int, sum) or a constant: E_COERCE with reason reserved." doc
+  "Expressions" category
+  env name params body sym:_define ;

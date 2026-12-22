@@ -30,7 +30,7 @@
  *     count, then the arguments left to right by the same order, then the leaf value. `pow`, `fn` and `eq` keep the order
  *     of their arguments; only `add` and `mul` sort.
  *  4. A one-argument `add` or `mul` is its argument, an empty one its identity.
- *  5. `pow(a, 1)` is `a`, `pow(a, 0)` is 1 (`0^0` is `E_RANGE`), and a `pow` of an exact number or a quantity to an
+ *  5. `pow(a, 1)` is `a`, `pow(a, 0)` is 1 (`0^0` too, as core `pow` and the math kinds give it), and a `pow` of an exact number or a quantity to an
  *     integer power folds when the result is within the size limits; otherwise it stays a node. `0^-n` is `E_DIV_ZERO`.
  *     An integer exponent above `MAX_POW_EXPONENT` in absolute value is `E_LIMIT_VALUE`.
  * Like terms are not collected and no identity is applied (`x+x` has two arguments).
@@ -595,16 +595,8 @@ export function mkPow(env: Env, base: SymNode, exp: SymNode): SymNode {
       if (abs > BigInt(MAX_POW_EXPONENT))
         throw limitError("exponent", MAX_POW_EXPONENT, Number(abs > 1n << 52n ? 1n << 52n : abs));
       if (k === 1n) return base;
-      if (k === 0n) {
-        if (base.t === "val" && env.ops.intValue(base.v) === 0n) {
-          throw new ForgeError({
-            code: "E_RANGE",
-            message: "0^0 is undefined",
-            detail: { reason: "0^0" },
-          });
-        }
-        return mkVal(env, env.ops.intOf(1n));
-      }
+      // 0^0 is 1, as core `pow` and the math kinds give it
+      if (k === 0n) return mkVal(env, env.ops.intOf(1n));
       if (base.t === "val") {
         const r = env.ops.pow(base.v, k);
         if (r !== undefined) return env.ops.isLeaf(r) ? mkVal(env, r) : expandParts(env, r);

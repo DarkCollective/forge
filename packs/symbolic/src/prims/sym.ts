@@ -34,6 +34,7 @@ import { makeEnv, mkEq, mkVar } from "../kernel/canon.js";
 import { printNode } from "../kernel/print.js";
 import { MAX_NODES, nodeCap } from "../kernel/types.js";
 import type { EqNode, SymPayload } from "../kernel/types.js";
+import { evalPrimitives } from "../kinds/sym/evalprims.js";
 import { symKind } from "../kinds/sym/kind.js";
 import { makeOps } from "../kinds/sym/leaf.js";
 import {
@@ -77,6 +78,7 @@ function equation(x: Value, word: string, ctx: PrimitiveContext): EqNode {
 }
 
 export const primitives: readonly PrimitiveDef[] = [
+  ...evalPrimitives,
   definePrimitive(
     "sym",
     "_parse",
