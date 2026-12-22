@@ -73,3 +73,37 @@ IN: sym
   "The expression e (a number or a quantity is lifted) drawn as lines of monospace text, a list of str, none longer than width (8 to 512, else E_RANGE): a fraction has a bar, an exponent is raised one line, a square root has a radical sign. A sum or equation wider than width wraps between terms; anything still wider is cut and ends in an ellipsis. At most 2000 lines; the same expression and width always give the same lines. The word of the symlayout vocabulary, here under the name of MATH.md section 6.3." doc
   "Expressions" category
   e width symlayout:layout ;
+
+\ Part 3 (M4.5): the polynomial words. A polynomial in x is a sum of terms c*x^k with k a whole number, c free of x. The
+\ coefficient list is dense and goes from the constant term up: [c0 c1 c2 ...] is c0 + c1*x + c2*x^2 + ...; the last
+\ one is never zero, and the zero polynomial is [0]. The degree is at most 256 (E_LIMIT_VALUE beyond).
+\   sym:coeffs      ( x:any v:str -- list )            the coefficients of x as a polynomial in the variable named v
+\   sym:from-coeffs ( l:list v:str -- any )            the polynomial with those coefficients
+\   sym:poly-divmod ( a:any b:any v:str -- any any )   quotient and remainder, exact over int and rat coefficients
+\   sym:poly-gcd    ( a:any b:any v:str -- any )       the monic greatest common divisor, exact over int and rat
+\   sym:free-of     ( x:any v:str -- bool )            true when x does not hold the variable named v
+
+: coeffs ( x:any v:str -- list )
+  "The coefficients of the expression x as a polynomial in the variable named v, constant term first, as a list that has no trailing zero (the zero polynomial is [0]). x is expanded as far as it takes: (x+1)^2 is [1 2 1] and 3*(x-1)*(x+1) is [-3 0 3]. A coefficient is a number or quantity, or an expression free of v (a*x^2+b is [b 0 a]); symbolic coefficients are combined by the canonical form only, so like terms of one are not collected, while numbers fold. x is E_TYPE when it is not a polynomial in v: a function of v (sin(x)), a negative or fractional power of it (x^-1, x^(1/2)), v in an exponent (2^x), or an equation. A degree over 256 or an expansion of more than 5000 products of terms is E_LIMIT_VALUE; the work cap of 2,000,000 steps is E_LIMIT_STEPS. A number or quantity is a polynomial of degree 0." doc
+  "Expressions" category
+  x v sym:_coeffs ;
+
+: from-coeffs ( l:list v:str -- any )
+  "The polynomial with the coefficients l (constant term first, each a number, a quantity or an expression free of v) in the variable named v, in canonical form: [1 2 1] is 1+2*x+x^2, an empty list or one of zeros is 0. The lowest kind that holds it, as for eval. An item that holds v or is not a number or an expression is E_TYPE; more than 257 items is E_LIMIT_VALUE. It inverts coeffs: coeffs of the result is l without its trailing zeros." doc
+  "Expressions" category
+  l v sym:_fromcoeffs ;
+
+: poly-divmod ( a:any b:any v:str -- any any )
+  "Divide the polynomial a by b in the variable named v: leave the quotient q and the remainder r (q first, r on top) with a = q*b + r exactly and the degree of r below the degree of b. Long division over the rationals, so the coefficients of both must be exact integers or fractions (a float, a quantity, a complex number or a symbol in a coefficient is E_TYPE); the quotient may have fractions. b equal to 0 is E_DIV_ZERO. Not a polynomial in v is E_TYPE, a degree over 256 is E_LIMIT_VALUE, and the work cap is E_LIMIT_STEPS." doc
+  "Expressions" category
+  a b v sym:_divmod ;
+
+: poly-gcd ( a:any b:any v:str -- any )
+  "The greatest common divisor of the polynomials a and b in the variable named v over the rationals, made monic (leading coefficient 1) so it is unique: poly-gcd of x^2-1 and x^2+2*x+1 is x+1, of coprime polynomials 1, of a and 0 the monic form of a, of 0 and 0 is 0. The coefficients must be exact integers or fractions (E_TYPE otherwise). The same limits as poly-divmod." doc
+  "Expressions" category
+  a b v sym:_gcd ;
+
+: free-of ( x:any v:str -- bool )
+  "True when the expression x (a number or a quantity is lifted; an equation counts both sides) does not hold the variable named v. A name that is not a variable name is E_COERCE; the constants pi, e and i are reserved, not variables." doc
+  "Expressions" category
+  x v sym:_freeof ;

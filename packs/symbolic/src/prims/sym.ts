@@ -36,6 +36,7 @@ import { MAX_NODES, nodeCap } from "../kernel/types.js";
 import type { EqNode, SymPayload } from "../kernel/types.js";
 import { evalPrimitives } from "../kinds/sym/evalprims.js";
 import { symKind } from "../kinds/sym/kind.js";
+import { polyPrimitives } from "../kinds/sym/polyprims.js";
 import { makeOps } from "../kinds/sym/leaf.js";
 import {
   envFor,
@@ -79,6 +80,7 @@ function equation(x: Value, word: string, ctx: PrimitiveContext): EqNode {
 
 export const primitives: readonly PrimitiveDef[] = [
   ...evalPrimitives,
+  ...polyPrimitives,
   definePrimitive(
     "sym",
     "_parse",
