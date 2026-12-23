@@ -24,6 +24,7 @@ import type { SourcePos, Token } from "@forge/lang";
 import { DISABLED_PREFIX, HEADER_LINE, IMPLICIT_ANNOTATION } from "./compile.js";
 import { hexEncode, utf8Encode } from "./encoding.js";
 import { clip } from "./limits.js";
+import { AS_PARAM_WORD, refSuffix } from "./literals.js";
 import { canonicalRecipe } from "./normalise.js";
 import { opIndex } from "./opindex.js";
 import type { OpIndex } from "./opindex.js";
@@ -161,12 +162,9 @@ interface Group {
   readonly helper?: "latin1" | "base64";
   /** A reference with a path, `$name "path" "error" "" value:get` (RECIPES.md section 6.3): the path as written. */
   readonly path?: string;
-  /** True when `value:to-text` follows the `value:get` of a reference with a path. */
-  readonly asText?: boolean;
+  /** The word that ends the group of a reference (`refSuffix`), or "" for none. */
+  readonly suffix?: "value:to-text" | "recipe:as-param" | "";
 }
-
-/** The types whose references with a path are written with `value:to-text` (the same set as `literals.ts`). */
-const TEXT_TYPES: readonly string[] = ["str", "choice", "regex", "charset"];
 
 const EMPTY_PATH = { pos: 0, why: "an empty path is not written: leave the path out" };
 
@@ -221,23 +219,24 @@ function groupsOf(tokens: readonly Token[]): Group[] | null {
             get.vocab === "value" &&
             get.name === "get"
           ) {
-            const text = tokens[i + 5];
-            const asText =
-              text !== undefined &&
-              text.kind === "qword" &&
-              text.vocab === "value" &&
-              text.name === "to-text";
-            groups.push({
-              kind: "ref",
-              value: t.text.slice(1),
-              path: path.value,
-              asText,
-            });
-            i += asText ? 5 : 4;
+            const after = tokens[i + 5];
+            const suffix =
+              after?.kind === "qword" &&
+              (after.text === "value:to-text" || after.text === AS_PARAM_WORD)
+                ? after.text
+                : "";
+            groups.push({ kind: "ref", value: t.text.slice(1), path: path.value, suffix });
+            i += suffix === "" ? 4 : 5;
             break;
           }
         }
-        groups.push({ kind: "ref", value: t.text.slice(1) });
+        {
+          const after = tokens[i + 1];
+          const suffix =
+            after?.kind === "qword" && after.text === AS_PARAM_WORD ? AS_PARAM_WORD : "";
+          groups.push({ kind: "ref", value: t.text.slice(1), suffix });
+          if (suffix !== "") i++;
+        }
         break;
       default:
         return null;
@@ -256,10 +255,11 @@ function toEncoded(g: Group): Encoded | null {
 function paramFromGroup(type: string, g: Group): ParamValue | null {
   // A reference takes the place of a value of any type; the validator checks it (RECIPES-1.1.md section 2.4).
   if (g.kind === "ref") {
-    if (g.path === undefined) return { ref: g.value as string };
-    // `value:to-text` is written exactly for the types that take text (RECIPES.md section 5.2).
-    if (g.asText !== TEXT_TYPES.includes(type)) return null;
-    return { ref: g.value as string, path: g.path };
+    // The word that ends the group is the one the compiler writes for the type (RECIPES.md section 5.2). An `ext`
+    // parameter is also read without its `recipe:as-param`, the form that was written before it.
+    const hasPath = g.path !== undefined;
+    if (g.suffix !== refSuffix(type, hasPath) && !(type === "ext" && g.suffix === "")) return null;
+    return hasPath ? { ref: g.value as string, path: g.path } : { ref: g.value as string };
   }
   const plain = g.helper === undefined;
   switch (type) {
