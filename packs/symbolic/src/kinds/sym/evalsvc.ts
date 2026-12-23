@@ -20,6 +20,10 @@
  * `math.complex`). A function of an exact number goes to the kind as a `rat` (a plain `int` would reach core, which
  * answers with a float); "no exact result" from the kind means the evaluator keeps the node. Only that one error is
  * caught: a domain error, a unit error, a limit or a nested-call cap passes through untouched.
+ *
+ * The one thing the services do themselves is `math.angle` for a `num` (MD19): a kind hands a plain float to the core
+ * word, which is always in radians, so in `deg` mode the angle a trigonometric function reads is converted before the
+ * call and the angle an inverse function returns after it. A `num` then means the same angle as the exact number.
  */
 import { ForgeError, ext, getExtKind, int, num } from "@forge/lang";
 import type { PrimitiveContext, Value } from "@forge/lang";
@@ -31,6 +35,12 @@ interface Frac {
   readonly n: bigint;
   readonly d: bigint;
 }
+
+const TRIG = new Set(["sin", "cos", "tan"]);
+const INVERSE = new Set(["asin", "acos", "atan"]);
+/** Radians of an angle in degrees, reduced modulo 360 first (as `radiansOf` of the math pack). */
+const radiansOfDegrees = (x: number): number => ((x % 360) * Math.PI) / 180;
+const degreesOfRadians = (v: Value): Value => (v.tag === "num" ? num((v.v * 180) / Math.PI) : v);
 
 const abs = (x: bigint): bigint => (x < 0n ? -x : x);
 const bitsOf = (x: bigint): number => (x === 0n ? 0 : abs(x).toString(2).length);
@@ -96,9 +106,30 @@ export function makeServices(ctx: PrimitiveContext, ops: NumOps): EvalServices {
     }
   };
 
+  const angleDeg = ctx.option("math.angle") === "deg";
+
+  /** The numeric pass on a `num`, with the principal complex branch outside the real domain (always in radians). */
+  const numericCall = (name: string, arg: Value & { tag: "num" }, inverseDeg: boolean): Value => {
+    const word = name as Parameters<PrimitiveContext["generic"]>[0];
+    try {
+      const r = ctx.generic(word, [arg]);
+      return inverseDeg ? degreesOfRadians(r) : r;
+    } catch (e) {
+      // a domain error of a real function (sqrt of a negative, ln of a negative, asin beyond 1): the principal branch
+      if (
+        e instanceof ForgeError &&
+        e.code === "E_RANGE" &&
+        ["sqrt", "ln", "asin", "acos"].includes(name)
+      ) {
+        return ctx.generic(word, [complexOf(arg.v)]);
+      }
+      throw e;
+    }
+  };
+
   return {
     ops,
-    angleDeg: ctx.option("math.angle") === "deg",
+    angleDeg,
     imag() {
       imag ??= kindText("cplx", "i");
       return imag;
@@ -138,29 +169,27 @@ export function makeServices(ctx: PrimitiveContext, ops: NumOps): EvalServices {
       return ops.pow(base, k);
     },
     fpowValue: (a, b) => ctx.generic("fpow", [a, b]),
-    applyFn(name, arg, numeric) {
+    applyFn(name, arg, numeric, radians) {
       const word = name as Parameters<PrimitiveContext["generic"]>[0];
-      if (!numeric) return exactCall(word, [exactIn(arg)]);
-      if (arg.tag === "num") {
-        try {
-          return ctx.generic(word, [arg]);
-        } catch (e) {
-          // a domain error of a real function (sqrt of a negative, ln of a negative, asin beyond 1): the principal branch
-          if (
-            e instanceof ForgeError &&
-            e.code === "E_RANGE" &&
-            ["sqrt", "ln", "asin", "acos"].includes(name)
-          ) {
-            return ctx.generic(word, [complexOf(arg.v)]);
-          }
-          throw e;
+      // an `int` in the numeric pass (`x^0`) reaches a core word too
+      const a = numeric && angleDeg && arg.tag === "int" ? toNum(arg) : arg;
+      if (angleDeg && a.tag === "num") {
+        if (TRIG.has(name) && !radians) {
+          return ctx.generic(word, [num(radiansOfDegrees(a.v))]);
+        }
+        if (INVERSE.has(name)) {
+          return numeric ? numericCall(name, a, true) : degreesOfRadians(ctx.generic(word, [a]));
         }
       }
-      return ctx.generic(word, [arg]);
+      if (!numeric) return exactCall(word, [exactIn(a)]);
+      return a.tag === "num" ? numericCall(name, a, false) : ctx.generic(word, [a]);
     },
     applyAtan2(y, x, numeric) {
-      if (numeric) return ctx.generic("atan2", [y, x]);
-      return exactCall("atan2", [exactIn(y), exactIn(x)]);
+      const [a, b] = numeric ? [y, x] : [exactIn(y), exactIn(x)];
+      const r = numeric ? ctx.generic("atan2", [a, b]) : exactCall("atan2", [a, b]);
+      // two plain floats reach the core word; with a fraction or a quantity the kind has already used the option
+      const core = a.tag !== "ext" && b.tag !== "ext" && (a.tag === "num" || b.tag === "num");
+      return angleDeg && core && r !== undefined ? degreesOfRadians(r) : r;
     },
     bitLength(v) {
       if (v.tag === "int") return bitsOf(BigInt(v.v));

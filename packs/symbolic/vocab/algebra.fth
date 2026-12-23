@@ -93,7 +93,7 @@ META: expand
 ;
 
 : eval ( x:str bindings:str="" -- str )
-  "Evaluate an expression exactly, replacing each variable of the bindings by its value, written x=1, y=1/2 (or one to a line). Where the math kinds give an exact result the function is applied: sqrt(4) is 2, sin(pi/6) is 1/2, abs(-3) is 3; where there is none the call stays (sqrt(2), ln(2)), and pi and e stay symbols. What is left unbound stays an unknown, so the result may still be an expression. math.mode approx lets a function of an exact number give a decimal, math.angle deg reads the plain number argument of sin, cos and tan as degrees. A text that is not an expression, or a name or value of the bindings the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE; more than 256 bindings is E_LIMIT_VALUE; the work cap is E_LIMIT_STEPS." doc
+  "Evaluate an expression exactly, replacing each variable of the bindings by its value, written x=1, y=1/2 (or one to a line). Where the math kinds give an exact result the function is applied: sqrt(4) is 2, sin(pi/6) is 1/2, abs(-3) is 3; where there is none the call stays (sqrt(2), ln(2)), and pi and e stay symbols. What is left unbound stays an unknown, so the result may still be an expression. math.mode approx lets a function of an exact number give a decimal, math.angle deg reads a number argument of sin, cos and tan as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees; an argument written with pi stays in radians. A text that is not an expression, or a name or value of the bindings the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE; more than 256 bindings is E_LIMIT_VALUE; the work cap is E_LIMIT_STEPS." doc
   "Algebra" category
   x _in bindings _env sym:eval sym:>str ;
 
@@ -117,7 +117,7 @@ META: where
 ;
 
 : approximate ( x:str bindings:str="" -- str )
-  "Evaluate an expression and write its value as a decimal: sqrt(2) gives 1.4142135623730951, and with x=2, sin(x) gives the value of the sine of 2. The bindings are written x=2, y=1/2. An unknown left unbound stays, with the numbers around it made decimals (x+1 gives 1.0+x); math.angle deg reads the plain number argument of sin, cos and tan as degrees. A text that is not an expression is E_COERCE, a binding that is not written name=value is E_RANGE." doc
+  "Evaluate an expression and write its value as a decimal: sqrt(2) gives 1.4142135623730951, and with x=2, sin(x) gives the value of the sine of 2. The bindings are written x=2, y=1/2. An unknown left unbound stays, with the numbers around it made decimals (x+1 gives 1.0+x); math.angle deg reads a number argument of sin, cos and tan as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees; an argument written with pi stays in radians, and keeps the symbol pi while it has an unknown. A text that is not an expression is E_COERCE, a binding that is not written name=value is E_RANGE." doc
   "Algebra" category
   x _in bindings _env sym:eval math:>num sym:>str ;
 

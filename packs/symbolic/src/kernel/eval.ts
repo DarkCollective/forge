@@ -38,6 +38,13 @@
  *    (a multiple of pi/6 for `sin` and `cos`, of pi/4 for `tan`; `sin(pi/6)` is 1/2), whatever `math.angle` says: `pi`
  *    names radians. `asin`, `acos` and `atan` give a multiple of `pi` at the known values (`asin(1/2)` is `pi/6`), in
  *    radians mode; in degrees mode a number argument follows the math kinds (`asin(1/2)` is 30).
+ *  - In `deg` mode a number argument of `sin`, `cos` and `tan` is in degrees, exact or float alike (`sin(30.0)` is the
+ *    `num` for `sin(30)`), and `asin`, `acos`, `atan` and `atan2` return degrees. An argument that names `pi` (`namesPi`:
+ *    in a sum, a product, the base of a power, `abs` or `sqrt`, after variables and lambdas are replaced, not inside any
+ *    other function) is wholly in radians, in the exact and the numeric pass: `sin(pi/6 + 1/10)` reads radians. The
+ *    numeric pass keeps the symbol `pi` in such an argument while it has an unknown, so that a later substitution
+ *    still reads radians. The rules that finish a library function (`sec`, ...) are not run on a tree whose angle mixes
+ *    `pi` with other terms (`mixesPiInAngle`).
  *  - `d`, `int` and `sum` are never evaluated (they are rewritten by the topic packs); their arguments are evaluated as
  *    any other, so a variable that is bound is replaced even where it is an index. Bind only names that are not indices.
  *  - A float anywhere makes the numbers it meets floats (`2.0*x` keeps its coefficient 2.0; `sin(0.5)` is a `num`).
@@ -106,8 +113,9 @@ export interface EvalServices {
   /**
    * The function `name` of a number value: an exact result, or `undefined` for "no exact result" (exact pass); a `num`
    * or complex result (numeric pass). Errors of the math kinds (`E_RANGE` for a domain error, `E_UNITS`) are raised.
+   * In `deg` mode a real angle read or returned is in degrees, unless `radians` says the argument was written with `pi`.
    */
-  applyFn(name: string, arg: Value, numeric: boolean): Value | undefined;
+  applyFn(name: string, arg: Value, numeric: boolean, radians?: boolean): Value | undefined;
   /** `atan2(y, x)` of two number values, as `applyFn`. */
   applyAtan2(y: Value, x: Value, numeric: boolean): Value | undefined;
   /** The bits of the largest integer part of a value (for charging a power). */
@@ -226,6 +234,61 @@ function inverseTable(
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Angles written with pi
+// ---------------------------------------------------------------------------------------------------------------------
+
+const TRIG_FNS: ReadonlySet<string> = new Set(["sin", "cos", "tan"]);
+
+/**
+ * The operands through which `pi` still names the angle: all of a sum or a product, the base of a power, the argument of
+ * `abs` or `sqrt`. The result of any other function is a plain number (or an angle in the unit of `math.angle`).
+ */
+function angleKids(n: SymNode): readonly SymNode[] {
+  switch (n.t) {
+    case "add":
+    case "mul":
+      return n.args;
+    case "pow":
+      return n.args.slice(0, 1);
+    case "fn":
+      return n.name === "abs" || n.name === "sqrt" ? n.args : [];
+    default:
+      return [];
+  }
+}
+
+/** True when the argument of a trigonometric function is written with `pi`, and so is in radians. Iterative. */
+function namesPi(root: SymNode): boolean {
+  const stack: SymNode[] = [root];
+  while (stack.length > 0) {
+    const n = stack.pop() as SymNode;
+    if (n.t === "const" && n.name === "pi") return true;
+    for (const a of angleKids(n)) stack.push(a);
+  }
+  return false;
+}
+
+/**
+ * True when some trigonometric argument names `pi` without being a plain multiple of it (`30+pi`, `x*pi`). In `deg` mode
+ * the period and shift identities of the rules do not hold for such a tree: `cos(u + pi) = -cos(u)` would leave `u` to
+ * be read as degrees, where the whole argument was radians. Iterative.
+ */
+export function mixesPiInAngle(svc: EvalServices, root: SymNode): boolean {
+  const stack: SymNode[] = [root];
+  while (stack.length > 0) {
+    const n = stack.pop() as SymNode;
+    if (n.t === "fn" && TRIG_FNS.has(n.name)) {
+      const a = n.args[0] as SymNode;
+      if (namesPi(a) && piMultiple(svc, a) === undefined) return true;
+    }
+    if (n.t === "add" || n.t === "mul" || n.t === "pow" || n.t === "fn" || n.t === "eq") {
+      for (const a of n.args) stack.push(a);
+    }
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // The evaluator
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -261,6 +324,8 @@ class Evaluator {
     interface Frame {
       readonly node: SymNode;
       readonly keep: boolean;
+      /** The numeric pass leaves `pi` a symbol here (`keepsPi`). */
+      readonly keepPi: boolean;
       i: number;
       readonly out: R[];
     }
@@ -276,7 +341,7 @@ class Evaluator {
           return [];
       }
     };
-    const stack: Frame[] = [{ node: root, keep: false, i: 0, out: [] }];
+    const stack: Frame[] = [{ node: root, keep: false, keepPi: false, i: 0, out: [] }];
     let result: R | undefined;
     while (stack.length > 0) {
       const f = stack[stack.length - 1] as Frame;
@@ -284,12 +349,13 @@ class Evaluator {
       if (f.i < kids.length) {
         // the exponent of a power stays an exact integer in the numeric pass: x^2 is not x^2.0
         const keep = f.node.t === "pow" && f.i === 1;
-        stack.push({ node: kids[f.i++] as SymNode, keep, i: 0, out: [] });
+        const kid = kids[f.i++] as SymNode;
+        stack.push({ node: kid, keep, keepPi: this.keepsPi(f.node, f.keepPi, kid), i: 0, out: [] });
         continue;
       }
       stack.pop();
       this.env.meter.add(CHARGE.nodeVisit);
-      const r = this.combine(f.node, f.out, locals, depth, f.keep);
+      const r = this.combine(f.node, f.out, locals, depth, f.keep, f.keepPi);
       const parent = stack[stack.length - 1];
       if (parent === undefined) result = r;
       else parent.out.push(r);
@@ -297,12 +363,54 @@ class Evaluator {
     return result as R;
   }
 
+  /**
+   * Whether `kid` of `parent` keeps the symbol `pi` in the numeric pass: it is (part of) an argument of a trigonometric
+   * function written with `pi` that has an unknown, in `deg` mode. Turning `pi` into a double there would make the
+   * expression read as degrees once the unknown is bound.
+   */
+  private keepsPi(parent: SymNode, inherited: boolean, kid: SymNode): boolean {
+    if (!this.numeric || !this.svc.angleDeg) return false;
+    if (parent.t === "fn" && TRIG_FNS.has(parent.name)) return namesPi(kid) && this.hasUnknown(kid);
+    if (!inherited) return false;
+    const through = angleKids(parent);
+    // `through` is all of the parent's arguments, or the base of a power alone
+    return parent.t === "add" || parent.t === "mul" || through[0] === kid;
+  }
+
+  /** `hasVariable` of a node of the tree being approximated, found once for all of its nodes. */
+  private hasUnknown(node: SymNode): boolean {
+    let known = this.unknowns.get(node);
+    if (known === undefined) {
+      // post-order over what is not yet known, so that nested trigonometric functions are walked once
+      const stack: SymNode[] = [node];
+      while (stack.length > 0) {
+        const n = stack[stack.length - 1] as SymNode;
+        const kids =
+          n.t === "add" || n.t === "mul" || n.t === "pow" || n.t === "fn" || n.t === "eq"
+            ? n.args
+            : [];
+        const todo = kids.filter((k) => !this.unknowns.has(k));
+        if (todo.length > 0) {
+          for (const k of todo) stack.push(k);
+          continue;
+        }
+        stack.pop();
+        this.unknowns.set(n, n.t === "var" || kids.some((k) => this.unknowns.get(k) === true));
+      }
+      known = this.unknowns.get(node) as boolean;
+    }
+    return known;
+  }
+
+  private readonly unknowns = new Map<SymNode, boolean>();
+
   private combine(
     n: SymNode,
     kids: readonly R[],
     locals: ReadonlyMap<string, R> | undefined,
     depth: number,
     keep: boolean,
+    keepPi: boolean,
   ): R {
     const { env, svc } = this;
     switch (n.t) {
@@ -316,7 +424,9 @@ class Evaluator {
       }
       case "const": {
         if (n.name === "i") return val(this.numeric ? svc.toNum(svc.imag()) : svc.imag());
-        if (this.numeric) return val(n.name === "pi" ? svc.piNum() : svc.eNum());
+        if (this.numeric && !(keepPi && n.name === "pi")) {
+          return val(n.name === "pi" ? svc.piNum() : svc.eNum());
+        }
         return tree(n);
       }
       case "add":
@@ -326,7 +436,7 @@ class Evaluator {
       case "pow":
         return this.power(kids[0] as R, kids[1] as R);
       case "fn":
-        return this.call(n.name, kids, depth);
+        return this.call(n, kids, depth);
       case "eq":
         return tree(mkEq(env, toNode(env, kids[0] as R), toNode(env, kids[1] as R)));
       case "lambda":
@@ -372,8 +482,9 @@ class Evaluator {
     return fromNode(mkPow(env, toNode(env, b), toNode(env, e)));
   }
 
-  private call(name: string, kids: readonly R[], depth: number): R {
+  private call(node: SymNode & { t: "fn" }, kids: readonly R[], depth: number): R {
     const { env } = this;
+    const name = node.name;
     const lambda = this.scope.fns.get(name) ?? this.scope.baseFn?.(name);
     if (lambda !== undefined && !isReservedFn(name)) {
       if (lambda.params.length !== kids.length) {
@@ -397,7 +508,10 @@ class Evaluator {
       return this.run(lambda.body, frame, depth + 1);
     }
     if (EVAL_FNS.has(name)) {
-      const applied = this.builtin(name, kids);
+      // the exact pass applies nothing to a tree with `pi` in it; the numeric pass must remember it was there
+      const radians =
+        this.numeric && TRIG_FNS.has(name) && kids.length === 1 && namesPi(node.args[0] as SymNode);
+      const applied = this.builtin(name, kids, radians);
       if (applied !== undefined) return applied;
     }
     return fromNode(
@@ -410,7 +524,7 @@ class Evaluator {
   }
 
   /** A built-in function of evaluated arguments, or `undefined` to keep the node. */
-  private builtin(name: string, kids: readonly R[]): R | undefined {
+  private builtin(name: string, kids: readonly R[], radians: boolean): R | undefined {
     const { env, svc } = this;
     if (name === "atan2") {
       const [y, x] = kids as [R, R];
@@ -434,7 +548,7 @@ class Evaluator {
         }
       }
       env.meter.add(CHARGE.generic);
-      const r = svc.applyFn(name, a.v, this.numeric);
+      const r = svc.applyFn(name, a.v, this.numeric, radians);
       return r === undefined ? undefined : val(r);
     }
     if (!this.numeric && (name === "sin" || name === "cos" || name === "tan")) {

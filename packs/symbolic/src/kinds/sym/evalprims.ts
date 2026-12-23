@@ -34,7 +34,14 @@ import { ForgeError, definePrimitive } from "@forge/lang";
 import type { PrimitiveContext, PrimitiveDef, Value } from "@forge/lang";
 import { checkVarName, limitError } from "../../kernel/canon.js";
 import type { Env } from "../../kernel/canon.js";
-import { EMPTY_SCOPE, evaluate, isReservedFn, makeLambda, substitute } from "../../kernel/eval.js";
+import {
+  EMPTY_SCOPE,
+  evaluate,
+  isReservedFn,
+  makeLambda,
+  mixesPiInAngle,
+  substitute,
+} from "../../kernel/eval.js";
 import type { EvalServices, R, Scope } from "../../kernel/eval.js";
 import { MAX_BINDINGS, nodeCap } from "../../kernel/types.js";
 import type { LambdaNode, SymNode } from "../../kernel/types.js";
@@ -184,8 +191,9 @@ export const evalPrimitives: readonly PrimitiveDef[] = [
         const used = { value: false };
         const scope = scopeOf(env, svc, rec, ctx, used);
         const r = evaluate(env, svc, root, scope, false);
-        // a library function leaves its identity's parts (cos(pi/4)/sin(pi/4) for cot(pi/4)): the base rules finish them
-        if (used.value && r.k === "n") {
+        // a library function leaves its identity's parts (cos(pi/4)/sin(pi/4) for cot(pi/4)): the base rules finish them.
+        // Not in `deg` mode where an angle mixes pi with other terms: the rules' shifts by pi would change its unit.
+        if (used.value && r.k === "n" && !(svc.angleDeg && mixesPiInAngle(svc, r.n))) {
           const sRules = rulesOf(baseLibrary(), "simplify");
           const first = simplify(env, r.n, sRules);
           const done = simplify(env, expand(env, first, rulesOf(baseLibrary(), "expand")), sRules);
