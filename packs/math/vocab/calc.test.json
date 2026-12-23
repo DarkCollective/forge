@@ -1296,5 +1296,112 @@
     "expect": {
       "error": "E_COERCE"
     }
+  },
+  {
+    "name": "a matrix of fractions as a grid",
+    "ref": "the same cells, 2/4 in lowest terms is 1/2",
+    "op": "calc:show-matrix",
+    "params": {},
+    "input": {
+      "value": "[[1, 2/4], [-3/4, 4]]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "matrix",
+        "text": "[[1, 1/2], [-3/4, 4]]"
+      }
+    },
+    "example": {
+      "title": "Show a matrix as a grid",
+      "note": "The output is drawn as a table with numbered rows and columns."
+    }
+  },
+  {
+    "name": "a vector as a grid",
+    "ref": "a vector is one row",
+    "op": "calc:show-matrix",
+    "params": {},
+    "input": {
+      "value": "[1 2 3]\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "matrix",
+        "text": "[1 2 3]"
+      }
+    }
+  },
+  {
+    "name": "a ragged matrix is not shown",
+    "ref": "the second row is shorter",
+    "op": "calc:show-matrix",
+    "params": {},
+    "input": {
+      "value": "[[1, 2], [3]]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "the text of a shown matrix",
+    "ref": "the text form of the value",
+    "op": "calc:matrix-text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "calc:show-matrix",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "[[1,2],[3,4]]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[[1, 2], [3, 4]]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A matrix value as text again"
+    }
+  },
+  {
+    "name": "the text of a shown vector",
+    "ref": "a vector has one level of brackets",
+    "op": "calc:matrix-text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "calc:show-matrix",
+        "params": {}
+      }
+    ],
+    "input": {
+      "value": "[1, 2, 3]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "[1 2 3]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "text that is not a matrix has no matrix text",
+    "ref": "a list of one bracket",
+    "op": "calc:matrix-text",
+    "params": {},
+    "input": {
+      "value": "hello",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
   }
 ]

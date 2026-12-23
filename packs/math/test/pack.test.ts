@@ -117,11 +117,11 @@ describe("the manifest (PACKS.md section 2.4)", () => {
     ]);
   });
 
-  test("the kinds carry their literal tag, and no viewer or helper yet (M6.2 adds the matrix viewer)", () => {
+  test("the kinds carry their literal tag, the matrix has a viewer (M6.2) and no kind has a helper", () => {
     expect(manifestJson.kinds).toEqual([
       { name: "rat", label: "fraction", viewer: false, paramHelper: false, tag: "rat" },
       { name: "cplx", label: "complex number", viewer: false, paramHelper: false, tag: "cplx" },
-      { name: "matrix", label: "matrix", viewer: false, paramHelper: false, tag: "matrix" },
+      { name: "matrix", label: "matrix", viewer: true, paramHelper: false, tag: "matrix" },
     ]);
   });
 
@@ -180,14 +180,14 @@ describe("the pack through the real loader and baker core, in node", () => {
     }
   });
 
-  test("calc, the one public vocabulary, holds the eleven ops of M2.6 and nothing else is in the catalogue", async () => {
+  test("calc, the one public vocabulary, holds the eleven ops of M2.6, the two of M6.2 and nothing else is in the catalogue", async () => {
     const loader = loaderOver(entry());
     const bundle = await loader.loadBundle("all", ["math"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["calc"],
       warn: () => undefined,
     });
-    expect(catalogue.ops.length).toBe(11);
+    expect(catalogue.ops.length).toBe(13);
     expect(catalogue.ops.every((o) => o.qname.startsWith("calc:"))).toBe(true);
   });
 
@@ -205,7 +205,7 @@ describe("the pack through the real loader and baker core, in node", () => {
 });
 
 describe("the page entry", () => {
-  test("provides no viewer and no helper, as the manifest says", async () => {
+  test("provides the viewers and helpers the manifest says", async () => {
     const page = (await import("../src/page.js")).default;
     const kinds = manifestJson.kinds ?? [];
     expect(Object.keys(page.viewers).sort()).toEqual(

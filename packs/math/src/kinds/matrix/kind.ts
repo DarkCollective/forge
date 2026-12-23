@@ -29,6 +29,7 @@ import { matrixMethods } from "./methods.js";
 import { matrixVerbs } from "./verbs.js";
 import { cellEquals, matrixText, parseMatrix } from "./payload.js";
 import type { MatrixPayload } from "./payload.js";
+import { matrixView } from "./view-data.js";
 
 export type { MatrixPayload } from "./payload.js";
 
@@ -46,6 +47,7 @@ export const matrixKind: ExtKind<MatrixPayload> = {
   fromText: (text) => parseMatrix(text),
   methods: matrixMethods,
   verbs: matrixVerbs,
+  view: matrixView,
 };
 
 /** The tagged-literal tag `matrix"..."` (the manifest's `kinds[].tag`). */

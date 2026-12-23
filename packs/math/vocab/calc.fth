@@ -18,6 +18,8 @@
 \   calc:trace       ( m:str -- str )                  the sum of the diagonal
 \   calc:multiply    ( a:str b:str -- str )            the product of two matrices (or a vector and a matrix)
 \   calc:solve       ( a:str b:str -- str )            x with a x = b
+\   calc:show-matrix ( m:str -- ext{matrix} )          the matrix as a value, for the grid viewer
+\   calc:matrix-text ( m:ext{matrix} -- str )          the text of a matrix value
 IN: calc
 
 \ ---- private: text in, text out ----
@@ -183,4 +185,28 @@ META: solve
   param b "The right-hand side: a vector such as [5 6], or a matrix with one column for each system." ;
   expects "The matrix of coefficients, [[1, 2], [3, 4]]" ;
   see-also inverse det multiply ;
+;
+
+\ ---- the grid viewer ----
+
+: show-matrix ( m:str -- ext{matrix} )
+  "Show a matrix or a vector as a grid with numbered rows and columns: the text is read and the output is a matrix value, which the output pane draws as a table. It only displays: it calculates nothing and leaves every cell as written (a fraction is shown in lowest terms). Put other operations before it; a calc operation placed after it reads the matrix as its text again. Text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
+  "Math" category
+  m _mat ;
+
+META: show-matrix
+  use-when "You have a matrix or vector as text and want to read it as a grid. It only displays, so put other operations before it." ;
+  expects "A matrix [[1, 2], [3, 4]] or a vector [1 2 3]" ;
+  see-also matrix-text ;
+;
+
+: matrix-text ( m:ext{matrix} -- str )
+  "The text of a matrix value, [[1, 2], [3, 4]], or [1 2 3] for a vector: the form that every calc operation reads. The pipeline calls this operation by itself where an operation that takes text follows show-matrix. Data that is not a matrix value or its text is an error." doc
+  "Math" category
+  m _text ;
+
+META: matrix-text
+  use-when "You have a matrix shown as a grid and want its text again, to move it to the input or give it to a text operation." ;
+  expects "A matrix value, as show-matrix gives it" ;
+  see-also show-matrix ;
 ;

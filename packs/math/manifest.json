@@ -25,7 +25,7 @@
       "paramHelper": false,
       "tag": "cplx"
     },
-    { "name": "matrix", "label": "matrix", "viewer": false, "paramHelper": false, "tag": "matrix" }
+    { "name": "matrix", "label": "matrix", "viewer": true, "paramHelper": false, "tag": "matrix" }
   ],
   "options": [
     {
@@ -49,6 +49,7 @@
       "default": true
     }
   ],
+  "conversions": [{ "from": "matrix", "to": "str", "op": "calc:matrix-text" }],
   "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
   "capabilities": { "effects": [] },
   "budget": { "total": 65000, "worker": 65000, "page": 2000 }
