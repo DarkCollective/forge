@@ -45,21 +45,31 @@ async function calculusOn(page: Page): Promise<void> {
   await expect(page.locator("forge-packs-dialog dialog[open]")).toHaveCount(0);
 }
 
-/** The calculus pack on, then the pipeline of the link over the integrand `x`, with its last step selected. */
-async function open(page: Page, params: Record<string, unknown>, before: unknown[] = []) {
+/** The calculus pack on, then the pipeline of the link over `data` (the integrand `x`), with its last step selected. */
+async function open(
+  page: Page,
+  params: Record<string, unknown>,
+  before: unknown[] = [],
+  data = "x",
+) {
   const recipe = {
     forge: 1,
     steps: [...before, { kind: "op", op: OP, params }],
   } as unknown as Recipe;
-  const enc = await encodeShare({ recipe, input: new TextEncoder().encode("x") });
+  const enc = await encodeShare({ recipe, input: new TextEncoder().encode(data) });
   if (!enc.ok) throw new Error(enc.error.message);
   await openApp(page);
   await calculusOn(page);
   await page.evaluate((h) => {
     location.hash = h;
   }, `#${enc.fragment}`);
-  // a register's body step is a card of its own
-  await expect(cards(page)).toHaveCount(before.length === 0 ? 1 : 3);
+  // the steps of a register are cards of their own, inside the register's
+  const count = (steps: unknown[]): number =>
+    steps.reduce<number>(
+      (n, step) => n + 1 + count((step as { steps?: unknown[] }).steps ?? []),
+      0,
+    );
+  await expect(cards(page)).toHaveCount(count(before) + 1);
   await cards(page).last().click();
   await expect(page.locator("forge-param-form .field[data-param=to]")).toBeVisible();
 }
@@ -139,5 +149,20 @@ test.describe("the parameter helper of an algebraic expression", () => {
     // from 0 to the register's "2"
     await expect(output(page)).toHaveText("2");
     await audit(page, "sym parameter from a register");
+  });
+
+  test("the raw input, stored in a register, is picked as a limit", async ({ page }) => {
+    // The register takes the input "2" as it is, in bytes; the next step leaves the integrand.
+    const toX = { kind: "op", op: "text:replace", params: { find: "2", replacement: "x" } };
+    await open(page, {}, [{ kind: "register", name: "top", steps: [] }, toX], "2");
+    await expect(output(page)).toHaveText("1/2");
+
+    await page.getByRole("button", { name: "Use a register for to" }).click();
+    const pick = page.locator("forge-param-form .field[data-param=to] select");
+    await pick.selectOption("top");
+    await expect(pick).toHaveValue("top");
+    await expect(field(page, "to")).toHaveCount(0);
+    await expect(output(page)).toHaveText("2");
+    await audit(page, "sym parameter from the raw input");
   });
 });
