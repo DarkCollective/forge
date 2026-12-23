@@ -16,12 +16,13 @@
 
 /*
  * The checks of PACKS.md section 2.4 that need the pack's files and nothing else: `vocab-file`, `parser-imports`,
- * `csp-unsatisfied` and `external-sha`. The checks that need the assembled runtime are in `fragments.ts`.
+ * `topic-profile`, `csp-unsatisfied` and `external-sha`. The checks that need the assembled runtime are in `fragments.ts`.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { cpCompare } from "@forge/lang";
-import { inPack } from "./discover.js";
+import { KIND_OWNERS } from "../names.js";
+import { closureOf, inPack } from "./discover.js";
 import type { GenProblem, SelectedPack } from "./types.js";
 
 /** The vocabulary names a pack's `vocab/*.fth` files and `src/prims/*.ts` modules provide. */
@@ -197,5 +198,62 @@ export function checkExternalSha(pack: SelectedPack): GenProblem[] {
       });
     }
   });
+  return problems;
+}
+
+/** The kernel packs a topic pack builds on (MATH.md section 6). */
+const KERNEL_PACKS: readonly string[] = ["math", "qty", "symbolic"];
+
+/**
+ * `topic-profile` (MATH.md section 8, MD5): a topic pack is FL only. A pack is a topic pack when its `requires` closure
+ * holds a kernel pack, unless it is itself a first-party owner of reserved kind names (`KIND_OWNERS`: the kernel packs,
+ * `relix`, and any later first-party kind pack). No manifest field says so, and a topic pack cannot opt out: it cannot
+ * call a kernel word without requiring the pack. `all` is every valid pack, unselected internal ones included.
+ */
+export function checkTopicProfile(all: readonly SelectedPack[]): GenProblem[] {
+  const firstParty = new Set(Object.values(KIND_OWNERS));
+  const isTopic = (id: string): boolean =>
+    !firstParty.has(id) && closureOf(all, id).some((p) => KERNEL_PACKS.includes(p.manifest.id));
+  const known = new Set(all.map((p) => p.manifest.id));
+  const problems: GenProblem[] = [];
+  for (const pack of all) {
+    const m = pack.manifest;
+    if (!isTopic(m.id)) continue;
+    const refuse = (path: string, what: string): void => {
+      problems.push({
+        code: "topic-profile",
+        pack: m.id,
+        path,
+        message: `'${m.id}' is a topic pack (it builds on a kernel pack), which is FL vocabularies only: ${what}`,
+      });
+    };
+    for (const name of packSourceVocabs(pack.root).prims) {
+      refuse(`src/prims/${name}.ts`, "it may not have primitives");
+    }
+    (m.kinds ?? []).forEach((k, i) => {
+      refuse(
+        `/kinds/${i}`,
+        `it may not own the kind '${k.name}'${k.paramHelper ? " or a parameter helper" : ""}`,
+      );
+    });
+    if (m.entries.page !== undefined) refuse("/entries/page", "it may not have a page entry");
+    if (m.capabilities.effects.length > 0) {
+      refuse("/capabilities/effects", "it may not ask for effects");
+    }
+    if (m.capabilities.csp !== undefined) {
+      refuse("/capabilities/csp", "it may not ask for CSP sources");
+    }
+    if ((m.externalCode ?? []).length > 0) {
+      refuse("/externalCode", "it may not load external code");
+    }
+    (m.requires.packs ?? []).forEach((r, i) => {
+      if (known.has(r) && !KERNEL_PACKS.includes(r) && !isTopic(r)) {
+        refuse(
+          `/requires/packs/${i}`,
+          `it may require only kernel packs and other topic packs, not '${r}'`,
+        );
+      }
+    });
+  }
   return problems;
 }

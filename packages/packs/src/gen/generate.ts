@@ -22,7 +22,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parsePinsCompat } from "@forge/ops";
 import type { PinsCompat, VocabSourceProvider } from "@forge/ops";
-import { checkCsp, checkExternalSha, checkParserImports, checkVocabFiles } from "./checks.js";
+import {
+  checkCsp,
+  checkExternalSha,
+  checkParserImports,
+  checkTopicProfile,
+  checkVocabFiles,
+} from "./checks.js";
 import { discoverPacks, norm, selectPacks, validatePacks } from "./discover.js";
 import { buildFragments, checkDependencies, coreVocabNames } from "./fragments.js";
 import { renderPageRegistry, renderWorkerRegistry } from "./registry.js";
@@ -75,6 +81,9 @@ export async function generate(options: GenOptions): Promise<GenResult> {
   const picked = selectPacks(validated.valid, internal);
   problems.push(...picked.problems);
   const selected = picked.selected;
+
+  // every valid pack, so that an internal topic pack is checked in a production build too
+  problems.push(...checkTopicProfile(validated.valid));
 
   // the checks that need the pack's files
   for (const p of selected) {

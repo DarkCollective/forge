@@ -797,7 +797,7 @@ Each topic pack is FL only, has a manifest with `requires.packs`, a vocabulary o
 | `constants` | physical constants as a `unitlib` section (SI defining constants exact, measured constants with source year) | `qty` | standard data (PLAN.md §9 item 19) |
 | `eqlib` | an equation library: named equations by topic (kinematics, circuits, optics, gases) as `sym` values and variable descriptions, with a solve-for helper | `symbolic`, `qty` | Forge's own selection from standard textbooks; no HP equation library |
 
-**Profile of a topic pack** (checked by a build rule): no `src/prims`, no `kinds`, no `capabilities.effects`, no `externalCode`, no `paramHelper`; vocabularies only; `requires.packs` limited to kernel packs and other topic packs. A pack that needs more is first-party and goes through the kernel list (MD5).
+**Profile of a topic pack** (checked by a build rule): no `src/prims`, no `kinds`, no `capabilities.effects`, no `externalCode`, no `paramHelper`; vocabularies only; `requires.packs` limited to kernel packs and other topic packs. A pack that needs more is first-party and goes through the kernel list (MD5). Work package M5.0 built this check: `packs:gen` fails with `topic-profile` (PACKS.md §2.4) for any pack whose `requires` closure holds `math`, `qty` or `symbolic`, other than the first-party kind owners, when it breaks the profile (a page entry and `capabilities.csp` are refused too, as more than vocabularies).
 
 **Excluded from the first wave**: graph theory, lattices, signal processing (FFT), special-function libraries beyond the statistics need. They fit the same model and wait for owner priority.
 

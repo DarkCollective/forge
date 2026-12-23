@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "topic2",
+  "name": "Topic",
+  "summary": "A topic pack.",
+  "description": "A topic pack fixture.",
+  "version": "0.1.0",
+  "channel": "internal",
+  "licence": "Apache-2.0",
+  "requires": {
+    "packApi": 1,
+    "packs": ["topic"]
+  },
+  "vocabularies": [
+    {
+      "name": "topic2"
+    }
+  ],
+  "entries": {
+    "worker": "src/worker.ts"
+  },
+  "capabilities": {
+    "effects": []
+  },
+  "budget": {
+    "total": 1000,
+    "worker": 1000
+  }
+}

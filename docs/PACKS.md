@@ -424,6 +424,7 @@ The generator (`packs:gen`) and the build run these. Each has a stable code, whi
 | `kind-registered` | The pack's worker entry registers a set of kinds that differs from `kinds`. (A test, section 10.) |
 | `viewer-missing`, `helper-missing` | A kind says `viewer` or `paramHelper` and the page entry does not export one. (A test.) |
 | `parser-imports` | A parser module imports anything but files under its own directory, or `import type`. It must be dependency-free so that both sides can import it (X0 R6). |
+| `topic-profile` | A **topic pack** breaks the profile of MATH.md §8. A pack is a topic pack when its `requires` closure holds a kernel pack (`math`, `qty`, `symbolic`) and it is not itself an owner of reserved kind names (`KIND_OWNERS`); no manifest field says so. A topic pack is FL vocabularies only: it has no `src/prims` file, no `kinds` (so no parameter helper), no page entry, no `capabilities.effects`, no `capabilities.csp` and no `externalCode`, and each entry of `requires.packs` is a kernel pack or another topic pack. Every discovered pack is checked, internal ones in a production build too. |
 | `entry-missing` | A path in `entries`, `parser`, `notice` or `externalCode` does not exist. |
 | `requires-unknown`, `requires-cycle`, `requires-api` | A required pack is not in the build, the graph has a cycle, or `packApi` is not the current `PACK_API`. |
 | `dependency-undeclared` | The pack's FL names a vocabulary of another pack (`scanVocab` `deps`) that is not in `requires.packs`, directly or through a required pack. |
@@ -1257,7 +1258,7 @@ Cases that the schema alone decides (the first draft of the corpus):
 | PC13 | `"channel": "beta"` | `schema` |
 | PC14 | an unknown top-level key | `schema` |
 
-Cases for the other codes (`vocab-clash` with a vocabulary named `base64`, `kind-clash` with a kind that another fixture pack owns, `kind-reserved` with a kind named `table`, `null` or `array` (three files, one per name), `requires-cycle`, `core-depends-on-pack`, `effect-unused`, `conversion-op` with an op that needs a parameter without a default, `external-version` with a primitive whose `version` lacks the engine's) belong to the same corpus and use the fixture tree.
+Cases for the other codes (`vocab-clash` with a vocabulary named `base64`, `kind-clash` with a kind that another fixture pack owns, `kind-reserved` with a kind named `table`, `null` or `array` (three files, one per name), `requires-cycle`, `core-depends-on-pack`, `effect-unused`, `conversion-op` with an op that needs a parameter without a default, `external-version` with a primitive whose `version` lacks the engine's) belong to the same corpus and use the fixture tree. `topic-profile` is decided by the generator, not by the validator, so its manifests are apart, under `test/manifests/topic/` (`valid/` and `invalid/`), and `test/topic.test.ts` runs each through `packs:gen` on the fixture tree.
 
 ### 10.2 Mechanics
 
