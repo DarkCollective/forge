@@ -73,7 +73,7 @@ function noExact(what: string): ForgeError {
   return new ForgeError({
     code: "E_RANGE",
     message:
-      `cplx:polar of ${what} has no exact result: use a num operand, set the option math.mode to approx, ` +
+      `cplx:polar of ${what} has no exact result: use a num operand, set the option "Exact or approximate" (math.mode) to approx, ` +
       "or use the symbolic pack to keep it symbolic",
     detail: { reason: "no exact result", word: "cplx:polar", value: what },
   });

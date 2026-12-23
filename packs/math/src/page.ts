@@ -15,11 +15,12 @@
  */
 
 /*
- * The page entry of the math pack (PACKS.md section 4.5). The kinds have no viewer yet: the page shows their text form
- * (the matrix grid viewer is work package M6.2, which adds `src/viewers/` and lists its viewer here and in the manifest).
+ * The page entry of the math pack (PACKS.md section 4.5): the factory of the `matrix` grid viewer. The other kinds have no
+ * viewer: the page shows their text form.
  */
+import { createMatrixViewer } from "./page/matrix-view.js";
 
-/** What a pack's page entry default-exports; the factories are typed by the work package that adds a viewer. */
+/** What a pack's page entry default-exports (the page owns the types; this agrees with them structurally). */
 export interface PagePack {
   readonly packApi: number;
   readonly viewers: Readonly<Record<string, () => { readonly kind: string }>>;
@@ -28,7 +29,7 @@ export interface PagePack {
 
 const pack: PagePack = {
   packApi: 1,
-  viewers: {},
+  viewers: { matrix: createMatrixViewer },
   helpers: {},
 };
 

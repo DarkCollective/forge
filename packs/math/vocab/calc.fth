@@ -18,6 +18,8 @@
 \   calc:trace       ( m:str -- str )                  the sum of the diagonal
 \   calc:multiply    ( a:str b:str -- str )            the product of two matrices (or a vector and a matrix)
 \   calc:solve       ( a:str b:str -- str )            x with a x = b
+\   calc:show-matrix ( m:str -- ext{matrix} )          the matrix as a value, for the grid viewer
+\   calc:matrix-text ( m:ext{matrix} -- str )          the text of a matrix value
 IN: calc
 
 \ ---- private: text in, text out ----
@@ -58,7 +60,7 @@ META: fraction
 ;
 
 : approximate ( x:str -- str )
-  "Convert an exact value to decimals: a fraction or an integer gives a decimal number (1/3 gives 0.3333333333333333), a complex number gives both parts as decimals, and a matrix gives every cell as a decimal. The result is the nearest double. The mode math.mode does not matter here: this is the explicit way to leave exact arithmetic. A text that is not a number or a matrix is E_COERCE with the offset of the first wrong character." doc
+  "Convert an exact value to decimals: a fraction or an integer gives a decimal number (1/3 gives 0.3333333333333333), a complex number gives both parts as decimals, and a matrix gives every cell as a decimal. The result is the nearest double. The option \"Exact or approximate\" (math.mode) does not matter here: this is the explicit way to leave exact arithmetic. A text that is not a number or a matrix is E_COERCE with the offset of the first wrong character." doc
   "Math" category
   x _value math:>num _text ;
 
@@ -92,7 +94,7 @@ META: complex
 ;
 
 : polar ( z:str -- str )
-  "The modulus and the argument of a complex number, one on each line. The modulus is exact where it is (3+4i gives 5); the argument is in radians, or in degrees when math.angle is deg, where a point on an axis or a diagonal has an exact argument (-1 gives 180; in radians a negative integer gives the decimal pi). Where there is no exact modulus or argument the result is E_RANGE in exact mode and a decimal in approx mode (math.mode). The argument of 0 is 0." doc
+  "The modulus and the argument of a complex number, one on each line. The modulus is exact where it is (3+4i gives 5); the argument is in radians, or in degrees when the option \"Angle unit\" (math.angle) is deg, where a point on an axis or a diagonal has an exact argument (-1 gives 180; in radians a negative integer gives the decimal pi). Where there is no exact modulus or argument the result is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. The argument of 0 is 0." doc
   "Math" category
   z _cplx cplx:norm :> w
   w abs _text "\n" cat w math:arg _text cat ;
@@ -104,7 +106,7 @@ META: polar
 ;
 
 : rect ( r:str theta:str -- str )
-  "The complex number of modulus r and argument theta, written as its real and imaginary parts. The argument is read in radians, or in degrees when math.angle is deg. The result is exact only for an exact modulus and an argument of 0 or, in degrees, a multiple of 90 (r 0 gives r, 5 and 90 give 5i); any other exact pair is E_RANGE in exact mode and a decimal in approx mode (math.mode). r and theta must be real; a complex one is E_TYPE." doc
+  "The complex number of modulus r and argument theta, written as its real and imaginary parts. The argument is read in radians, or in degrees when the option \"Angle unit\" (math.angle) is deg. The result is exact only for an exact modulus and an argument of 0 or, in degrees, a multiple of 90 (r 0 gives r, 5 and 90 give 5i); any other exact pair is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. r and theta must be real; a complex one is E_TYPE." doc
   "Math" category
   r _cplx cplx:norm theta _cplx cplx:norm cplx:polar cplx:norm _text ;
 
@@ -183,4 +185,28 @@ META: solve
   param b "The right-hand side: a vector such as [5 6], or a matrix with one column for each system." ;
   expects "The matrix of coefficients, [[1, 2], [3, 4]]" ;
   see-also inverse det multiply ;
+;
+
+\ ---- the grid viewer ----
+
+: show-matrix ( m:str -- ext{matrix} )
+  "Show a matrix or a vector as a grid with numbered rows and columns: the text is read and the output is a matrix value, which the output pane draws as a table. It only displays: it calculates nothing and leaves every cell as written (a fraction is shown in lowest terms). Put other operations before it; a calc operation placed after it reads the matrix as its text again. Text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
+  "Math" category
+  m _mat ;
+
+META: show-matrix
+  use-when "You have a matrix or vector as text and want to read it as a grid. It only displays, so put other operations before it." ;
+  expects "A matrix [[1, 2], [3, 4]] or a vector [1 2 3]" ;
+  see-also matrix-text ;
+;
+
+: matrix-text ( m:ext{matrix} -- str )
+  "The text of a matrix value, [[1, 2], [3, 4]], or [1 2 3] for a vector: the form that every calc operation reads. The pipeline calls this operation by itself where an operation that takes text follows show-matrix. Data that is not a matrix value or its text is an error." doc
+  "Math" category
+  m _text ;
+
+META: matrix-text
+  use-when "You have a matrix shown as a grid and want its text again, to move it to the input or give it to a text operation." ;
+  expects "A matrix value, as show-matrix gives it" ;
+  see-also show-matrix ;
 ;

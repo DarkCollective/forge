@@ -16,7 +16,7 @@ IN: cplx
   re im cplx:_make ;
 
 : polar ( r:any theta:any -- any )
-  "The complex number of modulus r and argument theta. A plain theta is read in the unit of the option math.angle (radians or degrees). The result is approximate (num parts) except where it is exact: an argument of 0, or in degrees a multiple of 90, with an exact modulus. In exact mode any other exact pair is E_RANGE, as sin of a fraction is; use a num operand or the option math.mode approx." doc
+  "The complex number of modulus r and argument theta. A plain theta is read in the unit of the option math.angle (radians or degrees). The result is approximate (num parts) except where it is exact: an argument of 0, or in degrees a multiple of 90, with an exact modulus. In exact mode any other exact pair is E_RANGE, as sin of a fraction is; use a num operand or set the option \"Exact or approximate\" (math.mode) to approx." doc
   "Complex numbers" category
   r theta cplx:_polar ;
 
