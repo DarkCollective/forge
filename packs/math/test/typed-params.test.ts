@@ -16,8 +16,9 @@
 
 /*
  * The parameters of this pack that were `str` and are typed (M6.3): everything a `str` accepted still gives the same
- * result or error code. The expected values were recorded from the ops as they were with `str` parameters. The known
- * differences are at the end: the 4,096 code point cap of a typed parameter, and a register that holds bytes.
+ * result or error code. The expected values were recorded from the ops as they were with `str` parameters. The one
+ * thing a typed value no longer takes is a text over 4,096 code points; a register (RECIPES.md R38: bytes are read as
+ * UTF-8, and a number or a list as its text) has no such cap. Every run here is a compiled pipeline.
  */
 import { fileURLToPath } from "node:url";
 import { createPackLoader } from "@forge/packs";
@@ -74,8 +75,11 @@ interface Case {
   readonly huge: string;
   /** A short value whose text starts with a number, to be padded past the cap. */
   readonly short: string;
-  /** Data that is also a valid value, for a register of the raw input. */
+  /** Data that is also a valid value, for a register of the raw input, and what the `str` parameter gave for it. */
   readonly raw: string;
+  readonly rawResult: string;
+  /** A JSON record, the path into it, and what the `str` parameter gave. */
+  readonly paths: readonly (readonly [json: string, path: string, expected: string])[];
 }
 
 const COMPLEX_ROWS: readonly Row[] = [
@@ -223,6 +227,12 @@ const CASES: readonly Case[] = [
     huge: `[${"9".repeat(30_000)} 1]`,
     short: "[5 6]",
     raw: "[[1, 2], [3, 4]]",
+    rawResult: "[[7, 10], [15, 22]]",
+    paths: [
+      ['{"v": [[0, 1], [1, 0]]}', "v", "[[2, 1], [4, 3]]"],
+      ['{"v": [5, 6]}', "v", "[17 39]"],
+      ['{"v": 3}', "v", "error E_COERCE"],
+    ],
   },
   {
     op: "calc:solve",
@@ -233,6 +243,12 @@ const CASES: readonly Case[] = [
     huge: `[${"9".repeat(30_000)} 1]`,
     short: "[5 6]",
     raw: "[[1, 2], [3, 4]]",
+    rawResult: "[[1, 0], [0, 1]]",
+    paths: [
+      ['{"v": [5, 6]}', "v", "[-4 9/2]"],
+      ['{"v": [[1, 2], [3, 4]]}', "v", "[[1, 0], [0, 1]]"],
+      ['{"v": 3}', "v", "error E_COERCE"],
+    ],
   },
   {
     op: "calc:complex",
@@ -243,6 +259,14 @@ const CASES: readonly Case[] = [
     huge: "9".repeat(20_000),
     short: "2",
     raw: "1-2i",
+    rawResult: "2-4i",
+    paths: [
+      ['{"v": 2}', "v", "5+4i"],
+      ['{"v": -7}', "v", "-4+4i"],
+      ['{"v": 1.5}', "v", "4.5+4.0i"],
+      ['{"o": {"v": ["1-2i"]}}', "o.v[0]", "4+2i"],
+      ['{"v": true}', "v", "error E_COERCE"],
+    ],
   },
   {
     op: "calc:rect",
@@ -253,6 +277,11 @@ const CASES: readonly Case[] = [
     huge: "9".repeat(20_000),
     short: "0",
     raw: "0",
+    rawResult: "0",
+    paths: [
+      ['{"v": 0}', "v", "5"],
+      ['{"v": "0"}', "v", "5"],
+    ],
   },
 ];
 
@@ -272,6 +301,16 @@ const viaRegister = (c: Case, value: string) => [
   step(c, { ref: "r" }),
 ];
 
+/** A register that holds a record or list read from `json`, while the data stays as it is. */
+const fromJson = (c: Case, json: string) => ({
+  kind: "register",
+  name: "r",
+  steps: [
+    { kind: "op", op: "text:replace", params: { find: c.input, replacement: json } },
+    { kind: "op", op: "value:from-json" },
+  ],
+});
+
 describe.each(CASES)("$op $typed", (c) => {
   test("a typed value gives what the str value gave", async () => {
     const got: Row[] = [];
@@ -286,7 +325,7 @@ describe.each(CASES)("$op $typed", (c) => {
     expect(got).toEqual(rows);
   });
 
-  test("over 4,096 code points a typed value is bad-param, and a str register reaches the kind", async () => {
+  test("over 4,096 code points a typed value is bad-param, and a register reaches the kind", async () => {
     // Leading zeros keep the number small, so the kind reads it.
     const long = c.short.replace(/\d/, (d) => `${"0".repeat(4097 - c.short.length)}${d}`);
     expect(long).toHaveLength(4097);
@@ -301,24 +340,67 @@ describe.each(CASES)("$op $typed", (c) => {
     expect(await out(c.input, [step(c, c.huge)])).toBe("error E_RECIPE_INVALID");
   });
 
-  test("a register of bytes is E_TYPE: a str parameter used to read it as UTF-8", async () => {
+  test("a register of the raw input gives what the str parameter gave", async () => {
     const steps = [{ kind: "register", name: "r", steps: [] }, step(c, { ref: "r" })];
-    expect(await out(c.raw, steps)).toBe("error E_TYPE");
+    expect(await out(c.raw, steps)).toBe(c.rawResult);
+  });
+
+  test("a path into a record gives what the str parameter gave", async () => {
+    for (const [json, path, expected] of c.paths) {
+      const got = await out(c.input, [fromJson(c, json), step(c, { ref: "r", path })]);
+      expect([json, got]).toEqual([json, expected]);
+    }
+  });
+
+  test("a register of bytes that are not UTF-8 is E_COERCE at the step that reads it", async () => {
+    const steps = [
+      {
+        kind: "register",
+        name: "r",
+        steps: [
+          { kind: "op", op: "text:replace", params: { find: c.input, replacement: "ff" } },
+          { kind: "op", op: "hex:decode" },
+        ],
+      },
+      step(c, { ref: "r" }),
+    ];
+    const r = await bake(c.input, steps);
+    expect(r.ok ? "ok" : [r.error.code, r.error.path]).toEqual(["E_COERCE", "/steps/1"]);
   });
 });
 
 test.each(["multiply", "solve"])(
-  "calc:%s reads a large matrix from a register, and refuses it typed",
+  "calc:%s reads a matrix over 4,096 characters from a register of the raw input, and refuses it typed",
   async (name) => {
     // 2 by 256 cells: an ordinary matrix, well over 4,096 characters.
     const row = `[${Array.from({ length: 256 }, () => "-100000000/3").join(", ")}]`;
     const large = `[${row}, ${row}]`;
     expect(large.length).toBeGreaterThan(4096);
-    const c: Case = { ...(CASES.find((x) => x.op === `calc:${name}`) as Case) };
-    const input = "[[1, 0], [0, 1]]";
-    const run = { ...c, input };
-    expect(await out(input, viaRegister(run, large))).toBe(large);
-    const r = await bake(input, [step(run, large)]);
+    const identity = "[[1, 0], [0, 1]]";
+    const c = CASES.find((x) => x.op === `calc:${name}`) as Case;
+    const steps = [
+      { kind: "register", name: "r", steps: [] },
+      { kind: "op", op: "text:replace", params: { find: large, replacement: identity } },
+      step(c, { ref: "r" }),
+    ];
+    expect(await out(large, steps)).toBe(large);
+    const r = await bake(identity, [step(c, large)]);
     expect(r.ok ? [] : r.error.issues?.map((i) => i.code)).toEqual(["bad-param"]);
   },
 );
+
+test("store the raw matrix, invert the data, multiply by the stored one: the identity", async () => {
+  const steps = [
+    { kind: "register", name: "r", steps: [] },
+    { kind: "op", op: "calc:inverse" },
+    { kind: "op", op: "calc:multiply", params: { b: { ref: "r" } } },
+  ];
+  expect(await out("[[1, 2], [3, 4]]\n", steps)).toBe("[[1, 0], [0, 1]]");
+});
+
+// A str parameter refused a whole list (E_TYPE); a typed one reads its text.
+test("a register that is a list of lists is read as the matrix it writes", async () => {
+  const c = CASES.find((x) => x.op === "calc:multiply") as Case;
+  const steps = [fromJson(c, "[[0, 1], [1, 0]]"), step(c, { ref: "r" })];
+  expect(await out(c.input, steps)).toBe("[[2, 1], [4, 3]]");
+});

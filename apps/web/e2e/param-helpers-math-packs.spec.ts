@@ -205,4 +205,25 @@ test.describe("parameter helpers of the math and qty packs", () => {
     await expect(status(page).filter({ hasText: /Check|Valid/ })).toHaveCount(0);
     await expectOutput(page, "4000[m]");
   });
+
+  test("a register of the raw input can be picked for b: the matrix times its inverse", async ({
+    page,
+  }) => {
+    await setUp(page);
+    await input(page).fill("[[1, 2], [3, 4]]");
+    // an empty register holds the input as it is: bytes
+    await page.getByRole("button", { name: "Add block" }).click();
+    await page.getByRole("menuitem", { name: /Register/ }).click();
+    await expect(cards(page)).toHaveCount(1);
+    await addOp(page, "inverse", "calc", 2);
+    await addOp(page, "multiply", "calc", 3);
+    await page.keyboard.press("Alt+3");
+
+    await page.locator('forge-param-form button[aria-label="Use a register for b"]').click();
+    await expect(page.locator('forge-param-form[path="/steps/2"]')).toContainText(
+      "Supplied by register value.",
+    );
+    await expectOutput(page, "[[1, 0], [0, 1]]");
+    await audit(page, "raw register picked for a matrix parameter");
+  });
 });

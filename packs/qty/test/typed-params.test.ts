@@ -16,8 +16,9 @@
 
 /*
  * The parameters of this pack that were `str` and are typed (M6.3): everything a `str` accepted still gives the same
- * result or error code. The expected values were recorded from the ops as they were with `str` parameters. The known
- * differences are at the end: the 4,096 code point cap of a typed parameter, and a register that holds bytes.
+ * result or error code. The expected values were recorded from the ops as they were with `str` parameters. The one
+ * thing a typed value no longer takes is a text over 4,096 code points; a register (RECIPES.md R38: bytes are read as
+ * UTF-8, and a number or a list as its text) has no such cap. Every run here is a compiled pipeline.
  */
 import { fileURLToPath } from "node:url";
 import { createPackLoader } from "@forge/packs";
@@ -81,8 +82,11 @@ interface Case {
   readonly huge: string;
   /** A short value whose text starts with a number, to be padded past the cap. */
   readonly short: string;
-  /** Data that is also a valid value, for a register of the raw input. */
+  /** Data that is also a valid value, for a register of the raw input, and what the `str` parameter gave for it. */
   readonly raw: string;
+  readonly rawResult: string;
+  /** A JSON record, the path into it, and what the `str` parameter gave. */
+  readonly paths: readonly (readonly [json: string, path: string, expected: string])[];
 }
 
 const ARITH_ROWS: readonly Row[] = [
@@ -140,6 +144,12 @@ const CASES: readonly Case[] = [
     huge: `${"9".repeat(30_000)}[m]`,
     short: "2[m]",
     raw: "5[m]",
+    rawResult: "10[m]",
+    paths: [
+      ['{"v": "2[m]"}', "v", "7[m]"],
+      ['{"v": ["2[km]"]}', "v[0]", "2005[m]"],
+      ['{"v": 2}', "v", "error E_COERCE"],
+    ],
   },
 ];
 
@@ -159,6 +169,16 @@ const viaRegister = (c: Case, value: string) => [
   step(c, { ref: "r" }),
 ];
 
+/** A register that holds a record or list read from `json`, while the data stays as it is. */
+const fromJson = (c: Case, json: string) => ({
+  kind: "register",
+  name: "r",
+  steps: [
+    { kind: "op", op: "text:replace", params: { find: c.input, replacement: json } },
+    { kind: "op", op: "value:from-json" },
+  ],
+});
+
 describe.each(CASES)("$op $typed", (c) => {
   test("a typed value gives what the str value gave", async () => {
     const got: Row[] = [];
@@ -173,7 +193,7 @@ describe.each(CASES)("$op $typed", (c) => {
     expect(got).toEqual(rows);
   });
 
-  test("over 4,096 code points a typed value is bad-param, and a str register reaches the kind", async () => {
+  test("over 4,096 code points a typed value is bad-param, and a register reaches the kind", async () => {
     // Leading zeros keep the number small, so the kind reads it.
     const long = `${"0".repeat(4097 - c.short.length)}${c.short}`;
     expect(long).toHaveLength(4097);
@@ -188,8 +208,31 @@ describe.each(CASES)("$op $typed", (c) => {
     expect(await out(c.input, [step(c, c.huge)])).toBe("error E_RECIPE_INVALID");
   });
 
-  test("a register of bytes is E_TYPE: a str parameter used to read it as UTF-8", async () => {
+  test("a register of the raw input gives what the str parameter gave", async () => {
     const steps = [{ kind: "register", name: "r", steps: [] }, step(c, { ref: "r" })];
-    expect(await out(c.raw, steps)).toBe("error E_TYPE");
+    expect(await out(c.raw, steps)).toBe(c.rawResult);
+  });
+
+  test("a path into a record gives what the str parameter gave", async () => {
+    for (const [json, path, expected] of c.paths) {
+      const got = await out(c.input, [fromJson(c, json), step(c, { ref: "r", path })]);
+      expect([json, got]).toEqual([json, expected]);
+    }
+  });
+
+  test("a register of bytes that are not UTF-8 is E_COERCE at the step that reads it", async () => {
+    const steps = [
+      {
+        kind: "register",
+        name: "r",
+        steps: [
+          { kind: "op", op: "text:replace", params: { find: c.input, replacement: "ff" } },
+          { kind: "op", op: "hex:decode" },
+        ],
+      },
+      step(c, { ref: "r" }),
+    ];
+    const r = await bake(c.input, steps);
+    expect(r.ok ? "ok" : [r.error.code, r.error.path]).toEqual(["E_COERCE", "/steps/1"]);
   });
 });
