@@ -20,6 +20,10 @@ CHOICE: text-encoding
   t "int" = t "num" = or t "bool" = or t "record" = or t "list" = or
   [ v json:compact ] [ v ] if ;
 
+: as-param ( v:any -- any )
+  "A register's value as a compiled recipe hands it to an ext parameter: bytes become str (strict UTF-8, E_COERCE otherwise), an int, a num, a bool, a record or a list becomes the text that value:to-text gives, and every other value (str, ext values) is left exactly as it is. For parameters only, never for the data." doc
+  v type "bytes" = [ v bytes>str ] [ v as-data ] if ;
+
 : latin1 ( str -- bytes )
   "Literal helper: a string whose code points are byte values 0 to 255." doc
   latin1>bytes ;

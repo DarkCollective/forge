@@ -108,18 +108,33 @@ export class ForgeOutput extends LitElement {
         gap: var(--space-2);
         overflow: auto;
       }
+      /* Never shrinks below what it holds, so that it cannot print over the footer: the pane scrolls instead. */
       .content {
-        flex: 1;
+        flex: 1 0 auto;
         min-height: 8rem;
         display: flex;
         flex-direction: column;
         gap: var(--space-2);
       }
+      /*
+       * What scrolls inside itself (long text, hex, a viewer whose host sets a min-height) adds only that minimum to the
+       * height of .content, then grows into the room there is. Anything else keeps the height of what it holds.
+       */
+      .content > * {
+        flex-basis: 0px;
+      }
+      .content > pre.text,
+      .content > forge-hex-view {
+        flex-grow: 1;
+        min-height: 8rem;
+      }
+      .content > .ext-view {
+        flex-grow: 1;
+      }
       .content.stale {
         opacity: 0.55;
       }
       pre.text {
-        flex: 1;
         margin: 0;
         padding: var(--space-2);
         overflow: auto;
@@ -521,6 +536,7 @@ export class ForgeOutput extends LitElement {
         else void this.copyPath(path);
       });
     }
+    node.classList.add("ext-view");
     this.extNodes.set(value, { viewer, state, compact, place, node, controller });
     return html`${node}`;
   }

@@ -254,6 +254,7 @@ The §4.2 table gains a row and a column for `ext`. "Declared `ext{k}`" is a slo
 
 - `str` to `ext{k}` calls `fromText` and is recorded in `RunResult.coercions` (`from` `"str"`, `to` `"ext"`). A text the kind refuses is `E_COERCE` with the kind's message and `detail.offset`. This is the whole pipeline-to-VM path of an `ext` parameter (RECIPES-1.2 §3.3).
 - A kind with no `fromText` gives `E_TYPE` for a `str` (there is no coercion).
+- `bytes` never coerce to `ext{k}`; a compiled pipeline makes the value of a register reference text before it calls a word with an `ext` parameter (RECIPES.md §5.2), which it does not do for data.
 - `E_TYPE` carries `detail.expected` (`"ext{k}"`), `detail.actual` (`"ext{j}"` or the tag name) and `detail.param`.
 - **An unregistered kind**: a slot `ext{nosuch}` that receives a value, or a `str`, is `E_TYPE` with `detail.kind = "nosuch"` and `detail.reason = "unregistered"`. A value of an unregistered kind cannot exist, because only a registered kind creates one.
 - Outputs are validated, never coerced (D13): an output slot `ext{k}` needs a value of kind `k`, else `E_TYPE` with `detail.where = "output"`.

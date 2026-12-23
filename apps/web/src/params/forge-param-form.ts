@@ -20,7 +20,13 @@ import type { ParamSpec } from "@forge/lang";
 import type { CatalogueOp } from "@forge/ops";
 import type { RecipeIssue } from "@forge/recipe";
 import type { BakeResult } from "@forge/worker";
-import { getHelper, hasHelper, loadHelper, onHelpersChanged } from "../packs/helpers.js";
+import {
+  getHelper,
+  hasHelper,
+  loadHelper,
+  onHelpersChanged,
+  registerHelperLoader,
+} from "../packs/helpers.js";
 import type { HelperCompletion, HelperContext, ParamHelper } from "../packs/page-types.js";
 import { actions, store } from "../state/app.js";
 import { getStep } from "../state/recipe-ops.js";
@@ -37,6 +43,7 @@ import {
   textToValue,
   valueToText,
 } from "./convert.js";
+import { completesWith } from "./complete-label.js";
 import { bakeController } from "../bake/service.js";
 import { ExtChecker, countText, inputsFor, spanOf, type ExtStatus } from "./ext-check.js";
 import {
@@ -315,6 +322,9 @@ export class ForgeParamForm extends LitElement {
       }
     `,
   ];
+
+  /** Where a pack registers the helper of a kind (`helpers.ts`), reachable from the element for tests. */
+  static readonly registerHelperLoader = registerHelperLoader;
 
   /** JSON pointer of the op-like node. */
   @property({ type: String }) path = "";
@@ -1031,10 +1041,11 @@ export class ForgeParamForm extends LitElement {
       status.phase === "invalid" && (status.line !== undefined || status.column !== undefined);
     const ctx = { op: String(this.node()?.op ?? ""), param: spec.name };
     const canTidy = helper?.tidy !== undefined && text !== "";
-    const completes = helper?.complete !== undefined;
+    const completion = completesWith(helper);
+    const completes = completion.kind !== "none";
     const open = this.combo?.param === spec.name ? this.combo : undefined;
     const groups =
-      completes && modeOf(this.params()[spec.name]) !== "register"
+      completion.kind === "columns" && modeOf(this.params()[spec.name]) !== "register"
         ? columnsGroups(this.recipe.value, this.path, this.lastBake.value, {
             stale: this.bakeStale.value,
             autoBake: this.autoBake.value,
@@ -1045,6 +1056,15 @@ export class ForgeParamForm extends LitElement {
     const offerBake = (groups ?? []).some((g) => g.info.kind === "run" && g.info.offerBake);
     const offer =
       groups === undefined ? null : countOffer(this.recipe.value, this.path, this.lastBake.value);
+    // A helper with its own words has no columns line to describe the field, and its check line may hold nothing.
+    const statusSays = status.phase !== "none" || canTidy || countText(text) !== "";
+    const described = [
+      describedBy,
+      completion.kind === "labelled" && !statusSays ? "" : statusId,
+      columnsLine === "" ? "" : columnsId,
+    ]
+      .filter((id) => id !== "")
+      .join(" ");
     const counted: CountState = (offer && this.counts.get(offer.path)) || { phase: "idle" };
     const comboAttrs = completes
       ? {
@@ -1073,7 +1093,7 @@ export class ForgeParamForm extends LitElement {
           aria-controls=${comboAttrs === undefined ? nothing : listId}
           aria-activedescendant=${comboAttrs?.["aria-activedescendant"] || nothing}
           aria-invalid=${bad ? "true" : invalidAttr}
-          aria-describedby=${`${describedBy} ${statusId}${columnsLine === "" ? "" : ` ${columnsId}`}`}
+          aria-describedby=${described || nothing}
           @input=${(e: Event) => this.onExtInput(spec, e as InputEvent)}
           @keydown=${(e: KeyboardEvent) => this.onExtKey(spec, e)}
           @blur=${() => {
@@ -1186,7 +1206,7 @@ export class ForgeParamForm extends LitElement {
                 aria-controls=${listId}
                 @click=${() => this.openFromButton(spec, id)}
               >
-                Columns
+                ${completion.kind === "labelled" ? completion.label : "Columns"}
               </button>
             </p>`
           : nothing
