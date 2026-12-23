@@ -16,8 +16,8 @@
 \   calc:inverse     ( m:str -- str )                  the inverse of a square matrix
 \   calc:transpose   ( m:str -- str )                  the transpose
 \   calc:trace       ( m:str -- str )                  the sum of the diagonal
-\   calc:multiply    ( a:str b:str -- str )            the product of two matrices (or a vector and a matrix)
-\   calc:solve       ( a:str b:str -- str )            x with a x = b
+\   calc:multiply    ( a:str b:ext{matrix} -- str )    the product of two matrices (or a vector and a matrix)
+\   calc:solve       ( a:str b:ext{matrix} -- str )    x with a x = b
 \   calc:show-matrix ( m:str -- ext{matrix} )          the matrix as a value, for the grid viewer
 \   calc:matrix-text ( m:ext{matrix} -- str )          the text of a matrix value
 IN: calc
@@ -162,10 +162,10 @@ META: trace
   see-also det ;
 ;
 
-: multiply ( a:str b:str -- str )
-  "The product of two matrices, a on the left: the columns of a must equal the rows of b, so [[1, 2], [3, 4]] times [[0, 1], [1, 0]] gives [[2, 1], [4, 3]]. A vector on the left is read as a row, and a vector on the right as a column, and the result is a vector. Two vectors are E_TYPE: take the dot product instead. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
+: multiply ( a:str b:ext{matrix} -- str )
+  "The product of two matrices, a on the left: the columns of a must equal the rows of b, so [[1, 2], [3, 4]] times [[0, 1], [1, 0]] gives [[2, 1], [4, 3]]. A vector on the left is read as a row, and a vector on the right as a column, and the result is a vector. Two vectors are E_TYPE: take the dot product instead. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character. The second matrix is at most 4,096 characters here; a longer matrix can come from a register." doc
   "Math" category
-  a _mat b _mat * _text ;
+  a _mat b * _text ;
 
 META: multiply
   use-when "You have two matrices, or a matrix and a vector, and want their product, for example to apply a transformation or to check an inverse." ;
@@ -174,10 +174,10 @@ META: multiply
   see-also inverse solve ;
 ;
 
-: solve ( a:str b:str -- str )
-  "Solve a x = b for x. a is an m by n matrix with m at least n, and b is a vector of length m (x is a vector of length n) or an m by p matrix (x is n by p). The answer is exact for whole-number, fraction and complex cells. A system with no unique solution is E_RANGE with the reason singular, and one whose equations contradict each other is E_RANGE with the reason inconsistent. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
+: solve ( a:str b:ext{matrix} -- str )
+  "Solve a x = b for x. a is an m by n matrix with m at least n, and b is a vector of length m (x is a vector of length n) or an m by p matrix (x is n by p). The answer is exact for whole-number, fraction and complex cells. A system with no unique solution is E_RANGE with the reason singular, and one whose equations contradict each other is E_RANGE with the reason inconsistent. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character. The right-hand side is at most 4,096 characters here; a longer matrix can come from a register." doc
   "Math" category
-  a _mat b _mat matrix:solve _text ;
+  a _mat b matrix:solve _text ;
 
 META: solve
   use-when "You have a system of linear equations, as a matrix of coefficients and a vector of right-hand sides, and want the exact solution." ;

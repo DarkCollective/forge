@@ -144,7 +144,96 @@ const RECT_ROWS: readonly Row[] = [
   ["[0]", "error E_COERCE"],
 ];
 
+const MULTIPLY_ROWS: readonly Row[] = [
+  ["[[0, 1], [1, 0]]", "[[2, 1], [4, 3]]"],
+  [" [[0, 1], [1, 0]]", "[[2, 1], [4, 3]]"],
+  ["[[0, 1], [1, 0]]\n", "[[2, 1], [4, 3]]"],
+  ["\r\n\t[[0, 1], [1, 0]]\r\n", "[[2, 1], [4, 3]]"],
+  ["\u000b[[0, 1], [1, 0]]\f", "[[2, 1], [4, 3]]"],
+  ["[[0 1][1 0]]", "error E_COERCE"],
+  ["[[0,\n1],\n[1, 0]]", "[[2, 1], [4, 3]]"],
+  ["[5 6]", "[17 39]"],
+  [" [5 6] ", "[17 39]"],
+  ["[[5], [6]]", "[[17], [39]]"],
+  ["[[1/2, 0], [0, -2/4]]", "[[1/2, -1], [3/2, -2]]"],
+  ["[[1.5, 0], [0, 2e0]]", "[[1.5, 4.0], [4.5, 8.0]]"],
+  ["[[i, 0], [0, 1+2i]]", "[[i, 2+4i], [3i, 4+8i]]"],
+  ["[[1]]", "error E_RANGE"],
+  ["[1 2 3]", "error E_RANGE"],
+  ["", "error E_COERCE"],
+  [" ", "error E_COERCE"],
+  ["x", "error E_COERCE"],
+  ["[", "error E_COERCE"],
+  ["[]", "error E_COERCE"],
+  ["[[]]", "error E_COERCE"],
+  ["[1 2", "error E_COERCE"],
+  ["[[1, 2], [3]]", "error E_COERCE"],
+  ["[1,]", "error E_COERCE"],
+  ["[1,,2]", "error E_COERCE"],
+  ["[[[1]]]", "error E_COERCE"],
+  ["[1 2]x", "error E_COERCE"],
+  ["[1/0 1]", "error E_COERCE"],
+  ["[1e999 1]", "error E_COERCE"],
+  ["[1.]", "error E_COERCE"],
+  ["\u00a0[1 2]", "error E_COERCE"],
+  ["[1\f 2]", "error E_COERCE"],
+  ["5", "error E_COERCE"],
+  ["1+2i", "error E_COERCE"],
+];
+
+const SOLVE_ROWS: readonly Row[] = [
+  ["[5 6]", "[-4 9/2]"],
+  [" [5 6]", "[-4 9/2]"],
+  ["[5 6]\n", "[-4 9/2]"],
+  ["\u000b[5 6]\f", "[-4 9/2]"],
+  ["[[5], [6]]", "[[-4], [9/2]]"],
+  ["[1/2 -3/4]", "[-7/4 9/8]"],
+  ["[1.5 2e0]", "[-1.0 1.25]"],
+  ["[i 1-2i]", "[1-4i -1/2+5/2i]"],
+  ["[[1, 2], [3, 4]]", "[[1, 0], [0, 1]]"],
+  ["[5 6 7]", "error E_RANGE"],
+  ["", "error E_COERCE"],
+  [" ", "error E_COERCE"],
+  ["x", "error E_COERCE"],
+  ["[", "error E_COERCE"],
+  ["[]", "error E_COERCE"],
+  ["[[]]", "error E_COERCE"],
+  ["[1 2", "error E_COERCE"],
+  ["[[1, 2], [3]]", "error E_COERCE"],
+  ["[1,]", "error E_COERCE"],
+  ["[1,,2]", "error E_COERCE"],
+  ["[[[1]]]", "error E_COERCE"],
+  ["[1 2]x", "error E_COERCE"],
+  ["[1/0 1]", "error E_COERCE"],
+  ["[1e999 1]", "error E_COERCE"],
+  ["[1.]", "error E_COERCE"],
+  ["\u00a0[1 2]", "error E_COERCE"],
+  ["[1\f 2]", "error E_COERCE"],
+  ["5", "error E_COERCE"],
+  ["1+2i", "error E_COERCE"],
+];
+
 const CASES: readonly Case[] = [
+  {
+    op: "calc:multiply",
+    input: "[[1, 2], [3, 4]]",
+    params: {},
+    typed: "b",
+    rows: MULTIPLY_ROWS,
+    huge: `[${"9".repeat(30_000)} 1]`,
+    short: "[5 6]",
+    raw: "[[1, 2], [3, 4]]",
+  },
+  {
+    op: "calc:solve",
+    input: "[[1, 2], [3, 4]]",
+    params: {},
+    typed: "b",
+    rows: SOLVE_ROWS,
+    huge: `[${"9".repeat(30_000)} 1]`,
+    short: "[5 6]",
+    raw: "[[1, 2], [3, 4]]",
+  },
   {
     op: "calc:complex",
     input: "3+4i",
@@ -199,7 +288,7 @@ describe.each(CASES)("$op $typed", (c) => {
 
   test("over 4,096 code points a typed value is bad-param, and a str register reaches the kind", async () => {
     // Leading zeros keep the number small, so the kind reads it.
-    const long = `${"0".repeat(4097 - c.short.length)}${c.short}`;
+    const long = c.short.replace(/\d/, (d) => `${"0".repeat(4097 - c.short.length)}${d}`);
     expect(long).toHaveLength(4097);
     const r = await bake(c.input, [step(c, long)]);
     expect(r.ok).toBe(false);
@@ -217,3 +306,19 @@ describe.each(CASES)("$op $typed", (c) => {
     expect(await out(c.raw, steps)).toBe("error E_TYPE");
   });
 });
+
+test.each(["multiply", "solve"])(
+  "calc:%s reads a large matrix from a register, and refuses it typed",
+  async (name) => {
+    // 2 by 256 cells: an ordinary matrix, well over 4,096 characters.
+    const row = `[${Array.from({ length: 256 }, () => "-100000000/3").join(", ")}]`;
+    const large = `[${row}, ${row}]`;
+    expect(large.length).toBeGreaterThan(4096);
+    const c: Case = { ...(CASES.find((x) => x.op === `calc:${name}`) as Case) };
+    const input = "[[1, 0], [0, 1]]";
+    const run = { ...c, input };
+    expect(await out(input, viaRegister(run, large))).toBe(large);
+    const r = await bake(input, [step(run, large)]);
+    expect(r.ok ? [] : r.error.issues?.map((i) => i.code)).toEqual(["bad-param"]);
+  },
+);

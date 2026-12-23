@@ -18,8 +18,8 @@ import { audit } from "./audit";
 import { cards, expect, expectOutput, input, openApp, test } from "./fixtures";
 
 // The parameter helpers of the math and qty packs (MATH.md section 9, M6.3). It runs in the project `packs`, against the
-// build with the internal packs. `calc:complex` and `quantity:arith` have typed parameters; the matrix field is reached
-// through a user word, as any typed parameter of a person's own words is.
+// build with the internal packs. `calc:multiply`, `calc:complex` and `quantity:arith` have typed parameters; a person's own
+// words may have them too.
 
 const WORDS = `IN: user
 
@@ -103,6 +103,23 @@ test.describe("parameter helpers of the math and qty packs", () => {
     await expect(field(page)).toHaveAttribute("aria-invalid", "false");
     await expectOutput(page, "[[2, 1], [4, 3]]");
     await audit(page, "matrix field, valid");
+  });
+
+  test("the second matrix of calc:multiply is checked, and the run gives the product", async ({
+    page,
+  }) => {
+    await setUp(page);
+    await add(page, "multiply", "calc", "[[1, 2], [3, 4]]");
+
+    await field(page).fill("[[0, 1], [1, 0]");
+    await expect(status(page)).toContainText("Check: Expected ] to close the matrix.");
+    await page.getByRole("button", { name: "Show where" }).click();
+    expect(await selection(page)).toEqual([15, 15]);
+
+    await field(page).fill("[[0, 1], [1, 0]]");
+    await expect(status(page)).toContainText("Valid.");
+    await expectOutput(page, "[[2, 1], [4, 3]]");
+    await audit(page, "matrix parameter of calc:multiply");
   });
 
   test("a quantity is checked in both tiers", async ({ page }) => {
