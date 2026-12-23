@@ -102,6 +102,7 @@ compile without loading any operation code.
 | R34 | **A pipeline names a pack op by its qualified name.** There is no `pack` field. `PackIndex` tells the validator which vocabularies belong to a pack that is off (`pack-not-enabled`), and a link that needs a pack is a `packs-needed` failure that carries the pipeline. | The vocabulary already identifies the pack; a header list would be a second source of truth (§8.2, §7.3). |
 | R36 | **A reference may carry a path**, `{ "ref": name, "path": text }`, and `forge` stays 1. The path is the one of `value:get`, checked statically against its grammar, and the reference compiles to `$name "path" "error" "" value:get`, made text with `value:to-text` for a text parameter. | A register can hold a record (`subsolve:solve`) or a list; a path reaches one field without an op step of its own, and the grammar is the one the `value` vocabulary already documents (§3.4.1, Appendix C). |
 | R37 | **The compiler writes a number, a bool, a record or a list as text** before a step that takes `str` or `bytes` and before a container, by the internal word `recipe:as-data`, marked `@implicit`; a `str`, `bytes` or other value passes through unchanged. | A text op after `value:get` or a solver result should just work. A relation before a generic op is run by the same kind of line (D.4). A VM coercion cannot do it (`@forge/lang` coerces only `str` and `bytes`), and a word in the text is visible and debuggable like the Relix conversions (R35). It uses the same code as `value:to-text` (`json:compact`), so a reference path and this rule give the same text (§5.3, Appendix D). |
+| R38 | **A register reference gives an ext parameter what it would give a `str` parameter.** Every reference to an ext parameter, with or without a path, is followed by the internal word `recipe:as-param`: `bytes` become `str` (strict UTF-8), a number, a bool, a record or a list becomes the text of `value:to-text`, and a `str` or an ext value passes unchanged. Data inputs are left out: a kind's text may be a program, such as a Relix expression, and data must never be read as one. The text parser also reads a reference without the word, the form written before it. | A parameter can change from `str` to `ext{kind}` without breaking a pipeline, and a register of the raw input can be given to it. The VM coercion table is unchanged, so `bytes` into an `ext` slot stays `E_TYPE`. `value:to-text` cannot be used: it would write an ext value of the register as text (§3.4, §5.2). |
 | R35 | **The compiler inserts the conversions between ext kinds** that the catalogue declares (`relix:from`, `relix:run`), writes them as lines marked `@implicit`, and the parser drops them. | A conversion that is a word in the text is visible and debuggable; the VM cannot await (§5.3). |
 
 ---
@@ -836,7 +837,7 @@ given (it neither adds the default nor normalises it by type), and `canonical` k
 `$name` (§5.2, §6.2).
 
 The value is checked when the pipeline runs, by the word-entry sequence of LANGUAGE §10.5, exactly as a literal is. The
-pipeline layer adds no conversion of its own, and the register must hold a tag that the parameter type accepts:
+pipeline layer adds no conversion of its own, except for an `ext` parameter (R38, the last row), and the register must hold a tag that the parameter type accepts:
 
 | parameter type | runtime tag | a register of tag … is accepted | otherwise |
 |---|---|---|---|
@@ -846,7 +847,7 @@ pipeline layer adds no conversion of its own, and the register must hold a tag t
 | `num` | `num` | `num`; `int` that fits | `E_COERCE`, `E_TYPE`; the range is `E_PARAM_INVALID` |
 | `number` | `int` or `num` | either | `E_TYPE` |
 | `bool` | `bool` | `bool` | `E_TYPE` |
-| `ext{kind}` | `ext` of that kind | `ext` of the same kind; `str`, converted by the kind's `fromText` | `E_COERCE` (the text is not a valid text of the kind), `E_TYPE` (any other tag or kind) |
+| `ext{kind}` | `ext` of that kind, or `str` | `ext` of the same kind; `str`, converted by the kind's `fromText`; and, made `str` first by `recipe:as-param` (§5.2), `bytes` (strict UTF-8 decoding) and `int`, `num`, `bool`, `list`, `record` (the text of `value:to-text`) | `E_COERCE` (not UTF-8, or not a valid text of the kind), `E_TYPE` (any other tag or kind) |
 
 The `{ value, enc }` of a `toggle` or `key` is not involved: the encoding is how a literal is typed, and a register holds
 bytes already decoded. If the data holds a key as hex text, the register's children decode it (`hex:decode` as the last
@@ -892,15 +893,16 @@ field of it.
   and `a` are three spellings of one path and stay three). The one rule is that **an empty path is not written**:
   `{ "ref": "r", "path": "" }` becomes `{ "ref": "r" }`, the same pipeline as without a path.
 - **Compilation** (§5.2): `$name "path" "error" "" value:get`, then `value:to-text` when the parameter's type is `str`,
-  `choice`, `regex` or `charset`. The text of a path is an ordinary FL string literal.
+  `choice`, `regex` or `charset`, or `recipe:as-param` when it is `ext` (R38). The text of a path is an ordinary FL string literal.
 - **What a parameter gets.** The value that `value:get` returns has the tag of the part of the register: `str`, `int`, `num`,
   `bool`, `bytes`, `list`, `record` or JSON null. For a text parameter `value:to-text` makes it text (an `int`, `num` or `bool`
   is written in its display form, a `record` or `list` is compact JSON, a `str` is unchanged). For every other type the value
   is passed as `value:get` leaves it, and the word-entry check of the table above applies to it: an `int` parameter takes an
   `int` (or an integral `num`), a `num`, `number` or `bool` parameter its own tag, so a `str` field into an `int` parameter is
-  `E_TYPE` at run time. A `toggle`, `key`, `bytes` or `ext` parameter also gets the value as it is (a `str` or `bytes` field is
+  `E_TYPE` at run time. A `toggle`, `key` or `bytes` parameter also gets the value as it is (a `str` or `bytes` field is
   accepted as in the table; no `value:to-text`), so a numeric field into a key is `E_TYPE`; use a text field or decode it with
-  the register's children.
+  the register's children. For an `ext` parameter the part is made text by `recipe:as-param`, as the whole value of a
+  register is.
 - **A path that reaches nothing** is an `E_RANGE` from `value:get` ("no key "plain" at $", "no element [2] at $.items (length 2)",
   a key on a list, an index on a record), with the step path of the op, as any failure of a word. The message names the part of
   the path, not the register or its value. `detail.param` and `detail.register` are added as for a reference without a path.
@@ -1780,6 +1782,10 @@ IN: recipe
   t "int" = t "num" = or t "bool" = or t "record" = or t "list" = or
   [ v json:compact ] [ v ] if ;
 
+: as-param ( v:any -- any )
+  "A register's value as a compiled recipe hands it to an ext parameter: bytes become str (strict UTF-8, E_COERCE otherwise), an int, a num, a bool, a record or a list becomes the text that value:to-text gives, and every other value (str, ext values) is left exactly as it is. For parameters only, never for the data." doc
+  v type "bytes" = [ v bytes>str ] [ v as-data ] if ;
+
 : latin1 ( str -- bytes )
   "Literal helper: a string whose code points are byte values 0 to 255." doc
   latin1>bytes ;
@@ -1824,6 +1830,7 @@ Stack effects, for reference (all consume and produce exactly one value besides 
 |---|---|---|
 | `recipe:as-bytes` | `( bytes -- bytes )` | normalise to bytes. The empty body is deliberate: the word boundary coerces `str` to `bytes` (UTF-8, strict) and rejects other tags with `E_TYPE`. |
 | `recipe:as-data` | `( v:any -- any )` | the word of an `@implicit` line before a text step or a container (§5.3, Appendix D): the text of `value:to-text` (`json:compact`) for an `int`, `num`, `bool`, `record` or `list`, every other value unchanged. |
+| `recipe:as-param` | `( v:any -- any )` | the word after a register reference to an `ext` parameter (§5.2, R38): `bytes` decoded as strict UTF-8, `int`, `num`, `bool`, `record` and `list` as `recipe:as-data` writes them, a `str` or an ext value unchanged. It is part of an op line, never a line of its own, and is not in the catalogue. |
 | `recipe:latin1` | `( str -- bytes )` | literal helper for `{enc: "latin1"}` |
 | `recipe:base64` | `( str -- bytes )` | literal helper for `{enc: "base64"}` (standard alphabet) |
 | `recipe:matches` | `( bytes pattern:regex flags:str encoding:choice{utf8\|latin1}="utf8" -- bool )` | regex test for `if` |
@@ -1903,8 +1910,8 @@ Each parameter, in `ParamSpec` order, becomes one **literal group**, pushed befo
 | `ext` (v1.2) | a string literal, as for `str` (the compiler's default branch; the text is kept exactly as written) |
 | `bytes` | `#[` + bytes as lowercase hex pairs, each preceded by a space, + ` ]`; empty is `#[ ]` |
 | `toggle`, `key`, and `split`/`join` of a fork (an `Encoded`) | by `enc`: `utf8` a string literal; `hex` the `#[ … ]` literal; `latin1` a string literal followed by ` recipe:latin1`; `base64` a string literal followed by ` recipe:base64` (value in normal form) |
-| a reference, `{ "ref": name }`, in a parameter of any type (v1.1) | the local `$name`, in the position of the parameter |
-| a reference with a path, `{ "ref": name, "path": text }` (v1.3) | `$name "text" "error" "" value:get` (the path as a string literal, below); for `str`, `choice`, `regex` and `charset` also ` value:to-text` |
+| a reference, `{ "ref": name }`, in a parameter of any type (v1.1) | the local `$name`, in the position of the parameter; for `ext` also ` recipe:as-param` (R38) |
+| a reference with a path, `{ "ref": name, "path": text }` (v1.3) | `$name "text" "error" "" value:get` (the path as a string literal, below); for `str`, `choice`, `regex` and `charset` also ` value:to-text`, for `ext` also ` recipe:as-param` |
 
 **String literals.** `"` + the characters + `"`, where `\` is written `\\`, `"` is `\"`, U+0000 is `\0`, LF `\n`, CR `\r`,
 tab `\t`, any other C0 or C1 control character (U+0001 to U+001F except those, and U+007F to U+009F) as `\xHH` with
@@ -1921,13 +1928,23 @@ leaves out the slot parameter, which has no literal (§5.3).
 step (§5.3). No word of `core` or of a bundle begins with `$` (LANGUAGE §2.11), so a register cannot shadow a word. A
 reference is never written inside a `{ }` list literal, and the compiler never emits one.
 
+**A reference to an ext parameter** (R38) is followed by `recipe:as-param` (§4.3), with or without a path:
+`$r recipe:as-param`. There is one form: the compiler does not look at what the register holds. The word is inside the op line,
+so lines, `StepLine[]` and the step map are as before, a breakpoint on the step still stops before the reference is pushed, an
+error is attributed to the step, pins (which cover the op's hash) do not change, and the per-step timing includes the call. It
+records no coercion: the list of a run has the `str` to `ext` entry of the op, as for a `str` register. It costs VM steps (some
+tens for each execution of the line), which count toward `maxSteps`, and two levels of return depth while it runs. No other
+pipeline compiles or runs differently. A not UTF-8 register is `E_COERCE` from `core:bytes>str`, without `detail.param` and
+`detail.register`. Secret bytes are decoded as for a `str` parameter.
+
 **References with a path** (v1.3). The group of a reference with a non-empty path is five words, in this order: the local
 `$name` (the register's value), the path as a string literal, `"error"` and `""` (the `missing` and `default` parameters of
 `value:get`, which a call from FL writes in full), and `value:get`. For a parameter of type `str`, `choice`, `regex` or
-`charset` the group ends with `value:to-text`: `$r "key" "error" "" value:get value:to-text`. For any other type the group
+`charset` the group ends with `value:to-text`: `$r "key" "error" "" value:get value:to-text`. For an `ext` parameter it ends
+with `recipe:as-param`: `$r "key" "error" "" value:get recipe:as-param`. For any other type the group
 ends at `value:get`: `$r "n" "error" "" value:get` for an `int`. `value:to-text` leaves a `str` unchanged, so a text field costs
 nothing, and it writes an `int`, `num` or `bool` in the display form of LANGUAGE §3.3 and a `record` or `list` as compact JSON.
-It is not written for `toggle`, `key`, `bytes`, `ext` or the numeric and `bool` types, so the word boundary sees the tag that
+It is not written for `toggle`, `key`, `bytes` or the numeric and `bool` types, so the word boundary sees the tag that
 `value:get` returned and checks it as for a plain reference (§3.4). `value:get` and `value:to-text` belong to the core
 `value` vocabulary, which every runtime has, so no pack is involved (`opVocabs` does not list them). An empty path is no path:
 `$name`.
@@ -2275,8 +2292,9 @@ container-open = "recipe:as-bytes" , [ " dup" ] , { " " , atom } , " [" ;   (* "
 atom        = group | qname | "[" | "]" ;        (* interpreted by the closer, 6.3 *)
 group       = FL-int | FL-float | FL-bool | FL-bytes | FL-string
             | FL-string , " " , helper
-            | local                                          (* v1.1: a reference, in a parameter of any type *)
-            | local , " " , FL-string , " " , FL-string , " " , FL-string , " value:get" , [ " value:to-text" ] ;
+            | local , [ " recipe:as-param" ]                 (* v1.1: a reference, in a parameter of any type *)
+            | local , " " , FL-string , " " , FL-string , " " , FL-string , " value:get" ,
+              [ " value:to-text" | " recipe:as-param" ] ;
                                                              (* v1.3: a reference with a path: the 2nd and 3rd strings are "error" and "" *)
 helper      = "recipe:latin1" | "recipe:base64" ;
 closer      = "fork" | "recipe:section" | "recipe:branch" | "recipe:repeat"
@@ -2299,8 +2317,10 @@ ann         = "@pin=" , hex64 | "@break" | "@note=" , json-string
   `@note`. It is a plain trailing FL comment on an op line, so it has no effect when the text is run.
 - (v1.1) `dup` follows `recipe:as-bytes` only in a lowered `if`, which requires it. A `$name` is a reference wherever a
   parameter group may stand (§3.4).
-- (v1.3) A reference with a path is the group `$name "path" "error" "" value:get`, with ` value:to-text` after it exactly for
-  the parameter types of §5.2. The text form of a path is the FL string literal that holds it; nothing else is added to the
+- (R38) ` recipe:as-param` follows a reference, with or without a path, exactly for an `ext` parameter; the parser also reads
+  such a reference without it.
+- (v1.3) A reference with a path is the group `$name "path" "error" "" value:get`, with ` value:to-text` or
+  ` recipe:as-param` after it exactly for the parameter types of §5.2. The text form of a path is the FL string literal that holds it; nothing else is added to the
   grammar, so the text is also the FL that runs. The parser reads the group only where `$name` is followed by three strings
   and `value:get` (`value` is no word that an op line may otherwise hold before the op name, so it is not ambiguous); the
   path is checked with the grammar of §3.4.1, and the group is rejected as in the next rule if it is not the group that the
@@ -2365,7 +2385,7 @@ and then either a regex test (`FL-string FL-string FL-string recipe:matches`; `@
 groups and one qualified name (an op test). Without the leading `dup`, or with `dup` and another closer, it is `bad-value`
 with `constraint: "block structure"`; it completes an `if` as `recipe:branch` does. (e) A `$name` word token is a reference
 in the position of a parameter group of any type, and becomes `{ "ref": name }`; the type check is skipped for it, as in the
-validator. (v1.3) A `$name` followed by a string, the strings `"error"` and `""`, and `value:get` (and `value:to-text` iff the parameter type is `str`, `choice`, `regex` or `charset`) is a reference with a path, and becomes `{ "ref": name, "path": text }`; a malformed path is `bad-value` at `<param>/path` with the message of §3.4.1, an empty path is `bad-value` ("an empty path is not written: leave the path out"), and a group with `value:to-text` missing or in excess is `bad-param` ("has a literal of the wrong kind"). Any other word token is the usual `bad-value`. The parser still never recurses and never loads FL. After
+validator. (v1.3) A `$name` followed by a string, the strings `"error"` and `""`, and `value:get` (and `value:to-text` iff the parameter type is `str`, `choice`, `regex` or `charset`; for an `ext` parameter `recipe:as-param`, which may be absent, as after a reference without a path, giving the same JSON) is a reference with a path, and becomes `{ "ref": name, "path": text }`; a malformed path is `bad-value` at `<param>/path` with the message of §3.4.1, an empty path is `bad-value` ("an empty path is not written: leave the path out"), and a group with `value:to-text` missing or in excess, or `recipe:as-param` in excess, is `bad-param` ("has a literal of the wrong kind"). Any other word token is the usual `bad-value`. The parser still never recurses and never loads FL. After
 assembly, `validateRecipe` and `canonical` run as before, so the scope errors come out as they do for JSON.
 
 **v1.2 additions.** A lane opens like a register (a lone `[`, a frame whose steps go to the lane). At a close line, by what
@@ -6084,6 +6104,16 @@ use the shipped bundle on a real runtime.
 | CR316 | (run) the text of the pipeline of CR314 parses and compiles back to the same text | `packages/recipe/src/refpath-run.test.ts` |
 | CR317 | the checker and `value:get` agree on every path of a list of well formed and malformed ones, with the same position and reason | `packages/recipe/src/refpath-run.test.ts` |
 | CR318 | an older reader's reference object is closed to `ref`, so a reference with a path is `unknown-field` there | `packages/recipe/src/refpath.test.ts` |
+| CR319 | (run) a register of the raw input (no steps) into an `ext` parameter gives the value or error code that a `str` parameter gives: text, empty text, a byte order mark, bytes that are not UTF-8 (`E_COERCE`), secret bytes | `packages/recipe/src/extref.test.ts` |
+| CR320 | (run) a path to a string into an `ext` parameter is that text | `packages/recipe/src/extref.test.ts` |
+| CR321 | (run) a path to a number or a bool into an `ext` parameter is read as its text | `packages/recipe/src/extref.test.ts` |
+| CR322 | (run) a path to a list (a matrix) or a record, and a register that holds a list, are read as compact JSON | `packages/recipe/src/extref.test.ts` |
+| CR323 | (run) an ext value in a register passes as a value, not through its text | `packages/recipe/src/extref.test.ts` |
+| CR324 | a reference to an `ext` parameter, with or without a path, ends with `recipe:as-param`, and the text round trips | `packages/recipe/src/extref.test.ts` |
+| CR325 | the reference without `recipe:as-param` parses to the same JSON and is written with it | `packages/recipe/src/extref.test.ts` |
+| CR326 | `recipe:as-param` after a reference to another type or after a literal, and `value:to-text` after one to `ext`, are errors | `packages/recipe/src/extref.test.ts` |
+| CR327 | the word changes no line, result or coercion: one more instruction on the op's line and some tens of VM steps | `packages/recipe/src/extref.test.ts` |
+| CR328 | (run) raw bytes into an `ext` data input stay `E_TYPE`, for a Relix op before and after its engine is loaded, a table op and `algebra:to-text` | `packs/relix/test/data-not-text.test.ts` |
 
 ```recipe-case
 # CR314 a field of a register into a str parameter and into an int parameter (run)
@@ -6475,11 +6505,12 @@ No code is added. A malformed path is `bad-value` at `<param>/path`: message "ba
 |---|---|
 | `str`, `choice`, `regex`, `charset` | `$r "p" "error" "" value:get value:to-text` |
 | `int`, `num`, `number`, `bool` | `$r "p" "error" "" value:get` |
-| `bytes`, `toggle`, `key`, `ext`, and any other type | `$r "p" "error" "" value:get` |
+| `bytes`, `toggle`, `key`, and any other type | `$r "p" "error" "" value:get` |
+| `ext` | `$r "p" "error" "" value:get recipe:as-param` (R38, added after v1.3; before it, `$r "p" "error" "" value:get`) |
 
 ### C.5 Text form (§6.2, §6.3)
 
-The text is the compiled FL, so it round trips: the parser reads `$r "p" "error" "" value:get` (and `value:to-text` for the text types) as `{ "ref": "r", "path": "p" }`. An empty path, a malformed path and a `value:to-text` that does not match the parameter type are errors.
+The text is the compiled FL, so it round trips: the parser reads `$r "p" "error" "" value:get` (and `value:to-text` for the text types, `recipe:as-param` for `ext`, where it may be absent) as `{ "ref": "r", "path": "p" }`. An empty path, a malformed path and a `value:to-text` that does not match the parameter type are errors.
 
 ### C.6 Exports
 
@@ -6553,6 +6584,12 @@ changes. The rule is in §3.3 and §5.3; this appendix is the checklist for an i
 | D3 | A number or a bool is its display form and a record or a list is compact JSON, the text of `value:to-text`; null is `null`. |
 | D4 | Containers get the same conversion, by the same word, in front of their `recipe:as-bytes`. |
 | D5 | Not at the end of the pipeline: the output pane already shows records and lists. |
+
+**A later word for parameters (R38).** `recipe:as-param` uses `recipe:as-data` for the value of a register reference that
+supplies an `ext` parameter, and also decodes `bytes`. It is part of an op line, not an `@implicit` line: it is not in the
+`Conversion` list, and the parser reads it as part of the reference. The compiled text of a pipeline with a reference to an
+`ext` parameter changes; its JSON and share link do not. A reader older than R38 refuses the new text (`bad-value` or
+`bad-param` at the line), as in C.9. Data is not affected: `recipe:as-data` still leaves `bytes` alone.
 
 ### D.4 A relation before a generic op, and a table as a list of records
 

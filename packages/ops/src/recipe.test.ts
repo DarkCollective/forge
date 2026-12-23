@@ -183,6 +183,26 @@ describe("12.1 container words", () => {
     if (!r.ok) expect(r.error.code).toBe("E_TYPE");
   });
 
+  test("as-param makes bytes str, data text, and leaves str and ext values alone", async () => {
+    const rt = assembleRuntime(await loadBundleNode("all"));
+    const call = (v: unknown) => rt.call("recipe:as-param", [v as never]);
+    const asParam = async (v: unknown) => top(await call(v));
+    expect(await asParam(bytes(ascii("abc")))).toEqual({ tag: "str", v: "abc" });
+    const bad = await call(bytes(Uint8Array.of(0x61, 0xff)));
+    expect(!bad.ok && bad.error.code).toBe("E_COERCE");
+    expect(await asParam({ tag: "int", v: 7 })).toEqual({ tag: "str", v: "7" });
+    const list = top(await rt.call("value:from-json", [{ tag: "str", v: "[[1]]" }]));
+    expect(await asParam(list)).toEqual({ tag: "str", v: "[[1]]" });
+    const str = { tag: "str", v: "x" };
+    expect(await asParam(str)).toEqual(str);
+    const table = top(
+      await rt.call("table:from-records", [
+        top(await rt.call("value:from-json", [{ tag: "str", v: '[{"a":1}]' }])),
+      ]),
+    );
+    expect(await asParam(table)).toEqual(table);
+  });
+
   test("as-data writes int, num, bool, record and list as compact JSON and leaves every other value alone", async () => {
     const rt = assembleRuntime(await loadBundleNode("all"));
     const asData = async (v: unknown) => top(await rt.call("recipe:as-data", [v as never]));

@@ -86,21 +86,42 @@ export function encodedLiteral(e: Encoded): string {
 const TEXT_PARAM_TYPES: ReadonlySet<string> = new Set(["str", "choice", "regex", "charset"]);
 
 /**
+ * The internal word that follows every reference to an `ext` parameter: it makes the register's value what a `str`
+ * parameter would be given (`bytes` decoded as UTF-8, a number, bool, list or record as text) and leaves a str or
+ * an ext value as it is. The pipeline does this for a reference only: data inputs are never read as text.
+ */
+export const AS_PARAM_WORD = "recipe:as-param";
+
+/**
+ * The word that ends the group of a register reference, by the parameter's type and whether it has a path:
+ * `recipe:as-param` for `ext`, `value:to-text` for a text type with a path, else none. The text parser reads the same
+ * table (RECIPES.md section 5.2).
+ */
+export function refSuffix(
+  type: string,
+  hasPath: boolean,
+): "value:to-text" | "recipe:as-param" | "" {
+  if (type === "ext") return AS_PARAM_WORD;
+  return hasPath && TEXT_PARAM_TYPES.has(type) ? "value:to-text" : "";
+}
+
+/**
  * The literal group of a register reference: the local `$name` (RECIPES-1.1.md section 2.7), and for a reference
- * with a path, `$name "path" "error" "" value:get`, followed by `value:to-text` when the parameter's type is `str`, `choice`,
- * `regex` or `charset` (RECIPES.md section 5.2). Any other type gets the value as `value:get` leaves it.
+ * with a path, `$name "path" "error" "" value:get`; then the word of `refSuffix`, if any (RECIPES.md section 5.2).
  */
 export function refLiteral(spec: ParamSpec, ref: RegisterRef): string {
-  if (!refHasPath(ref)) return `$${ref.ref}`;
+  const hasPath = refHasPath(ref);
   // value:get takes all of its parameters on the stack: the path, `missing` (error) and `default` ("").
-  const get = `$${ref.ref} ${stringLiteral(ref.path as string)} "error" "" value:get`;
-  return TEXT_PARAM_TYPES.has(spec.type) ? `${get} value:to-text` : get;
+  const get = hasPath
+    ? `$${ref.ref} ${stringLiteral(ref.path as string)} "error" "" value:get`
+    : `$${ref.ref}`;
+  const suffix = refSuffix(spec.type, hasPath);
+  return suffix === "" ? get : `${get} ${suffix}`;
 }
 
 /**
  * The literal group of one parameter value, by the parameter's type. A register reference is the local
- * `$name`, whatever the type (RECIPES-1.1.md section 2.7), or `$name "path" "error" "" value:get` for a reference with a
- * path (`refLiteral`).
+ * `$name` (RECIPES-1.1.md section 2.7) or, with a path, a `value:get` of it (`refLiteral`).
  */
 export function paramLiteral(spec: ParamSpec, value: ParamValue): string {
   if (isRegisterRef(value)) return refLiteral(spec, value);
