@@ -196,3 +196,86 @@ describe("console controller and packs", () => {
     controller.dispose();
   });
 });
+
+describe("console controller and pipeline options", () => {
+  function fake() {
+    const store = createAppStore({ layout: { ...DEFAULT_LAYOUT }, theme: "system" });
+    const actions = createActions(store, false);
+    actions.setPacks({ enabled: ["math"] });
+    const run = vi.fn(async (_source: string, _options?: unknown) => ({
+      kind: "result" as const,
+      ok: true,
+      output: "out\n",
+      stack: [],
+      vocab: "user",
+      vocabs: [],
+    }));
+    const client = {
+      init: async () => ({
+        catalogue: { format: 1, version: "v", vocabs: [], ops: [] },
+        vocab: "user",
+        vocabs: [],
+        userError: null,
+        warnings: [],
+        packs: [],
+      }),
+      run,
+      reset: async () => "user",
+      dispose: () => undefined,
+    } as unknown as ReturnType<typeof createConsoleClient>;
+    const controller = createConsoleController({ client, store, actions });
+    const setOptions = (options?: Record<string, string>): void => {
+      const { options: _old, ...rest } = store.get().recipe;
+      actions.setRecipe(options === undefined ? rest : { ...rest, options });
+    };
+    const announced = (): string[] => texts(controller).filter((t) => t.startsWith("Options of"));
+    return { run, controller, setOptions, announced };
+  }
+
+  it("runs each line with the options at the moment it is submitted, and says when they change", async () => {
+    const { run, controller, setOptions, announced } = fake();
+    await controller.submit("1");
+    expect(run).toHaveBeenLastCalledWith("1", undefined);
+    expect(announced()).toEqual([]);
+
+    setOptions({ "math.angle": "deg", "qty.off": "x" });
+    const line = controller.submit("2");
+    setOptions();
+    await line;
+    expect(run).toHaveBeenLastCalledWith("2", { "math.angle": "deg" });
+    expect(announced()).toEqual(["Options of the pipeline: math.angle deg"]);
+    // Before the line's output.
+    const all = texts(controller);
+    expect(all.indexOf("Options of the pipeline: math.angle deg")).toBeLessThan(
+      all.lastIndexOf("out"),
+    );
+
+    setOptions({ "math.angle": "deg" });
+    await controller.submit("3");
+    expect(announced()).toHaveLength(1);
+
+    setOptions();
+    await controller.submit("4");
+    expect(run).toHaveBeenLastCalledWith("4", undefined);
+    expect(announced().at(-1)).toBe("Options of the pipeline: none (the defaults)");
+    expect(announced()).toHaveLength(2);
+    controller.dispose();
+  });
+
+  it("says the options again after a reset", async () => {
+    const { controller, setOptions, announced } = fake();
+    setOptions({ "math.angle": "deg" });
+    await controller.submit("1");
+    await controller.submit(".reset");
+    await controller.submit("2");
+    expect(announced()).toHaveLength(2);
+    controller.dispose();
+  });
+
+  it("names the pipeline options in .help", async () => {
+    const { controller } = fake();
+    await controller.submit(".help");
+    expect(texts(controller).some((t) => t.includes("options of the current pipeline"))).toBe(true);
+    controller.dispose();
+  });
+});

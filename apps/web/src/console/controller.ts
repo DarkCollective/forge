@@ -22,6 +22,7 @@ import type { ConsoleClient, InitResult } from "../fl/console-client.js";
 import type { UserUnit } from "../fl/protocol.js";
 import { classifyLine } from "./definition.js";
 import { CommandHistory } from "./history.js";
+import { consoleRunOptions, describeOptions } from "./options.js";
 
 export type EntryKind = "input" | "output" | "error" | "info";
 
@@ -70,6 +71,7 @@ export const HELP_TEXT = [
   "  .clear   clear the scrollback",
   "  .reset   start a fresh session (empty stack and variables); your user words stay",
   'Words: help and see describe a word (for example: "dup" see .), words lists a vocabulary, VOCAB x changes the current vocabulary.',
+  "Lines run with the options of the current pipeline (for example math.angle), as they are when you press Enter.",
   "Definitions typed here last for this session only. Keep words in the My words tab of the Open dialog.",
 ].join("\n");
 
@@ -129,6 +131,8 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
   const listeners = new Set<() => void>();
   let nextEntry = 1;
   let started = false;
+  /** The options of the last line run, as text; "" is the defaults and the state of a fresh session. */
+  let lastOptions = "";
   let state: ConsoleViewState = {
     entries: [],
     stack: [],
@@ -191,6 +195,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
   async function load(why: "start" | "reload"): Promise<void> {
     const source = currentSource();
     set({ starting: true });
+    if (why === "reload") lastOptions = "";
     try {
       // The enabled packs ride the same init (PACKS.md section 4.6), so the console's catalogue includes them.
       const result = await client.init(userUnits(source), store.get().packs.enabled);
@@ -209,10 +214,23 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     void load("start");
   }
 
+  /** The options for a line submitted now; says so in the scrollback when they differ from the last line's. */
+  function takeOptions(): ReturnType<typeof consoleRunOptions> {
+    const { recipe, packs } = store.get();
+    const options = consoleRunOptions(recipe.options, packs.enabled);
+    const text = describeOptions(options);
+    if (text !== lastOptions) {
+      lastOptions = text;
+      add("info", `Options of the pipeline: ${text === "" ? "none (the defaults)" : text}`);
+    }
+    return options;
+  }
+
   async function runSource(source: string): Promise<void> {
     set({ busy: true, pending: "" });
-    const outcome = await client.run(source);
+    const outcome = await client.run(source, takeOptions());
     if (outcome.kind === "killed") {
+      lastOptions = "";
       set({
         busy: false,
         stack: [],
@@ -285,6 +303,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     async reset() {
       if (state.busy) return;
       start();
+      lastOptions = "";
       try {
         const vocab = await client.reset();
         set({ stack: [], pending: "", vocab, status: "Result: session reset" });

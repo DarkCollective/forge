@@ -161,3 +161,38 @@ describe("parseWorkerMessage", () => {
     }
   });
 });
+
+describe("run options", () => {
+  const run = { type: "run", id: 1, source: "1" };
+
+  it("is an optional member", () => {
+    expect(parseClientMessage(run)).toEqual(run);
+    const options = { "math.angle": "deg", "math.complex": false, "a-b.c-d": 2 };
+    expect(parseClientMessage({ ...run, options })).toEqual({ ...run, options });
+  });
+
+  it("refuses a bad shape with a reason, keeping the request", () => {
+    const many = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`m.o${i}`, 1]));
+    for (const options of [
+      null,
+      "deg",
+      [],
+      many,
+      { angle: "deg" },
+      { "math.Angle": "deg" },
+      { [`m.${"a".repeat(64)}`]: 1 },
+      { "m.a": "x".repeat(257) },
+      { "m.a": Number.NaN },
+      { "m.a": {} },
+      { "m.a": null },
+    ]) {
+      const parsed = parseClientMessage({ ...run, options });
+      expect(parsed).toMatchObject({ type: "run", id: 1, optionsError: expect.any(String) });
+      expect(parsed).not.toHaveProperty("options");
+    }
+  });
+
+  it("does not take optionsError from the message", () => {
+    expect(parseClientMessage({ ...run, optionsError: "x" })).toEqual(run);
+  });
+});

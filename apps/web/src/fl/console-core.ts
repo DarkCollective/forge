@@ -35,7 +35,7 @@ import {
 } from "@forge/ops";
 import type { BakerPackBundle, BakerPackLoader } from "@forge/worker";
 import type { ForgeRuntime } from "@forge/lang";
-import type { ClientMessage, UserUnit, WorkerMessage } from "./protocol.js";
+import type { ClientMessage, RunError, UserUnit, WorkerMessage } from "./protocol.js";
 
 /** Limits for console runs: bounded, and below the client's 10 s watchdog so a runaway loop is a plain error. */
 export const CONSOLE_LIMITS: Readonly<Partial<Limits>> = Object.freeze({
@@ -193,8 +193,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
   }
 
   async function doRun(
-    id: number,
-    source: string,
+    { id, source, options, optionsError }: Extract<ClientMessage, { type: "run" }>,
     post: (m: WorkerMessage) => void,
   ): Promise<void> {
     const rt = runtime;
@@ -202,20 +201,35 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       post({ type: "fatal", message: "the console session is not initialised" });
       return;
     }
-    const result = await rt.run(source, { stack, vars, limits });
-    if (result.ok) stack = [...result.stack];
-    post({
-      type: "result",
-      id,
-      ok: result.ok,
-      output: result.output,
-      stack: await renderStack(rt),
-      vocab: rt.currentVocab(),
-      vocabs: vocabsOf(rt),
-      ...(result.ok
-        ? {}
-        : { error: { code: result.error.code, message: formatErrorMessage(result.error) } }),
+    const answer = async (ok: boolean, output: string, error?: RunError): Promise<void> =>
+      post({
+        type: "result",
+        id,
+        ok,
+        output,
+        stack: await renderStack(rt),
+        vocab: rt.currentVocab(),
+        vocabs: vocabsOf(rt),
+        ...(error === undefined ? {} : { error }),
+      });
+    if (optionsError !== undefined) {
+      const message = `the line was not run: bad pipeline options (${optionsError})`;
+      return answer(false, "", { code: "E_PARAM_INVALID", message });
+    }
+    const result = await rt.run(source, {
+      stack,
+      vars,
+      limits,
+      ...(options === undefined ? {} : { options }),
     });
+    if (result.ok) stack = [...result.stack];
+    await answer(
+      result.ok,
+      result.output,
+      result.ok
+        ? undefined
+        : { code: result.error.code, message: formatErrorMessage(result.error) },
+    );
   }
 
   async function doReset(id: number, post: (m: WorkerMessage) => void): Promise<void> {
@@ -276,7 +290,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
               await doInit(message.id, post);
               break;
             case "run":
-              await doRun(message.id, message.source, post);
+              await doRun(message, post);
               break;
             case "reset":
               await doReset(message.id, post);
