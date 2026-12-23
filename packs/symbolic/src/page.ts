@@ -16,7 +16,7 @@
 
 /*
  * The page entry of the symbolic pack (PACKS.md section 4.5). `sym` has a viewer, the 2-D layout of the expression with its
- * text under it (M4.6); `symlib` has none yet and shows its text form.
+ * text under it (M4.6, M6.1); `symlib` has none yet and shows its text form.
  */
 
 import { createSymViewer } from "./kinds/sym/view.js";

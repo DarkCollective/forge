@@ -15,11 +15,13 @@
  */
 
 /*
- * The viewer of `sym`, page side (UI-TOOLKIT.md sections 1.1 and 1.4, MATH.md section 9): the lines of the 2-D layout in a
- * `<pre>`, and under it the canonical text, which is always there (and the whole of the viewer when the view is missing or
- * damaged). It is output only. DOM from `createElement` and `textContent` only; the one style is an adopted stylesheet in a
- * shadow root (the CSP forbids `<style>` and `style` attributes, docs/UI.md section 4). No import but types: this module
- * is in the page chunk and must not pull in the kernel. The worker side is `view-data.ts`.
+ * The viewer of `sym`, page side (UI-TOOLKIT.md sections 1.1 to 1.5, MATH.md section 9): the lines of the 2-D layout in a
+ * scroll region, and under it the canonical text, which is always there (and the whole of the viewer when the view is
+ * missing or damaged). It is output only. The picture is drawn with box characters, so it is hidden from assistive
+ * technology and the text is the accessible form; both regions are in the tab order so that a keyboard can scroll them.
+ * DOM from `createElement` and `textContent` only; the one style is an adopted stylesheet in a shadow root (the CSP
+ * forbids `<style>` and `style` attributes, docs/UI.md section 4). No import but types: this module is in the page chunk
+ * and must not pull in the kernel. The worker side is `view-data.ts`.
  */
 
 /** What `view` of the kind sends. */
@@ -27,7 +29,7 @@ export interface SymView {
   readonly lines: readonly string[];
   readonly nodes: number;
   readonly width: number;
-  /** True when the lines were cut to the rows the host asked for. */
+  /** True when the lines were cut: to the rows the host asked for, or a line or the picture over the layout's limits. */
   readonly cut: boolean;
   readonly note?: string;
 }
@@ -41,35 +43,61 @@ interface Output {
   readonly view?: unknown;
 }
 
+// The most the page draws, whatever a view holds (the layout's own limits are MAX_LINES and MAX_LAYOUT_WIDTH).
+const MAX_DRAWN_LINES = 2_000;
+const MAX_DRAWN_WIDTH = 512;
+const MAX_NOTE = 200;
+
 export function isSymView(v: unknown): v is SymView {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
+  const lines = o["lines"];
   return (
-    Array.isArray(o["lines"]) &&
-    (o["lines"] as unknown[]).every((l) => typeof l === "string") &&
-    typeof o["nodes"] === "number" &&
+    Array.isArray(lines) &&
+    lines.slice(0, MAX_DRAWN_LINES).every((l) => typeof l === "string") &&
+    Number.isSafeInteger(o["nodes"]) &&
+    (o["nodes"] as number) >= 0 &&
     typeof o["cut"] === "boolean"
   );
 }
 
 const SHEET = `
-:host { display: block; min-width: 0; }
+:host { display: block; min-width: 0; color: var(--text); }
 .layout, .plain {
-  margin: 0;
-  padding: var(--space-2);
   overflow: auto;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--text);
-  background: var(--surface-2);
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-s);
 }
-.layout { white-space: pre; line-height: 1.2; }
-.plain { margin-top: var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; }
-.hint { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--text-muted); }
+.layout { max-height: 28rem; }
+.layout pre {
+  margin: 0;
+  padding: var(--space-2);
+  width: max-content;
+  font: inherit;
+  white-space: pre;
+  line-height: 1.2;
+}
+.plain {
+  margin: 0;
+  padding: var(--space-2);
+  max-height: 14rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.layout + .plain { margin-top: var(--space-2); }
+.layout:focus-visible, .plain:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+.hint { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--text-muted); }
 @media (forced-colors: active) {
-  .layout, .plain { background: Canvas; border: 1px solid CanvasText; }
+  .layout, .plain { background: Canvas; color: CanvasText; border-color: CanvasText; }
   .hint { color: GrayText; }
+  .layout:focus-visible, .plain:focus-visible { outline: 2px solid Highlight; }
 }
 `;
 
@@ -97,11 +125,45 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** The one-line summary: how big the expression is. */
+/** A region a keyboard can reach and scroll, with a name. */
+function scrollRegion(node: HTMLElement, label: string): void {
+  node.setAttribute("tabindex", "0");
+  node.setAttribute("role", "group");
+  node.setAttribute("aria-label", label);
+}
+
+/** The lines to draw and whether any were left out here. */
+function drawn(v: SymView): { readonly text: string; readonly cut: boolean } {
+  let cut = v.cut || v.lines.length > MAX_DRAWN_LINES;
+  const lines = v.lines.slice(0, MAX_DRAWN_LINES).map((l) => {
+    if (l.length <= MAX_DRAWN_WIDTH) return l;
+    cut = true;
+    return `${l.slice(0, MAX_DRAWN_WIDTH - 1)}…`;
+  });
+  return { text: lines.join("\n"), cut };
+}
+
+/** What is not all there, in at most two short sentences; "" when everything is shown. */
+function hint(o: Output, v: SymView | null, pictureCut: boolean): string {
+  const parts: string[] = [];
+  if (v !== null && v.lines.length === 0 && typeof v.note === "string" && v.note !== "") {
+    const note = v.note.slice(0, MAX_NOTE);
+    parts.push(`No picture: ${note}${note.endsWith(".") ? "" : "."}`);
+  } else if (pictureCut) {
+    parts.push(o.truncated ? "The picture is cut." : "The picture is cut. The text is complete.");
+  }
+  if (o.truncated)
+    parts.push(
+      `Only the first ${o.text.length.toLocaleString("en-US")} characters of the text are shown.`,
+    );
+  return parts.join(" ");
+}
+
+/** The shape in a few words, as the host puts it after the noun: how big the expression is. */
 export function summaryLine(o: Output): string | null {
   if (!isSymView(o.view)) return null;
   const n = o.view.nodes;
-  return `An expression of ${n.toLocaleString("en-US")} ${n === 1 ? "node" : "nodes"}.`;
+  return `${n.toLocaleString("en-US")} ${n === 1 ? "node" : "nodes"}`;
 }
 
 export function renderSym(o: Output): HTMLElement {
@@ -110,18 +172,20 @@ export function renderSym(o: Output): HTMLElement {
   const s = sharedSheet();
   if (s !== null) root.adoptedStyleSheets = [s];
   const v = isSymView(o.view) ? o.view : null;
-  if (v !== null && v.lines.length > 0) {
-    // the picture is drawn with box characters, so a reader gets the text as its name
-    const pre = el("pre", "layout", v.lines.join("\n"));
-    pre.setAttribute("role", "img");
-    pre.setAttribute("aria-label", o.text);
-    root.append(pre);
+  const picture = v !== null && v.lines.length > 0 ? drawn(v) : null;
+  const said = hint(o, v, picture?.cut === true);
+  if (said !== "") root.append(el("p", "hint", said));
+  if (picture !== null) {
+    const region = el("div", "layout");
+    scrollRegion(region, "Picture of the expression");
+    const pre = el("pre", undefined, picture.text);
+    pre.setAttribute("aria-hidden", "true");
+    region.append(pre);
+    root.append(region);
   }
-  root.append(el("pre", "plain", o.text));
-  if (v !== null && v.cut)
-    root.append(el("p", "hint", "The picture is cut; the text below is complete."));
-  else if (v?.note !== undefined) root.append(el("p", "hint", `No picture: ${v.note}`));
-  if (o.truncated) root.append(el("p", "hint", "The text is cut."));
+  const plain = el("pre", "plain", o.text);
+  scrollRegion(plain, "Expression as text");
+  root.append(plain);
   return host;
 }
 
@@ -133,5 +197,12 @@ export function createSymViewer() {
     summary: (output: Output): string | null => summaryLine(output),
     // Copy as infix text: the canonical text, which reads back to the same expression
     copyText: (output: Output): string => output.text,
+    download: (output: Output) => ({
+      filename: "expression.txt",
+      mime: "text/plain;charset=utf-8",
+      bytes: new TextEncoder().encode(output.text),
+    }),
+    /** The "Convert to bytes" menu (UI-TOOLKIT.md section 1.5). */
+    bytesOps: [{ op: "algebra:to-text", label: "Expression to text" }],
   };
 }

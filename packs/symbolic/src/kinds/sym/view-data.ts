@@ -33,9 +33,12 @@ export function symView(p: SymPayload, o: { readonly maxRows: number }): SymView
   try {
     const all = layoutLines(defaultOps(), p.root, VIEW_WIDTH);
     const rows = Math.max(1, Math.min(o.maxRows, all.length));
-    const cut = all.length > rows;
+    const short = all.length > rows;
+    const lines = short ? [...all.slice(0, rows - 1), "…"] : all;
+    // The layout ends a line that is too wide, and a picture over its line limit, in an ellipsis: a cut too.
+    const cut = short || all.some((l) => l.endsWith("…"));
     return {
-      lines: cut ? [...all.slice(0, rows - 1), "…"] : all,
+      lines,
       nodes: p.nodes,
       width: VIEW_WIDTH,
       cut,

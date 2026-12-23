@@ -51,6 +51,7 @@ const entryOf = (dir: string, load: WorkerPackEntry["load"]): WorkerPackEntry =>
     vocabularies: m.vocabularies.map((v) => v.name),
     kinds: (m.kinds ?? []).map((k) => k.name),
     effects: [],
+    ...(m.conversions === undefined ? {} : { conversions: m.conversions }),
     load,
   };
 };
@@ -111,7 +112,18 @@ async function failure(op: string, input: string, params: Params = {}) {
   return r.error;
 }
 
-const OPS = ["approximate", "collect", "eval", "expand", "pretty", "rewrite", "simplify", "where"];
+const OPS = [
+  "approximate",
+  "collect",
+  "eval",
+  "expand",
+  "pretty",
+  "rewrite",
+  "show",
+  "simplify",
+  "to-text",
+  "where",
+];
 
 describe("the vectors of the pack and the catalogue", () => {
   const vectorFiles = (): Record<string, OpTestVector[]> => {
@@ -122,7 +134,7 @@ describe("the vectors of the pack and the catalogue", () => {
     return files;
   };
 
-  test("algebra is the one public vocabulary and holds the eight ops, each with a category and a use-when", async () => {
+  test("algebra is the one public vocabulary and holds the ten ops, each with a category and a use-when", async () => {
     const bundle = await loader.loadBundle("all", ["math", "qty", "symbolic"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["algebra"],
@@ -153,7 +165,8 @@ describe("the vectors of the pack and the catalogue", () => {
     expect([...ops].sort()).toEqual(OPS.map((n) => `algebra:${n}`));
     for (const op of ops) {
       const mine = vectors.filter((v) => v.op === op);
-      expect(mine.some((v) => "value" in v.expect)).toBe(true);
+      // `show` gives a sym value, which a vector writes as tagged JSON
+      expect(mine.some((v) => "value" in v.expect || "json" in v.expect)).toBe(true);
       expect(mine.some((v) => "error" in v.expect)).toBe(true);
       expect(mine.filter((v) => v.example !== undefined).length).toBeLessThanOrEqual(3);
       expect(mine.filter((v) => v.example !== undefined).length).toBeGreaterThanOrEqual(1);
@@ -164,6 +177,33 @@ describe("the vectors of the pack and the catalogue", () => {
     expect(readdirSync(`${root}/vocab`).filter((n) => n.endsWith(".test.json"))).toEqual([
       "algebra.test.json",
     ]);
+  });
+});
+
+describe("show and to-text in a pipeline (M6.1)", () => {
+  const run = async (steps: readonly string[], input: string): Promise<BakeResult> =>
+    baker.bake(
+      { forge: 1, steps: steps.map((s) => ({ kind: "op", op: `algebra:${s}` })) },
+      bytes(input),
+      { trust: "trusted" },
+    );
+
+  test("show ends a pipeline in a sym value, after any text op, with no simplification of its own", async () => {
+    const r = await run(["simplify", "show"], "x+x+0");
+    expect(r.ok && r.output).toMatchObject({ kind: "ext", extKind: "sym", text: "2*x" });
+    const s = await run(["show"], "x+x");
+    expect(s.ok && s.output).toMatchObject({ kind: "ext", extKind: "sym", text: "x+x" });
+  });
+
+  test("a step that takes text after show gets the text, by the declared conversion", async () => {
+    for (const [steps, want] of [
+      [["show", "to-text"], "x+x"],
+      [["show", "simplify"], "2*x"],
+      [["show", "show", "to-text"], "x+x"],
+    ] as const) {
+      const r = await run(steps, "x+x");
+      expect(r.ok && r.output).toMatchObject({ kind: "str", text: want });
+    }
   });
 });
 
