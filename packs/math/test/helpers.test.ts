@@ -21,6 +21,9 @@
 import type { ExtKind } from "@forge/lang";
 import { describe, expect, test } from "vitest";
 import { cplxKind } from "../src/kinds/cplx/kind.js";
+import { parseCplx } from "../src/kinds/cplx/payload.js";
+import { parseMatrix } from "../src/kinds/matrix/payload.js";
+import { parseRat } from "../src/kinds/rat/payload.js";
 import { matrixKind } from "../src/kinds/matrix/kind.js";
 import { ratKind } from "../src/kinds/rat/kind.js";
 import { checkCplx, checkMatrix, checkRat } from "../src/kinds/shape.js";
@@ -135,7 +138,7 @@ describe("tier 1", () => {
       "1".repeat(4096) + "x",
       "\u0000",
       "[1\u00002]",
-      "\u000b[1]",
+      "[1]\u00a0",
       "\ud800",
       "[\udc00]",
     ];
@@ -196,9 +199,35 @@ describe("tier 2", () => {
   });
 });
 
-describe("the reason calc's matrix and complex parameters stay str", () => {
-  test("fromText refuses white space that the ops trim", () => {
-    expect(accepts(cplxKind as ExtKind<unknown>, " 3+4i\n")).toBe(false);
-    expect(accepts(matrixKind as ExtKind<unknown>, "[1]\u000c")).toBe(false);
+describe("outer white space", () => {
+  const outer = ["\t", "\n", "\u000b", "\u000c", "\r", " "];
+
+  test("fromText and tier 1 ignore it, and only fromText does", () => {
+    for (const [{ kind, shape }, text] of KINDS.map(
+      (k, i) => [k, ["-7/2", "3+4i", "[1 2]"][i] as string] as const,
+    )) {
+      for (const c of outer) {
+        const padded = `${c}${c}${text}${c}`;
+        expect(kind.toText(kind.fromText?.(padded), 100)).toBe(
+          kind.toText(kind.fromText?.(text), 100),
+        );
+        expect(shape(padded)).toEqual({ ok: true });
+      }
+      expect(accepts(kind, `\u00a0${text}`)).toBe(false);
+    }
+    expect(() => parseRat(" 1")).toThrow();
+    expect(() => parseCplx("1 ")).toThrow();
+    expect(() => parseMatrix("[1]\u000c")).toThrow();
+  });
+
+  test("an error's offset and position are in the text as given", () => {
+    expect(() => cplxKind.fromText?.("\n\t1+2j ")).toThrow(
+      expect.objectContaining({ detail: expect.objectContaining({ offset: 5 }) }),
+    );
+    expect(checkText(cplxKind as ExtKind<unknown>, "\n\t1+2j ")).toMatchObject({
+      line: 2,
+      column: 5,
+    });
+    expect(checkCplx("\n +1")).toMatchObject({ line: 2, column: 2 });
   });
 });

@@ -9,9 +9,9 @@
 \
 \   calc:fraction    ( x:str -- str )                  a fraction or an integer in lowest terms
 \   calc:approximate ( x:str -- str )                  the decimal (num) form of a fraction, complex number or matrix
-\   calc:complex     ( a:str b:str op:choice -- str )  a op b for two complex numbers (add, sub, mul, div)
+\   calc:complex     ( a:str b:ext{cplx} op:choice -- str )  a op b for two complex numbers (add, sub, mul, div)
 \   calc:polar       ( z:str -- str )                  the modulus and the argument (per math.angle) on two lines
-\   calc:rect        ( r:str theta:str -- str )        the complex number of modulus r and argument theta (per math.angle)
+\   calc:rect        ( r:str theta:ext{cplx} -- str )   the complex number of modulus r and argument theta (per math.angle)
 \   calc:det         ( m:str -- str )                  the determinant of a square matrix
 \   calc:inverse     ( m:str -- str )                  the inverse of a square matrix
 \   calc:transpose   ( m:str -- str )                  the transpose
@@ -72,16 +72,15 @@ META: approximate
 
 \ ---- complex numbers ----
 
-: complex ( a:str b:str op:choice{add|sub|mul|div}=add -- str )
+: complex ( a:str b:ext{cplx} op:choice{add|sub|mul|div}=add -- str )
   "Calculate a op b for two complex numbers: add, sub, mul or div. A number is written as a real part and an imaginary part, 3+4i, -i, 2i or 1/2-3/4i, or as a plain real such as 5 or 2/3. The result is exact where its parts are exact, and is a plain real when its imaginary part comes to 0. Division by 0 is E_DIV_ZERO. Text that is not a complex number is E_COERCE with the offset of the first wrong character." doc
   "Math" category
   a _cplx :> x
-  b _cplx :> y
   op {
-    "add" [ x y + ]
-    "sub" [ x y - ]
-    "mul" [ x y * ]
-    [ x y / ]
+    "add" [ x b + ]
+    "sub" [ x b - ]
+    "mul" [ x b * ]
+    [ x b / ]
   } case
   cplx:norm _text ;
 
@@ -105,10 +104,10 @@ META: polar
   see-also rect complex ;
 ;
 
-: rect ( r:str theta:str -- str )
+: rect ( r:str theta:ext{cplx} -- str )
   "The complex number of modulus r and argument theta, written as its real and imaginary parts. The argument is read in radians, or in degrees when the option \"Angle unit\" (math.angle) is deg. The result is exact only for an exact modulus and an argument of 0 or, in degrees, a multiple of 90 (r 0 gives r, 5 and 90 give 5i); any other exact pair is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. r and theta must be real; a complex one is E_TYPE." doc
   "Math" category
-  r _cplx cplx:norm theta _cplx cplx:norm cplx:polar cplx:norm _text ;
+  r _cplx cplx:norm theta cplx:norm cplx:polar cplx:norm _text ;
 
 META: rect
   use-when "You have a length and an angle, such as 5 at 90 degrees, and want the real and imaginary parts of the complex number." ;

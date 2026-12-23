@@ -23,6 +23,7 @@
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
 import { RANK } from "../../rank.js";
+import { readOuter } from "../outer.js";
 import { ratMethods } from "./methods.js";
 import { ratVerbs } from "./verbs.js";
 import { parseRat, ratText } from "./payload.js";
@@ -36,7 +37,7 @@ export const ratKind: ExtKind<RatPayload> = {
   equals: (a, b) => a.n === b.n && a.d === b.d, // both are in lowest terms with d >= 1
   sizeOf: (p) => p.bytes,
   toText: ratText,
-  fromText: (text) => parseRat(text),
+  fromText: (text) => readOuter(text, (t) => parseRat(t)),
   methods: ratMethods,
   verbs: ratVerbs,
 };

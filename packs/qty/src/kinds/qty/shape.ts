@@ -39,51 +39,76 @@ export function positionOf(text: string, offset: number): { line: number; column
   };
 }
 
-const OK: Shape = { ok: true };
+/** White space as the text ops' `_trim` has it (`space?`): code points 9 to 13 and 32. */
+const isOuterSpace = (c: number): boolean => c === 32 || (c >= 9 && c <= 13);
 
-const fail = (text: string, offset: number, message: string): Shape => ({
-  ok: false,
-  message,
-  ...positionOf(text, offset),
-});
+/** The UTF-16 span of the text without white space before and after it. */
+export function trimBounds(text: string): readonly [start: number, end: number] {
+  let start = 0;
+  let end = text.length;
+  while (start < end && isOuterSpace(text.charCodeAt(start))) start++;
+  while (end > start && isOuterSpace(text.charCodeAt(end - 1))) end--;
+  return [start, end];
+}
+
+/** A refusal at a UTF-16 offset. */
+interface Refusal {
+  readonly offset: number;
+  readonly message: string;
+}
+
+const OK = null;
+
+const fail = (offset: number, message: string): Refusal => ({ offset, message });
+
+/** The check of a text with its outer white space ignored, as `fromText` ignores it; the position is in the text as given. */
+function outer(check: (text: string) => Refusal | null): (text: string) => Shape {
+  return (text) => {
+    const [start, end] = trimBounds(text);
+    const found = check(text.slice(start, end));
+    if (found === null) return { ok: true };
+    return { ok: false, message: found.message, ...positionOf(text, start + found.offset) };
+  };
+}
 
 // The numbers of `parseQty` (no nested repetition of the same characters, so linear).
 const NUMBER = /-?[0-9]+(?:\/[0-9]+|(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/y;
 const UNIT_CHAR = /[\p{L}0-9_^+\-*/()@ \t]/u;
 const START = "Type a number and a unit in [ ], such as 2[m].";
 
-export function checkQty(text: string): Shape {
+function shapeQty(text: string): Refusal | null {
   let at: number;
   if (text.startsWith("(")) {
     const close = text.indexOf(")");
-    if (close < 0) return fail(text, text.length, "Expected ) after the complex number.");
+    if (close < 0) return fail(text.length, "Expected ) after the complex number.");
     at = close + 1;
   } else {
     NUMBER.lastIndex = 0;
     const m = NUMBER.exec(text);
-    if (m === null) return fail(text, 0, START);
+    if (m === null) return fail(0, START);
     at = m[0].length;
   }
   if (text[at] !== "[") {
     return fail(
-      text,
       at,
       at >= text.length ? "Add the unit in [ ], such as [m]." : "Expected [ after the number.",
     );
   }
   const close = text.indexOf("]", at + 1);
-  if (close < 0) return fail(text, text.length, "Expected ] to close the unit.");
-  if (close !== text.length - 1) return fail(text, close + 1, "Remove the text after ].");
+  if (close < 0) return fail(text.length, "Expected ] to close the unit.");
+  if (close !== text.length - 1) return fail(close + 1, "Remove the text after ].");
   let depth = 0;
   let empty = true;
   for (let i = at + 1; i < close;) {
     const ch = String.fromCodePoint(text.codePointAt(i) as number);
-    if (!UNIT_CHAR.test(ch)) return fail(text, i, "Type unit names with * / ^ and ( ) only.");
+    if (!UNIT_CHAR.test(ch)) return fail(i, "Type unit names with * / ^ and ( ) only.");
     if (ch === "(") depth++;
-    if (ch === ")" && --depth < 0) return fail(text, i, "Remove the ) that closes nothing.");
+    if (ch === ")" && --depth < 0) return fail(i, "Remove the ) that closes nothing.");
     if (ch !== " " && ch !== "\t") empty = false;
     i += ch.length;
   }
-  if (empty) return fail(text, at + 1, "Type a unit between [ and ].");
-  return depth > 0 ? fail(text, close, "Expected ) before ].") : OK;
+  if (empty) return fail(at + 1, "Type a unit between [ and ].");
+  return depth > 0 ? fail(close, "Expected ) before ].") : OK;
 }
+
+export const checkQty = outer(shapeQty);

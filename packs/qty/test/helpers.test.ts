@@ -123,7 +123,7 @@ describe("tier 1", () => {
       "2[\u0000]",
       "2[\ud800]",
       "\udc00[m]",
-      "2[m]" + " ".repeat(4000),
+      "2[m]" + "\u00a0".repeat(4000),
     ];
     const start = performance.now();
     for (const text of hostile) expect(checkQty(text).ok).toBe(false);
@@ -137,7 +137,13 @@ describe("tier 2", () => {
     expect(checkText(kind, "2[m]")).toEqual({ status: "ok" });
     expect(checkText(kind, "2[m*zorp]")).toMatchObject({ status: "invalid", line: 1, column: 5 });
     expect(checkText(kind, "(1+i)[degC]")).toMatchObject({ status: "invalid" });
-    expect(checkText(kind, " 2[m]")).toMatchObject({ status: "invalid", column: 1 });
+    expect(checkText(kind, "\n 2[m]\u000b")).toEqual({ status: "ok" });
+    expect(checkText(kind, "\n 2 m")).toMatchObject({ status: "invalid", line: 2, column: 3 });
+    expect(checkQty("\n 2 m")).toMatchObject({ line: 2, column: 3 });
+    // inside the parentheses of a complex value there is none, as before
+    for (const text of ["( 3+4i)[m]", "(3+4i\n)[m]", "( )[m]"]) {
+      expect(checkText(kind, text)).toMatchObject({ status: "invalid" });
+    }
   });
 });
 

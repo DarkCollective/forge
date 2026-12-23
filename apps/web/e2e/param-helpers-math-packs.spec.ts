@@ -18,18 +18,14 @@ import { audit } from "./audit";
 import { cards, expect, expectOutput, input, openApp, test } from "./fixtures";
 
 // The parameter helpers of the math and qty packs (MATH.md section 9, M6.3). It runs in the project `packs`, against the
-// build with the internal packs. The text ops of the packs take `str` (their ops trim white space, which `fromText` does
-// not), so the typed parameters here are those of user words.
+// build with the internal packs. `calc:complex` and `quantity:arith` have typed parameters; the matrix field is reached
+// through a user word, as any typed parameter of a person's own words is.
 
 const WORDS = `IN: user
 
 : mxtimes ( m:str by:ext{matrix} -- str )
   "Multiply two matrices." doc "Math" category
   m by ext>text calc:multiply ;
-
-: qtyplus ( q:str more:ext{qty} -- str )
-  "Add two quantities." doc "Units" category
-  q more ext>text "add" "exact" quantity:arith ;
 `;
 
 async function setUp(page: Page): Promise<void> {
@@ -44,6 +40,10 @@ async function setUp(page: Page): Promise<void> {
     await expect(item).toHaveAttribute("data-status", "on");
   }
   await page.keyboard.press("Escape");
+}
+
+/** Enters the user words in the "My words" tab. */
+async function words(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Open", exact: true }).click();
   await page.getByRole("tab", { name: "My words" }).click();
   await page.getByRole("textbox", { name: "Source" }).fill(WORDS);
@@ -58,19 +58,20 @@ const options = (page: Page) => list(page).locator("li[role=option]");
 const selection = (page: Page) =>
   field(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd]);
 
-/** Adds an op by its name from the results of the search. */
-async function addOp(page: Page, name: string, count: number): Promise<void> {
+/** Adds an op by its name and vocabulary from the results of the search. */
+async function addOp(page: Page, name: string, vocab: string, count: number): Promise<void> {
   await page.locator("forge-operations input#op-search").fill(name);
-  const option = page.locator("forge-operations .section:not([data-kind=suggested]) [role=option]");
-  await expect(option.first()).toContainText(name);
-  await option.first().focus();
+  const option = page
+    .locator("forge-operations .section:not([data-kind=suggested]) [role=option]")
+    .filter({ hasText: new RegExp(`^\\s*${name}\\s*${vocab}`) });
+  await option.focus();
   await page.keyboard.press("Enter");
   await expect(cards(page)).toHaveCount(count);
 }
 
-/** Adds the user word, types the data, and leaves the parameter field on screen. */
-async function add(page: Page, word: string, data: string): Promise<void> {
-  await addOp(page, word, 1);
+/** Adds the op, types the data, and leaves the parameter field on screen. */
+async function add(page: Page, name: string, vocab: string, data: string): Promise<void> {
+  await addOp(page, name, vocab, 1);
   await input(page).fill(data);
   await page.keyboard.press("Alt+3");
   await expect(field(page)).toBeVisible();
@@ -79,11 +80,12 @@ async function add(page: Page, word: string, data: string): Promise<void> {
 test.describe("parameter helpers of the math and qty packs", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
 
-  test("a matrix is checked as typed, Show where selects the place, and the run gives the product", async ({
+  test("a user word's matrix is checked as typed, Show where selects the place, and the run gives the product", async ({
     page,
   }) => {
     await setUp(page);
-    await add(page, "mxtimes", "[[1, 2], [3, 4]]");
+    await words(page);
+    await add(page, "mxtimes", "user", "[[1, 2], [3, 4]]");
 
     await field(page).fill("[[0, 1], [1]]");
     await expect(status(page)).toContainText("Check: Give this row 2 numbers");
@@ -105,7 +107,7 @@ test.describe("parameter helpers of the math and qty packs", () => {
 
   test("a quantity is checked in both tiers", async ({ page }) => {
     await setUp(page);
-    await add(page, "qtyplus", "5[m]");
+    await add(page, "arith", "quantity", "5[m]");
 
     await field(page).fill("3 km");
     await expect(status(page)).toContainText("Check: Expected [ after the number.");
@@ -123,11 +125,31 @@ test.describe("parameter helpers of the math and qty packs", () => {
     await expectOutput(page, "3005[m]");
   });
 
+  test("the second number of calc:complex is checked, and white space around it is ignored", async ({
+    page,
+  }) => {
+    await setUp(page);
+    await add(page, "complex", "calc", "3+4i");
+
+    await field(page).fill("1 - 2i");
+    await expect(status(page)).toContainText("Check: Type a number such as 3+4i");
+    await page.getByRole("button", { name: "Show where" }).click();
+    expect(await selection(page)).toEqual([1, 2]);
+
+    await field(page).fill("1/0+i");
+    await expect(status(page)).toContainText("Check: The denominator of a fraction is zero.");
+
+    await field(page).fill("1-2i\n");
+    await expect(status(page)).toContainText("Valid.");
+    await expectOutput(page, "4+2i");
+    await audit(page, "complex number field, valid");
+  });
+
   test("unit names complete inside a bracket with Ctrl+Space, the arrows and Enter", async ({
     page,
   }) => {
     await setUp(page);
-    await add(page, "qtyplus", "5[m]");
+    await add(page, "arith", "quantity", "5[m]");
 
     await field(page).fill("3[");
     await field(page).press("End");
@@ -147,24 +169,23 @@ test.describe("parameter helpers of the math and qty packs", () => {
 
   test("a register that supplies the value turns the check off", async ({ page }) => {
     await setUp(page);
-    await input(page).fill("[[1, 2], [3, 4]]");
-    // the register holds text: the transpose
-    await addOp(page, "transpose", 1);
+    await input(page).fill("2[km]");
+    // the register holds text: the quantity in metres
+    await addOp(page, "base", "quantity", 1);
     await page.getByRole("button", { name: "Add block" }).click();
     await page.getByRole("menuitem", { name: /Register/ }).click();
     await expect(cards(page)).toHaveCount(2);
-    await addOp(page, "mxtimes", 3);
+    await addOp(page, "arith", "quantity", 3);
     await page.keyboard.press("Alt+3");
 
-    await field(page).fill("[1");
+    await field(page).fill("3 m");
     await expect(status(page)).toContainText("Check:");
-    await page.locator('forge-param-form button[aria-label="Use a register for by"]').click();
+    await page.locator('forge-param-form button[aria-label="Use a register for b"]').click();
     await expect(page.locator('forge-param-form[path="/steps/2"]')).toContainText(
       "Supplied by register value.",
     );
     await expect(field(page)).toHaveCount(0);
     await expect(status(page).filter({ hasText: /Check|Valid/ })).toHaveCount(0);
-    // the transpose times itself
-    await expectOutput(page, "[[7, 15], [10, 22]]");
+    await expectOutput(page, "4000[m]");
   });
 });

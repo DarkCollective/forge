@@ -27,6 +27,7 @@
 import type { ExtKind, LiteralTag } from "@forge/lang";
 import { RANK } from "../../rank.js";
 import { qtyMethods } from "./methods.js";
+import { readOuter } from "./outer.js";
 import { parseQty, qtyEquals, qtyText } from "./payload.js";
 import type { QtyPayload } from "./payload.js";
 import { qtyVerbs } from "./verbs.js";
@@ -39,7 +40,7 @@ export const qtyKind: ExtKind<QtyPayload> = {
   equals: qtyEquals,
   sizeOf: (p) => p.bytes,
   toText: qtyText,
-  fromText: (text) => parseQty(text),
+  fromText: (text) => readOuter(text, (t) => parseQty(t)),
   methods: qtyMethods,
   verbs: qtyVerbs,
 };

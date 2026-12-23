@@ -40,6 +40,7 @@ import type { Rat } from "../../kernel/rational.js";
 import { baseLibrary } from "../../prims/unitlib.js";
 import { dimText, resolveTerms } from "../unitlib/api.js";
 import { isAtom, readExpr, termsText } from "../unitlib/expr.js";
+import { trimBounds } from "./shape.js";
 import {
   MAX_DIM_EXPONENT,
   MAX_EXPONENT,
@@ -322,7 +323,12 @@ function readValue(text: string, maxIntBits: number): readonly [number, Value] {
   if (text[0] === "(") {
     const close = text.indexOf(")");
     if (close < 0) throw coerce("a closing ) is expected after the complex number", text.length);
-    const payload = readWith("cplx", text.slice(1, close), 1);
+    // The `cplx` kind's `fromText` ignores outer white space; inside a quantity there is none. A NUL in its place is
+    // refused by the parser at the same offset as the space was.
+    const inner = text.slice(1, close);
+    const [a, b] = trimBounds(inner);
+    const strict = "\0".repeat(a) + inner.slice(a, b) + "\0".repeat(inner.length - b);
+    const payload = readWith("cplx", strict, 1);
     return [close + 1, demote(ext("cplx", payload))];
   }
   NUMBER.lastIndex = 0;

@@ -40,18 +40,42 @@ export function positionOf(text: string, offset: number): { line: number; column
   };
 }
 
-const OK: Shape = { ok: true };
+/** White space as the text ops' `_trim` has it (`space?`): code points 9 to 13 and 32. */
+const isOuterSpace = (c: number): boolean => c === 32 || (c >= 9 && c <= 13);
 
-const fail = (text: string, offset: number, message: string): Shape => ({
-  ok: false,
-  message,
-  ...positionOf(text, offset),
-});
+/** The UTF-16 span of the text without white space before and after it. */
+export function trimBounds(text: string): readonly [start: number, end: number] {
+  let start = 0;
+  let end = text.length;
+  while (start < end && isOuterSpace(text.charCodeAt(start))) start++;
+  while (end > start && isOuterSpace(text.charCodeAt(end - 1))) end--;
+  return [start, end];
+}
+
+/** A refusal at a UTF-16 offset. */
+interface Refusal {
+  readonly offset: number;
+  readonly message: string;
+}
+
+const OK = null;
+
+const fail = (offset: number, message: string): Refusal => ({ offset, message });
+
+/** The check of a text with its outer white space ignored, as `fromText` ignores it; the position is in the text as given. */
+function outer(check: (text: string) => Refusal | null): (text: string) => Shape {
+  return (text) => {
+    const [start, end] = trimBounds(text);
+    const found = check(text.slice(start, end));
+    if (found === null) return { ok: true };
+    return { ok: false, message: found.message, ...positionOf(text, start + found.offset) };
+  };
+}
 
 const FRACTION = "Type a whole number or a fraction, such as -7/2.";
 
 /** `-?digits`, then optionally `/digits`. */
-export function checkRat(text: string): Shape {
+function shapeRat(text: string): Refusal | null {
   let slash = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i] as string;
@@ -61,26 +85,26 @@ export function checkRat(text: string): Shape {
       slash = true;
       continue;
     }
-    return fail(text, i, FRACTION);
+    return fail(i, FRACTION);
   }
-  return text === "" || text.endsWith("-") || text.endsWith("/")
-    ? fail(text, text.length, FRACTION)
-    : OK;
+  return text === "" || text.endsWith("-") || text.endsWith("/") ? fail(text.length, FRACTION) : OK;
 }
+export const checkRat = outer(shapeRat);
 
 const COMPLEX = "Type a number such as 3+4i, -i or 1/2, with no spaces.";
 
 /** Digits, `+ - / .`, an exponent and a last `i`. */
-export function checkCplx(text: string): Shape {
+function shapeCplx(text: string): Refusal | null {
   const bad = /[^0-9+\-/.eEi]/.exec(text);
-  if (bad !== null) return fail(text, bad.index, COMPLEX);
-  if (text.startsWith("+")) return fail(text, 0, "Do not start with +.");
+  if (bad !== null) return fail(bad.index, COMPLEX);
+  if (text.startsWith("+")) return fail(0, "Do not start with +.");
   const i = text.indexOf("i");
-  if (i >= 0 && i < text.length - 1) return fail(text, i + 1, "Put i last, as in 3+4i.");
+  if (i >= 0 && i < text.length - 1) return fail(i + 1, "Put i last, as in 3+4i.");
   return /^$|[+\-/.eE]$/.test(text)
-    ? fail(text, text.length, "Finish the number with a digit or i.")
+    ? fail(text.length, "Finish the number with a digit or i.")
     : OK;
 }
+export const checkCplx = outer(shapeCplx);
 
 const isSpace = (c: string | undefined): boolean =>
   c === " " || c === "\t" || c === "\n" || c === "\r";
@@ -88,26 +112,26 @@ const isCellChar = (c: string): boolean => (c >= "0" && c <= "9") || "+-/.eEi".i
 const NESTED = "A cell cannot be a matrix. Remove the inner [.";
 
 /** Brackets, characters of a cell, and rows of equal length. The cells themselves are tier 2's. */
-export function checkMatrix(text: string): Shape {
+function shapeMatrix(text: string): Refusal | null {
   let i = 0;
   const skip = (): void => {
     while (isSpace(text[i])) i++;
   };
 
   /** Reads the cells up to and past the `]` of a row or a vector: how many, or the failure. */
-  const cells = (): number | Shape => {
+  const cells = (): number | Refusal => {
     let count = 0;
     let comma = false;
     for (;;) {
       skip();
       const c = text[i];
-      if (c === undefined) return fail(text, i, "Expected ] to close the row.");
+      if (c === undefined) return fail(i, "Expected ] to close the row.");
       if (c === "]") {
-        if (comma) return fail(text, i, "Type a number after the comma.");
+        if (comma) return fail(i, "Type a number after the comma.");
         i++;
         return count;
       }
-      if (c === "[") return fail(text, i, NESTED);
+      if (c === "[") return fail(i, NESTED);
       if (c === ",") {
         comma = true;
         i++;
@@ -115,7 +139,7 @@ export function checkMatrix(text: string): Shape {
       }
       while (i < text.length && !isSpace(text[i]) && !",[]".includes(text[i] as string)) {
         if (!isCellChar(text[i] as string)) {
-          return fail(text, i, "Type numbers, commas and [ ] only.");
+          return fail(i, "Type numbers, commas and [ ] only.");
         }
         i++;
       }
@@ -124,33 +148,32 @@ export function checkMatrix(text: string): Shape {
     }
   };
 
-  const end = (): Shape => {
+  const end = (): Refusal | null => {
     skip();
-    return i < text.length ? fail(text, i, "Remove the text after the last ].") : OK;
+    return i < text.length ? fail(i, "Remove the text after the last ].") : OK;
   };
 
   skip();
-  if (text[i] !== "[") return fail(text, i, "Start with [, as in [[1, 2], [3, 4]].");
+  if (text[i] !== "[") return fail(i, "Start with [, as in [[1, 2], [3, 4]].");
   i++;
   skip();
   if (text[i] !== "[") {
     const at = i - 1;
     const n = cells();
     if (typeof n !== "number") return n;
-    return n === 0 ? fail(text, at, "Type at least one number between [ and ].") : end();
+    return n === 0 ? fail(at, "Type at least one number between [ and ].") : end();
   }
   let first = 0;
   for (;;) {
     skip();
-    if (text[i] !== "[") return fail(text, i, "Expected [ to start the next row.");
+    if (text[i] !== "[") return fail(i, "Expected [ to start the next row.");
     const start = i++;
     const n = cells();
     if (typeof n !== "number") return n;
-    if (n === 0) return fail(text, start, "Type at least one number in the row.");
+    if (n === 0) return fail(start, "Type at least one number in the row.");
     if (first === 0) first = n;
     else if (n !== first) {
       return fail(
-        text,
         start,
         `Give this row ${first} ${first === 1 ? "number" : "numbers"}, as in the first row.`,
       );
@@ -163,7 +186,6 @@ export function checkMatrix(text: string): Shape {
     }
     if (c !== ",") {
       return fail(
-        text,
         i,
         c === undefined ? "Expected ] to close the matrix." : "Expected , or ] after the row.",
       );
@@ -171,3 +193,4 @@ export function checkMatrix(text: string): Shape {
     i++;
   }
 }
+export const checkMatrix = outer(shapeMatrix);
