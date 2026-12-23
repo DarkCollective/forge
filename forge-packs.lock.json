@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/DarkCollective/forge-packs",
-  "commit": "ebe27b3c8bc743aecff7f1850adc3539167fe8fb",
+  "commit": "18cbcb32fafd21dab868c614ce93e945eca4e81d",
   "packs": [
     "legacy-text",
     "identifiers",
@@ -9,6 +9,14 @@
     "stego",
     "binfmt",
     "cryptanalysis",
-    "unicode-data"
+    "unicode-data",
+    "calculus",
+    "statistics",
+    "solving",
+    "numtheory",
+    "fields",
+    "constants",
+    "eqlib",
+    "finance"
   ]
 }
