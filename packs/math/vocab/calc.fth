@@ -9,15 +9,15 @@
 \
 \   calc:fraction    ( x:str -- str )                  a fraction or an integer in lowest terms
 \   calc:approximate ( x:str -- str )                  the decimal (num) form of a fraction, complex number or matrix
-\   calc:complex     ( a:str b:str op:choice -- str )  a op b for two complex numbers (add, sub, mul, div)
+\   calc:complex     ( a:str b:ext{cplx} op:choice -- str )  a op b for two complex numbers (add, sub, mul, div)
 \   calc:polar       ( z:str -- str )                  the modulus and the argument (per math.angle) on two lines
-\   calc:rect        ( r:str theta:str -- str )        the complex number of modulus r and argument theta (per math.angle)
+\   calc:rect        ( r:str theta:ext{cplx} -- str )   the complex number of modulus r and argument theta (per math.angle)
 \   calc:det         ( m:str -- str )                  the determinant of a square matrix
 \   calc:inverse     ( m:str -- str )                  the inverse of a square matrix
 \   calc:transpose   ( m:str -- str )                  the transpose
 \   calc:trace       ( m:str -- str )                  the sum of the diagonal
-\   calc:multiply    ( a:str b:str -- str )            the product of two matrices (or a vector and a matrix)
-\   calc:solve       ( a:str b:str -- str )            x with a x = b
+\   calc:multiply    ( a:str b:ext{matrix} -- str )    the product of two matrices (or a vector and a matrix)
+\   calc:solve       ( a:str b:ext{matrix} -- str )    x with a x = b
 \   calc:show-matrix ( m:str -- ext{matrix} )          the matrix as a value, for the grid viewer
 \   calc:matrix-text ( m:ext{matrix} -- str )          the text of a matrix value
 IN: calc
@@ -72,16 +72,15 @@ META: approximate
 
 \ ---- complex numbers ----
 
-: complex ( a:str b:str op:choice{add|sub|mul|div}=add -- str )
+: complex ( a:str b:ext{cplx} op:choice{add|sub|mul|div}=add -- str )
   "Calculate a op b for two complex numbers: add, sub, mul or div. A number is written as a real part and an imaginary part, 3+4i, -i, 2i or 1/2-3/4i, or as a plain real such as 5 or 2/3. The result is exact where its parts are exact, and is a plain real when its imaginary part comes to 0. Division by 0 is E_DIV_ZERO. Text that is not a complex number is E_COERCE with the offset of the first wrong character." doc
   "Math" category
   a _cplx :> x
-  b _cplx :> y
   op {
-    "add" [ x y + ]
-    "sub" [ x y - ]
-    "mul" [ x y * ]
-    [ x y / ]
+    "add" [ x b + ]
+    "sub" [ x b - ]
+    "mul" [ x b * ]
+    [ x b / ]
   } case
   cplx:norm _text ;
 
@@ -105,10 +104,10 @@ META: polar
   see-also rect complex ;
 ;
 
-: rect ( r:str theta:str -- str )
+: rect ( r:str theta:ext{cplx} -- str )
   "The complex number of modulus r and argument theta, written as its real and imaginary parts. The argument is read in radians, or in degrees when the option \"Angle unit\" (math.angle) is deg. The result is exact only for an exact modulus and an argument of 0 or, in degrees, a multiple of 90 (r 0 gives r, 5 and 90 give 5i); any other exact pair is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. r and theta must be real; a complex one is E_TYPE." doc
   "Math" category
-  r _cplx cplx:norm theta _cplx cplx:norm cplx:polar cplx:norm _text ;
+  r _cplx cplx:norm theta cplx:norm cplx:polar cplx:norm _text ;
 
 META: rect
   use-when "You have a length and an angle, such as 5 at 90 degrees, and want the real and imaginary parts of the complex number." ;
@@ -163,10 +162,10 @@ META: trace
   see-also det ;
 ;
 
-: multiply ( a:str b:str -- str )
-  "The product of two matrices, a on the left: the columns of a must equal the rows of b, so [[1, 2], [3, 4]] times [[0, 1], [1, 0]] gives [[2, 1], [4, 3]]. A vector on the left is read as a row, and a vector on the right as a column, and the result is a vector. Two vectors are E_TYPE: take the dot product instead. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
+: multiply ( a:str b:ext{matrix} -- str )
+  "The product of two matrices, a on the left: the columns of a must equal the rows of b, so [[1, 2], [3, 4]] times [[0, 1], [1, 0]] gives [[2, 1], [4, 3]]. A vector on the left is read as a row, and a vector on the right as a column, and the result is a vector. Two vectors are E_TYPE: take the dot product instead. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character. The second matrix is at most 4,096 characters here; a longer matrix can come from a register." doc
   "Math" category
-  a _mat b _mat * _text ;
+  a _mat b * _text ;
 
 META: multiply
   use-when "You have two matrices, or a matrix and a vector, and want their product, for example to apply a transformation or to check an inverse." ;
@@ -175,10 +174,10 @@ META: multiply
   see-also inverse solve ;
 ;
 
-: solve ( a:str b:str -- str )
-  "Solve a x = b for x. a is an m by n matrix with m at least n, and b is a vector of length m (x is a vector of length n) or an m by p matrix (x is n by p). The answer is exact for whole-number, fraction and complex cells. A system with no unique solution is E_RANGE with the reason singular, and one whose equations contradict each other is E_RANGE with the reason inconsistent. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
+: solve ( a:str b:ext{matrix} -- str )
+  "Solve a x = b for x. a is an m by n matrix with m at least n, and b is a vector of length m (x is a vector of length n) or an m by p matrix (x is n by p). The answer is exact for whole-number, fraction and complex cells. A system with no unique solution is E_RANGE with the reason singular, and one whose equations contradict each other is E_RANGE with the reason inconsistent. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character. The right-hand side is at most 4,096 characters here; a longer matrix can come from a register." doc
   "Math" category
-  a _mat b _mat matrix:solve _text ;
+  a _mat b matrix:solve _text ;
 
 META: solve
   use-when "You have a system of linear equations, as a matrix of coefficients and a vector of right-hand sides, and want the exact solution." ;

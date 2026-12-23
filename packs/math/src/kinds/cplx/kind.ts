@@ -26,6 +26,7 @@
  */
 import type { ExtKind, LiteralTag, Value } from "@forge/lang";
 import { RANK } from "../../rank.js";
+import { readOuter } from "../outer.js";
 import { cplxMethods } from "./methods.js";
 import { cplxVerbs } from "./verbs.js";
 import { cplxText, parseCplx } from "./payload.js";
@@ -49,7 +50,7 @@ export const cplxKind: ExtKind<CplxPayload> = {
   equals: (a, b) => partEquals(a.re, b.re) && partEquals(a.im, b.im),
   sizeOf: (p) => p.bytes,
   toText: cplxText,
-  fromText: (text) => parseCplx(text),
+  fromText: (text) => readOuter(text, (t) => parseCplx(t)),
   methods: cplxMethods,
   verbs: cplxVerbs,
 };

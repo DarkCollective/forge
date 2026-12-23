@@ -25,6 +25,7 @@
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
 import { RANK } from "../../rank.js";
+import { readOuter } from "../outer.js";
 import { matrixMethods } from "./methods.js";
 import { matrixVerbs } from "./verbs.js";
 import { cellEquals, matrixText, parseMatrix } from "./payload.js";
@@ -44,7 +45,7 @@ export const matrixKind: ExtKind<MatrixPayload> = {
       a.cells.every((c, i) => cellEquals(c, b.cells[i] as (typeof a.cells)[number]))),
   sizeOf: (p) => p.bytes,
   toText: matrixText,
-  fromText: (text) => parseMatrix(text),
+  fromText: (text) => readOuter(text, (t) => parseMatrix(t)),
   methods: matrixMethods,
   verbs: matrixVerbs,
   view: matrixView,

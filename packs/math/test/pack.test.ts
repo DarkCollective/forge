@@ -117,11 +117,13 @@ describe("the manifest (PACKS.md section 2.4)", () => {
     ]);
   });
 
-  test("the kinds carry their literal tag, the matrix has a viewer (M6.2) and no kind has a helper", () => {
+  test("the kinds carry their literal tag, the matrix has a viewer (M6.2) and all three have a helper", () => {
+    const parser = "src/kinds/shape.ts";
+    const helped = { viewer: false, paramHelper: true, parser };
     expect(manifestJson.kinds).toEqual([
-      { name: "rat", label: "fraction", viewer: false, paramHelper: false, tag: "rat" },
-      { name: "cplx", label: "complex number", viewer: false, paramHelper: false, tag: "cplx" },
-      { name: "matrix", label: "matrix", viewer: true, paramHelper: false, tag: "matrix" },
+      { name: "rat", label: "fraction", ...helped, tag: "rat" },
+      { name: "cplx", label: "complex number", ...helped, tag: "cplx" },
+      { name: "matrix", label: "matrix", ...helped, viewer: true, tag: "matrix" },
     ]);
   });
 
@@ -212,7 +214,10 @@ describe("the page entry", () => {
       kinds.filter((k) => k.viewer).map((k) => k.name),
     );
     expect(Object.keys(page.helpers).sort()).toEqual(
-      kinds.filter((k) => k.paramHelper).map((k) => k.name),
+      kinds
+        .filter((k) => k.paramHelper)
+        .map((k) => k.name)
+        .sort(),
     );
     expect(page.packApi).toBe(1);
   });

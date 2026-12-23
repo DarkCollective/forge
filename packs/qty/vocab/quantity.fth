@@ -11,7 +11,7 @@
 \
 \   quantity:convert   ( q:str to:str as:choice -- str )     the quantity in the unit `to` (an offset unit allowed)
 \   quantity:base      ( q:str as:choice -- str )            the quantity in the coherent SI unit of its dimension
-\   quantity:arith     ( a:str b:str op:choice as:choice -- str )  a op b for two quantities (add, sub, mul, div)
+\   quantity:arith     ( a:str b:ext{qty} op:choice as:choice -- str )  a op b for two quantities (add, sub, mul, div)
 \   quantity:dimension ( q:str -- str )                      its dimension, L M T^-2 for a force
 \   quantity:unit      ( q:str -- str )                      the canonical text of its unit
 \   quantity:value     ( q:str -- str )                      the number of the quantity, in its own unit
@@ -79,16 +79,15 @@ META: base
   see-also dimension ;
 ;
 
-: arith ( a:str b:str op:choice{add|sub|mul|div}=add as:choice{exact|decimal}=exact -- str )
+: arith ( a:str b:ext{qty} op:choice{add|sub|mul|div}=add as:choice{exact|decimal}=exact -- str )
   "Calculate a op b for two quantities: add, sub, mul or div. The sum and the difference need equal dimensions (else E_UNITS) and are in the unit of a: 1[km] and 500[m] give 3/2[km]. The product and the quotient combine the units: 6[m] div 2[s] gives 3[m/s], and a quotient with no dimension is a plain number (2[m] div 3[km] gives 1/1500). Division by zero is E_DIV_ZERO, and degC and degF are E_TYPE here. Values may be complex, (3+4i)[ohm]." doc
   "Units" category
   a _q :> x
-  b _q :> y
   op {
-    "add" [ x y + ]
-    "sub" [ x y - ]
-    "mul" [ x y * ]
-    [ x y / ]
+    "add" [ x b + ]
+    "sub" [ x b - ]
+    "mul" [ x b * ]
+    [ x b / ]
   } case
   as _show ;
 

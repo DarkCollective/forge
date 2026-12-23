@@ -17,15 +17,30 @@
     { "name": "calc" }
   ],
   "kinds": [
-    { "name": "rat", "label": "fraction", "viewer": false, "paramHelper": false, "tag": "rat" },
+    {
+      "name": "rat",
+      "label": "fraction",
+      "viewer": false,
+      "paramHelper": true,
+      "parser": "src/kinds/shape.ts",
+      "tag": "rat"
+    },
     {
       "name": "cplx",
       "label": "complex number",
       "viewer": false,
-      "paramHelper": false,
+      "paramHelper": true,
+      "parser": "src/kinds/shape.ts",
       "tag": "cplx"
     },
-    { "name": "matrix", "label": "matrix", "viewer": true, "paramHelper": false, "tag": "matrix" }
+    {
+      "name": "matrix",
+      "label": "matrix",
+      "viewer": true,
+      "paramHelper": true,
+      "parser": "src/kinds/shape.ts",
+      "tag": "matrix"
+    }
   ],
   "options": [
     {
@@ -52,5 +67,5 @@
   "conversions": [{ "from": "matrix", "to": "str", "op": "calc:matrix-text" }],
   "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
   "capabilities": { "effects": [] },
-  "budget": { "total": 65000, "worker": 65000, "page": 2000 }
+  "budget": { "total": 65000, "worker": 65000, "page": 3500 }
 }

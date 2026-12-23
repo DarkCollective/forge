@@ -18,6 +18,7 @@
  * The page entry of the math pack (PACKS.md section 4.5): the factory of the `matrix` grid viewer. The other kinds have no
  * viewer: the page shows their text form.
  */
+import { createCplxHelper, createMatrixHelper, createRatHelper } from "./page/helpers/helpers.js";
 import { createMatrixViewer } from "./page/matrix-view.js";
 
 /** What a pack's page entry default-exports (the page owns the types; this agrees with them structurally). */
@@ -30,7 +31,7 @@ export interface PagePack {
 const pack: PagePack = {
   packApi: 1,
   viewers: { matrix: createMatrixViewer },
-  helpers: {},
+  helpers: { rat: createRatHelper, cplx: createCplxHelper, matrix: createMatrixHelper },
 };
 
 export default pack;

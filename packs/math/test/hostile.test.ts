@@ -138,8 +138,6 @@ const SMALL: readonly Case[] = [
   c("rat", "1.5", 1),
   c("rat", "1_0", 1),
   c("rat", "+1", 0),
-  c("rat", " 1", 0),
-  c("rat", "1 ", 1),
   c("rat", "1\u0000", 1),
   c("rat", "\u0000", 0),
   c("rat", "1\u0007/2", 1),
@@ -171,7 +169,6 @@ const SMALL: readonly Case[] = [
   c("cplx", "i i", 1),
   c("cplx", "+i", 0),
   c("cplx", "1 + 2i", 1),
-  c("cplx", "1+2i ", 4),
   c("cplx", "1+2i\u0000", 4),
   c("cplx", "\u0000", 0),
   c("cplx", "\ud800", 0),
@@ -235,6 +232,9 @@ const SMALL: readonly Case[] = [
   c("matrix", rep("]", 100000), 0),
   c("matrix", "[[" + rep("1,", 3) + "[" + rep("[", 100000), 8),
 ];
+
+/** Outer white space: `fromText` (and so the coercion) ignores it (M6.3); a literal is read strictly, at this offset. */
+const OUTER_SPACE: readonly Case[] = [c("rat", " 1", 0), c("rat", "1 ", 1), c("cplx", "1+2i ", 4)];
 
 /** Cases that are refused by a limit: the check happens, and the code is E_LIMIT_VALUE. */
 const BIG: readonly Case[] = [
@@ -319,6 +319,20 @@ describe("hostile text: the kind's fromText, the parameter coercion and the lite
       }
     });
   }
+
+  test("outer white space is accepted by fromText and the coercion, not by the literal", async () => {
+    for (const cs of OUTER_SPACE) {
+      for (const route of ["fromText", "coerce"] as const) {
+        expect(
+          caught(() => readBy(route, cs.kind, cs.text)),
+          route,
+        ).toBeUndefined();
+      }
+      const r = await rt.run(`${cs.kind}"${cs.text}"`);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.detail).toMatchObject({ kind: cs.kind, offset: cs.offset });
+    }
+  });
 
   test("the case table covers every route and kind (a guard against an empty table)", () => {
     expect(SMALL.length + BIG.length).toBeGreaterThan(120);
