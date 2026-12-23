@@ -45,10 +45,10 @@ Forge's layout is its own. It is a **workbench with a pipeline in the middle**, 
 |---|---|---|
 | Top bar | `forge-topbar` | Brand (`<h1>`), editable pipeline name, unsaved dot, **Share / Save / Open / View FL / Console** buttons, a **Packs** button (it shows how many packs are on, "Packs: 2 on" or "Packs: none on", keeps the count at every width, and opens the Packs dialog), a theme menu (System, Light, Dark, High contrast) and a **More** menu (View pipeline as FL, Show/Hide console, Keyboard shortcuts, then links to About, Privacy, Terms, Security, Accessibility at `/about/`, `/privacy/`, ...). The left button toggles the operations drawer. Below 1100 px the button labels are hidden (the accessible names stay); below 560 px View FL, Console and Packs move into the More menu only. |
 | Operations drawer | `forge-operations` | Left. Search, favourites, categories, help. Collapsible. |
-| Pipeline | `forge-recipe` | Centre. Vertical step cards joined by a connector line; nested blocks for containers. Collapsible. |
+| Pipeline | `forge-recipe` | Centre. Vertical step cards joined by a connector line; nested blocks for containers. Collapsible. The toolbar has a button for each enabled pack that declares pipeline options, which opens a strip below the header (§1.7). |
 | Data column | `forge-input` over `forge-output` | Right, takes the remaining width. The two panes share a horizontal splitter. |
 | Console | `forge-console` | Bottom, full width, hidden until toggled. Own splitter above it. |
-| Status bar | `forge-statusbar` | Left: `forge-bake-controls` (WP 3.6). Right: catalogue state (`N operations · catalogue <version>`, a retry button on failure). |
+| Status bar | `forge-statusbar` | Left: `forge-bake-controls` (WP 3.6). Then the pipeline options that change a result (§1.7), when there are any. Right: catalogue state (`N operations · catalogue <version>`, a retry button on failure). |
 | Dialogs | `forge-share-dialog`, `forge-save-dialog`, `forge-open-dialog`, `forge-fl-dialog`, `forge-shortcuts-dialog`, `forge-op-help` | Native `<dialog>` via the `ForgeDialog` base class; opened with `actions.openDialog(id)`, except the operation help, which needs an operation and is opened with `actions.openOpHelp(qname)` (both set `ui.dialog`). |
 
 Landmarks: `<header>` (top bar), `<main>` (workbench, console, compact tab bar), `<footer>` (status bar), each pane a labelled region (`Operations` is an `<aside>` with `role="region"`). A skip link ("Skip to pipeline") is the first focusable element. One shared polite live region (`role="status"`) carries `actions.announce(text)`.
@@ -101,6 +101,17 @@ Each pane element may implement `focusPrimary(): void` (search box, first step c
 - Respect `prefers-reduced-motion`, forced colours and 200% zoom / 320 px reflow (no horizontal page scroll; the compact mode covers this).
 - Drag and drop is never the only way to do something (§2.3, WP 3.2 and 3.3).
 - Validation errors appear next to the field, are linked with `aria-describedby`, and the field has `aria-invalid="true"`.
+
+### 1.7 Pipeline options
+
+A pack may declare pipeline options in its manifest (RECIPES.md §3.1, v1.4; MATH.md §4.4). The page has no knowledge of any one of them: everything below comes from the declarations in the generated pack registry.
+
+- **The button.** For each enabled pack with options the pipeline toolbar has a disclosure button named after the pack (`aria-expanded`, `aria-controls`). When an option of the pack is not at its default, the button shows "N changed" and its accessible name is "<pack>, N option(s) changed". With no such pack nothing is rendered.
+- **The strip** (`forge-pipeline-options`, `src/recipe/`) opens below the pane header, without a dialog, so the output stays visible. A `choice` option is a labelled `<select>`, a `toggle` a labelled check box. A change applies at once, reruns under Auto-run like any edit, is one undo step and is announced. While something differs from its default a **Reset** button puts the pack's options back, as one undo step. `Esc` inside the strip closes it and returns the focus to the button; the undo and redo keys work inside it. Whether it is open is view state only.
+- **The document.** An option at its default is not stored, and an empty `options` object is removed (`state/option-ops.ts`). Clear and Import text keep the options; loading another document replaces them.
+- **Status bar.** The options that differ are listed by label ("Angle unit: deg", "Complex results: off"), whether or not the strip is open. An option whose pack is off or unknown is listed by its key, whatever its value. The text is cut with an ellipsis where there is no room, and takes its own line below 560 px; the whole text stays in the document.
+- **A pack that is off.** A pipeline that sets an option of it does not run. The pack notice above the pipeline names the option and offers both ways out: turn the pack on, or remove the option. The Packs dialog says so before turning the pack off.
+- **Promote to word** (the library, Open dialog): a word cannot carry options, so the form says which ones the word will not keep. It computes with the options of the pipeline that runs it.
 
 ---
 
@@ -336,7 +347,7 @@ Actions (all synchronous; the *only* way to change state):
 | Group | Actions |
 |---|---|
 | catalogue | `setCatalogueLoading()`, `setCatalogue(catalogue)` (revalidates; also used by the console worker to publish a catalogue with user ops), `setCatalogueError(message)` |
-| pipeline | `setRecipe(recipe)`, `setRecipeName(name)`, `addOp(qname, { listPath?, index? }) → stepPath`, `insertStep(listPath, index, step) → stepPath`, `removeStep(path)`, `moveStep(fromPath, toListPath, toIndexGap)`, `duplicateStep(path)`, `patchStep(path, patch)` (a key set to `undefined` is deleted), `setParam(nodePath, name, value)` (`undefined` clears; works on op steps and on `/steps/n/test`), `undo()`, `redo()`, `loadDocument({ recipe, input?, inputEncoding?, savedId? })` (resets history and `dirty`; when an input is given it also sets the active tab's line ending from the bytes with `inferEol` in `io/codec.ts`, the rule a loaded file gets: the most common ending, a tie or none goes to LF, and utf8 bytes that are not well formed, hex and base64 get LF; without an input the tab's bytes, encoding and line ending are left alone. Nothing new is stored in a link or a saved pipeline), `markSaved(id)` |
+| pipeline | `setRecipe(recipe)`, `setRecipeName(name)`, `addOp(qname, { listPath?, index? }) → stepPath`, `insertStep(listPath, index, step) → stepPath`, `removeStep(path)`, `moveStep(fromPath, toListPath, toIndexGap)`, `duplicateStep(path)`, `patchStep(path, patch)` (a key set to `undefined` is deleted), `setParam(nodePath, name, value)` (`undefined` clears; works on op steps and on `/steps/n/test`), `setOption(key, value)` (the declared default removes the key; no history entry when the value is unchanged), `resetOptions(keys)` (one history entry), `undo()`, `redo()`, `loadDocument({ recipe, input?, inputEncoding?, savedId? })` (resets history and `dirty`; when an input is given it also sets the active tab's line ending from the bytes with `inferEol` in `io/codec.ts`, the rule a loaded file gets: the most common ending, a tie or none goes to LF, and utf8 bytes that are not well formed, hex and base64 get LF; without an input the tab's bytes, encoding and line ending are left alone. Nothing new is stored in a link or a saved pipeline), `markSaved(id)` |
 | inputs | `setInputBytes(id, bytes)`, `setInputEncoding`, `setInputEol`, `setInputName`, `addInput(name?, bytes?) → id`, `closeInput(id)`, `selectInput(id)` |
 | run | `setBake(patch)` |
 | settings/theme/layout | `setSetting(key, value)`, `setTheme(pref)` (persists), `setLayout(patch)` (persists), `resetLayout()` |

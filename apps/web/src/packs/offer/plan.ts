@@ -32,6 +32,10 @@ import type { PackFacts } from "../model.js";
 export interface OfferPack extends PackFacts {
   readonly name: string;
   readonly description: string;
+  /** The pipeline options of the pack, with the labels the manifest gives them. */
+  readonly options?: readonly (NonNullable<PackFacts["options"]>[number] & {
+    readonly label?: string;
+  })[];
 }
 
 /**
@@ -53,6 +57,8 @@ export interface OfferItem {
   readonly kind: OfferKind;
   /** How many steps of the recipe use the pack (an `if` test counts as a step). */
   readonly steps: number;
+  /** The pipeline options of the pack that the recipe sets: their keys, and their labels from the registry. */
+  readonly options: readonly { readonly key: string; readonly label: string }[];
   /** The capability sentences of the fixed table, or none for "No extra capabilities". */
   readonly capabilities: readonly string[];
   /** Names of the other packs that turning this one on turns on (the ones it requires and that are not on). */
@@ -114,13 +120,20 @@ export function planOffer(input: PlanInput): OfferPlan {
     const kind = kindOf(state);
     if (kind === null) continue;
     const closure = requiredClosure(packs, pack.id).filter((x) => x !== pack.id);
+    const keys = use.paths.flatMap((path) =>
+      path.startsWith("/options/") ? [path.slice("/options/".length)] : [],
+    );
     items.push({
       id: pack.id,
       name: pack.name,
       description: pack.description,
       status: state,
       kind,
-      steps: use.paths.length,
+      steps: use.paths.length - keys.length,
+      options: keys.map((key) => ({
+        key,
+        label: pack.options?.find((o) => o.key === key)?.label ?? key,
+      })),
       capabilities: capabilitySentences(pack.capabilities),
       also: closure.filter((x) => status[x] !== "on").map(nameOf),
       needs: pack.requires.filter((r) => status[r] !== "on").map(nameOf),

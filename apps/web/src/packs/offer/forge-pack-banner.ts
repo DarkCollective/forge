@@ -23,13 +23,14 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
-import { store } from "../../state/app.js";
+import { actions, store } from "../../state/app.js";
 import { StoreController } from "../../state/store-controller.js";
 import { baseStyles } from "../../styles/shared.js";
 import { PACKS } from "../registry.generated.js";
 import { lostPackSteps, planOffer } from "./plan.js";
 import { getOfferController } from "./service.js";
-import { bannerButton, bannerLine, lostPackLine } from "./wording.js";
+import { bannerButton, bannerLine, lostPackLine, removeOptionsButton } from "./wording.js";
+import type { OfferItem } from "./plan.js";
 
 @customElement("forge-pack-banner")
 export class ForgePackBanner extends LitElement {
@@ -67,6 +68,14 @@ export class ForgePackBanner extends LitElement {
   private readonly packsState = new StoreController(this, store, (s) => s.packs);
   private readonly issues = new StoreController(this, store, (s) => s.issues);
 
+  private removeOptions(item: OfferItem): void {
+    actions.resetOptions(item.options.map((o) => o.key));
+    actions.announce(
+      `Removed ${item.options.length === 1 ? "the option" : "the options"} of the ${item.name} pack.`,
+    );
+    this.dispatchEvent(new CustomEvent("forge-options-removed"));
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const { index, status, message } = this.packsState.value;
     const plan = planOffer({ recipe: this.recipe.value, packs: PACKS, index, status, message });
@@ -82,6 +91,13 @@ export class ForgePackBanner extends LitElement {
               ? nothing
               : html`<button type="button" @click=${() => getOfferController().offerForCurrent()}>
                   ${label}
+                </button>`
+          }
+          ${
+            item.options.length === 0
+              ? nothing
+              : html`<button type="button" @click=${() => this.removeOptions(item)}>
+                  ${removeOptionsButton(item)}
                 </button>`
           }
         </div>`;

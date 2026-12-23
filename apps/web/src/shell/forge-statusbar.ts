@@ -13,9 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 import { loadCatalogue } from "../catalogue.js";
+import { activeOptions } from "../packs/option-view.js";
+import { PACKS } from "../packs/registry.generated.js";
 import { actions, store } from "../state/app.js";
 import { StoreController } from "../state/store-controller.js";
 import { baseStyles } from "../styles/shared.js";
@@ -56,6 +58,14 @@ export class ForgeStatusbar extends LitElement {
       .cat button {
         min-height: 1.5rem;
       }
+      .opts {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: min(24rem, 35%);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .err {
         color: var(--danger);
       }
@@ -63,11 +73,23 @@ export class ForgeStatusbar extends LitElement {
         .detail {
           display: none;
         }
+        /* Its own line, so it never pushes the run controls off a narrow screen. */
+        .bar {
+          flex-wrap: wrap;
+        }
+        .opts {
+          order: -1;
+          flex-basis: 100%;
+          max-width: 100%;
+        }
       }
     `,
   ];
 
   private readonly catalogue = new StoreController(this, store, (s) => s.catalogue);
+
+  private readonly recipe = new StoreController(this, store, (s) => s.recipe);
+  private readonly enabled = new StoreController(this, store, (s) => s.packs.enabled);
 
   protected override render() {
     const c = this.catalogue.value;
@@ -83,8 +105,17 @@ export class ForgeStatusbar extends LitElement {
         ></span
       >`;
     }
+    // Cut off with an ellipsis when narrow; the whole text stays in the document for assistive technology.
+    const options = activeOptions(this.recipe.value, PACKS, this.enabled.value).join(", ");
     return html`<div class="bar">
       <forge-bake-controls></forge-bake-controls>
+      ${
+        options === ""
+          ? nothing
+          : html`<span class="opts" title=${options}
+              ><span class="sr-only">Pipeline options: </span>${options}</span
+            >`
+      }
       <div class="cat" role="status">${info}</div>
     </div>`;
   }

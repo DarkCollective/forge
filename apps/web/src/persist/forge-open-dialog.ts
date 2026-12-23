@@ -25,6 +25,8 @@ import { actions, store } from "../state/app.js";
 import { StoreController } from "../state/store-controller.js";
 import type { DialogId } from "../state/types.js";
 import { persistDialogStyles } from "./dialog-styles.js";
+import { activeOptions, promoteOptionsNote } from "../packs/option-view.js";
+import { PACKS } from "../packs/registry.generated.js";
 import { checkWordName, DEFAULT_CATEGORY, promoteToWord } from "./promote.js";
 import { downloadText, fileNameFor, parseRecipeFile, recipeToJson } from "./recipe-io.js";
 import type { RecipeRecord } from "./recipe-store.js";
@@ -328,7 +330,8 @@ export class ForgeOpenDialog extends ForgeDialog {
     }
     const result = promoteToWord({
       recipe: row.recipe,
-      catalogue: cs.catalogue,
+      // With the packs' options, or a pipeline that sets one would not compile.
+      catalogue: recipeCatalogue(store.get()) ?? cs.catalogue,
       name: this.wordName.trim(),
       doc: this.wordDoc,
       category: this.wordCategory,
@@ -487,6 +490,10 @@ export class ForgeOpenDialog extends ForgeDialog {
   }
 
   private renderPromote(row: Row) {
+    const note =
+      row.recipe === null
+        ? ""
+        : promoteOptionsNote(activeOptions(row.recipe, PACKS, store.get().packs.enabled));
     const nameProblem =
       this.wordName === "" ? null : checkWordName(this.wordName, store.get().user.source);
     return html`
@@ -502,6 +509,7 @@ export class ForgeOpenDialog extends ForgeDialog {
           Turns this pipeline into a word in your words. It takes bytes and gives back any value,
           and shows up in the operations pane as <span class="mono">user:name</span>.
         </p>
+        ${note === "" ? null : html`<p class="notice" data-options-note>${note}</p>`}
         ${this.promoteError === "" ? null : html`<p class="error" role="alert">${this.promoteError}</p>`}
         <div class="field">
           <label for="word-name">Word name</label>

@@ -34,6 +34,11 @@ export const recipeStyles = css`
     gap: var(--space-1);
     align-items: center;
   }
+  /* Only with an options button, which would not fit beside the others in a narrow pane: without one, no change. */
+  .pane-head .group.with-options {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   .pane-body {
     background: var(--bg);
   }

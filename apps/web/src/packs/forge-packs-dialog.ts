@@ -36,6 +36,8 @@ interface Pending {
   readonly also: readonly string[];
   /** Steps of the current recipe that use the pack, for a turn-off. */
   readonly steps: number;
+  /** How many pipeline options of the pack the recipe sets. */
+  readonly options: number;
 }
 
 const FIRST_PARTY =
@@ -233,10 +235,15 @@ export class ForgePacksDialog extends ForgeDialog {
     }
   }
 
-  private stepsUsing(id: string): number {
+  /** The steps of the pipeline that use the pack, and the options of the pack that it sets. */
+  private usesOf(id: string): { readonly steps: number; readonly options: number } {
     const index = store.get().packs.index;
-    if (index === null) return 0;
-    return packsUsed(this.recipe.value, index).find((u) => u.pack === id)?.paths.length ?? 0;
+    const paths =
+      index === null
+        ? []
+        : (packsUsed(this.recipe.value, index).find((u) => u.pack === id)?.paths ?? []);
+    const options = paths.filter((p) => p.startsWith("/options/")).length;
+    return { steps: paths.length - options, options };
   }
 
   private nameOf(id: string): string {
@@ -249,12 +256,12 @@ export class ForgePacksDialog extends ForgeDialog {
     if (manager === null || this.packsState.value.status[id] === "loading") return;
     const closure = turnOn ? manager.enableClosure(id) : manager.disableClosure(id);
     const also = closure.filter((x) => x !== id);
-    const steps = turnOn ? 0 : this.stepsUsing(id);
-    if (also.length === 0 && steps === 0) {
+    const { steps, options } = turnOn ? { steps: 0, options: 0 } : this.usesOf(id);
+    if (also.length === 0 && steps === 0 && options === 0) {
       void manager.setPackEnabled(id, turnOn);
       return;
     }
-    this.pending = { id, turnOn, also, steps };
+    this.pending = { id, turnOn, also, steps, options };
     void this.updateComplete.then(() => {
       this.renderRoot.querySelector<HTMLButtonElement>("button[data-confirm]")?.focus();
     });
@@ -296,6 +303,11 @@ export class ForgePacksDialog extends ForgeDialog {
         `${plural(p.steps, "step uses", "steps use")} this pack. They stay in the pipeline and show an error until you turn it on again.`,
       );
     }
+    if (!p.turnOn && p.options > 0) {
+      lines.push(
+        `The pipeline sets ${plural(p.options, "option", "options")} of this pack. It does not run until you turn the pack on again or remove ${p.options === 1 ? "it" : "them"}.`,
+      );
+    }
     return html`<div class="confirm" role="group" aria-label="Confirm">
       ${lines.map((l) => html`<p>${l}</p>`)}
       <div class="actions">
@@ -322,7 +334,7 @@ export class ForgePacksDialog extends ForgeDialog {
     const vocabs = pack.vocabularies.filter((v) => !v.internal).length;
     const kinds = pack.kinds.map((k) => k.label);
     const blockedBy = pack.requires.filter((r) => this.packsState.value.status[r] !== "on");
-    const used = status === "on" ? this.stepsUsing(id) : 0;
+    const used = status === "on" ? this.usesOf(id).steps : 0;
     const pending = this.pending?.id === id ? this.pending : null;
     const logo = this.logos[id];
     return html`<li data-pack=${id} data-status=${status}>

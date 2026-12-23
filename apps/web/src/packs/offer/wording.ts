@@ -16,8 +16,8 @@
 
 /*
  * The fixed wording of the enable offer and of the notices (UI-TOOLKIT.md sections 6.5 and 6.6, PACKS.md section 7.4).
- * Every sentence is written here. The only values that go into one are a pack's name (from the build's registry), a
- * count, and the failure text of the page's own load. Nothing from a link or a recipe is a parameter of any function.
+ * Every sentence is written here. The only values that go into one are a pack's name and option labels (from the
+ * build's registry), a count, and the failure text of the page's own load. Nothing from a link or a recipe is a parameter of any function.
  */
 import type { OfferItem } from "./plan.js";
 
@@ -42,9 +42,34 @@ export function offerHeading(items: readonly OfferItem[]): string {
   return `This pipeline needs the ${join(names)} ${names.length === 1 ? "pack" : "packs"}`;
 }
 
+/** `the option "Angle unit"`, or `the options "A" and "B"`. */
+function optionNames(item: OfferItem): string {
+  const names = item.options.map((o) => `"${o.label}"`);
+  return `the ${names.length === 1 ? "option" : "options"} ${join(names)}`;
+}
+
+/** What of the recipe needs the pack: "2 steps", `the option "Angle unit"`, or both. */
+function usedBy(item: OfferItem): string {
+  if (item.options.length === 0) return steps(item.steps);
+  if (item.steps === 0) return optionNames(item);
+  return `${steps(item.steps)} and ${optionNames(item)}`;
+}
+
+/** The start of a banner line: "2 steps need", `The option "Angle unit" needs`. */
+function needing(item: OfferItem): string {
+  const who = usedBy(item);
+  const one = item.steps + item.options.length === 1;
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${one ? "needs" : "need"}`;
+}
+
 /** "It uses 7 steps from the Relix pack." */
 export function usesLine(item: OfferItem): string {
-  return `It uses ${steps(item.steps)} from the ${item.name} pack.`;
+  return `It uses ${usedBy(item)} from the ${item.name} pack.`;
+}
+
+/** The banner's other way out: take the options of a pack that is off out of the pipeline. */
+export function removeOptionsButton(item: OfferItem): string {
+  return `Remove ${optionNames(item)}`;
 }
 
 /** The primary button: "Turn on and open", or with several packs "Turn on Relix and Media and open". */
@@ -82,17 +107,17 @@ export function unavailableLine(item: OfferItem): string {
 export function bannerLine(item: OfferItem): string {
   switch (item.kind) {
     case "turn-on":
-      return `${steps(item.steps)} ${item.steps === 1 ? "needs" : "need"} the ${item.name} pack, which is off.`;
+      return `${needing(item)} the ${item.name} pack, which is off.`;
     case "review":
-      return `${steps(item.steps)} ${item.steps === 1 ? "needs" : "need"} the ${item.name} pack. This version asks for more than you allowed before.`;
+      return `${needing(item)} the ${item.name} pack. This version asks for more than you allowed before.`;
     case "retry":
-      return `${steps(item.steps)} ${item.steps === 1 ? "needs" : "need"} the ${item.name} pack, which did not load${item.failure === undefined || item.failure === "" ? "" : `: ${item.failure}`}.`;
+      return `${needing(item)} the ${item.name} pack, which did not load${item.failure === undefined || item.failure === "" ? "" : `: ${item.failure}`}.`;
     case "blocked":
-      return `${steps(item.steps)} ${item.steps === 1 ? "needs" : "need"} the ${item.name} pack, which needs the ${join(item.needs)} ${item.needs.length === 1 ? "pack" : "packs"}, and ${item.needs.length === 1 ? "that is" : "those are"} not on.`;
+      return `${needing(item)} the ${item.name} pack, which needs the ${join(item.needs)} ${item.needs.length === 1 ? "pack" : "packs"}, and ${item.needs.length === 1 ? "that is" : "those are"} not on.`;
     case "loading":
       return `Turning on the ${item.name} pack...`;
     case "unavailable":
-      return `${steps(item.steps)} ${item.steps === 1 ? "needs" : "need"} the ${item.name} pack, which is not part of this version of Forge.`;
+      return `${needing(item)} the ${item.name} pack, which is not part of this version of Forge.`;
   }
 }
 

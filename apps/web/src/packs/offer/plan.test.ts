@@ -220,3 +220,36 @@ describe("lostPackSteps (a stored pack that this build lacks)", () => {
     expect(lostPackSteps(issues, { a: "unavailable" }, REGISTRY)).toBe(0);
   });
 });
+
+describe("planOffer and pipeline options", () => {
+  const packs = [
+    {
+      ...REGISTRY[0]!,
+      id: "o",
+      name: "O pack",
+      vocabularies: [{ name: "ov", internal: false }],
+      requires: [],
+      options: [{ key: "o.unit", label: "Unit", type: "choice" as const, default: "x" }],
+    },
+  ];
+  const planFor = (steps: unknown[]) =>
+    planOffer({
+      recipe: { forge: 1, options: { "o.unit": "y" }, steps } as unknown as Recipe,
+      packs,
+      index: createPackIndex(packs, new Set()),
+      status: { o: "off" },
+      message: {},
+    });
+
+  it("counts options apart from steps, and names them by their label", () => {
+    const [only] = planFor([]).items;
+    expect(only).toMatchObject({ steps: 0, options: [{ key: "o.unit", label: "Unit" }] });
+    expect(bannerLine(only!)).toBe('The option "Unit" needs the O pack pack, which is off.');
+    expect(usesLine(only!)).toBe('It uses the option "Unit" from the O pack pack.');
+    const [both] = planFor([{ kind: "op", op: "ov:x" }]).items;
+    expect(both).toMatchObject({ steps: 1 });
+    expect(bannerLine(both!)).toBe(
+      '1 step and the option "Unit" need the O pack pack, which is off.',
+    );
+  });
+});

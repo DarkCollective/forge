@@ -849,7 +849,7 @@ Everything here follows UI-TOOLKIT.md §1 and §3 and UI.md §4: DOM from `creat
 | `symlib`, `unitlib` | text fallback with a section index and entry count in the summary line | none (libraries are built in FL, not typed in a field) |
 | plot (optional, M6.5) | a `plot` kind holding sampled series (from `calculus:sample` or a topic pack), drawn on a `<canvas>` with the 2D API: sizes by attribute, colours from the design tokens, an accessible text alternative (the data as a table), no `blob:` navigation | none |
 
-**Options in the UI (M6.4).** The three options of §4.4 appear as a small "Math" control with three choices, stored in the pipeline's `options` and written to the share link (so it is visible and shared, UI.md §4 rule 12 style), never in a hidden preference. The status bar shows the active non-default options. The console passes the same values to its runs.
+**Options in the UI (M6.4).** The three options of §4.4 appear as a small "Math" control with three choices, stored in the pipeline's `options` and written to the share link (so it is visible and shared, UI.md §4 rule 12 style), never in a hidden preference. The status bar shows the active non-default options. The console passes the same values to its runs. **As built (M6.4a):** the control is generic over the declared options: a button per enabled pack with options in the pipeline toolbar, which opens a strip of selects and check boxes with a Reset button (UI.md §1.7); a pack that is off under an option is explained in the pack notice, which can also remove the option.
 
 **Pipeline use.** Text ops (`algebra`, `calc`, `quantity`) take and return text. A step whose data input is `ext{sym}` after another op gets the value by `fromText` coercion (LANGUAGE-0.3.md §4.4); an `ext` result shown at the end of a pipeline uses its viewer, and "Convert to bytes" offers the text op (UI-TOOLKIT.md §1.5, `bytesOps`).
 
@@ -1004,7 +1004,7 @@ M5.1 to M5.3 and M5.5 to M5.7 are disjoint and run in parallel. **Gate M5.** All
 | M6.1 | `sym` viewer (2-D text) and copy/download | `packs/symbolic/src/page/*` | Gate M4 | So | hostile-input tests; layout in all four places of UI-TOOLKIT.md §1.1 |
 | M6.2 | `matrix` grid viewer | `packs/math/src/page/*` | Gate M2 | So | axe passes; keyboard navigation; large matrix is windowed |
 | M6.3 | Parameter helpers: `ext{sym}`, `ext{matrix}`, `ext{qty}`, `ext{rat}`, `ext{cplx}` | `packs/*/src/page/helpers/*` | M6.1, M6.2 | So | live check through `fromText`; completion; the dependency-free parser rule holds |
-| M6.4 | The "Math" options control, share link round trip, status bar notice | `apps/web/src/*` (options UI), `e2e` spec | M1.4 | So | an options pipeline shares and reopens identically; e2e and axe pass |
+| M6.4 | The "Math" options control, share link round trip, status bar notice | `apps/web/src/*` (options UI), `e2e` spec | M1.4 | So | an options pipeline shares and reopens identically; e2e and axe pass. **As built (M6.4a, the app):** `apps/web/src/{state/option-ops.ts,packs/option-view.ts,recipe/forge-pipeline-options.ts}`, `e2e/options-packs.spec.ts` |
 | M6.5 | Optional plot viewer and a `plot` kind (canvas) | `packs/plot/*` (new first-party pack) | M5.1 | So | canvas under the production CSP; text alternative; no console message |
 | M6.6 | Gate e2e `gate-m-math.spec.ts` | `apps/web/e2e/gate-m-math.spec.ts` | M6.1 to M6.4 | So | the pipeline of the gate runs in the browser |
 

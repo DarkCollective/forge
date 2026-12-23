@@ -85,6 +85,9 @@ import { extShape } from "../io/viewers.js";
 import { extKindOf, inputMark, lastActive, needOf, opOutputType, outputBadge } from "../ops/fit.js";
 import { textViewPacks } from "../packs/text-views.js";
 import { importerPacks } from "../packs/importers.js";
+import { changedKeys, optionPacks, optionsButtonName } from "../packs/option-view.js";
+import { PACKS } from "../packs/registry.generated.js";
+import "./forge-pipeline-options.js";
 import { openTextView } from "./forge-fl-dialog.js";
 import { openImport } from "./forge-import-dialog.js";
 import { blockedByPosition, moveTarget } from "./move.js";
@@ -174,6 +177,9 @@ export class ForgeRecipe extends LitElement {
   private readonly view = new StoreController(this, store, (s) => s.ui.recipeView);
   private readonly compact = new StoreController(this, store, (s) => s.ui.compact);
   private readonly packIndex = new StoreController(this, store, (s) => s.packs.index);
+  private readonly enabledPacks = new StoreController(this, store, (s) => s.packs.enabled);
+  /** The pack whose options strip is open. View state only: it is not part of the pipeline. */
+  @state() private openOptions: string | null = null;
   private readonly canUndo = new StoreController(this, store, (s) => s.history.past.length > 0);
   private readonly canRedo = new StoreController(this, store, (s) => s.history.future.length > 0);
 
@@ -544,6 +550,11 @@ export class ForgeRecipe extends LitElement {
     void this.focusCard(path);
   }
 
+  private closeOptions(pack: string): void {
+    this.openOptions = null;
+    this.renderRoot.querySelector<HTMLButtonElement>(`button[data-options="${pack}"]`)?.focus();
+  }
+
   private clear(): void {
     const recipe = store.get().recipe;
     if (recipe.steps.length === 0) return;
@@ -640,7 +651,12 @@ export class ForgeRecipe extends LitElement {
   // --------------------------------------------------------------------- generic key handling
 
   private onPaneKey(e: KeyboardEvent): void {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !isTextField(e)) {
+    if (!isTextField(e)) this.onHistoryKey(e);
+  }
+
+  /** Undo and redo keys. The options strip has no text field, so its selects and check boxes use this directly. */
+  private onHistoryKey(e: KeyboardEvent): void {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
       const k = e.key.toLowerCase();
       if (k === "z") {
         e.preventDefault();
@@ -2015,7 +2031,12 @@ export class ForgeRecipe extends LitElement {
     const tree = this.showsTree();
     return html`<header class="pane-head">
         <h2 tabindex="-1">Pipeline</h2>
-        <div class="group">
+        <div
+          class=${classMap({
+            group: true,
+            "with-options": optionPacks(PACKS, this.enabledPacks.value).length > 0,
+          })}
+        >
           <button
             type="button"
             class="ghost icon"
@@ -2071,6 +2092,23 @@ export class ForgeRecipe extends LitElement {
                 </button>`
               : nothing
           }
+          ${optionPacks(PACKS, this.enabledPacks.value).map((pack) => {
+            const changed = changedKeys(recipe, pack).length;
+            return html`<button
+              type="button"
+              class="ghost"
+              data-options=${pack.id}
+              aria-expanded=${this.openOptions === pack.id ? "true" : "false"}
+              aria-controls="pipeline-options-${pack.id}"
+              aria-label=${optionsButtonName(pack.name, changed)}
+              title="${pack.name} options of this pipeline"
+              @click=${() => (this.openOptions = this.openOptions === pack.id ? null : pack.id)}
+            >
+              ${pack.name}${
+                changed > 0 ? html`<span class="pill changed">${changed} changed</span>` : nothing
+              }
+            </button>`;
+          })}
           <forge-menu
             label="Add block"
             .items=${this.blockItems()}
@@ -2081,7 +2119,19 @@ export class ForgeRecipe extends LitElement {
           </forge-menu>
         </div>
       </header>
-      <forge-pack-banner></forge-pack-banner>
+      ${optionPacks(PACKS, this.enabledPacks.value).map(
+        (pack) =>
+          html`<forge-pipeline-options
+            id="pipeline-options-${pack.id}"
+            data-pack=${pack.id}
+            ?hidden=${this.openOptions !== pack.id}
+            @keydown=${this.onHistoryKey}
+            @forge-options-close=${() => this.closeOptions(pack.id)}
+          ></forge-pipeline-options>`,
+      )}
+      <forge-pack-banner
+        @forge-options-removed=${() => void this.updateComplete.then(() => this.focusPrimary())}
+      ></forge-pack-banner>
       ${this.compact.value ? nothing : this.renderViewTabs()}
       <div
         class="pane-body"

@@ -21,9 +21,10 @@ import { validateRecipe } from "@forge/recipe";
 import type { EncodingName } from "@forge/lang";
 import { inferEol } from "../io/codec.js";
 import { INITIAL_PACKS, packOptions, recipeCatalogue } from "../packs/view.js";
-import type { Recipe, SlotName, Step } from "@forge/recipe";
+import type { OptionValue, Recipe, SlotName, Step } from "@forge/recipe";
 import { DEFAULT_LAYOUT, clamp, loadLayout, saveLayout } from "./layout.js";
 import type { LayoutState } from "./layout.js";
+import { removeRecipeOptions, setRecipeOption } from "./option-ops.js";
 import * as ops from "./recipe-ops.js";
 import type { ListPath, StepPath } from "./recipe-ops.js";
 import * as slots from "./slot-ops.js";
@@ -210,6 +211,15 @@ export function createActions(store: AppStore, persist = true) {
       const rest: Record<string, unknown> = { ...s };
       delete rest.name;
       commit((trimmed === "" ? rest : { ...rest, name: trimmed }) as unknown as Recipe);
+    },
+    /** Set one pipeline option (RECIPES.md section 3.1). Its declared default takes the key out again. */
+    setOption(key: string, value: OptionValue): void {
+      const decl = get().packs.index?.optionDecls?.find((o) => o.key === key);
+      commit(setRecipeOption(get().recipe, key, value, decl?.default));
+    },
+    /** Take these options out of the pipeline (back to their defaults), as one history entry. */
+    resetOptions(keys: readonly string[]): void {
+      commit(removeRecipeOptions(get().recipe, keys));
     },
     /** Append or insert an op step; returns the new step's path. */
     addOp(op: string, at: { listPath?: ListPath; index?: number } = {}): StepPath {

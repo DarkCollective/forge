@@ -34,6 +34,7 @@ import { customElement, state } from "lit/decorators.js";
 import { bakeController } from "../bake/service.js";
 import { describeIssue } from "../params/issues.js";
 import { loadTextViews, textViewPacks } from "../packs/text-views.js";
+import { recipeCatalogue } from "../packs/view.js";
 import type { LoadedTextView } from "../packs/text-views.js";
 import type { TextViewResult } from "../packs/page-types.js";
 
@@ -423,7 +424,7 @@ ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>`;
     if (c.status !== "ready") {
       return html`<p class="muted">The operation catalogue is not loaded yet.</p>`;
     }
-    const text = `${JSON.stringify(canonicalRecipe(this.recipe.value, c.catalogue), null, 2)}\n`;
+    const text = `${JSON.stringify(canonicalRecipe(this.recipe.value, recipeCatalogue(store.get()) ?? c.catalogue), null, 2)}\n`;
     const lines = text.split("\n");
     if (lines.at(-1) === "") lines.pop();
     return html`<div class="toolbar">
@@ -445,7 +446,10 @@ ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>
     if (c.status !== "ready") {
       return html`<p class="muted">The operation catalogue is not loaded yet.</p>`;
     }
-    const outcome: CompileOutcome = compileRecipe(this.recipe.value, c.catalogue);
+    const outcome: CompileOutcome = compileRecipe(
+      this.recipe.value,
+      recipeCatalogue(store.get()) ?? c.catalogue,
+    );
     if (!outcome.ok) {
       return html`<p>The pipeline cannot be shown as FL until these problems are fixed.</p>
         <ul class="problems">
