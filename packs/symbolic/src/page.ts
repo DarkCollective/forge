@@ -16,12 +16,13 @@
 
 /*
  * The page entry of the symbolic pack (PACKS.md section 4.5). `sym` has a viewer, the 2-D layout of the expression with its
- * text under it (M4.6, M6.1); `symlib` has none yet and shows its text form.
+ * text under it (M4.6, M6.1), and the parameter helper of `ext{sym}` (M6.3); `symlib` has neither and shows its text form.
  */
 
 import { createSymViewer } from "./kinds/sym/view.js";
+import { createSymHelper } from "./ui/helper.js";
 
-/** What a pack's page entry default-exports; the factories are typed by the work package that adds a viewer. */
+/** What a pack's page entry default-exports; the factories' types are the viewer's and the helper's own. */
 export interface PagePack {
   readonly packApi: number;
   readonly viewers: Readonly<Record<string, () => { readonly kind: string }>>;
@@ -31,7 +32,7 @@ export interface PagePack {
 const pack: PagePack = {
   packApi: 1,
   viewers: { sym: createSymViewer },
-  helpers: {},
+  helpers: { sym: createSymHelper },
 };
 
 export default pack;

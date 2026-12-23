@@ -145,9 +145,16 @@ describe("the manifest (PACKS.md section 2.4)", () => {
     ]);
   });
 
-  test("the kinds carry their literal tag; sym has a viewer, neither has a helper", () => {
+  test("the kinds carry their literal tag; sym has a viewer and a helper, symlib neither", () => {
     expect(manifestJson.kinds).toEqual([
-      { name: "sym", label: "algebraic expression", viewer: true, paramHelper: false, tag: "sym" },
+      {
+        name: "sym",
+        label: "algebraic expression",
+        viewer: true,
+        paramHelper: true,
+        parser: "src/kinds/sym/shape.ts",
+        tag: "sym",
+      },
       { name: "symlib", label: "rule library", viewer: false, paramHelper: false, tag: "symlib" },
     ]);
   });
