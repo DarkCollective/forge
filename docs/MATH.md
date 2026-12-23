@@ -780,6 +780,8 @@ TOOLKIT §5.3.1 says shared vocabularies are untrusted FL: no primitives, no kin
 
 First-party topic packs are written to the same profile so that the proof pack of M5.4 is representative: a lint rule in the pack build (WP M5.0) refuses a primitive, a kind or a capability in a topic pack (MD5).
 
+**What `internal` means (as built).** The kernel vocabularies a topic pack needs (`rat`, `cplx`, `matrix`, `math`, `qty`, `unitlib`, `sym`, `symlib`, `symlayout`) are marked `internal` in their manifests. The "public words" of point 2 are the words of these vocabularies that are not private (no leading `_`). `internal` only keeps a vocabulary out of the op catalogue: its words are not ops, and a pipeline step that names one is refused. It is not access control. FL calls them as usual, in a pack or in an untrusted unit, as the proof pack does (`rat:*`, `math:*`, `symlib:*`, `sym:*`; §8.2).
+
 ---
 
 ## 8. Topic packs
@@ -799,7 +801,39 @@ Each topic pack is FL only, has a manifest with `requires.packs`, a vocabulary o
 
 **Profile of a topic pack** (checked by a build rule): no `src/prims`, no `kinds`, no `capabilities.effects`, no `externalCode`, no `paramHelper`; vocabularies only; `requires.packs` limited to kernel packs and other topic packs. A pack that needs more is first-party and goes through the kernel list (MD5). Work package M5.0 built this check: `packs:gen` fails with `topic-profile` (PACKS.md §2.4) for any pack whose `requires` closure holds `math`, `qty` or `symbolic`, other than the first-party kind owners, when it breaks the profile (a page entry and `capabilities.csp` are refused too, as more than vocabularies).
 
+**Known gap.** `topic-profile` finds primitives by the files under `src/prims/`. A primitive defined inline in the pack's `src/worker.ts` (with `definePrimitive`, in `registerKinds` or in the provider) is not detected; review of `src/worker.ts` covers it for now.
+
 **Excluded from the first wave**: graph theory, lattices, signal processing (FFT), special-function libraries beyond the statistics need. They fit the same model and wait for owner priority.
+
+### 8.1 As built (M5)
+
+The eight packs live in `DarkCollective/forge-packs`, each FL only, channel `internal`, with a vocabulary of its name, vectors, one Guide and a budget. Where this differs from the table above: `finance` requires `math` and `symbolic`; `solving` requires `math` and `symbolic`; `constants` requires `math` and `qty`; `eqlib` requires `math`, `qty`, `symbolic`, `solving` and `constants`; `statistics` requires `math` only and computes its special functions in FL (no `fn` entries).
+
+| Pack | Ops | What it refuses, and its limits |
+|---|---|---|
+| `calculus` | `derivative`, `taylor`, `summation`, `antiderivative`, `definite-integral`, `numeric-integral`; words on expressions and the rule library `calculus:lib` | trig and inverse trig of the variable in `math.angle` `deg`; no closed form is `E_RANGE`; an antiderivative is differentiated back before it is returned; `definite-integral` is exact only when the integrand is shown continuous on the interval (`1/x` from -1 to 1 is refused); no infinite limits; a sum without a closed form needs integer bounds at most 1000 apart; `numeric-integral` gives up after 200 intervals and its error estimate is not a bound |
+| `solving` | `isolate`, `quadratic`, `polynomial`, `roots`, `root`, `linear` | a form that cannot be inverted (`x^(3/2)=c` is not isolated, in either mode); `polynomial` takes degree at most 32, does not search coefficients over 10^10, and in exact mode refuses a factor it cannot write exactly, with no partial list; periodic equations give principal solutions and a line naming the rest; `linear` at most 32 equations and 16 unknowns |
+| `statistics` | `count`, `total`, `mean`, `median`, `mode`, `minimum`, `maximum`, `data-range`, `quantile`, `variance`, `standard-deviation`, `frequencies`, `summary`, `covariance`, `correlation`, `regression`, `residuals`, `polynomial-fit`, `multiple-regression`, `normal`, `student-t`, `chi-square`, `binomial`, `poisson`, `mean-interval`, `proportion-interval` | a result with no exact form (most roots and distribution values) needs `approx`; `binomial` is exact for a fraction `p` and at most 1000 trials; `polynomial-fit` degree 1 to 8; at most 8 explanatory variables |
+| `finance` | `present-value`, `future-value`, `payment`, `number-of-periods`, `rate-per-period`, `effective-rate`, `nominal-rate`, `compound`, `simple-interest`, `net-present-value`, `internal-rate`, `amortisation`, `amortisation-totals`, `percent-change`, `break-even` | rates above -100%; at most 1200 periods (600 in a schedule) and 600 cash flows; several rates are all listed, and with more than one sign change only up to 30 periods (31 flows); a calculation aid, not advice |
+| `numtheory` | `primality`, `next-prime`, `prev-prime`, `factor`, `divisors`, `divisor-count`, `divisor-sum`, `totient`, `carmichael`, `mobius`, `crt`, `diophantine`, `order`, `primitive-root`, `jacobi`, `sqrt-mod`, `continued-fraction`, `sqrt-continued-fraction`, `convergents`, `best-approximation`, `pell` | primality is proven below about 3.3e24, above it "probable prime"; `primality` takes 1000 digits, `next-prime` and `prev-prime` 300, most others 100; factoring has a step limit (factors of up to 10 or 11 digits are usually found) and never shows a composite as a prime |
+| `fields` | `gfp`, `gfp-calc`, `gfpn`, `gfpn-field`, `gfpn-order`, `gfpn-table`, `poly`, `poly-divmod`, `poly-gcd`, `poly-irreducible`, `poly-roots`, `ec-check`, `ec-add`, `ec-double`, `ec-negate`, `ec-multiply`, `ec-order`, `ec-count`, `ec-points` | for study only, not constant time; GF(p^n) has `n` from 2 to 16 and `n` times the bits of `p` at most 64; tables up to 64 elements; polynomials up to degree 64 (irreducibility 32); curves need a prime above 3 of at most 521 bits |
+| `constants` | `describe`, `value`, `group`, `search`; the unit library `constants:lib` (110 constants in 9 groups) | an unknown or empty name or group; a value that is not whole is printed as the nearest decimal |
+| `eqlib` | `list`, `search`, `show`, `solve`, `evaluate` (100 equations in 9 topics) | `solve` refuses what `solving:isolate` cannot invert; `evaluate` needs units on values, prints decimals and gives principal angles only |
+
+### 8.2 What the proof pack showed (M5.4)
+
+`finance` is one FL file that loads unchanged as a pack and as an untrusted unit. Writing it showed the gaps below in the kernel words. "Candidate" marks those that look worth a kernel follow-up package; none is decided.
+
+| Finding | Candidate |
+|---|---|
+| `sym:eval` reads only the `fn` section of the base library. A pack's own `fn` entries are not expanded until they are put into the environment with `sym:define` (`finance:with-functions` does this) | yes |
+| `symlib:rules` returns parameter names as `?r`, and `sym:define` wants plain names, so the pack strips the `?` from names and body | yes |
+| The words a third-party author needs are in `internal` vocabularies (§7.6) | no, documentation |
+| No public word reads a decimal such as `0.1` from text exactly (an `ext{rat}` slot reads `1/3` but not `0.1`; `str>num` and `sym:parse` give a `num`), prints a fraction as a decimal (`value:to-text` refuses a `rat`), or rounds to a number of places (`round` gives an integer, halves away from zero). `statistics` and `finance` each wrote their own reader and writer, `finance` its own rounding | yes |
+| No public integer square root (`arith`, `statistics` and `solving` have private copies, `numtheory` one in an internal vocabulary). The extended gcd is public only as the text op `arith:ext-gcd`, not as a word on integers | yes |
+| No word converts a `num` to a fraction. No `log1p`, `lgamma` or `erf` in the kernel (`statistics` has its own, in its internal `statspecial`). `sort` refuses a list that mixes `int` and `rat`, and since a whole fraction is an `int`, a list of exact numbers often does | yes |
+| A test vector has no options field, so `approx` cases are tested in vitest (vectors can only expect the refusal) | yes (test format, not a kernel word) |
+| A quantity text (`2[eV]`) cannot be read with a chosen unit library in one step: `qty:make-with` takes the number and the unit text apart, so `eqlib` splits the text itself | yes |
 
 ---
 
@@ -950,16 +984,16 @@ M2.0 writes the manifest with **all** kinds, vocabularies and the `calc` ops dec
 
 | WP | Deliverable | Owns | Depends on | Agent | Done when |
 |---|---|---|---|---|---|
-| M5.0 | Topic-pack profile: the build rule of §8 (no prims, kinds, capabilities), a template pack, the guide template | the pack-build check in `packages/packs/src/gen/*` (owner-approved), `docs/PACKS.md` §2.4 row | Gate M4 | So | a topic pack with a primitive fails the build |
-| M5.1 | `calculus`: derivative rules (`d`), Taylor, sum, antiderivative (`int` rules and strategy words), definite integral, numeric integral | `forge-packs: packs/calculus/*` | M5.0 | So | table vectors; derivative against central difference; antiderivative differentiates back; GK15 accuracy |
-| M5.2 | `solving`: isolate, polynomial roots, numeric roots, small linear systems | `packs/solving/*` | M5.0 | So | every returned root checked by substitution; no silent wrong answers; side conditions per MD9 |
-| M5.3 | `statistics`: descriptive, regression, distributions, intervals | `packs/statistics/*` | M5.0 | So | exact results over `rat`; distribution tables against standard published values |
-| M5.4 | **Proof pack under third-party rules**: `finance` written as a single untrusted `user`-style unit with no manifest privileges (no primitive, kind, capability), using only public kernel words and returning a library value; run under `UNTRUSTED_LIMITS` | `packs/finance/*` (kept as a plain `.fth` file, plus the pack wrapper for first-party shipping) | M5.0 | So | the same source loads as an untrusted unit and as a pack; its vectors pass under `UNTRUSTED_LIMITS`; it composes with `calculus:lib` through `symlib:merge` in a test |
-| M5.5 | `numtheory` | `packs/numtheory/*` | M5.0 | So | vectors against standard values |
-| M5.6 | `constants` and `eqlib` data packs | `packs/constants/*`, `packs/eqlib/*` | M3.4, M4 | Ha | each value and equation has a source line; no HP tables |
-| M5.7 | `fields` (GF(p), GF(p^n), elliptic curves) | `packs/fields/*` | M5.0 | So | group-law and field-axiom property tests |
-| M5.8 | Guides, one per pack, and examples | `packs/*/guides/*`, `packs/*/examples/*` | M5.1 to M5.7 | Ha | the guide checks of PACKS.md §3.7 pass |
-| M5.9 | Library pins: record the content hash of every shipped `symlib` and `unitlib` in a test | `forge-packs: test/library-hashes.test.ts` | M5.1 to M5.6 | Ha | a library change without an updated hash fails |
+| M5.0 | Topic-pack profile: the build rule of §8 (no prims, kinds, capabilities), a template pack, the guide template | the pack-build check in `packages/packs/src/gen/*` (owner-approved), `docs/PACKS.md` §2.4 row | Gate M4 | So | a topic pack with a primitive fails the build **As built:** `templates/topic-pack/` in forge-packs; the check has the gap named in §8. |
+| M5.1 | `calculus`: derivative rules (`d`), Taylor, sum, antiderivative (`int` rules and strategy words), definite integral, numeric integral | `forge-packs: packs/calculus/*` | M5.0 | So | table vectors; derivative against central difference; antiderivative differentiates back; GK15 accuracy **As built:** §8.1; `definite-integral` and `numeric-integral` are separate ops. |
+| M5.2 | `solving`: isolate, polynomial roots, numeric roots, small linear systems | `packs/solving/*` | M5.0 | So | every returned root checked by substitution; no silent wrong answers; side conditions per MD9 **As built:** §8.1. |
+| M5.3 | `statistics`: descriptive, regression, distributions, intervals | `packs/statistics/*` | M5.0 | So | exact results over `rat`; distribution tables against standard published values **As built:** §8.1; special functions are FL, and the pack needs `math` only. |
+| M5.4 | **Proof pack under third-party rules**: `finance` written as a single untrusted `user`-style unit with no manifest privileges (no primitive, kind, capability), using only public kernel words and returning a library value; run under `UNTRUSTED_LIMITS` | `packs/finance/*` (kept as a plain `.fth` file, plus the pack wrapper for first-party shipping) | M5.0 | So | the same source loads as an untrusted unit and as a pack; its vectors pass under `UNTRUSTED_LIMITS`; it composes with `calculus:lib` through `symlib:merge` in a test **As built:** one file, `vocab/finance.fth`; every vector gives the same answer as a pack and as an untrusted unit; §8.2. |
+| M5.5 | `numtheory` | `packs/numtheory/*` | M5.0 | So | vectors against standard values **As built:** §8.1. |
+| M5.6 | `constants` and `eqlib` data packs | `packs/constants/*`, `packs/eqlib/*` | M3.4, M4 | Ha | each value and equation has a source line; no HP tables **As built:** §8.1. |
+| M5.7 | `fields` (GF(p), GF(p^n), elliptic curves) | `packs/fields/*` | M5.0 | So | group-law and field-axiom property tests **As built:** §8.1. |
+| M5.8 | Guides, one per pack, and examples | `packs/*/guides/*`, `packs/*/examples/*` | M5.1 to M5.7 | Ha | the guide checks of PACKS.md §3.7 pass **As built:** one Guide in each of the eight packs. |
+| M5.9 | Library pins: record the content hash of every shipped `symlib` and `unitlib` in a test | `forge-packs: test/library-hashes.test.ts` | M5.1 to M5.6 | Ha | a library change without an updated hash fails **As built:** each pack pins its own libraries in `test/library-hash.test.ts` (forge-packs has no test runner of its own, so there is no single file): `calculus:lib` and the private `calculus:_shapes`, `constants:lib`, `finance:lib`, and here `symlib:base`, `unitlib:base` and `unitlib:constants`. Each file says how to update a pin on purpose. |
 
 M5.1 to M5.3 and M5.5 to M5.7 are disjoint and run in parallel. **Gate M5.** All topic packs enable in the pack manager and each load closure is correct; the proof pack passes untrusted; `npm run size` per pack is within budget.
 
@@ -1093,11 +1127,15 @@ Principal values for `sqrt`, `ln`, `pow`, `asin`, `acos`, `atan` and the hyperbo
 
 **Decided (owner, 2026-12-22): a solution carries its conditions (as recommended).** A solution is a record `{ value, conditions }`; `conditions` is a possibly empty list of `sym` predicates (for example a nonzero divisor); the text op prints them after the solution; nothing is dropped silently. The `sym` grammar has no "not equal" or "in range" operator, so a predicate is written as a call node that no evaluator applies (`neq(a,0)`, `principal_sqrt(r)`), which needs no kernel change.
 
+**As applied in M5.** `solving` returns each solution with its conditions and prints them after `if` (`x = b*a^-1  if a != 0`); `eqlib:solve` adds the conditions under which the equation holds.
+
 `isolate` and the solvers divide by expressions and invert functions (`t = (v - u)/a` needs `a` not equal to 0; `x = ±sqrt(y)` over the reals needs `y` at least 0). The proposal as decided: a solution list entry is a record `{ value, conditions }` where `conditions` is a (possibly empty) list of `sym` predicates, and the text op prints them after the solution; nothing is dropped silently ("never a silent wrong answer", SYMBOLIC.md §1). Carried from SYMBOLIC.md Q11.
 
 ### MD10. Exact mode when there is no exact result
 
 **Decided (owner, 2026-12-22): A (as recommended).** In `math.mode` `exact` a result with no exact form is `E_RANGE` with a hint to use `approx`; in `approx` it is a `num`. Never silently inexact.
+
+**As applied in M5.** `calculus`, `solving`, `statistics` and `finance` refuse with `E_RANGE` and a hint in exact mode and give a decimal in `approx`. `finance` keeps the policy in one word (`_inexact`) and marks its decimals with `~`. Ops that are numeric by purpose give decimals in either mode (`solving:roots` and `root`, `calculus:numeric-integral`, `eqlib:evaluate`, the display in `constants`).
 
 - **A. `E_RANGE` with a hint, in `exact` mode; `num` in `approx` (recommended).** Never silently inexact (§5.5).
 - B. Return `num` and record the implicit conversion in the run's coercions. Convenient; hides loss of exactness.
