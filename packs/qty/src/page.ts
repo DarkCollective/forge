@@ -19,6 +19,8 @@
  * (a quantity viewer, if wanted, is later work).
  */
 
+import { createQtyHelper } from "./page/helpers/qty.js";
+
 /** What a pack's page entry default-exports; the factories are typed by the work package that adds a viewer. */
 export interface PagePack {
   readonly packApi: number;
@@ -29,7 +31,7 @@ export interface PagePack {
 const pack: PagePack = {
   packApi: 1,
   viewers: {},
-  helpers: {},
+  helpers: { qty: createQtyHelper },
 };
 
 export default pack;

@@ -131,9 +131,16 @@ describe("the manifest (PACKS.md section 2.4)", () => {
     ]);
   });
 
-  test("the kinds carry their literal tag, and no viewer or helper", () => {
+  test("the kinds carry their literal tag, qty has a helper and neither a viewer", () => {
     expect(manifestJson.kinds).toEqual([
-      { name: "qty", label: "quantity", viewer: false, paramHelper: false, tag: "qty" },
+      {
+        name: "qty",
+        label: "quantity",
+        viewer: false,
+        paramHelper: true,
+        parser: "src/kinds/qty/shape.ts",
+        tag: "qty",
+      },
       {
         name: "unitlib",
         label: "unit library",

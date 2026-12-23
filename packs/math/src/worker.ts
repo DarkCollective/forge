@@ -27,6 +27,7 @@ import type { PrimitiveModule, WorkerPack } from "@forge/ops";
 import { cplxKind, cplxTag } from "./kinds/cplx/kind.js";
 import { matrixKind, matrixTag } from "./kinds/matrix/kind.js";
 import { ratKind, ratTag } from "./kinds/rat/kind.js";
+import { checkText } from "./ui/check.js";
 
 const pack: WorkerPack = {
   packApi: 1,
@@ -50,6 +51,12 @@ const pack: WorkerPack = {
     registerLiteralTag(ratTag);
     registerLiteralTag(cplxTag);
     registerLiteralTag(matrixTag);
+  },
+  activate(host) {
+    // Tier 2 of the parameter fields (UI-TOOLKIT.md section 3.5).
+    for (const kind of [ratKind, cplxKind, matrixKind] as ExtKind<unknown>[]) {
+      host.onExtCheck?.(kind.kind, (request) => checkText(kind, request.text));
+    }
   },
 };
 

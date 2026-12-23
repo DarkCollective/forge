@@ -26,6 +26,7 @@ import type { ExtKind } from "@forge/lang";
 import type { PrimitiveModule, WorkerPack } from "@forge/ops";
 import { qtyKind, qtyTag } from "./kinds/qty/kind.js";
 import { unitlibKind, unitlibTag } from "./kinds/unitlib/kind.js";
+import { checkText } from "./ui/check.js";
 
 const pack: WorkerPack = {
   packApi: 1,
@@ -46,6 +47,10 @@ const pack: WorkerPack = {
     register(unitlibKind as ExtKind<unknown>);
     registerLiteralTag(qtyTag);
     registerLiteralTag(unitlibTag);
+  },
+  activate(host) {
+    // Tier 2 of the parameter field (UI-TOOLKIT.md section 3.5).
+    host.onExtCheck?.("qty", (request) => checkText(qtyKind as ExtKind<unknown>, request.text));
   },
 };
 

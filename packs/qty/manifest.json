@@ -15,7 +15,14 @@
     { "name": "quantity" }
   ],
   "kinds": [
-    { "name": "qty", "label": "quantity", "viewer": false, "paramHelper": false, "tag": "qty" },
+    {
+      "name": "qty",
+      "label": "quantity",
+      "viewer": false,
+      "paramHelper": true,
+      "parser": "src/kinds/qty/shape.ts",
+      "tag": "qty"
+    },
     {
       "name": "unitlib",
       "label": "unit library",
