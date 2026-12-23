@@ -63,6 +63,7 @@ import type {
   LambdaNode,
   MulNode,
   PowNode,
+  RuleEntry,
   SymNode,
   ValNode,
   VarNode,
@@ -151,6 +152,12 @@ export interface Env {
   /** True only while a symlib rule is read: a name that starts with `?` is then a pattern variable. */
   readonly allowPattern: boolean;
   readonly meter: Meter;
+  /**
+   * Set when `math.angle` is `deg`, holding the base library's rules (the objects, so a user's rule of the same text is
+   * not one of them): those rules, `collect` and `expand` must then leave what a trigonometric argument means as it was
+   * (`namesPi`). A user's own rules are not checked.
+   */
+  readonly degrees?: ReadonlySet<RuleEntry>;
 }
 
 export function makeEnv(
@@ -728,4 +735,59 @@ export function canonicalise(env: Env, root: SymNode): SymNode {
   }
   env.meter.flush();
   return result as SymNode;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Angles written with pi (math.angle deg)
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const TRIG_FNS: ReadonlySet<string> = new Set(["sin", "cos", "tan"]);
+
+/**
+ * The operands through which `pi` still names the angle: all of a sum or a product, the base of a power, the argument of
+ * `abs` or `sqrt`. The result of any other function is a plain number (or an angle in the unit of `math.angle`).
+ */
+export function angleKids(n: SymNode): readonly SymNode[] {
+  switch (n.t) {
+    case "add":
+    case "mul":
+      return n.args;
+    case "pow":
+      return n.args.slice(0, 1);
+    case "fn":
+      return n.name === "abs" || n.name === "sqrt" ? n.args : [];
+    default:
+      return [];
+  }
+}
+
+/** True when the argument of a trigonometric function is written with `pi`, and so is in radians. Iterative. */
+export function namesPi(root: SymNode): boolean {
+  const stack: SymNode[] = [root];
+  while (stack.length > 0) {
+    const n = stack.pop() as SymNode;
+    if (n.t === "const" && n.name === "pi") return true;
+    for (const a of angleKids(n)) stack.push(a);
+  }
+  return false;
+}
+
+/**
+ * True when two trees have the same variables in the positions where `pi` names an angle. A variable can be bound to an
+ * expression with `pi`, so inside a trigonometric argument a rewrite must not add or remove one. Iterative.
+ */
+export function sameAngleVars(a: SymNode, b: SymNode): boolean {
+  const names = (root: SymNode): Set<string> => {
+    const out = new Set<string>();
+    const stack: SymNode[] = [root];
+    while (stack.length > 0) {
+      const n = stack.pop() as SymNode;
+      if (n.t === "var") out.add(n.name);
+      for (const k of angleKids(n)) stack.push(k);
+    }
+    return out;
+  };
+  const x = names(a);
+  const y = names(b);
+  return x.size === y.size && [...x].every((v) => y.has(v));
 }

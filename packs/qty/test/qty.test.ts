@@ -465,7 +465,16 @@ describe("converting", () => {
     expect((await failure('qty"2[m]" sin')).code).toBe("E_UNITS");
     expect((await failure('qty"2[m]" cos')).detail.dimension).toEqual({ left: "L", right: "1" });
     expect((await failure('qty"2[rad]" asin')).code).toBe("E_TYPE");
-    // atan2 of two lengths: a plain number, in the unit math.angle says for exact values
+    // atan2 of two lengths: a plain number, in the unit math.angle says, for exact and float values alike
+    for (const [y, x] of [
+      ["1.0[m]", "1.0[m]"],
+      ["1.0[m]", "1[m]"],
+      ["1[m]", "100.0[cm]"],
+    ]) {
+      const src = `qty"${y}" qty"${x}" atan2`;
+      expect(await text(src, { "math.angle": "deg" }), src).toBe("num:45");
+    }
+    expect(await text('qty"1.0[m]" qty"1.0[m]" atan2')).toBe(`num:${Math.PI / 4}`);
     expect(await text('qty"1[m]" qty"100[cm]" atan2', { "math.angle": "deg" })).toBe("int:45");
     expect((await failure('qty"1[m]" qty"1[s]" atan2')).code).toBe("E_UNITS");
   });

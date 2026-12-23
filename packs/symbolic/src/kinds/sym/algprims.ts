@@ -75,12 +75,25 @@ function rootOf(env: Env, x: Value, ctx: PrimitiveContext): SymNode {
   return liftValue(env, x);
 }
 
+let baseRules: ReadonlySet<RuleEntry> | undefined;
+
+/** The environment of a rule operation: in `deg` mode the base library's rules are checked (`Env.degrees`). */
+export function angleEnv(env: Env, ctx: PrimitiveContext): Env {
+  if (ctx.option("math.angle") !== "deg") return env;
+  baseRules ??= new Set(
+    baseLibrary().sections.flatMap((s) =>
+      s.entries.filter((e): e is RuleEntry => e.kind === "rule"),
+    ),
+  );
+  return { ...env, degrees: baseRules };
+}
+
 /** Runs `body` with the environment of the call and flushes the meter whatever happens. */
 function run<T>(ctx: PrimitiveContext, body: (env: Env) => T): T {
   const env = envFor(ctx);
   try {
     ctx.charge(1);
-    return body(env);
+    return body(angleEnv(env, ctx));
   } finally {
     env.meter.flush();
   }

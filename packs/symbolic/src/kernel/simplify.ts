@@ -43,6 +43,7 @@
 import { ForgeError } from "@forge/lang";
 import type { Value } from "@forge/lang";
 import {
+  TRIG_FNS,
   expandParts,
   equalNodes,
   limitError,
@@ -53,6 +54,8 @@ import {
   mkMul,
   mkPow,
   mkVal,
+  namesPi,
+  sameAngleVars,
 } from "./canon.js";
 import type { Env } from "./canon.js";
 import { printNode } from "./print.js";
@@ -95,6 +98,19 @@ function kids(n: SymNode): readonly SymNode[] {
   }
 }
 
+/**
+ * The function node with new arguments, or the node as it was where `deg` mode is on and the change would alter the unit
+ * of a trigonometric argument (`pi-pi+30` collects to `30`, which is degrees and not radians; `x-x+30` too, when `x` is later bound to `pi/5`).
+ */
+function mkFnKeeping(env: Env, n: SymNode & { t: "fn" }, args: readonly SymNode[]): SymNode {
+  if (env.degrees !== undefined && TRIG_FNS.has(n.name)) {
+    const was = n.args[0] as SymNode;
+    const now = args[0] as SymNode;
+    if (namesPi(was) !== namesPi(now) || !sameAngleVars(was, now)) return n;
+  }
+  return mkFn(env, n.name, args);
+}
+
 /** The node rebuilt through the canonical constructors from its (already transformed) children. */
 function rebuild(env: Env, n: SymNode, out: readonly SymNode[]): SymNode {
   switch (n.t) {
@@ -105,7 +121,7 @@ function rebuild(env: Env, n: SymNode, out: readonly SymNode[]): SymNode {
     case "pow":
       return mkPow(env, out[0] as SymNode, out[1] as SymNode);
     case "fn":
-      return mkFn(env, n.name, out);
+      return mkFnKeeping(env, n, out);
     case "eq":
       return mkEq(env, out[0] as SymNode, out[1] as SymNode);
     case "lambda":
@@ -527,9 +543,9 @@ function buildTerms(env: Env, root: SymNode): readonly SymNode[] {
       }
       case "fn":
         terms = [
-          mkFn(
+          mkFnKeeping(
             env,
-            n.name,
+            n,
             lists.map((l) => foldTerms(env, l)),
           ),
         ];

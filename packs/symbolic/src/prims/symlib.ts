@@ -49,6 +49,7 @@ import type {
 } from "../kernel/types.js";
 import { baseLibrary } from "../kinds/symlib/base.js";
 import { symlibKind } from "../kinds/symlib/kind.js";
+import { angleEnv } from "../kinds/sym/algprims.js";
 import { mergeSymlib } from "../kinds/symlib/merge.js";
 import {
   defaultOps,
@@ -146,7 +147,7 @@ function rewriter(
       try {
         const root = operand(e, ctx, env);
         const rules = rulesOf(library, section, `symlib:${name}`);
-        return symValue(payloadOf(run(env, rules, root)));
+        return symValue(payloadOf(run(angleEnv(env, ctx), rules, root)));
       } finally {
         env.meter.flush();
       }

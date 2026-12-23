@@ -41,7 +41,20 @@
  * the environment per `CHARGE`: one step per goal and per candidate, one per rule tried, one per rule applied.
  */
 import { ForgeError } from "@forge/lang";
-import { cpCompare, equalNodes, mkAdd, mkEq, mkFn, mkLambda, mkMul, mkPow } from "./canon.js";
+import {
+  TRIG_FNS,
+  cpCompare,
+  equalNodes,
+  mkAdd,
+  mkEq,
+  mkFn,
+  mkLambda,
+  mkMul,
+  mkPow,
+  namesPi,
+  angleKids,
+  sameAngleVars,
+} from "./canon.js";
 import type { Env } from "./canon.js";
 import { printNode } from "./print.js";
 import { CHARGE, CYCLE_WINDOW, MAX_MATCHES, MAX_REWRITE_PASSES, WHERE } from "./types.js";
@@ -801,11 +814,38 @@ export class CompiledRules {
 }
 
 /**
+ * Whether a rule of the base library keeps the value of `node` in `deg` mode. An argument that names `pi` is read as
+ * radians and any other as degrees, so the rewrite must not change whether its node names `pi` (`asin(1) -> pi/2` would
+ * make a number an angle in radians); and a shift by `pi` (`sin(u+pi) -> -sin(u)`) holds only where `u` names `pi` too.
+ */
+function keepsAngles(
+  rule: RuleEntry,
+  bindings: Bindings,
+  node: SymNode,
+  out: SymNode,
+  inAngle: boolean,
+): boolean {
+  if (namesPi(node) !== namesPi(out)) return false;
+  // inside an argument a variable must not come or go: it may later be bound to an expression with `pi`
+  if (inAngle && !sameAngleVars(node, out)) return false;
+  const lhs = rule.lhs;
+  if (lhs.t !== "fn" || !TRIG_FNS.has(lhs.name)) return true;
+  const arg = lhs.args[0] as SymNode;
+  if (arg.t !== "add" || !namesPi(arg)) return true;
+  return arg.args.every((a) => !isPattern(a) || namesPi(bindings.get(a.name) as SymNode));
+}
+
+/**
  * Applies the first rule that matches the node (and whose condition holds) once, and returns the result; `undefined`
  * when none applies. A match of a subset of an `add` or `mul` keeps the left-over arguments: the result is the sum or the
  * product of the right side and them. Charged: one step per rule tried, one per match step, one per rule applied.
  */
-export function rewriteNode(env: Env, rules: CompiledRules, node: SymNode): SymNode | undefined {
+export function rewriteNode(
+  env: Env,
+  rules: CompiledRules,
+  node: SymNode,
+  inAngle = false,
+): SymNode | undefined {
   for (const i of rules.candidates(node)) {
     const rule = rules.rules[i] as RuleEntry;
     env.meter.add(CHARGE.ruleTry);
@@ -817,22 +857,36 @@ export function rewriteNode(env: Env, rules: CompiledRules, node: SymNode): SymN
       if (s.rest.length > 0) {
         out = node.t === "add" ? mkAdd(env, [out, ...s.rest]) : mkMul(env, [out, ...s.rest]);
       }
+      if (env.degrees?.has(rule) === true && !keepsAngles(rule, s.bindings, node, out, inAngle)) {
+        continue;
+      }
       return out;
     }
   }
   return undefined;
 }
 
+/** Whether `kid` of `parent` is (part of) a trigonometric argument, given that of the parent. */
+function isInAngle(parent: SymNode, inherited: boolean, kid: SymNode): boolean {
+  if (parent.t === "fn" && TRIG_FNS.has(parent.name)) return true;
+  if (!inherited) return false;
+  return parent.t === "add" || parent.t === "mul" || angleKids(parent)[0] === kid;
+}
+
 /** One pass over the tree: `down` tries the rules on a node before its children, `up` after them. */
 function pass(env: Env, rules: CompiledRules, root: SymNode, mode: "down" | "up"): SymNode {
   interface Frame {
     readonly node: SymNode;
+    /** Whether the node is (part of) the argument of a trigonometric function, where `pi` names the angle. */
+    readonly inAngle: boolean;
     visited: boolean;
     i: number;
     readonly out: SymNode[];
     changed: boolean;
   }
-  const stack: Frame[] = [{ node: root, visited: false, i: 0, out: [], changed: false }];
+  const stack: Frame[] = [
+    { node: root, inAngle: false, visited: false, i: 0, out: [], changed: false },
+  ];
   let result: SymNode | undefined;
   const deliver = (built: SymNode, from: SymNode): void => {
     const parent = stack[stack.length - 1];
@@ -848,7 +902,7 @@ function pass(env: Env, rules: CompiledRules, root: SymNode, mode: "down" | "up"
       f.visited = true;
       env.meter.add(CHARGE.nodeVisit);
       if (mode === "down") {
-        const r = rewriteNode(env, rules, f.node);
+        const r = rewriteNode(env, rules, f.node, f.inAngle);
         if (r !== undefined) {
           stack.pop();
           deliver(r, f.node);
@@ -858,13 +912,15 @@ function pass(env: Env, rules: CompiledRules, root: SymNode, mode: "down" | "up"
     }
     const ks = kids(f.node);
     if (f.i < ks.length) {
-      stack.push({ node: ks[f.i++] as SymNode, visited: false, i: 0, out: [], changed: false });
+      const kid = ks[f.i++] as SymNode;
+      const inAngle = isInAngle(f.node, f.inAngle, kid);
+      stack.push({ node: kid, inAngle, visited: false, i: 0, out: [], changed: false });
       continue;
     }
     stack.pop();
     let built = f.changed ? rebuild(env, f.node, f.out) : f.node;
     if (mode === "up") {
-      const r = rewriteNode(env, rules, built);
+      const r = rewriteNode(env, rules, built, f.inAngle);
       if (r !== undefined) built = r;
     }
     deliver(built, f.node);

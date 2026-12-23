@@ -43,8 +43,7 @@
  *    in a sum, a product, the base of a power, `abs` or `sqrt`, after variables and lambdas are replaced, not inside any
  *    other function) is wholly in radians, in the exact and the numeric pass: `sin(pi/6 + 1/10)` reads radians. The
  *    numeric pass keeps the symbol `pi` in such an argument while it has an unknown, so that a later substitution
- *    still reads radians. The rules that finish a library function (`sec`, ...) are not run on a tree whose angle mixes
- *    `pi` with other terms (`mixesPiInAngle`).
+ *    still reads radians. The rules that finish a library function (`sec`, ...) keep that meaning (`Env.degrees`).
  *  - `d`, `int` and `sum` are never evaluated (they are rewritten by the topic packs); their arguments are evaluated as
  *    any other, so a variable that is bound is replaced even where it is an index. Bind only names that are not indices.
  *  - A float anywhere makes the numbers it meets floats (`2.0*x` keeps its coefficient 2.0; `sin(0.5)` is a `num`).
@@ -58,6 +57,8 @@
 import { ForgeError } from "@forge/lang";
 import type { Value } from "@forge/lang";
 import {
+  TRIG_FNS,
+  angleKids,
   checkVarName,
   coerceError,
   expandParts,
@@ -69,6 +70,7 @@ import {
   mkMul,
   mkPow,
   mkVal,
+  namesPi,
 } from "./canon.js";
 import type { Env, NumOps } from "./canon.js";
 import {
@@ -231,61 +233,6 @@ function inverseTable(
     default:
       return undefined;
   }
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Angles written with pi
-// ---------------------------------------------------------------------------------------------------------------------
-
-const TRIG_FNS: ReadonlySet<string> = new Set(["sin", "cos", "tan"]);
-
-/**
- * The operands through which `pi` still names the angle: all of a sum or a product, the base of a power, the argument of
- * `abs` or `sqrt`. The result of any other function is a plain number (or an angle in the unit of `math.angle`).
- */
-function angleKids(n: SymNode): readonly SymNode[] {
-  switch (n.t) {
-    case "add":
-    case "mul":
-      return n.args;
-    case "pow":
-      return n.args.slice(0, 1);
-    case "fn":
-      return n.name === "abs" || n.name === "sqrt" ? n.args : [];
-    default:
-      return [];
-  }
-}
-
-/** True when the argument of a trigonometric function is written with `pi`, and so is in radians. Iterative. */
-function namesPi(root: SymNode): boolean {
-  const stack: SymNode[] = [root];
-  while (stack.length > 0) {
-    const n = stack.pop() as SymNode;
-    if (n.t === "const" && n.name === "pi") return true;
-    for (const a of angleKids(n)) stack.push(a);
-  }
-  return false;
-}
-
-/**
- * True when some trigonometric argument names `pi` without being a plain multiple of it (`30+pi`, `x*pi`). In `deg` mode
- * the period and shift identities of the rules do not hold for such a tree: `cos(u + pi) = -cos(u)` would leave `u` to
- * be read as degrees, where the whole argument was radians. Iterative.
- */
-export function mixesPiInAngle(svc: EvalServices, root: SymNode): boolean {
-  const stack: SymNode[] = [root];
-  while (stack.length > 0) {
-    const n = stack.pop() as SymNode;
-    if (n.t === "fn" && TRIG_FNS.has(n.name)) {
-      const a = n.args[0] as SymNode;
-      if (namesPi(a) && piMultiple(svc, a) === undefined) return true;
-    }
-    if (n.t === "add" || n.t === "mul" || n.t === "pow" || n.t === "fn" || n.t === "eq") {
-      for (const a of n.args) stack.push(a);
-    }
-  }
-  return false;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

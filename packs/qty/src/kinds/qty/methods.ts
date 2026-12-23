@@ -38,7 +38,7 @@
  *  - An offset unit (degC, degF) in any operand is `E_TYPE` in every method; `qty:convert` is the way out.
  *  - Everything else (`fpow`, `floor`, `ln`, ...) has no method here: the dispatcher raises `E_TYPE`.
  */
-import { ForgeError, int } from "@forge/lang";
+import { ForgeError, int, num } from "@forge/lang";
 import type { ExtMethods, GenericWord, PrimitiveContext, Value } from "@forge/lang";
 import { combine, scaleTerms } from "./payload.js";
 import {
@@ -287,7 +287,14 @@ function trig(word: "sin" | "cos" | "tan"): Method {
 const atan2 = binary("atan2", (a, b, ctx) => {
   requireSameDim("atan2", a, b);
   if (isComplex(a.value) || isComplex(b.value)) throw complexError("atan2");
-  return ctx.generic("atan2", [exactLift(a.value), exactLift(convertValue(b.value, b, a, ctx))]);
+  const y = exactLift(a.value);
+  const x = exactLift(convertValue(b.value, b, a, ctx));
+  const r = ctx.generic("atan2", [y, x]);
+  // two floats reach the core word, which is always in radians; with a fraction the `rat` kind has used the option
+  const core = y.tag === "num" && x.tag === "num";
+  return core && r.tag === "num" && ctx.option("math.angle") === "deg"
+    ? num((r.v * 180) / Math.PI)
+    : r;
 });
 
 const methods: Partial<Record<GenericWord, Method>> = {
