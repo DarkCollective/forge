@@ -1358,5 +1358,91 @@
     "expect": {
       "error": "E_COERCE"
     }
+  },
+  {
+    "name": "show a fraction with a root",
+    "ref": "a quotient stays a quotient, nothing is simplified",
+    "op": "algebra:show",
+    "params": {},
+    "input": {
+      "value": "(x^2+1)/sqrt(y)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "sym",
+        "text": "sqrt(y)^-1*(1+x^2)"
+      }
+    },
+    "example": {
+      "title": "Draw a fraction",
+      "note": "The output shows the expression in two dimensions, with its text under it."
+    }
+  },
+  {
+    "name": "show does not simplify",
+    "ref": "x+x is not collected",
+    "op": "algebra:show",
+    "params": {},
+    "input": {
+      "value": "x+x\n",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": {
+        "$ext": "sym",
+        "text": "x+x"
+      }
+    }
+  },
+  {
+    "name": "show of a text that ends too soon",
+    "ref": "nothing follows the + at offset 2",
+    "op": "algebra:show",
+    "params": {},
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "the text of an expression",
+    "ref": "the canonical text reads back",
+    "op": "algebra:to-text",
+    "params": {},
+    "setup": [
+      {
+        "kind": "op",
+        "op": "algebra:show"
+      }
+    ],
+    "input": {
+      "value": "x*y^-1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "x*y^-1",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "An expression as text",
+      "note": "The canonical text of the expression."
+    }
+  },
+  {
+    "name": "to-text needs an expression value, and a pipeline input is bytes",
+    "ref": "docs/LANGUAGE-0.3.md section 4.4: only a str coerces to an ext slot",
+    "op": "algebra:to-text",
+    "params": {},
+    "input": {
+      "value": "x+1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_TYPE"
+    }
   }
 ]

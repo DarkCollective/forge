@@ -1,12 +1,14 @@
 \ Copyright 2026 Darkcollective, LLC. Licensed under the Apache License, Version 2.0.
 \ algebra: the public text ops of the pack (M4.7): simplify, collect, expand, eval, where, approximate, rewrite and pretty on
-\ expressions written as text (MATH.md section 6.3). The only vocabulary of the pack that is in the catalogue. Every op takes
-\ an expression in the text grammar of `sym:parse` (x^2+3*x, 2[m]*x, sin(x)=1/2; no implicit multiplication) and gives the
-\ canonical text of the result, as `sym:>str` writes it. Everything is FL over the words of `sym` and `symlib`; there is no
-\ TypeScript of its own, so a text the grammar refuses is E_COERCE with the offset of the first bad character, and the limits
-\ and errors of the engine (E_LIMIT_VALUE, E_LIMIT_STEPS, E_RANGE for a rule cycle, E_UNITS) come through unchanged. The
-\ options of the run (math.mode, math.angle) are read by the engine, never by a parameter, so the same pipeline means the same
-\ in every session.
+\ expressions written as text (MATH.md section 6.3). The only vocabulary of the pack that is in the catalogue. Every op but
+\ `show` and `to-text` takes an expression in the text grammar of `sym:parse` (x^2+3*x, 2[m]*x, sin(x)=1/2; no implicit
+\ multiplication) and gives the canonical text of the result, as `sym:>str` writes it. `show` gives the expression as a
+\ value of the kind `sym`, so that the output is drawn by the viewer, and `to-text` writes such a value as text again
+\ (M6.1); the manifest declares it as the conversion the pipeline inserts before a step that takes text. Everything is FL
+\ over the words of `sym` and `symlib`; there is no TypeScript of its own, so a text the grammar refuses is E_COERCE with
+\ the offset of the first bad character, and the limits and errors of the engine (E_LIMIT_VALUE, E_LIMIT_STEPS, E_RANGE for
+\ a rule cycle, E_UNITS) come through unchanged. The options of the run (math.mode, math.angle) are read by the engine,
+\ never by a parameter, so the same pipeline means the same in every session.
 \
 \ A binding list is text: `x=1, y=1/2` (also one binding to a line, or separated by semicolons). A comma that does not
 \ follow a complete `name=value` continues the value before it, so `x=atan2(1,2)` is one binding. The names are variable
@@ -20,6 +22,8 @@
 \   algebra:approximate ( x:str bindings:str -- str )                              evaluation, then the decimal value
 \   algebra:rewrite     ( x:str rules:str section mode with-base -- str )          rewrite with a rule library written as text
 \   algebra:pretty      ( x:str width:int -- str )                                 the 2-D layout, the lines joined by line breaks
+\   algebra:show        ( x:str -- ext{sym} )                                      the expression as a value, for the viewer
+\   algebra:to-text     ( x:ext{sym} -- str )                                      the text of such a value
 IN: algebra
 
 \ ---- private: text in, text out ----
@@ -93,7 +97,7 @@ META: expand
 ;
 
 : eval ( x:str bindings:str="" -- str )
-  "Evaluate an expression exactly, replacing each variable of the bindings by its value, written x=1, y=1/2 (or one to a line). Where the math kinds give an exact result the function is applied: sqrt(4) is 2, sin(pi/6) is 1/2, abs(-3) is 3; where there is none the call stays (sqrt(2), ln(2)), and pi and e stay symbols. What is left unbound stays an unknown, so the result may still be an expression. math.mode approx lets a function of an exact number give a decimal, math.angle deg reads a number argument of sin, cos and tan as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees; an argument written with pi stays in radians. A text that is not an expression, or a name or value of the bindings the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE; more than 256 bindings is E_LIMIT_VALUE; the work cap is E_LIMIT_STEPS." doc
+  "Evaluate an expression exactly, replacing each variable of the bindings by its value, written x=1, y=1/2 (or one to a line). Where the math kinds give an exact result the function is applied: sqrt(4) is 2, sin(pi/6) is 1/2, abs(-3) is 3; where there is none the call stays (sqrt(2), ln(2)), and pi and e stay symbols. What is left unbound stays an unknown, so the result may still be an expression. When the option \"Exact or approximate\" (math.mode) is set to approx, a function of an exact number may give a decimal. With the option \"Angle unit\" (math.angle) set to deg, a number argument of sin, cos and tan is read as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees; an argument written with pi stays in radians. A text that is not an expression, or a name or value of the bindings the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE; more than 256 bindings is E_LIMIT_VALUE; the work cap is E_LIMIT_STEPS." doc
   "Algebra" category
   x _in bindings _env sym:eval sym:>str ;
 
@@ -117,7 +121,7 @@ META: where
 ;
 
 : approximate ( x:str bindings:str="" -- str )
-  "Evaluate an expression and write its value as a decimal: sqrt(2) gives 1.4142135623730951, and with x=2, sin(x) gives the value of the sine of 2. The bindings are written x=2, y=1/2. An unknown left unbound stays, with the numbers around it made decimals (x+1 gives 1.0+x); math.angle deg reads a number argument of sin, cos and tan as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees; an argument written with pi stays in radians, and keeps the symbol pi while it has an unknown. A text that is not an expression is E_COERCE, a binding that is not written name=value is E_RANGE." doc
+  "Evaluate an expression and write its value as a decimal: sqrt(2) gives 1.4142135623730951, and with x=2, sin(x) gives the value of the sine of 2. The bindings are written x=2, y=1/2. An unknown left unbound stays, with the numbers around it made decimals (x+1 gives 1.0+x). With the option \"Angle unit\" (math.angle) set to deg, a number argument of sin, cos and tan is read as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees; an argument written with pi stays in radians, and keeps the symbol pi while it has an unknown. A text that is not an expression is E_COERCE, a binding that is not written name=value is E_RANGE." doc
   "Algebra" category
   x _in bindings _env sym:eval math:>num sym:>str ;
 
@@ -161,4 +165,26 @@ META: pretty
   param width "The widest line, in characters." ;
   expects "An expression such as (x+1)/(x-1) (use * for products)" ;
   see-also simplify ;
+;
+
+: show ( x:str -- ext{sym} )
+  "Show an expression in two dimensions in the output: the text is read as an expression and nothing is simplified, only put in canonical form, so numbers fold (1+2 is 3) and like terms stay (x+x). This operation only displays, so put the operations that change the expression before it. An operation after it gets the text of the expression. A text that is not an expression is E_COERCE with the offset of the first wrong character." doc
+  "Algebra" category
+  x _in ;
+
+META: show
+  use-when "You have an expression, such as the result of simplify, and want to see it drawn with fraction bars, raised exponents and radical signs." ;
+  expects "An expression such as (x^2+1)/sqrt(y) (use * for products)" ;
+  see-also pretty simplify to-text ;
+;
+
+: to-text ( x:ext{sym} -- str )
+  "Write an expression value, as show leaves it, back as its canonical text, which reads back to the same expression. It also takes the text an earlier operation gave, which is read as an expression (E_COERCE if it is not one). The pipeline input itself is bytes and is refused (E_TYPE), so put it after show or another operation." doc
+  "Algebra" category
+  x sym:>str ;
+
+META: to-text
+  use-when "You have an expression value, for example after show, and want it as plain text for another operation, the input or a file." ;
+  expects "An expression value, as algebra:show leaves it" ;
+  see-also show ;
 ;
