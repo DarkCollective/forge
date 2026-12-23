@@ -88,6 +88,11 @@ export interface ParamHelper {
   check(text: string, ctx: HelperContext): CheckResult;
   checkAsync?(text: string, ctx: HelperContext, signal: AbortSignal): Promise<CheckResult>;
   complete?(text: string, caret: number, ctx: HelperContext): readonly HelperCompletion[];
+  /**
+   * The words on the button that opens the completions; when present, the field shows no columns line, no Run offer and
+   * no row count. For completions that are not columns (functions, units). 1 to 40 characters, else it counts as absent.
+   */
+  readonly completeLabel?: string;
   tidy?(text: string, ctx: HelperContext): string;
 }
 
