@@ -328,6 +328,7 @@ interface ExtWidget {
   check(text: string, ctx: CheckContext): CheckResult; // tier 1: sync, dependency-free
   checkAsync?(text: string, ctx: CheckContext, signal: AbortSignal): Promise<CheckResult>; // tier 2: through the Worker
   complete?(text: string, caret: number, ctx: CheckContext): readonly Completion[];
+  readonly completeLabel?: string; // the words on the button that opens the completions; with it, no columns line, Run offer or row count (§3.4)
   tidy?(text: string, ctx: CheckContext): string;
 }
 interface Completion { readonly label: string; readonly insert: string; readonly detail?: string } // detail: the type or a short doc
@@ -362,7 +363,7 @@ The field offers the names of the columns that the data entering the step has. T
 - Before the first run, or when auto-run is off and the pipeline changed, the field says "Run the pipeline to see the columns." with a **Run** button when auto-run is off. A schema from an older run is used and labelled "Columns from the last run." (the run is stale).
 - If `schemaTruncated` is true, the list says "The first 256 columns."
 
-The completion is an ARIA 1.2 **combobox**: the textarea has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` (the listbox) and `aria-activedescendant`. The list opens on **Ctrl+Space**, or while typing an identifier character when the helper offers items. Up and Down move in it, **Enter or Tab** accepts (only when the list is open), **Escape** closes it, and Tab never gets trapped. Each option reads "name, type". The visible **Columns** button opens the same list, so a mouse or touch person has the way the spike's per-column buttons gave, without 256 tab stops. The list is a native `popover="manual"` element (as the help popover is, WP 6.13), built with `createElement`.
+The completion is an ARIA 1.2 **combobox**: the textarea has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` (the listbox) and `aria-activedescendant`. The list opens on **Ctrl+Space**, or while typing an identifier character when the helper offers items. Up and Down move in it, **Enter or Tab** accepts (only when the list is open), **Escape** closes it, and Tab never gets trapped. Each option reads "name, type". The visible **Columns** button opens the same list, so a mouse or touch person has the way the spike's per-column buttons gave, without 256 tab stops. The list is a native `popover="manual"` element (as the help popover is, WP 6.13), built with `createElement`. A helper whose completions are not columns (functions, units) sets `completeLabel` (1 to 40 characters, else it counts as absent): the field then shows only a button with those words, which opens the same list, and no columns line, **Run** offer or **Count rows**.
 
 ### 3.5 The async check through the Worker
 
