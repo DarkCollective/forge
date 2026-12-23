@@ -17,12 +17,16 @@
 // to text inside the worker, no `Value` crosses the boundary. Both sides validate the shape of every
 // message they receive (a worker message is data, never trusted to be well formed).
 import type { Catalogue } from "@forge/ops";
+import { OPTION_KEY_RE } from "@forge/recipe";
 import { MAX_PACKS, MAX_PACK_ID_CHARS } from "@forge/worker";
 
 export interface UserUnit {
   readonly name: string;
   readonly source: string;
 }
+
+/** Pipeline options of one run, keys `<pack-id>.<name>` (`RunOptions.options`). */
+export type RunOptionValues = Readonly<Record<string, string | number | boolean>>;
 
 /** Client to worker. Every request carries an `id` that the answer repeats. */
 export type ClientMessage =
@@ -33,7 +37,15 @@ export type ClientMessage =
       /** Enabled pack ids, closed under `requires`; the same meaning and guard as `BakerInit.packs` (PACKS.md section 4.6). */
       readonly packs: readonly string[];
     }
-  | { readonly type: "run"; readonly id: number; readonly source: string }
+  | {
+      readonly type: "run";
+      readonly id: number;
+      readonly source: string;
+      /** The pipeline's options (RECIPES.md E.6); absent means none. */
+      readonly options?: RunOptionValues;
+      /** Set by the worker's own check instead of `options` when they are badly shaped: the line is not run. */
+      readonly optionsError?: string;
+    }
   | { readonly type: "reset"; readonly id: number }
   | { readonly type: "inspect"; readonly id: number; readonly qname: string }
   | { readonly type: "dispose" };
@@ -130,6 +142,28 @@ function parseUnits(v: unknown): UserUnit[] | null {
   return units;
 }
 
+const MAX_OPTIONS = 32;
+const MAX_OPTION_KEY_CHARS = 64;
+const MAX_OPTION_VALUE_CHARS = 256;
+
+/** What is wrong with the `options` of a `run`, or null; the limits of the baker's message guard. */
+export function runOptionsProblem(v: unknown): string | null {
+  if (v === undefined) return null;
+  if (!isRecord(v)) return "the options are not an object";
+  const entries = Object.entries(v);
+  if (entries.length > MAX_OPTIONS) return `more than ${MAX_OPTIONS} options`;
+  for (const [key, value] of entries) {
+    if (key.length > MAX_OPTION_KEY_CHARS || !OPTION_KEY_RE.test(key))
+      return `'${key.slice(0, MAX_OPTION_KEY_CHARS)}' is not an option key`;
+    const scalar =
+      (typeof value === "string" && value.length <= MAX_OPTION_VALUE_CHARS) ||
+      typeof value === "boolean" ||
+      (typeof value === "number" && Number.isFinite(value));
+    if (!scalar) return `the value of '${key}' is not a short text, a number or a boolean`;
+  }
+  return null;
+}
+
 /** Validate a message received by the worker; `null` when it is not a well formed `ClientMessage`. */
 export function parseClientMessage(data: unknown): ClientMessage | null {
   if (!isRecord(data)) return null;
@@ -142,10 +176,16 @@ export function parseClientMessage(data: unknown): ClientMessage | null {
         ? { type: "init", id, units, packs }
         : null;
     }
-    case "run":
-      return isId(id) && typeof data["source"] === "string"
-        ? { type: "run", id, source: data["source"] }
-        : null;
+    case "run": {
+      if (!isId(id) || typeof data["source"] !== "string") return null;
+      const run = { type: "run", id, source: data["source"] } as const;
+      const options = data["options"];
+      if (options === undefined) return run;
+      const problem = runOptionsProblem(options);
+      return problem === null
+        ? { ...run, options: options as RunOptionValues }
+        : { ...run, optionsError: problem };
+    }
     case "reset":
       return isId(id) ? { type: "reset", id } : null;
     case "inspect":

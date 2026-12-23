@@ -98,6 +98,20 @@ describe("console core", () => {
     expect(out[out.length - 1]).toMatchObject({ ok: true, stack: ["<1> 2"] });
   });
 
+  it("does not run a line with badly shaped options, says why, and keeps the session", async () => {
+    const core = createConsoleCore({ loadBundle: loadBundleNode });
+    const out: WorkerMessage[] = [];
+    const post = (m: WorkerMessage): void => void out.push(m);
+    await core.handle({ type: "init", id: 1, units: [], packs: [] }, post);
+    await core.handle({ type: "run", id: 2, source: "7" }, post);
+    await core.handle({ type: "run", id: 3, source: "8", optionsError: "boom" }, post);
+    expect(out.at(-1)).toMatchObject({
+      ok: false,
+      stack: ["<1> 7"],
+      error: { code: "E_PARAM_INVALID", message: expect.stringContaining("boom") },
+    });
+  });
+
   it("changes the current vocabulary with VOCAB", async () => {
     const { send } = harness();
     await send({ type: "init", units: [] }, "ready");

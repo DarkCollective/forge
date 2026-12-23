@@ -22,6 +22,7 @@ import {
   parseWorkerMessage,
   type ClientMessage,
   type RunError,
+  type RunOptionValues,
   type UserUnit,
   type WorkerMessage,
 } from "./protocol.js";
@@ -84,7 +85,8 @@ export interface ConsoleClient {
    * `packs` is the enabled set, closed under `requires` (PACKS.md section 4.6); omitted, the last list stays.
    */
   init(units: readonly UserUnit[], packs?: readonly string[]): Promise<InitResult>;
-  run(source: string): Promise<RunOutcome>;
+  /** Run a line, with the pipeline options of this run if there are any. */
+  run(source: string, options?: RunOptionValues): Promise<RunOutcome>;
   /** Fresh session (empty stack and variables, current vocabulary `user`); resolves with the vocabulary. */
   reset(): Promise<string>;
   inspect(qname: string): Promise<InspectOutcome>;
@@ -256,7 +258,7 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
       return loaded;
     },
 
-    async run(source) {
+    async run(source, runOptions) {
       let t: ConsoleTransport;
       try {
         t = await connection();
@@ -279,7 +281,12 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
               true,
             );
           }, timeoutMs);
-          return { type: "run", id, source };
+          return {
+            type: "run",
+            id,
+            source,
+            ...(runOptions === undefined ? {} : { options: runOptions }),
+          };
         },
         t,
       );

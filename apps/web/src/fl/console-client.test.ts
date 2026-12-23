@@ -181,6 +181,18 @@ describe("console client", () => {
     client.dispose();
   });
 
+  it("sends the options of a run only when there are any", async () => {
+    const t = inProcess();
+    const client = createConsoleClient({ createTransport: () => t });
+    await client.init([]);
+    await client.run("1");
+    await client.run("2", { "math.angle": "deg" });
+    const runs = t.sent.filter((m) => m.type === "run");
+    expect(runs[0]).not.toHaveProperty("options");
+    expect(runs[1]).toMatchObject({ options: { "math.angle": "deg" } });
+    client.dispose();
+  });
+
   it("inspects words", async () => {
     const client = createConsoleClient({ createTransport: () => inProcess() });
     await client.init([]);
