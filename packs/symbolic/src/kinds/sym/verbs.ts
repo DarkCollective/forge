@@ -70,7 +70,7 @@ function noExact(word: string): ForgeError {
     code: "E_RANGE",
     message:
       `${word} has no exact result for this expression: use math:>num to approximate it, or set the ` +
-      "option math.mode to approx",
+      'option "Exact or approximate" (math.mode) to approx',
     detail: { reason: "no exact result", word },
   });
 }
