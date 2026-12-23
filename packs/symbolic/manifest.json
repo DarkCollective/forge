@@ -20,7 +20,8 @@
       "name": "sym",
       "label": "algebraic expression",
       "viewer": true,
-      "paramHelper": false,
+      "paramHelper": true,
+      "parser": "src/kinds/sym/shape.ts",
       "tag": "sym"
     },
     {
@@ -34,5 +35,5 @@
   "conversions": [{ "from": "sym", "to": "str", "op": "algebra:to-text" }],
   "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
   "capabilities": { "effects": [] },
-  "budget": { "total": 113000, "worker": 112000, "page": 2000 }
+  "budget": { "total": 113000, "worker": 112000, "page": 4500 }
 }

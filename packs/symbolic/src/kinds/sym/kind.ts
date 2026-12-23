@@ -29,6 +29,7 @@ import { RANK } from "../../rank.js";
 import type { SymPayload } from "../../kernel/types.js";
 import { symMethods } from "./methods.js";
 import { parsePayload, symEquals, symText } from "./payload.js";
+import { spaceEnds } from "./shape.js";
 import { symView } from "./view-data.js";
 import { symVerbs } from "./verbs.js";
 
@@ -40,7 +41,7 @@ export const symKind: ExtKind<SymPayload> = {
   equals: symEquals,
   sizeOf: (p) => p.bytes,
   toText: (p, max) => symText(p, max),
-  fromText: (text) => parsePayload(text),
+  fromText: (text) => parsePayload(spaceEnds(text)),
   methods: symMethods,
   verbs: symVerbs,
   view: symView,

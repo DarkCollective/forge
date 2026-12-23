@@ -26,6 +26,7 @@ import type { ExtKind } from "@forge/lang";
 import type { PrimitiveModule, WorkerPack } from "@forge/ops";
 import { symKind, symTag } from "./kinds/sym/kind.js";
 import { symlibKind, symlibTag } from "./kinds/symlib/kind.js";
+import { checkSym } from "./ui/check.js";
 
 const pack: WorkerPack = {
   packApi: 1,
@@ -46,6 +47,10 @@ const pack: WorkerPack = {
     register(symlibKind as ExtKind<unknown>);
     registerLiteralTag(symTag);
     registerLiteralTag(symlibTag);
+  },
+  activate(host) {
+    // Tier 2 of the check of an `ext{sym}` parameter (UI-TOOLKIT.md section 3.5).
+    host.onExtCheck?.("sym", checkSym);
   },
 };
 
