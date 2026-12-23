@@ -547,3 +547,37 @@ describe("sym:eval: the functions of the base library (MATH.md section 7.2, sect
     expect(plain.steps).toBeGreaterThan(direct.steps);
   });
 });
+
+describe("sym:eval: powers of quantities", () => {
+  const float = bind('"v" 9.8 "m/s" qty:make', '"g" 9.8 "m/s^2" qty:make', '"m" 2.5 "kg" qty:make');
+  const exact = bind('"v" 3 "m/s" qty:make', '"g" 4 "m/s^2" qty:make');
+
+  test("a float value", async () => {
+    expect(await ev("g^2", float)).toBe(`qty:${9.8 * 9.8}[m^2/s^4]`);
+    expect(await ev("g^-1", float)).toBe(`qty:${1 / 9.8}[s^2/m]`);
+    expect(await ev("1/g", float)).toBe(`qty:${1 / 9.8}[s^2/m]`);
+    expect(await ev("g^0", float)).toBe("int:1");
+    expect(await ev("sqrt(g^2)", float)).toBe("qty:9.8[m/s^2]");
+    const kinetic = 2.5 * (9.8 * 9.8) * 0.5;
+    expect(await ev("m*v^2/2", float)).toBe(`qty:${kinetic}[kg*m^2/s^2]`);
+    expect(await ev("v^2/(2*g)", float)).toBe(`qty:${(9.8 * 9.8) / (2 * 9.8)}[m]`);
+    expect(await ev("v^2/(2*g)", float, { "math.mode": "approx" })).toBe("qty:4.9[m]");
+  });
+
+  test("an exact value stays exact, and a rational power keeps the node", async () => {
+    expect(await ev("g^-2", exact)).toBe("qty:1/16[s^4/m^2]");
+    expect(await ev("v^2/(2*g)", exact)).toBe("qty:9/8[m]");
+    expect(await ev("g^(1/2)", exact)).toBe("sym:4[m/s^2]^(1/2)");
+  });
+
+  test("the canonical form does not fold a float power; sym:eval computes it", async () => {
+    expect(await str('"9.8[m]^2" sym:parse')).toBe("sym:9.8[m]^2");
+    expect(await str('"2.0[m]^2" sym:parse')).toBe("sym:2.0[m]^2");
+    expect(await ev("9.8[m]^2")).toBe(`qty:${9.8 * 9.8}[m^2]`);
+    expect(await ev("2.0[m]^2")).toBe("qty:4.0[m^2]");
+    expect(await ev("x^2", bind('"x" 20.5 "degC" qty:make'))).toBe("sym:20.5[degC]^2");
+    expect(await code('"g^-1" sym:parse { { "g" 0.0 "m" qty:make } } >record sym:eval')).toBe(
+      "E_DIV_ZERO",
+    );
+  });
+});

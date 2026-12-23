@@ -808,3 +808,28 @@ describe("constants (unitlib:constants and qty:const)", () => {
     expect((await failure('"c0" 3 qty:const')).code).toBe("E_TYPE");
   });
 });
+
+describe("pow of a float quantity (the value goes to fpow, never to the int word pow)", () => {
+  const g = '9.8 "m/s^2" qty:make';
+
+  test("positive, negative and zero exponents", async () => {
+    expect(await text(`${g} 2 pow`)).toBe(`qty:${9.8 * 9.8}[m^2/s^4]`);
+    expect(await text(`${g} -1 pow`)).toBe(`qty:${1 / 9.8}[s^2/m]`);
+    expect(await text(`${g} -2 pow`)).toBe(`qty:${9.8 ** -2}[s^4/m^2]`);
+    expect(await text(`${g} 3 pow`)).toBe(`qty:${9.8 ** 3}[m^3/s^6]`);
+    expect(await text(`${g} 0 pow`)).toBe("num:1");
+    expect(await text(`-9.8 "m" qty:make 3 pow`)).toBe(`qty:${(-9.8) ** 3}[m^3]`);
+  });
+
+  test("an integral float stays a float", async () => {
+    expect(await text('50.0 "rad" qty:make 2 pow')).toBe("qty:2500.0[rad^2]");
+    expect(await text('0.0 "m" qty:make 2 pow')).toBe("qty:0.0[m^2]");
+  });
+
+  test("zero to a negative power, overflow, the exponent kinds and offset units", async () => {
+    expect((await failure('0.0 "m" qty:make -1 pow')).code).toBe("E_DIV_ZERO");
+    expect((await failure('1e200 "m" qty:make 2 pow')).code).toBe("E_RANGE");
+    expect((await failure(`${g} 2.0 pow`)).code).toBe("E_TYPE");
+    expect((await failure('20.5 "degC" qty:make 2 pow')).detail.reason).toBe("affine");
+  });
+});

@@ -37,6 +37,9 @@ interface RatPayload {
 
 const isRat = (v: Value): boolean => v.tag === "ext" && v.kind === "rat";
 const isQty = (v: Value): boolean => v.tag === "ext" && v.kind === "qty";
+/** True for a quantity whose value is a float. */
+export const isFloatQty = (v: Value): boolean =>
+  isQty(v) && (v as unknown as { v: { value: Value } }).v.value.tag === "num";
 const big = (v: Value): bigint => BigInt(v.v as number | bigint);
 const ratOf = (v: Value): RatPayload => (v as { v: RatPayload }).v;
 const abs = (x: bigint): bigint => (x < 0n ? -x : x);
@@ -110,6 +113,19 @@ function compareLeaves(a: Value, b: Value, text: (v: Value) => string): number {
   return 0;
 }
 
+/**
+ * A quantity to the integer power `k`, or `undefined` when its kind has none (an offset unit): the expression then keeps
+ * the node.
+ */
+export function qtyPow(ctx: PrimitiveContext, base: Value, k: bigint): Value | undefined {
+  try {
+    return ctx.generic("pow", [base, int(Number(k))]);
+  } catch (err) {
+    if (err instanceof ForgeError && err.code === "E_TYPE") return undefined;
+    throw err;
+  }
+}
+
 /** The leaf services over a context (the real one of a run, or `miniContext()`). */
 export function makeOps(ctx: PrimitiveContext): NumOps {
   const maxBits = ctx.limits.maxIntBits;
@@ -143,17 +159,10 @@ export function makeOps(ctx: PrimitiveContext): NumOps {
       return ctx.generic("*", [a, b]);
     },
     pow(base, k) {
-      if (base.tag === "num") return undefined;
+      // a power with a float operand does not fold in the canonical form (`sym:eval` computes it, evalsvc.ts)
+      if (base.tag === "num" || isFloatQty(base)) return undefined;
       const e = Number(k);
-      if (isQty(base)) {
-        // a quantity with a float value, or an offset unit, has no integer power: the expression keeps the node
-        try {
-          return ctx.generic("pow", [base, int(e)]);
-        } catch (err) {
-          if (err instanceof ForgeError && err.code === "E_TYPE") return undefined;
-          throw err;
-        }
-      }
+      if (isQty(base)) return qtyPow(ctx, base, k);
       const n = base.tag === "int" ? big(base) : ratOf(base).n;
       const d = base.tag === "int" ? 1n : ratOf(base).d;
       if (Math.max(bits(n), bits(d)) * Math.abs(e) > maxBits) return undefined;

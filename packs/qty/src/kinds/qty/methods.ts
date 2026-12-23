@@ -24,7 +24,8 @@
  *    factor, degrees against radians, makes it a `num`). The result is in the unit of the left operand.
  *  - `* /`: values combined, exponents added or subtracted. `/` is exact on integers (`1[m] 3[s] /` is `1/3[m/s]`).
  *  - `pow`: an `int` exponent only (a `rat` or `num` exponent is `E_TYPE`, as for `rat` and `cplx`; `sqrt` is the half
- *    power); every exponent of the unit is multiplied by it.
+ *    power); every exponent of the unit is multiplied by it. A `num` value is raised by the float word `fpow` (the core
+ *    `pow` is for `int`, and would refuse a fraction and turn an integral float exact); a `num` result, whatever `k`.
  *  - `neg`, `abs`: of the value, the unit kept. `sqrt`: of the value (an exact value follows `math.mode`), the exponents
  *    halved, an odd one is `E_RANGE`.
  *  - `min`, `max`, `compare`: equal dimensions; a complex value has no order (`E_TYPE`); `min` and `max` return the
@@ -129,6 +130,14 @@ const pow: Method = (args, ctx) => {
   const units = scaleTerms(a.terms, k > 1000n ? 1000 : k < -1000n ? -1000 : Number(k)); // E_LIMIT_VALUE past 16
   const n = k < 0n ? -k : k;
   chargeBits(ctx, 1, Number(n > 4096n ? 4096n : n));
+  if (a.value.tag === "num") {
+    // zero to a negative power is a division by zero (`E_DIV_ZERO`), not the float word's `E_RANGE`
+    const value =
+      k < 0n && a.value.v === 0
+        ? exactDiv(int(1), a.value, ctx)
+        : ctx.generic("fpow", [a.value, num(Number(k))]);
+    return makeResult(value, units, ctx);
+  }
   const raised = ctx.generic("pow", [a.value, int(n)]);
   return makeResult(k < 0n ? exactDiv(int(1), raised, ctx) : raised, units, ctx);
 };

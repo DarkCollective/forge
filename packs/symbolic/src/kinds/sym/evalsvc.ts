@@ -29,7 +29,7 @@ import { ForgeError, ext, getExtKind, int, num } from "@forge/lang";
 import type { PrimitiveContext, Value } from "@forge/lang";
 import type { EvalServices } from "../../kernel/eval.js";
 import type { NumOps } from "../../kernel/canon.js";
-import { numText } from "./leaf.js";
+import { isFloatQty, numText, qtyPow } from "./leaf.js";
 
 interface Frac {
   readonly n: bigint;
@@ -166,7 +166,7 @@ export function makeServices(ctx: PrimitiveContext, ops: NumOps): EvalServices {
         const raised = ctx.generic("pow", [base, int(abs(k), maxBits)]);
         return k < 0n ? ctx.generic("/", [int(1), raised]) : raised;
       }
-      return ops.pow(base, k);
+      return isFloatQty(base) ? qtyPow(ctx, base, k) : ops.pow(base, k);
     },
     fpowValue: (a, b) => ctx.generic("fpow", [a, b]),
     applyFn(name, arg, numeric, radians) {
