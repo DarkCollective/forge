@@ -202,14 +202,14 @@ describe("console controller and pipeline options", () => {
     const store = createAppStore({ layout: { ...DEFAULT_LAYOUT }, theme: "system" });
     const actions = createActions(store, false);
     actions.setPacks({ enabled: ["math"] });
-    const run = vi.fn(async (_source: string, _options?: unknown) => ({
+    const run = vi.fn<(source: string, options?: unknown) => Promise<unknown>>().mockResolvedValue({
       kind: "result" as const,
       ok: true,
       output: "out\n",
       stack: [],
       vocab: "user",
       vocabs: [],
-    }));
+    });
     const client = {
       init: async () => ({
         catalogue: { format: 1, version: "v", vocabs: [], ops: [] },
@@ -225,7 +225,8 @@ describe("console controller and pipeline options", () => {
     } as unknown as ReturnType<typeof createConsoleClient>;
     const controller = createConsoleController({ client, store, actions });
     const setOptions = (options?: Record<string, string>): void => {
-      const { options: _old, ...rest } = store.get().recipe;
+      const rest = { ...store.get().recipe };
+      delete (rest as { options?: unknown }).options;
       actions.setRecipe(options === undefined ? rest : { ...rest, options });
     };
     const announced = (): string[] => texts(controller).filter((t) => t.startsWith("Options of"));
