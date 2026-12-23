@@ -39,7 +39,7 @@ import { CONTENT_ROOTS, generatedOrphans, packExamples, readPacks } from "./cont
 import type { ContentRoots } from "./content-fs.js";
 import { exampleFragment, fragmentDiffers } from "./examples.js";
 import type { ExampleSources } from "./examples.js";
-import { countSteps, flatSteps, listExamples, readExample } from "./examples-fs.js";
+import { countSteps, flatSteps, listExamples, opNames, readExample } from "./examples-fs.js";
 import { countSteps as appCountSteps } from "../state/recipe-ops.js";
 import type { Step } from "@forge/recipe";
 import type { ExampleFiles, ResultFile } from "./examples-fs.js";
@@ -607,6 +607,91 @@ describe("the steps of a pipeline are counted as the app draws its cards", () =>
     expect(countSteps({ forge: 1, steps: [] })).toBe(0);
     expect(countSteps(null)).toBe(0);
     expect(countSteps({ steps: [null, 3, { kind: "comment", text: "a" }] })).toBe(1);
+  });
+});
+
+describe("the operations of a recipe are the ops of its steps, not the parameters", () => {
+  test("a parameter called op is not an operation", () => {
+    const recipe = {
+      forge: 1,
+      steps: [op("quantity:arith", { params: { b: "2[T]", op: "mul" } })],
+    };
+    expect(opNames(recipe)).toEqual(["quantity:arith"]);
+  });
+
+  test("a parameter called op is skipped inside a fork, an if and a lane, and the real ops stay in order", () => {
+    const recipe = {
+      forge: 1,
+      steps: [
+        {
+          kind: "fork",
+          split: hex,
+          join: hex,
+          steps: [op("quantity:arith", { params: { op: "add" } })],
+        },
+        {
+          kind: "if",
+          test: op("regex:test", { params: { op: "^T" } }),
+          then: [op("quantity:arith", { params: { op: "mul" } })],
+          else: [op("text:upper", { params: { op: "lower" } })],
+        },
+        op("relix:join", {
+          pipe: "left",
+          params: { op: "concat" },
+          right: { steps: [op("text:lower", { params: { op: "upper" } })] },
+          base: { steps: [op("text:upper", { params: { op: "lower" } })] },
+        }),
+      ],
+    };
+    expect(opNames(recipe)).toEqual([
+      "quantity:arith",
+      "regex:test",
+      "quantity:arith",
+      "text:upper",
+      "relix:join",
+      "text:lower",
+      "text:upper",
+    ]);
+  });
+
+  test("the test of an if is an operation, before its branches, and its params are not read", () => {
+    expect(opNames({ forge: 1, steps: NESTED["an if with an op test and one branch"] })).toEqual([
+      "regex:test",
+      "text:lower",
+    ]);
+  });
+
+  test("a regex test is no operation", () => {
+    expect(
+      opNames({ forge: 1, steps: NESTED["an if with a regex test and both branches"] }),
+    ).toEqual(["text:lower", "text:upper", "text:lower"]);
+  });
+
+  test("every operation of nested steps is found, repeats included, in document order", () => {
+    expect(opNames({ forge: 1, steps: NESTED["an op with lanes"] })).toEqual([
+      "relix:join",
+      "text:lower",
+      "text:upper",
+      "text:lower",
+    ]);
+    expect(opNames({ forge: 1, steps: NESTED["a fork with an if whose test is an op"] })).toEqual([
+      "regex:test",
+      "text:lower",
+      "text:upper",
+      "text:lower",
+    ]);
+    expect(opNames({ forge: 1, steps: NESTED["every kind inside one another"] })).toEqual([
+      "regex:test",
+      "text:lower",
+    ]);
+  });
+
+  test("a recipe with no steps, or an odd value, has no operations", () => {
+    expect(opNames({ forge: 1, steps: [] })).toEqual([]);
+    expect(opNames(null)).toEqual([]);
+    expect(
+      opNames({ steps: [null, 3, { kind: "comment", text: "a" }, { op: "text:lower" }] }),
+    ).toEqual([]);
   });
 });
 

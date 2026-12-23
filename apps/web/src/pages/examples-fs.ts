@@ -108,20 +108,43 @@ export interface ExampleFiles {
   readonly pageHtml: string | null;
 }
 
-/** Every `op` of a recipe, children and lanes included, in document order, with repeats. */
+/**
+ * Every operation of a recipe, children and lanes included, in document order, with repeats: the `op` of each op step, and
+ * the `op` of the test of an `if` (an op test, `kind: "op"`). The walk follows the step structure of RECIPES-1.2.md, so a
+ * parameter that happens to be called `op` is never taken for an operation: `params` holds only plain values, encoded
+ * values and register references, never steps or lanes, and it is not read.
+ */
 export function opNames(recipe: unknown): string[] {
   const out: string[] = [];
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      for (const x of node) walk(x);
-    } else if (node !== null && typeof node === "object") {
-      const o = node as Record<string, unknown>;
-      if (typeof o["op"] === "string") out.push(o["op"]);
-      for (const v of Object.values(o)) walk(v);
+  const list = (steps: unknown): void => {
+    if (!Array.isArray(steps)) return;
+    for (const step of steps) {
+      if (!isRecord(step)) continue;
+      const kind = step["kind"];
+      for (const [key, value] of Object.entries(step)) {
+        if (kind === "op") {
+          if (key === "op" && typeof value === "string") out.push(value);
+          else if (isSlot(key) && isRecord(value)) list(value["steps"]);
+        } else if (kind === "if") {
+          if (key === "test" && isRecord(value) && value["kind"] === "op") {
+            if (typeof value["op"] === "string") out.push(value["op"]);
+          } else if (key === "then" || key === "else") list(value);
+        } else if (
+          key === "steps" &&
+          (kind === "fork" || kind === "subsection" || kind === "repeat" || kind === "register")
+        ) {
+          list(value);
+        }
+      }
     }
   };
-  walk(recipe);
+  list(isRecord(recipe) ? recipe["steps"] : undefined);
   return out;
+}
+
+/** Whether a key of an op step names one of its lanes (`SLOT_NAMES`). */
+function isSlot(key: string): boolean {
+  return (SLOT_NAMES as readonly string[]).includes(key);
 }
 
 /**
