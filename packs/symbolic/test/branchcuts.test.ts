@@ -78,7 +78,7 @@ describe("values on the cuts, by the convention", () => {
   });
 
   test.each([
-    ["atan(-2*i)", "1.5707963267948966-0.5493061443340548*i"],
+    ["atan(-2*i)", "1.5707963267948966-0.5493061443340549*i"],
     ["csch(-2*i)", "0.0+1.0997501702946164*i"],
   ])("algebra:approximate %s builds no negative zero from an exact expression", async (x, want) => {
     expect(await r.text(`"${x}" "" algebra:approximate`)).toBe(`str:${want}`);

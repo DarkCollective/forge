@@ -30,6 +30,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { createRng, forAll } from "../../../test/helpers/rng.js";
+import type { Rng } from "../../../test/helpers/rng.js";
 import * as f from "./funcs.js";
 import type { C } from "./funcs.js";
 import { CUTS } from "../../../test/helpers/cuts.js";
@@ -253,5 +254,120 @@ describe("identities on seeded points", () => {
     );
     const big = f.div(c(1e300, 1e300), c(1e300, -1e300));
     near(big, c(0, 1), 1e-15, "1e300 operands do not overflow");
+  });
+});
+
+/** `[re, im, atan re, atan im]`: the values at 50 or more digits, computed outside Forge. */
+const ATAN_VECTORS: readonly (readonly [number, number, number, number])[] = [
+  [0, -1.0000001, 1.5707963267948966, -8.405621440467199],
+  [0, 1.0000001, 1.5707963267948966, 8.405621440467199],
+  [0, -1.0000000000000002, 1.5707963267948966, -18.36840028483855],
+  [1e-300, 1, 0.7853981633974483, 345.73433753938684],
+  [-1e-300, -1, -0.7853981633974483, -345.73433753938684],
+  [1e-18, -1, 0.7853981633974483, -21.069839427226384],
+  [5e-324, 1, 0.7853981633974483, 372.5666095509706],
+  [1e-160, -1, 0.7853981633974483, -184.55338102980363],
+  [-1e-8, 0.99999999, -0.39269908294253436, 9.383627163359979],
+  [3e-9, -1.000000003, 1.1780972480275482, -9.98561356784776],
+  [1e200, 1e200, 1.5707963267948966, 5e-201],
+  [-1e308, 1e308, -1.5707963267948966, 5e-309],
+  [1.7976931348623157e308, -3, 1.5707963267948966, -0],
+  [1, -1, 1.0172219678978514, -0.40235947810852507],
+  [1e-5, -1, 0.7854006633974483, -6.103036322771337],
+];
+
+/** Within `tol` of each part of `want` separately, so a small part is checked as closely as a large one. */
+const nearParts = (a: C, b: C, tol: number, what: string): void => {
+  expect(Math.abs(a.re - b.re), `${what}: re ${a.re} vs ${b.re}`).toBeLessThanOrEqual(
+    tol * Math.abs(b.re),
+  );
+  expect(Math.abs(a.im - b.im), `${what}: im ${a.im} vs ${b.im}`).toBeLessThanOrEqual(
+    tol * Math.abs(b.im),
+  );
+};
+
+// A reference for `atan` in exact integer arithmetic: a double is an integer number of 2^-1074.
+const UNIT = 1n << 1074n;
+const scaled = (x: number): bigint => {
+  let e = 0;
+  let m = Math.abs(x);
+  while (!Number.isInteger(m)) {
+    m *= 2;
+    e++;
+  }
+  return (x < 0 ? -1n : 1n) * BigInt(m) * (UNIT >> BigInt(e));
+};
+const bits = (n: bigint): number => (n < 0n ? -n : n).toString(2).length;
+/** `n / d` for positive `n` and `d`, as a mantissa and a binary exponent. */
+const quotient = (n: bigint, d: bigint): [number, number] => {
+  const e = bits(n) - bits(d) - 60;
+  const q = e < 0 ? (n << BigInt(-e)) / d : n / (d << BigInt(e));
+  return [Number(q), e];
+};
+const times2 = (x: number, e: number): number =>
+  e < -1000 ? x * 2 ** -1000 * 2 ** Math.max(e + 1000, -1074) : x * 2 ** e;
+
+function atanReference(x: number, y: number): C {
+  const X = scaled(x);
+  const Y = scaled(Math.abs(y));
+  const den = X * X + (Y - UNIT) * (Y - UNIT);
+  let im = 0;
+  if (Y !== 0n) {
+    const [m, e] = quotient(4n * Y * UNIT, den);
+    im = 0.25 * (e > 500 ? Math.log(m) + e * Math.LN2 : Math.log1p(times2(m, e)));
+  }
+  const a = 2n * X * UNIT;
+  const b = UNIT * UNIT - X * X - Y * Y;
+  let re: number;
+  if (a === 0n || b === 0n) re = Math.atan2(x, b === 0n ? 0 : b > 0n ? 1 : -1);
+  else {
+    const [m, e] = quotient(a < 0n ? -a : a, b < 0n ? -b : b);
+    const t = Math.atan(times2(m, e)); // Infinity gives pi/2
+    re = Math.sign(x) * (b > 0n ? t : Math.PI - t);
+  }
+  return c(0.5 * re, f.copysign(im, y));
+}
+
+describe("atan near its poles and cuts", () => {
+  test("the vectors: close to the poles, on both cuts and at huge arguments", () => {
+    for (const [x, y, re, im] of ATAN_VECTORS) {
+      nearParts(f.atan(c(x, y)), c(re, im), 1e-15, `atan(${x}, ${y})`);
+    }
+  });
+
+  test("the sign of a zero part names the side of a cut, and is kept", () => {
+    for (const y of [2, 1.0000001, 1.0000000000000002, 1e200]) {
+      for (const [x, sign] of [
+        [0, 1],
+        [-0, -1],
+      ] as const) {
+        const up = f.atan(c(x, y));
+        const down = f.atan(c(x, -y));
+        expect(up.re).toBe((sign * Math.PI) / 2);
+        expect(down.re).toBe((sign * Math.PI) / 2);
+        expect(down.im).toBe(-up.im);
+      }
+    }
+    expect(Object.is(f.atan(c(0.5, -0)).im, -0)).toBe(true);
+    expect(Object.is(f.atan(c(-0, 0.5)).re, -0)).toBe(true);
+  });
+
+  test("seeded points on and beside each cut agree with exact integer arithmetic", () => {
+    const points = (rng: Rng): [number, number] => {
+      // |y| = 1 + 2^-k times a random factor, from next to the pole to far out, on both cuts
+      const t = 1 + rng.float() * 2 ** rng.int(-52, 8);
+      const x = rng.pick([0, rng.float() * 2 ** rng.int(-1070, 2), rng.float() * (t - 1)]);
+      return [x, t];
+    };
+    forAll(0xa7a2, 1500, points, ([x, t]) => {
+      if (x === 0 && t === 1) return; // the pole
+      for (const re of [x, -x]) {
+        for (const im of [t, -t]) {
+          const got = f.atan(c(re, im));
+          const want = atanReference(re, im);
+          nearParts(got, want, 1e-14, `atan(${re}, ${im})`);
+        }
+      }
+    });
   });
 });

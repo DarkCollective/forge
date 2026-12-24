@@ -161,14 +161,34 @@ export function acos(z: C): C {
   return c(2 * Math.atan2(p.re, q.re), Math.asinh(q.re * p.im - q.im * p.re));
 }
 
+/** Past this size of a part, `z^2` swamps 1: `atan z` is `+-pi/2 - 1/z` to the last bit. */
+const ATAN_LARGE = 1e150;
+/** Below this distance from `+-i`, its square is not a usable double. */
+const ATAN_NEAR = 1e-100;
+
+/** `Im atan(x + iy)` for `y >= 0`: `(1/4) ln(1 + 4y / (x^2 + (y-1)^2))`, a logarithm of a number not below 1. */
+function atanImag(x: number, y: number): number {
+  const h = Math.hypot(x, y - 1); // the distance from i, without overflow or underflow of the squares
+  if (h < ATAN_NEAR) return 0.25 * (Math.log(4 * y) - 2 * Math.log(h));
+  return 0.25 * Math.log1p((4 * (y / h)) / h);
+}
+
 /**
- * `atan`: `atan2(2x, 1 - x^2 - y^2) / 2 + i log1p(4y / (x^2 + (y-1)^2)) / 4`. The cuts are the imaginary axis outside
- * (-i, i); the sign of a zero `re` picks the side (`atan2(+-0, negative)` is `+-pi`). The poles are `+-i`.
+ * `atan`: `atan2(2x, (1-y)(1+y) - x^2) / 2` and, since the imaginary part is odd in `y`, the logarithm for `|y|` with
+ * the sign of `y` (for a negative `y` itself the argument of the logarithm would cancel near `-i`). The cuts are the
+ * imaginary axis outside (-i, i); the sign of a zero `re` picks the side (`atan2(+-0, negative)` is `+-pi`), and the
+ * sign of a zero `im` is kept. The poles are `+-i`.
  */
 export function atan(z: C): C {
   const { re: x, im: y } = z;
-  const den = x * x + (y - 1) * (y - 1);
-  return c(0.5 * Math.atan2(2 * x, 1 - x * x - y * y), 0.25 * Math.log1p((4 * y) / den));
+  const ay = Math.abs(y);
+  if (Math.abs(x) > ATAN_LARGE || ay > ATAN_LARGE) {
+    const h = Math.hypot(x, y);
+    return c(copysign(Math.PI / 2, x), y / h / h);
+  }
+  // (1 - |y|) is exact near the poles, so the difference of squares does not cancel there
+  const re = 0.5 * Math.atan2(2 * x, (1 - ay) * (1 + ay) - x * x);
+  return c(re, copysign(atanImag(x, ay), y));
 }
 
 /** Whether the function has a pole (or a logarithmic singularity) at `z`: `ln` and its relatives at 0, `atan` at `+-i`. */
