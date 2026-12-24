@@ -84,7 +84,7 @@ describe("the rule files", () => {
     expect(baseLibrary().sections.map((s) => [s.name, s.entries.length])).toEqual([
       ["expand", 4],
       ["fn", 10],
-      ["simplify", 120],
+      ["simplify", 122],
     ]);
   });
 
@@ -104,7 +104,7 @@ describe("the rule files", () => {
         n++;
       }
     }
-    expect(n).toBe(10 + 120 + 4);
+    expect(n).toBe(10 + 122 + 4);
   });
 
   test("the entries of the files are the entries of the library, in order", () => {
@@ -134,7 +134,7 @@ describe("a vector for each rule added after M4.4", () => {
     expect(added.filter((t) => !have.has(t))).toEqual([]);
     const all = new Set(lib.sections.flatMap((s) => s.entries.map((e) => e.text)));
     expect([...have].filter((t) => !all.has(t))).toEqual([]);
-    expect(added.length).toBe(57);
+    expect(added.length).toBe(59);
   });
 
   test.each(VECTORS.simplify)("%s: %s : %s gives %s", async (section, _rule, input, want) => {
@@ -194,6 +194,8 @@ describe("simplify with the whole base library (seeded)", () => {
       "pi/3",
       "3*pi/4",
       "i*pi",
+      "-3*x",
+      "-x*y",
     ];
     const shapes = [
       (u: string, v: string) => `sin(${u})*cos(${u})*2+${v}`,
@@ -206,6 +208,7 @@ describe("simplify with the whole base library (seeded)", () => {
       (u: string, v: string) => `tan(${u})*sin(${v})+(2*sqrt(${u}))^2`,
       (u: string, v: string) => `exp(${u})*sin(2*${v})+cos(2*${u})`,
       (u: string, v: string) => `asin(1/2)+acos(-1)+atan(1)+sin(${u})+exp(i*pi)*${v}`,
+      (u: string, v: string) => `sqrt(1-(${u})^2)+(${v})^3+(${u})^-4`,
     ];
     for (let i = 0; i < 150; i++) {
       const text = rng.pick(shapes)(rng.pick(atoms), rng.pick(atoms));

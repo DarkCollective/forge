@@ -1,5 +1,35 @@
 {
   "simplify": [
+    [
+      "simplify",
+      "(?c*?u)^?n -> (-?c*?u)^?n if num?(?c) and lt(?c, 0) and int?(?n) and int?(?n/2)",
+      "(-x)^2",
+      "x^2"
+    ],
+    [
+      "simplify",
+      "(?c*?u)^?n -> (-?c*?u)^?n if num?(?c) and lt(?c, 0) and int?(?n) and int?(?n/2)",
+      "(-3*x)^2",
+      "(3*x)^2"
+    ],
+    [
+      "simplify",
+      "(?c*?u)^?n -> (-?c*?u)^?n if num?(?c) and lt(?c, 0) and int?(?n) and int?(?n/2)",
+      "sqrt(1-(-x)^2)",
+      "sqrt(1-x^2)"
+    ],
+    [
+      "simplify",
+      "(?c*?u)^?n -> -(-?c*?u)^?n if num?(?c) and lt(?c, 0) and int?(?n) and not int?(?n/2)",
+      "(-x)^3+x^3",
+      "0"
+    ],
+    [
+      "simplify",
+      "(?c*?u)^?n -> -(-?c*?u)^?n if num?(?c) and lt(?c, 0) and int?(?n) and not int?(?n/2)",
+      "(-2*x)^-3",
+      "-(2*x)^-3"
+    ],
     ["simplify", "sin(pi/6) -> 1/2", "sin(pi/6)", "1/2"],
     ["simplify", "sin(pi/4) -> sqrt(2)/2", "sin(pi/4)", "1/2*sqrt(2)"],
     ["simplify", "sin(pi/3) -> sqrt(3)/2", "sin(pi/3)", "1/2*sqrt(3)"],

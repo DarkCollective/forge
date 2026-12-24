@@ -59,7 +59,7 @@ const out = async (word: string, e: string): Promise<string> =>
 // The base library: its hash, its rule table, a vector per rule
 // ---------------------------------------------------------------------------------------------------------------------
 
-const BASE_HASH = "069afe4d5c32c7e366c9d1641849b9236275b03be363bf15bd98cc8946ec0bf2";
+const BASE_HASH = "a6cf719a0d76ffefe01bb14695acb1ce85208c8d7fd6d9e6f5088563496b148b";
 
 const docRules = (): { section: string; rule: string }[] => {
   const md = readFileSync(fileURLToPath(new URL("../../../docs/MATH.md", import.meta.url)), "utf8");
