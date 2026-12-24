@@ -185,6 +185,23 @@ export function coerceError(
   return new ForgeError({ code: "E_COERCE", message, detail: { offset, kind: "sym", ...extra } });
 }
 
+/** The message of each `what` that is passed to `limitError`. */
+const LIMIT_MESSAGES: Readonly<Record<string, (value: number, limit: number) => string>> = {
+  nodes: (v, l) => `an expression of ${v} nodes is over the limit of ${l}`,
+  "levels of nesting": (v, l) => `an expression nested ${v} levels deep is over the limit of ${l}`,
+  "code units of text": (v, l) => `a text of ${v} code units is over the limit of ${l}`,
+  "code points in a name": (v, l) => `a name of ${v} code points is over the limit of ${l}`,
+  "digits in a number": (v, l) => `a number of ${v} digits is over the limit of ${l}`,
+  bindings: (v, l) => `an environment of ${v} bindings is over the limit of ${l}`,
+  parameters: (v, l) => `a function of ${v} parameters is over the limit of ${l}`,
+  exponent: (v, l) => `an exponent of ${v} is over the limit of ${l}`,
+  "exponent of a sum to expand": (v, l) =>
+    `cannot expand a sum to the power ${v}: the limit is ${l}`,
+  "terms to expand": (v, l) => `cannot expand to ${v} terms: the limit is ${l}`,
+  degree: (v, l) => `a polynomial of degree ${v} is over the limit of ${l}`,
+  terms: (v, l) => `a product of ${v} terms is over the limit of ${l}`,
+};
+
 /** `E_LIMIT_VALUE` with `detail { limit, value, what }`. */
 export function limitError(
   what: string,
@@ -194,7 +211,8 @@ export function limitError(
 ): ForgeError {
   return new ForgeError({
     code: "E_LIMIT_VALUE",
-    message: `an expression with ${value} ${what} is over the limit of ${limit}`,
+    message:
+      LIMIT_MESSAGES[what]?.(value, limit) ?? `${what}: ${value} is over the limit of ${limit}`,
     detail: { limit, value, what, ...extra },
   });
 }

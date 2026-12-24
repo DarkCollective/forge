@@ -861,7 +861,7 @@ Pipelines and shared URLs are untrusted (PLAN.md §1, §5) and a CAS is the clas
 
 | Threat | Mitigation | Error |
 |---|---|---|
-| Huge input text (parameter, literal) | 64 KiB cap on any `fromText` and literal body of `sym`, `symlib`, `unitlib`, `matrix`; a literal over the cap fails at compile time (LANGUAGE-0.3.md §6.4) | `E_LIMIT_VALUE` |
+| Huge input text (parameter, literal) | 64 KiB cap on any `fromText` and literal body of `sym`, `symlib`, `unitlib`, `matrix`; a literal over the cap fails at compile time (LANGUAGE-0.3.md §6.4) | `E_LIMIT_VALUE`; `E_SYNTAX` for a literal |
 | Huge or deep tree | `sym` at most 20 000 nodes (10 000 untrusted), depth 500; all walkers iterative with an explicit stack | `E_LIMIT_VALUE` |
 | Huge matrix | at most 4 096 cells and 256 per side (1 024 cells untrusted); `inv` and `det` charge per cell operation | `E_LIMIT_VALUE`, `E_LIMIT_STEPS` |
 | Expansion blow-up (`(x+1)^500`) | `expand` predicts the term count first and refuses above 5 000 terms, and refuses a power of a sum with an exponent over 64 before any work (decided at Gate M4); any power in an expression has the exponent cap 1 000 | `E_LIMIT_VALUE` |
@@ -869,12 +869,12 @@ Pipelines and shared URLs are untrusted (PLAN.md §1, §5) and a CAS is the clas
 | Integer growth | `maxIntBits` (65 536; 16 384 untrusted); rationals count as two integers; `2^(2^40)` is refused before computing | `E_LIMIT_VALUE` |
 | Rule loops, cycles, exponential matching | iteration cap 1 000 passes, a set of recent canonical forms detects cycles and reports them, every match attempt is charged | `E_LIMIT_STEPS`, or `E_RANGE` with `detail.cycle` |
 | Method re-entry loops | `ctx.generic` depth cap 32 (§4.2), one step per call | `E_LIMIT_RETURN` |
-| Library growth | 64 sections, 4 096 entries, merges charged | `E_LIMIT_VALUE` |
-| Unbounded numeric loops | `integrate-num` at most 10 000 integrand evaluations, `root` 200 iterations, `roots` 500 sweeps, a numeric `sum` 100 000 terms | `E_RANGE`, `E_LIMIT_STEPS` |
+| Library growth | 64 sections, 4 096 entries, a line at most 1 024 code units, merges charged | `E_LIMIT_VALUE` |
+| Unbounded numeric loops | `calculus:numeric-integral` at most 200 intervals (at most 5 985 integrand evaluations); `solving:root` at most 200 steps and `solving:roots` at most 500 sweeps (ranges of the ops' parameters: the words `solve:root` and `solve:roots` take any count, under `maxSteps`); a sum added term by term at most 1 000 terms | `E_RANGE`, `E_LIMIT_STEPS`; a count outside a parameter's range is `E_PARAM_INVALID` (`E_RECIPE_INVALID` in a pipeline) |
 | Recursive user functions | lambda expansion depth 100, each charged, cannot shadow a built-in | `E_LIMIT_STEPS` |
 | A primitive stalls the Worker | `charge` polls abort and deadline every 1 024 units; the Worker watchdog is the backstop (RECIPES.md §8.5) | `E_ABORTED`, `E_LIMIT_TIME` |
 | Code from data | none: conditions are a closed predicate set; `fn` entries are expression trees; the engine never builds JS or FL source; tagged-literal parsers are registered by TypeScript only (D8) | n/a |
-| Text injection | all output is text (UI.md §4 rule 6); names follow the name grammar; library text is parsed, never evaluated | `E_PARAM_INVALID` |
+| Text injection | all output is text (UI.md §4 rule 6); names follow the name grammar; library text is parsed, never evaluated | `E_COERCE` |
 | An option a pipeline sets | validated against the manifest declaration; unknown keys refused (`unknown-option`) | validator issue |
 | A hostile third-party library | explicit values, merged by pure functions under the untrusted limits; a conflicting `fn` is an error, not an override | `E_RANGE` |
 
