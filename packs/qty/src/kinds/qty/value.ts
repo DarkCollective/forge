@@ -166,6 +166,19 @@ export function piPower(k: number): number {
   return k < 0 ? 1 / p : p;
 }
 
+/**
+ * `x word f` for an exact factor or offset `f` of a unit. A `num` takes the nearest double of `f`: core converts no
+ * `int` past 2^53 to meet a float, so such a factor (`Ym`, `ly`) goes through the `rat` kind, correctly rounded as
+ * `>num` of a `rat` is.
+ */
+function withExact(word: "*" | "+", x: Value, f: Rat, ctx: PrimitiveContext): Value {
+  let v = fromRat(f, ctx);
+  if (x.tag === "num" && v.tag === "int" && !Number.isSafeInteger(Number(v.v))) {
+    v = toNumValue(exactLift(v), ctx);
+  }
+  return ctx.generic(word, [x, v]);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Converting
 // ---------------------------------------------------------------------------------------------
@@ -183,8 +196,8 @@ export function convertValue(v: Value, from: Agg, to: Agg, ctx: PrimitiveContext
   if (isOne(s) && t.n === 0n && k === 0) return v;
   chargeBits(ctx, 4, Math.max(bitsOf(s), bitsOf(t)));
   let x = v;
-  if (!isOne(s)) x = ctx.generic("*", [x, fromRat(s, ctx)]);
-  if (t.n !== 0n) x = ctx.generic("+", [x, fromRat(t, ctx)]);
+  if (!isOne(s)) x = withExact("*", x, s, ctx);
+  if (t.n !== 0n) x = withExact("+", x, t, ctx);
   if (k !== 0) x = ctx.generic("*", [toNumValue(x, ctx), num(piPower(k))]);
   return x;
 }
@@ -204,7 +217,7 @@ export function makeResult(value: Value, terms: readonly QTerm[], ctx: Primitive
   const p = makePayload(value, terms);
   if (p.dim.every((x) => x === 0) && !terms.some(isDimensionlessUnit) && p.offset.n === 0n) {
     // a pure ratio: no pi can be in it (only a dimensionless unit has one)
-    return isOne(p.factor) ? value : ctx.generic("*", [value, fromRat(p.factor, ctx)]);
+    return isOne(p.factor) ? value : withExact("*", value, p.factor, ctx);
   }
   return ext("qty", p);
 }
