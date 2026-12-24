@@ -49,7 +49,7 @@ import type { EvalServices, R } from "../../kernel/eval.js";
 import type { SymNode } from "../../kernel/types.js";
 import { finish } from "./methods.js";
 import { makeServices } from "./evalsvc.js";
-import { envFor, payloadOf, symPayload, symValue } from "./payload.js";
+import { checkIntBits, envFor, payloadOf, symPayload, symValue } from "./payload.js";
 
 type VerbName = ">num" | "exact?" | "re" | "im" | "conj" | "arg";
 
@@ -130,6 +130,7 @@ function verb(name: VerbName): ExtVerbs[string] {
       ctx.charge(1);
       const svc = makeServices(ctx, env.ops);
       const root = p.root;
+      checkIntBits(root, ctx.limits);
       if (name === "exact?") return bool(isExactTree(svc, root));
       if (name === ">num") {
         if (root.t === "lambda") return a;

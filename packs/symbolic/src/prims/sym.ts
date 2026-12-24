@@ -40,6 +40,7 @@ import { symKind } from "../kinds/sym/kind.js";
 import { polyPrimitives } from "../kinds/sym/polyprims.js";
 import { makeOps } from "../kinds/sym/leaf.js";
 import {
+  checkIntBits,
   envFor,
   liftValue,
   parsePayload,
@@ -61,6 +62,7 @@ function operand(x: Value, ctx: PrimitiveContext): SymPayload {
         detail: { limit: nodeCap(ctx.limits), value: p.nodes, what: "nodes" },
       });
     }
+    checkIntBits(p.root, ctx.limits);
     return p;
   }
   return payloadOf(liftValue(envFor(ctx), x));
