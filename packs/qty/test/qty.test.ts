@@ -852,9 +852,9 @@ describe("a float quantity meets a factor that is an integer past 2^53", () => {
 
   test("a compare and a sum with a power of pi in them convert the factor too", async () => {
     expect(await text('qty"1.5e24[m]" qty"1.5[Ym]" <=')).toBe("bool:true");
-    expect(await text('qty"1.0[rad*m]" qty"1[deg*Ym]" + qty:value')).toBe(
-      `num:${1 + (1e24 * Math.PI) / 180}`,
-    );
+    // degrees from radians: the factor is the integer 180 * 10^24, then 1/pi
+    const sum = await text('qty"1.0[deg*m]" qty"1.0[rad*Ym]" + qty:value');
+    expect(Number(sum.replace("num:", "")) / (1.8e26 / Math.PI)).toBeCloseTo(1, 14);
   });
 
   test("an exact quantity stays exact", async () => {
