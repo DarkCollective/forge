@@ -32,8 +32,8 @@ beforeAll(async () => {
 const HALF_PI = 1.5707963267948966;
 /** acosh 2, acosh 2 pi and (ln 3)/2. */
 const ACOSH_2 = 1.3169578969248168;
-const ACOSH_2PI = 2.5246306599334673;
-const HALF_LN_3 = 0.5493061443340548457;
+const ACOSH_2PI = 2.524630659933467;
+const HALF_LN_3 = 0.5493061443340548;
 
 /** `[re, im]` of the text of a `num` or `cplx` result. */
 function complex(text: string): [number, number] {
