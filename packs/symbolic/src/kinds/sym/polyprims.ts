@@ -28,13 +28,14 @@ import { freeOf, fromPoly, polyDivmod, polyGcd, toPoly } from "../../kernel/poly
 import { MAX_POLY_DEGREE, nodeCap } from "../../kernel/types.js";
 import type { SymNode } from "../../kernel/types.js";
 import { finish } from "./methods.js";
-import { envFor, liftValue, symPayload } from "./payload.js";
+import { checkIntBits, envFor, liftValue, symPayload } from "./payload.js";
 
 function rootOf(env: Env, x: Value, ctx: PrimitiveContext): SymNode {
   const p = symPayload(x);
   if (p !== undefined && p.nodes > nodeCap(ctx.limits)) {
     throw limitError("nodes", nodeCap(ctx.limits), p.nodes);
   }
+  if (p !== undefined) checkIntBits(p.root, ctx.limits);
   return liftValue(env, x);
 }
 

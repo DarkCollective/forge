@@ -42,7 +42,7 @@ import { mkAdd, mkDiv, mkFn, mkMul, mkNeg, mkPow, mkVal } from "../../kernel/can
 import type { Env } from "../../kernel/canon.js";
 import { BUILTIN_FNS, nodeCap } from "../../kernel/types.js";
 import type { SymNode } from "../../kernel/types.js";
-import { envFor, liftValue, payloadOf, symPayload, symValue } from "./payload.js";
+import { checkIntBits, envFor, liftValue, payloadOf, symPayload, symValue } from "./payload.js";
 
 type Method = (args: readonly Value[], ctx: PrimitiveContext) => Value | undefined;
 
@@ -74,6 +74,7 @@ function operandNode(env: Env, v: Value, word: string, ctx: PrimitiveContext): S
         detail: { limit: nodeCap(ctx.limits), value: p.nodes, what: "nodes" },
       });
     }
+    checkIntBits(p.root, ctx.limits);
     if (p.root.t === "eq" || p.root.t === "lambda") throw notAnOperand(p.root.t, word);
   }
   return liftValue(env, v);

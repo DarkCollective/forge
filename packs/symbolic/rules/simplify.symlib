@@ -20,7 +20,9 @@
 # (`rules.vectors.json`) for every rule.
 # Every rule is an identity for all complex values of its variables wherever both sides are defined, or has a condition
 # that makes it one. Left out on purpose, because they hold for real arguments only: ln(exp(x)) = x for a symbol,
-# sqrt(x^2) = abs(x), ln(x^n) = n ln x, ln(x y) = ln x + ln y, asin(sin x) = x and atan(tan x) = x.
+# sqrt(x^2) = abs(x), ln(x^n) = n ln x, ln(x y) = ln x + ln y, asin(sin x) = x and atan(tan x) = x. asin and atan are
+# odd off their branch cuts only (an exact number on a cut reads as the side +0), so asin(-x) and atan(-x) of a symbol
+# stay as they are.
 
 [simplify]
 # Pythagorean identities
@@ -48,10 +50,11 @@ sin(?n) -> -sin(-?n) if num?(?n) and lt(?n, 0)      # sin(-t) = -sin t; [DLMF 4.
 sin(?c*?u) -> -sin(-?c*?u) if num?(?c) and lt(?c, 0)  # sin(-t) = -sin t; [DLMF 4.16, A&S 4.3]
 tan(?n) -> -tan(-?n) if num?(?n) and lt(?n, 0)      # tan(-t) = -tan t; [DLMF 4.16, A&S 4.3]
 tan(?c*?u) -> -tan(-?c*?u) if num?(?c) and lt(?c, 0)  # tan(-t) = -tan t; [DLMF 4.16, A&S 4.3]
-asin(?n) -> -asin(-?n) if num?(?n) and lt(?n, 0)    # asin(-t) = -asin t; [DLMF 4.23, A&S 4.4]
-asin(?c*?u) -> -asin(-?c*?u) if num?(?c) and lt(?c, 0)  # asin(-t) = -asin t; [DLMF 4.23, A&S 4.4]
-atan(?n) -> -atan(-?n) if num?(?n) and lt(?n, 0)    # atan(-t) = -atan t; [DLMF 4.23, A&S 4.4]
-atan(?c*?u) -> -atan(-?c*?u) if num?(?c) and lt(?c, 0)  # atan(-t) = -atan t; [DLMF 4.23, A&S 4.4]
+asin(?n) -> -asin(-?n) if num?(?n) and lt(?n, 0) and not lt(?n, -1)   # asin(-t) = -asin t for -1 <= t < 0, off the cut; [DLMF 4.23, A&S 4.4]
+asin(?c*i) -> -asin(-?c*i) if num?(?c) and lt(?c, 0)  # asin(-t) = -asin t for imaginary t, off the cuts; [DLMF 4.23, A&S 4.4]
+atan(?n) -> -atan(-?n) if num?(?n) and lt(?n, 0)    # atan(-t) = -atan t for a real number t; [DLMF 4.23, A&S 4.4]
+atan(?c*?u) -> -atan(-?c*?u) if num?(?c) and lt(?c, 0) and const?(?u) and neq(?u, i)  # atan(-t) = -atan t for real t (c pi, c e); [DLMF 4.23, A&S 4.4]
+atan(?c*i) -> -atan(-?c*i) if num?(?c) and lt(?c, 0) and gt(?c, -1)  # atan(-t) = -atan t for imaginary t between -i and 0, off the cuts; [DLMF 4.23, A&S 4.4]
 sinh(?n) -> -sinh(-?n) if num?(?n) and lt(?n, 0)    # sinh(-t) = -sinh t; [DLMF 4.30, A&S 4.5]
 sinh(?c*?u) -> -sinh(-?c*?u) if num?(?c) and lt(?c, 0)  # sinh(-t) = -sinh t; [DLMF 4.30, A&S 4.5]
 tanh(?n) -> -tanh(-?n) if num?(?n) and lt(?n, 0)    # tanh(-t) = -tanh t; [DLMF 4.30, A&S 4.5]
@@ -160,6 +163,9 @@ abs(pi) -> pi                                       # abs pi = pi; [DLMF 4.2, A&
 abs(e) -> e                                         # abs e = e; [DLMF 4.2, A&S 3.7]
 abs(?c*?u) -> abs(-?c*?u) if num?(?c) and lt(?c, 0)  # abs(-u) = abs u; [DLMF 1.9, A&S 3.7]
 abs(?c*?u) -> ?c*abs(?u) if num?(?c) and gt(?c, 0)  # abs(c u) = c abs u for a positive number c; [DLMF 1.9, A&S 3.7]
+# The sign of a negative factor under an integer power (?n/2 is an int only for an even int ?n)
+(?c*?u)^?n -> (-?c*?u)^?n if num?(?c) and lt(?c, 0) and int?(?n) and int?(?n/2)  # (-u)^n = u^n for an even integer n; [DLMF 4.2, A&S 4.2]
+(?c*?u)^?n -> -(-?c*?u)^?n if num?(?c) and lt(?c, 0) and int?(?n) and not int?(?n/2)  # (-u)^n = -u^n for an odd integer n; [DLMF 4.2, A&S 4.2]
 
 [expand]
 exp(?a+?b) -> exp(?a)*exp(?b)                       # exp(a+b) = exp a * exp b; [DLMF 4.8, A&S 4.2]

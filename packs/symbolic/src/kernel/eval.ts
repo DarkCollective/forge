@@ -108,6 +108,8 @@ export interface EvalServices {
   isComplex(v: Value): boolean;
   /** True for a leaf or complex value that holds no float. */
   isExactValue(v: Value): boolean;
+  /** A `num` or complex value with every `-0.0` part made `+0.0`. */
+  positiveZeros(v: Value): Value;
   /** `base ^ k` of a value for a non-zero integer `k`, or `undefined` when it does not fold. */
   powValue(base: Value, k: bigint): Value | undefined;
   /** The float power `a ^ b` of two values (core's `fpow`). */
@@ -302,7 +304,11 @@ class Evaluator {
       }
       stack.pop();
       this.env.meter.add(CHARGE.nodeVisit);
-      const r = this.combine(f.node, f.out, locals, depth, f.keep, f.keepPi);
+      let r = this.combine(f.node, f.out, locals, depth, f.keep, f.keepPi);
+      if (this.fromFloat(f.node, f.out, locals)) this.inexact.add(r);
+      // An exact expression has no signed zero: a zero part counts as +0 (MATH.md section 6.1, the branch cut table),
+      // and `-0.0` here is an artefact of the float arithmetic (`-2.0 * i`) that would pick the other side of a cut.
+      else if (r.k === "v" && !this.inexact.has(r)) r = val(this.svc.positiveZeros(r.v));
       const parent = stack[stack.length - 1];
       if (parent === undefined) result = r;
       else parent.out.push(r);
@@ -350,6 +356,25 @@ class Evaluator {
   }
 
   private readonly unknowns = new Map<SymNode, boolean>();
+
+  /** The results that come from a float, whose signed zeros are meant and are kept. */
+  private readonly inexact = new WeakSet<R>();
+
+  /** Whether the node, or anything it is computed from, is a float. */
+  private fromFloat(
+    n: SymNode,
+    kids: readonly R[],
+    locals: ReadonlyMap<string, R> | undefined,
+  ): boolean {
+    if (kids.some((k) => this.inexact.has(k))) return true;
+    if (n.t === "val") return !this.svc.isExactValue(n.v);
+    if (n.t !== "var") return false;
+    const local = locals?.get(n.name);
+    if (local !== undefined) return this.inexact.has(local);
+    const bound = this.scope.vars.get(n.name);
+    if (bound === undefined) return false;
+    return bound.k === "v" ? !this.svc.isExactValue(bound.v) : !isExactTree(this.svc, bound.n);
+  }
 
   private combine(
     n: SymNode,

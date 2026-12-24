@@ -97,6 +97,58 @@ export function ln(z: C): C {
   return c(lnAbs(z.re, z.im), Math.atan2(z.im, z.re));
 }
 
+/** The smallest positive normal double. */
+const MIN_NORMAL = 2 ** -1022;
+
+const isFiniteC = (z: C): boolean => Number.isFinite(z.re) && Number.isFinite(z.im);
+const larger = (z: C): number => Math.max(Math.abs(z.re), Math.abs(z.im));
+
+/** `z * 2^e`, in steps so that no factor overflows or underflows before the product does; the signs of zeros are kept. */
+function scale(z: C, e: number): C {
+  let { re, im } = z;
+  let left = Math.max(-2200, Math.min(2200, e)); // past this the result is 0 or infinite whatever `z` is
+  while (left !== 0) {
+    const step = Math.max(-1000, Math.min(1000, left));
+    re *= 2 ** step;
+    im *= 2 ** step;
+    left -= step;
+  }
+  return c(re, im);
+}
+
+/** `z` as a value of size about 1 and a binary exponent. */
+function split(z: C): [C, number] {
+  const m = larger(z);
+  if (m === 0 || !Number.isFinite(m)) return [z, 0];
+  const e = Math.floor(Math.log2(m));
+  return [scale(z, -e), e];
+}
+
+/**
+ * `powInt` with the binary exponents carried apart, for a power whose products leave the doubles. Scaling by a power of
+ * two is exact, so the products round and sign their zeros as the plain ones do.
+ */
+function powIntScaled(z: C, k: number): C {
+  let n = Math.abs(k);
+  let [base, be] = split(z);
+  let acc = c(1, 0);
+  let ae = 0;
+  while (n > 0) {
+    if (n % 2 === 1) {
+      const [v, e] = split(mul(acc, base));
+      acc = v;
+      ae += be + e;
+    }
+    n = Math.floor(n / 2);
+    if (n > 0) {
+      const [v, e] = split(mul(base, base));
+      base = v;
+      be = 2 * be + e;
+    }
+  }
+  return k < 0 ? scale(div(c(1, 0), acc), -ae) : scale(acc, ae);
+}
+
 /** `z` to an integer-valued float power by repeated multiplication (exact where the products are). */
 function powInt(z: C, k: number): C {
   let n = Math.abs(k);
@@ -107,7 +159,12 @@ function powInt(z: C, k: number): C {
     n = Math.floor(n / 2);
     if (n > 0) base = mul(base, base);
   }
-  return k < 0 ? div(c(1, 0), acc) : acc;
+  const r = k < 0 ? div(c(1, 0), acc) : acc;
+  // A negative power also needs a product that the reciprocal can be taken of: a subnormal one has lost precision, and
+  // dividing by one next to the largest double overflows inside the division.
+  const m = larger(acc);
+  const sound = isFiniteC(acc) && isFiniteC(r) && (k > 0 || (m >= MIN_NORMAL && m <= 2 ** 1021));
+  return sound ? r : powIntScaled(z, k);
 }
 
 /**
@@ -161,14 +218,34 @@ export function acos(z: C): C {
   return c(2 * Math.atan2(p.re, q.re), Math.asinh(q.re * p.im - q.im * p.re));
 }
 
+/** Past this size of a part, `z^2` swamps 1: `atan z` is `+-pi/2 - 1/z` to the last bit. */
+const ATAN_LARGE = 1e150;
+/** Below this distance from `+-i`, its square is not a usable double. */
+const ATAN_NEAR = 1e-100;
+
+/** `Im atan(x + iy)` for `y >= 0`: `(1/4) ln(1 + 4y / (x^2 + (y-1)^2))`, a logarithm of a number not below 1. */
+function atanImag(x: number, y: number): number {
+  const h = Math.hypot(x, y - 1); // the distance from i, without overflow or underflow of the squares
+  if (h < ATAN_NEAR) return 0.25 * (Math.log(4 * y) - 2 * Math.log(h));
+  return 0.25 * Math.log1p((4 * (y / h)) / h);
+}
+
 /**
- * `atan`: `atan2(2x, 1 - x^2 - y^2) / 2 + i log1p(4y / (x^2 + (y-1)^2)) / 4`. The cuts are the imaginary axis outside
- * (-i, i); the sign of a zero `re` picks the side (`atan2(+-0, negative)` is `+-pi`). The poles are `+-i`.
+ * `atan`: `atan2(2x, (1-y)(1+y) - x^2) / 2` and, since the imaginary part is odd in `y`, the logarithm for `|y|` with
+ * the sign of `y` (for a negative `y` itself the argument of the logarithm would cancel near `-i`). The cuts are the
+ * imaginary axis outside (-i, i); the sign of a zero `re` picks the side (`atan2(+-0, negative)` is `+-pi`), and the
+ * sign of a zero `im` is kept. The poles are `+-i`.
  */
 export function atan(z: C): C {
   const { re: x, im: y } = z;
-  const den = x * x + (y - 1) * (y - 1);
-  return c(0.5 * Math.atan2(2 * x, 1 - x * x - y * y), 0.25 * Math.log1p((4 * y) / den));
+  const ay = Math.abs(y);
+  if (Math.abs(x) > ATAN_LARGE || ay > ATAN_LARGE) {
+    const h = Math.hypot(x, y);
+    return c(copysign(Math.PI / 2, x), y / h / h);
+  }
+  // (1 - |y|) is exact near the poles, so the difference of squares does not cancel there
+  const re = 0.5 * Math.atan2(2 * x, (1 - ay) * (1 + ay) - x * x);
+  return c(re, copysign(atanImag(x, ay), y));
 }
 
 /** Whether the function has a pole (or a logarithmic singularity) at `z`: `ln` and its relatives at 0, `atan` at `+-i`. */

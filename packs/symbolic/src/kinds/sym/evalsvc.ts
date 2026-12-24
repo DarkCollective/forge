@@ -82,6 +82,7 @@ export function makeServices(ctx: PrimitiveContext, ops: NumOps): EvalServices {
   };
   const complexOf = (x: number): Value => kindText("cplx", `${numText(x)}+0.0i`);
   let imag: Value | undefined;
+  let zero: Value | undefined;
 
   const toNum = (v: Value): Value => {
     if (v.tag === "num") return v;
@@ -136,6 +137,14 @@ export function makeServices(ctx: PrimitiveContext, ops: NumOps): EvalServices {
     },
     piNum: () => num(Math.PI),
     eNum: () => num(Math.E),
+    positiveZeros(v) {
+      if (v.tag === "num") return Object.is(v.v, -0) ? num(0) : v;
+      const p = isKind(v, "cplx") ? ops.parts(v) : undefined;
+      if (p === undefined || !p.some((x) => x.tag === "num" && Object.is(x.v, -0))) return v;
+      // -0.0 + 0.0 is +0.0, part by part
+      zero ??= kindText("cplx", "0.0+0.0i");
+      return ctx.generic("+", [v, zero]);
+    },
     fraction(v) {
       if (v.tag === "int") return { n: BigInt(v.v), d: 1n };
       if (isKind(v, "rat")) return ratPayload(v);

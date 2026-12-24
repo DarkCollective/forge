@@ -45,7 +45,7 @@ import { parse } from "../../kernel/parse.js";
 import { makeServices } from "./evalsvc.js";
 import { finish } from "./methods.js";
 import { resultValue } from "./verbs.js";
-import { envFor, liftValue, payloadOf, symPayload, symValue } from "./payload.js";
+import { checkIntBits, envFor, liftValue, payloadOf, symPayload, symValue } from "./payload.js";
 
 const typeOf = (v: Value): string => (v.tag === "ext" ? `ext{${v.kind}}` : v.tag);
 
@@ -57,6 +57,7 @@ const isNumberValue = (v: Value): boolean =>
 function checkCap(root: SymNode, ctx: PrimitiveContext): void {
   const cap = nodeCap(ctx.limits);
   if (root.n > cap) throw limitError("nodes", cap, root.n);
+  checkIntBits(root, ctx.limits);
 }
 
 /** The tree of an operand of `eval` and `where`: an expression, or a number lifted. */

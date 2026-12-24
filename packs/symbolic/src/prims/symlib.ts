@@ -52,6 +52,7 @@ import { symlibKind } from "../kinds/symlib/kind.js";
 import { angleEnv } from "../kinds/sym/algprims.js";
 import { mergeSymlib } from "../kinds/symlib/merge.js";
 import {
+  checkIntBits,
   defaultOps,
   envFor,
   liftValue,
@@ -85,6 +86,7 @@ function operand(x: Value, ctx: PrimitiveContext, env: Env): SymNode {
         detail: { limit: nodeCap(ctx.limits), value: p.nodes, what: "nodes" },
       });
     }
+    checkIntBits(p.root, ctx.limits);
     return p.root;
   }
   return liftValue(env, x);

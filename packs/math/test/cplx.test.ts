@@ -1045,3 +1045,23 @@ describe("no combination crashes", () => {
     }
   });
 });
+
+describe("atan near its poles", () => {
+  test.each([
+    ['cplx"0.0-1.0000001i"', 1.5707963267948966, -8.405621440467199],
+    ['cplx"1.0e-300+1.0i"', 0.7853981633974483, 345.73433753938684],
+    ['cplx"1.0e-18-1.0i"', 0.7853981633974483, -21.069839427226384],
+    ['cplx"0.0-1.0000000000000002i"', 1.5707963267948966, -18.36840028483855],
+  ])("%s atan is finite and accurate", async (z, re, im) => {
+    const got = partsOf(await valueOf(`${z} atan`));
+    expect(Math.abs(got.re / re - 1)).toBeLessThan(1e-15);
+    expect(Math.abs(got.im / im - 1)).toBeLessThan(1e-15);
+  });
+});
+
+describe("fpow that underflows", () => {
+  test('cplx"-1.0e+300-0.0i" -3.0 fpow is a signed zero', async () => {
+    expect(await stackOf('cplx"-1.0e+300-0.0i" -3.0 fpow')).toBe("cplx:-0.0-0.0i");
+    expect(await stackOf('cplx"-1.0e+103+0.0i" -3.0 fpow math:re')).toBe("num:-1e-309");
+  });
+});
