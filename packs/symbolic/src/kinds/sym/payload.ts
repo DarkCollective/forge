@@ -19,8 +19,8 @@
  * and `sym:parse`), a payload to its text, and equality. The kernel (`src/kernel`) does the work; this file supplies the
  * number services of the real kinds (`leaf.ts`) and the limits of the run.
  */
-import { ForgeError, ext } from "@forge/lang";
-import type { PrimitiveContext, Value } from "@forge/lang";
+import { DEFAULT_LIMITS, ForgeError, ext, int } from "@forge/lang";
+import type { Limits, PrimitiveContext, Value } from "@forge/lang";
 import { bytesOf, depthOf, equalNodes, expandParts, makeEnv, mkVal } from "../../kernel/canon.js";
 import type { Env, NumOps } from "../../kernel/canon.js";
 import { parse, parseWithBindings } from "../../kernel/parse.js";
@@ -56,6 +56,50 @@ export const symValue = (p: SymPayload): Value => ext("sym", p);
 /** The payload of a value that is a `sym`, else `undefined`. */
 export function symPayload(v: Value): SymPayload | undefined {
   return v.tag === "ext" && v.kind === "sym" ? (v.v as SymPayload) : undefined;
+}
+
+/** The integer of a leaf value with the most bits: its own, a fraction's parts, or a quantity's value. */
+function largestInt(v: Value): bigint {
+  const abs = (n: bigint): bigint => (n < 0n ? -n : n);
+  if (v.tag === "int") return abs(BigInt(v.v));
+  if (v.tag !== "ext") return 0n;
+  if (v.kind === "rat") {
+    const r = v.v as { n: bigint; d: bigint };
+    return abs(r.n) > r.d ? abs(r.n) : r.d;
+  }
+  if (v.kind === "cplx") {
+    const z = v.v as { re: Value; im: Value };
+    const re = largestInt(z.re);
+    const im = largestInt(z.im);
+    return re > im ? re : im;
+  }
+  return v.kind === "qty" ? largestInt((v.v as { value: Value }).value) : 0n;
+}
+
+const largest = new WeakMap<SymNode, bigint>();
+
+/**
+ * Refuses a tree that holds an integer over the `maxIntBits` of the run, with the error of any other integer over it. A
+ * literal is read with the default limit (it cannot see the limits of the run), so this is called where the node cap is,
+ * after it: a tree under the default needs no walk.
+ */
+export function checkIntBits(root: SymNode, limits: Pick<Limits, "maxIntBits">): void {
+  if (limits.maxIntBits >= DEFAULT_LIMITS.maxIntBits) return;
+  let max = largest.get(root);
+  if (max === undefined) {
+    max = 0n;
+    const stack: SymNode[] = [root];
+    while (stack.length > 0) {
+      const n = stack.pop() as SymNode;
+      if (n.t === "val") {
+        const x = largestInt(n.v);
+        if (x > max) max = x;
+      } else if (n.t === "lambda") stack.push(n.body);
+      else if (n.t !== "var" && n.t !== "const") for (const a of n.args) stack.push(a);
+    }
+    largest.set(root, max);
+  }
+  int(max, limits.maxIntBits);
 }
 
 export interface ParseOpts {

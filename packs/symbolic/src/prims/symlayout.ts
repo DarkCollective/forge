@@ -26,7 +26,7 @@ import type { PrimitiveContext, PrimitiveDef, Value } from "@forge/lang";
 import { checkWidth, layoutLines } from "../kernel/layout.js";
 import { nodeCap } from "../kernel/types.js";
 import { makeOps } from "../kinds/sym/leaf.js";
-import { envFor, liftValue, payloadOf, symPayload } from "../kinds/sym/payload.js";
+import { checkIntBits, envFor, liftValue, payloadOf, symPayload } from "../kinds/sym/payload.js";
 
 export const primitives: readonly PrimitiveDef[] = [
   definePrimitive(
@@ -44,6 +44,7 @@ export const primitives: readonly PrimitiveDef[] = [
           detail: { limit: nodeCap(ctx.limits), value: p.nodes, what: "nodes" },
         });
       }
+      checkIntBits(p.root, ctx.limits);
       const lines = layoutLines(makeOps(ctx), p.root, w, (n) => ctx.charge(n));
       return lines.map((l) => str(l));
     },

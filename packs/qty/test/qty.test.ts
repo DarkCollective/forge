@@ -833,3 +833,35 @@ describe("pow of a float quantity (the value goes to fpow, never to the int word
     expect((await failure('20.5 "degC" qty:make 2 pow')).detail.reason).toBe("affine");
   });
 });
+
+describe("a float quantity meets a factor that is an integer past 2^53", () => {
+  // the product of the float and the double nearest the factor, computed outside Forge
+  test.each([
+    ['qty"1.5[Ym]" qty:base', "qty:1.5e+24[m]"],
+    ['qty"1.5[ly]" "m" qty:convert', "qty:14191095708871200.0[m]"],
+    ['qty"1.5[ly]" "nm" qty:convert', "qty:1.4191095708871199e+25[nm]"],
+    ['qty"0.1[Qm]" qty:base', "qty:1.0000000000000001e+29[m]"],
+    // a sum converts the right operand
+    ['qty"1.0[m]" qty"2.5[Ym]" +', "qty:2.4999999999999997e+24[m]"],
+    // a pure ratio
+    ['qty"1.5[Ym]" qty"1[m]" /', "num:1.5e+24"],
+    ['qty"1.5[Ym]" qty"1[m]" qty:base /', "num:1.5e+24"],
+  ])("%s", async (src, want) => {
+    expect(await text(src)).toBe(want);
+  });
+
+  test("a compare and a sum with a power of pi in them convert the factor too", async () => {
+    expect(await text('qty"1.5e24[m]" qty"1.5[Ym]" <=')).toBe("bool:true");
+    // degrees from radians: the factor is the integer 180 * 10^24, then 1/pi
+    const sum = await text('qty"1.0[deg*m]" qty"1.0[rad*Ym]" + qty:value');
+    expect(Number(sum.replace("num:", "")) / (1.8e26 / Math.PI)).toBeCloseTo(1, 14);
+  });
+
+  test("an exact quantity stays exact", async () => {
+    expect(await text('qty"3/2[ly]" "m" qty:convert')).toBe("qty:14191095708871200[m]");
+  });
+
+  test("a factor past the largest double is E_RANGE", async () => {
+    expect((await failure('qty"1.0[Qm^11]" qty:base')).code).toBe("E_RANGE");
+  });
+});

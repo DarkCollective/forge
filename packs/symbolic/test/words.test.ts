@@ -292,3 +292,41 @@ describe("limits seen from a program", () => {
     expect(await code(`"x^1001" sym:parse`)).toBe("E_LIMIT_VALUE");
   });
 });
+
+describe("integers a literal carries past the limit of the run", () => {
+  // 6000 digits are 19932 bits: under the default limit, which reads a literal, and over the 16384 of an untrusted run
+  const nines = "9".repeat(6000);
+  const untrusted = { maxValueBytes: 1024 * 1024, maxIntBits: 16_384 };
+  const words = [
+    "sym:>str",
+    "sym:>sym",
+    "sym:simplify",
+    "sym:expand",
+    '"y" sym:var sym:eq',
+    '"y" sym:var +',
+    "neg",
+    "{ } >record sym:eval",
+    "{ } >record sym:where",
+    'symlib:base "simplify" sym:rewrite',
+    "80 sym:layout",
+    "math:>num",
+    "math:exact?",
+  ];
+
+  test.each([`sym"${nines}*x"`, `sym"x/${nines}"`, `sym"x+f(1, x^2*${nines})"`])(
+    "every word refuses it under untrusted limits, as any integer over maxIntBits",
+    async (literal) => {
+      for (const word of words) {
+        const e = (await r.fail(`${literal} ${word}`, undefined, untrusted)).error;
+        expect(e.code, word).toBe("E_LIMIT_VALUE");
+        expect(e.message, word).toBe("integer of 19932 bits exceeds maxIntBits 16384");
+        expect(e.detail, word).toMatchObject({ limit: 16_384, value: 19_932 });
+      }
+    },
+  );
+
+  test("a trusted run takes it, and an untrusted one takes an integer at the limit", async () => {
+    expect((await r.run(`sym"${nines}*x" sym:simplify sym:>str`)).ok).toBe(true);
+    expect((await r.run('sym"2*x" sym:>str', undefined, untrusted)).ok).toBe(true);
+  });
+});

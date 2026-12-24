@@ -38,7 +38,7 @@ import { nodeCap } from "../../kernel/types.js";
 import type { RuleEntry, SymNode, SymlibPayload, SymlibSection } from "../../kernel/types.js";
 import { baseLibrary } from "../symlib/base.js";
 import { finish } from "./methods.js";
-import { envFor, liftValue, symPayload } from "./payload.js";
+import { checkIntBits, envFor, liftValue, symPayload } from "./payload.js";
 
 function libOf(x: Value, word: string): SymlibPayload {
   if (x.tag === "ext" && x.kind === "symlib") return x.v as SymlibPayload;
@@ -70,6 +70,7 @@ function rootOf(env: Env, x: Value, ctx: PrimitiveContext): SymNode {
   if (p !== undefined) {
     const cap = nodeCap(ctx.limits);
     if (p.nodes > cap) throw limitError("nodes", cap, p.nodes);
+    checkIntBits(p.root, ctx.limits);
     return p.root;
   }
   return liftValue(env, x);

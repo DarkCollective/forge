@@ -25,6 +25,8 @@
  * or carries a condition that makes it one. Left out on purpose, because they hold only for real arguments and a
  * variable here may be complex: `ln(exp(x)) = x` for a symbol, `sqrt(x^2) = abs(x)`, `ln(x^n) = n*ln(x)`, `ln(x*y)`,
  * `asin(sin(x)) = x` and `atan(tan(x)) = x`. (MD9 decides side conditions of solutions, not of simplification.)
+ * `asin` and `atan` are odd off their branch cuts only (an exact number on a cut reads as the side `+0`), so the
+ * parity rules for them hold for arguments that are provably off the cuts.
  * Cancelling a common factor of a quotient needs the polynomial gcd and is not among these rules.
  */
 import { parseSymlib } from "./parse.js";
