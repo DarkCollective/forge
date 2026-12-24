@@ -80,19 +80,17 @@ const HOSTILE: readonly [name: string, step: Step, input: string, code: string][
   ],
 ];
 
-test("hostile links to the maths ops end in their limit errors and the next run works", async ({
-  page,
-  internalBuild,
-}) => {
-  test.skip(!internalBuild, "needs the build with the packs");
-  await openApp(page);
-  await symbolicOn(page);
-  for (const [name, step, data, code] of HOSTILE) {
-    await test.step(name, async () => {
-      await openLink(page, step, data);
-      await expect(page.locator("forge-output .error-panel")).toContainText(code);
-      await openLink(page, op("algebra:simplify"), "x+x");
-      await expectOutput(page, "2*x");
-    });
-  }
-});
+for (const [name, step, data, code] of HOSTILE) {
+  test(`a hostile link, ${name}, ends in ${code} and the next run works`, async ({
+    page,
+    internalBuild,
+  }) => {
+    test.skip(!internalBuild, "needs the build with the packs");
+    await openApp(page);
+    await symbolicOn(page);
+    await openLink(page, step, data);
+    await expect(page.locator("forge-output .error-panel")).toContainText(code);
+    await openLink(page, op("algebra:simplify"), "x+x");
+    await expectOutput(page, "2*x");
+  });
+}
