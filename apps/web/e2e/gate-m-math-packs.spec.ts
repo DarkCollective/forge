@@ -185,6 +185,22 @@ const expectNoMouse = async (page: Page): Promise<void> => {
   );
 };
 
+/** The pipeline's document as the JSON tab of View FL shows it: its steps and its options. */
+async function pipelineJson(page: Page): Promise<{ steps: unknown[]; options: unknown }> {
+  await page.getByRole("button", { name: "View FL" }).click();
+  const dialog = page.locator("forge-fl-dialog");
+  await dialog.getByRole("tab", { name: "JSON" }).click();
+  const code = dialog.locator("pre.code");
+  await expect(code).toContainText('"steps"');
+  // `hash` is left out: it is the pin of the word's version, which a share link and an export add to each op
+  const { steps, options } = JSON.parse(await code.innerText(), (key, value: unknown) =>
+    key === "hash" ? undefined : value,
+  ) as { steps: unknown[]; options?: unknown };
+  await page.keyboard.press("Escape");
+  await expect(page.locator("forge-fl-dialog dialog[open]")).toHaveCount(0);
+  return { steps, options };
+}
+
 async function expectIdentity(page: Page): Promise<void> {
   await expect(page.locator("forge-output .pill.stale")).toHaveCount(0);
   await expect(summary(page)).toHaveText("2 by 2 matrix, exact.");
@@ -205,6 +221,19 @@ const A_STEPS: Step[] = [
   op("calc:show-matrix"),
 ];
 const B_STEPS: Step[] = [op("calculus:definite-integral", { to: "ln(3)" }), op("algebra:show")];
+const MATHS_PACKS = [
+  "math",
+  "qty",
+  "symbolic",
+  "calculus",
+  "solving",
+  "statistics",
+  "finance",
+  "numtheory",
+  "fields",
+  "constants",
+  "eqlib",
+];
 
 test.describe("Gate M6: maths together", () => {
   test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
@@ -313,5 +342,269 @@ test.describe("Gate M6: maths together", () => {
 
     await addOpByKeyboard(page, "algebra:show");
     await expectIntegral(page);
+  });
+
+  test("C: the angle unit and the mode change what runs, and the status bar names them", async ({
+    page,
+  }) => {
+    await openApp(page);
+    await packsOn(page, ["calculus"]);
+    const math = page.locator("forge-recipe button[data-options=math]");
+    const strip = page.locator("forge-pipeline-options[data-pack=math]");
+
+    // exp(-x^2) has no elementary antiderivative: refused in exact mode. From 0 to 1 it is sqrt(pi)/2 * erf(1),
+    // 0.7468241328124270...; the last digits of the double are not asserted.
+    await openLink(page, [op("calculus:definite-integral"), op("algebra:show")], "exp(-x^2)");
+    await expect(errorPanel(page)).toContainText("E_RANGE");
+    await expect(notice(page)).toHaveCount(0);
+    await math.click();
+    await strip.getByRole("combobox", { name: "Exact or approximate" }).selectOption("approx");
+    await expect(asText(page)).toHaveText(/^0\.7468241328124\d*$/);
+    await expect(picture(page).locator("pre")).toContainText("0.7468241328124");
+    await expect(notice(page)).toHaveText("Pipeline options: Exact or approximate: approx");
+
+    // 2 at an angle of 90, typed into the ext{cplx} field: 90 radians has no exact cosine, 90 degrees gives 2i
+    await openLink(page, [op("calc:rect", { theta: "0" })], "2");
+    await expectOutput(page, "2");
+    await expect(notice(page)).toHaveCount(0);
+    const theta = paramForm(page, 0).locator("textarea.ext");
+    await theta.fill("90");
+    await expect(errorPanel(page)).toContainText("E_RANGE");
+    if (!(await strip.isVisible())) await math.click();
+    await strip.getByRole("combobox", { name: "Angle unit" }).selectOption("deg");
+    await expectOutput(page, "2i");
+    await expect(notice(page)).toHaveText("Pipeline options: Angle unit: deg");
+  });
+
+  test("a register, a typed parameter and two options survive a share link and a text export", async ({
+    page,
+    browser,
+    baseURL,
+    seen,
+  }) => {
+    // z = 3+4i from a register of the raw input, added to the input: 6+8i, of modulus 10 and argument atan(4/3),
+    // which is 53.1301023541559787... degrees (0.927 in radians, and E_RANGE in exact mode)
+    const data = "3+4i";
+    const result = /^10\s+53\.1301023541559\d*$/;
+    const options = { "math.angle": "deg", "math.mode": "approx" };
+    await openApp(page);
+    await packsOn(page, ["math"]);
+    await openLink(
+      page,
+      [register("z"), op("calc:complex", { b: { ref: "z" } }), op("calc:polar")],
+      data,
+    );
+    await expect(errorPanel(page)).toContainText("E_RANGE");
+    await page.locator("forge-recipe button[data-options=math]").click();
+    const strip = page.locator("forge-pipeline-options[data-pack=math]");
+    await strip.getByRole("combobox", { name: "Angle unit" }).selectOption("deg");
+    await strip.getByRole("combobox", { name: "Exact or approximate" }).selectOption("approx");
+    await expect(outputText(page)).toHaveText(result);
+    const text = await outputText(page).innerText();
+    const original = await pipelineJson(page);
+    expect(original.options).toEqual(options);
+    expect(original.steps).toHaveLength(3);
+
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    const share = page.locator("forge-share-dialog");
+    await share.getByRole("checkbox", { name: /Include the input/ }).check();
+    await expect(share.locator("textarea.link")).toHaveValue(/&i=/);
+    const link = await share.locator("textarea.link").inputValue();
+    await page.keyboard.press("Escape");
+
+    // a fresh profile: the pack is off, so the link goes through the offer
+    const fresh = await browser.newContext({ baseURL: baseURL as string });
+    await watch(fresh, seen, new URL(baseURL as string).origin);
+    const other = await fresh.newPage();
+    await other.goto(link);
+    const offer = other.locator("forge-pack-offer-dialog");
+    await expect(offer).toContainText('the options "Angle unit" and "Exact or approximate"');
+    await expect(cards(other)).toHaveCount(0);
+    await offer.getByRole("button", { name: "Turn on and open" }).click();
+    await expect(cards(other)).toHaveCount(3);
+    await expectOutput(other, text);
+    expect(await pipelineJson(other)).toEqual(original);
+    await fresh.close();
+
+    // the text form: saved, exported as JSON, and imported in another fresh profile
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator("#save-name").fill("gate");
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+    await expect(page.locator("#save-name")).toHaveCount(0);
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export gate as JSON" }).click();
+    const exported = await readFile(await (await download).path(), "utf8");
+
+    const second = await browser.newContext({ baseURL: baseURL as string });
+    await watch(second, seen, new URL(baseURL as string).origin);
+    const imported = await second.newPage();
+    await openApp(imported);
+    await packsOn(imported, ["math"]);
+    await input(imported).fill(data);
+    await imported.getByRole("button", { name: "Open", exact: true }).click();
+    await imported.locator("forge-open-dialog input[type=file]").setInputFiles({
+      name: "gate.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(exported),
+    });
+    await expect(imported.locator("forge-open-dialog")).toContainText("Imported gate.");
+    await imported.getByRole("button", { name: "Open gate" }).click();
+    // an input was typed, so the dialog asks before replacing it
+    await imported.getByRole("button", { name: "Discard and open" }).click();
+    await expect(cards(imported)).toHaveCount(3);
+    await expectOutput(imported, text);
+    expect(await pipelineJson(imported)).toEqual(original);
+    await second.close();
+  });
+
+  test("the eleven maths packs on at once: one operation of each gives its known result", async ({
+    page,
+  }) => {
+    await openApp(page);
+    await packsOn(page, MATHS_PACKS);
+    const runs: [Step, string, string | RegExp][] = [
+      // math: gcd(6, 4) = 2
+      [op("calc:fraction"), "6/4", "3/2"],
+      // qty: a mile is 5280 ft
+      [op("quantity:convert", { to: "mi" }), "5280[ft]", "1[mi]"],
+      // symbolic
+      [op("algebra:simplify"), "x+x", "2*x"],
+      // calculus: the power rule
+      [op("calculus:derivative"), "x^3", "3*x^2"],
+      // solving: (7 - 3) / 2
+      [op("solving:isolate"), "2*x+3=7", "x = 2"],
+      // statistics: (1 + 2 + 4) / 3
+      [op("statistics:mean"), "1 2 4", "7/3"],
+      // finance: -1000 / 1.1^2 = -826.446...
+      [op("finance:present-value", { rate: "0.1", nper: "2", places: "2" }), "1000", "-826.45"],
+      // numtheory: 97 has no divisor up to its square root
+      [op("numtheory:primality"), "97", "prime"],
+      // fields: in GF(7), 5 * 3 = 15 = 1, so 3/5 = 3 * 3 = 9 = 2
+      [op("fields:gfp"), "3 / 5", "2"],
+      // constants: the speed of light, exact by the definition of the metre
+      [op("constants:describe"), "c0", /value: 299792458\[m\/s\]/],
+      // eqlib: v = v0 + a*t solved for a
+      [op("eqlib:solve", { var: "a" }), "kin-velocity", /a = t\^-1\*\(v-v0\)\s+if t != 0/],
+    ];
+    expect(runs).toHaveLength(MATHS_PACKS.length);
+    for (const [step, data, expected] of runs) {
+      await openLink(page, [step], data);
+      await expect(page.locator("forge-output .pill.stale")).toHaveCount(0);
+      await expect(outputText(page)).toHaveText(expected);
+    }
+  });
+
+  test("hostile links end in a shown error, make no element, and leave the app usable", async ({
+    page,
+  }) => {
+    const markup = "<img id=pwn src=x onerror=alert(1)>";
+    await openApp(page);
+    await packsOn(page, ["calculus"]);
+    const attempts: [Step[], string, string][] = [
+      // the exponent of a power of a sum is at most 64 (MATH.md section 10)
+      [[op("algebra:expand")], "(x+1)^500", "E_LIMIT_VALUE"],
+      // markup is no expression, matrix or number
+      [[op("algebra:show")], markup, "E_COERCE"],
+      [[op("calc:show-matrix")], `[[1, ${markup}]]`, "E_COERCE"],
+      [[op("calc:multiply", { b: markup })], "[[1]]", "E_COERCE"],
+      [[op("calculus:definite-integral", { to: markup })], "x", "E_COERCE"],
+    ];
+    for (const [steps, data, code] of attempts) {
+      await openLink(page, steps, data);
+      await expect(errorPanel(page)).toContainText(code);
+      // selectors pierce the open shadow roots
+      await expect(page.locator("#pwn, [onerror]")).toHaveCount(0);
+      await openLink(page, [op("algebra:simplify")], "x+x");
+      await expectOutput(page, "2*x");
+    }
+  });
+
+  test("what a share link may do by itself: run when Auto-run is on, never turn on a pack", async ({
+    page,
+  }) => {
+    await openApp(page);
+    // the math pack is off: the link is held, nothing is loaded or run, and Cancel leaves it so
+    await openLink(page, [op("calc:fraction")], "6/4");
+    const offer = page.locator("forge-pack-offer-dialog");
+    await expect(offer.getByRole("button", { name: "Turn on and open" })).toBeVisible();
+    await expect(cards(page)).toHaveCount(0);
+    await offer.getByRole("button", { name: "Cancel" }).click();
+    await expect(offer.locator("dialog[open]")).toHaveCount(0);
+    await expect(cards(page)).toHaveCount(0);
+    await expect(outputText(page)).toHaveCount(0);
+
+    await packsOn(page, ["math"]);
+    // Auto-run is on by default: a link runs without a further step (in the bake Worker, as untrusted)
+    await openLink(page, [op("calc:fraction")], "10/4");
+    await expectOutput(page, "5/2");
+    // with Auto-run off a link is loaded and waits for Run
+    await page.getByRole("checkbox", { name: "Auto-run" }).uncheck();
+    await openLink(page, [op("calc:inverse")], MATRIX);
+    await expect(cards(page)).toHaveAttribute("aria-label", /inverse/);
+    // the output is still the last run's, marked out of date: the link's pipeline has not run
+    await expect(page.locator("forge-output .pill.stale")).toHaveCount(1);
+    await expect(outputText(page)).toHaveText("5/2");
+    await expect(page.locator("forge-bake-controls")).toContainText("(out of date)");
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expectOutput(page, INVERSE);
+  });
+});
+
+const THEMES = [
+  ["Light", "light"],
+  ["Dark", "dark"],
+  ["High contrast", "contrast"],
+] as const;
+
+async function setTheme(page: Page, label: string, id: string): Promise<void> {
+  await page.getByRole("button", { name: /^Theme/ }).click();
+  await page.getByRole("menuitemradio", { name: label }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", id);
+}
+
+test.describe("Gate M6: axe and the narrow layout", () => {
+  test.skip(({ internalBuild }) => !internalBuild, "needs the build with the internal packs");
+
+  for (const [label, id] of THEMES) {
+    test(`axe on the pipelines A and B, ${label} theme`, async ({ page }) => {
+      await openApp(page);
+      await packsOn(page, ["calculus"]);
+      await setTheme(page, label, id);
+      await openLink(page, A_STEPS, MATRIX);
+      await expectIdentity(page);
+      await region(page).focus();
+      await audit(page, `gate m6 A ${id}`);
+      await openLink(page, B_STEPS, "x");
+      await expectIntegral(page);
+      await audit(page, `gate m6 B ${id}`);
+    });
+  }
+
+  test("A and B at 375 px have no horizontal overflow", async ({ page }) => {
+    await openApp(page);
+    await packsOn(page, ["calculus"]);
+    for (const [steps, data, shown] of [
+      [A_STEPS, MATRIX, expectIdentity],
+      [B_STEPS, "x", expectIntegral],
+    ] as const) {
+      await page.setViewportSize({ width: 1400, height: 900 });
+      await openLink(page, steps, data);
+      await shown(page);
+      await page.setViewportSize({ width: 375, height: 740 });
+      for (const pane of ["Pipeline", "Output"]) {
+        await page.getByRole("tab", { name: pane, exact: true }).click();
+        if (pane === "Output") await shown(page);
+        else await expect(cards(page)).toHaveCount(steps.length);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+          `${pane} of ${data}`,
+        ).toBeLessThanOrEqual(375);
+      }
+      const view = data === "x" ? picture(page) : region(page);
+      const box = (await view.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(375);
+      await audit(page, `gate m6 compact ${data}`);
+    }
   });
 });
