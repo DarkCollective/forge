@@ -41,7 +41,7 @@ const FILES = ["functions", "simplify"] as const;
 const source = (name: string): string => readFileSync(here(`../rules/${name}.symlib`), "utf8");
 
 /** The number of `simplify` rules of the M4.4 library: the vectors of those are in `simplify.test.ts`. */
-const M44_SIMPLIFY_RULES = 62;
+const M44_SIMPLIFY_RULES = 63;
 
 interface Vectors {
   readonly simplify: readonly (readonly [string, string, string, string])[];
@@ -84,7 +84,7 @@ describe("the rule files", () => {
     expect(baseLibrary().sections.map((s) => [s.name, s.entries.length])).toEqual([
       ["expand", 4],
       ["fn", 10],
-      ["simplify", 119],
+      ["simplify", 120],
     ]);
   });
 
@@ -104,7 +104,7 @@ describe("the rule files", () => {
         n++;
       }
     }
-    expect(n).toBe(10 + 119 + 4);
+    expect(n).toBe(10 + 120 + 4);
   });
 
   test("the entries of the files are the entries of the library, in order", () => {

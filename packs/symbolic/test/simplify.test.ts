@@ -59,7 +59,7 @@ const out = async (word: string, e: string): Promise<string> =>
 // The base library: its hash, its rule table, a vector per rule
 // ---------------------------------------------------------------------------------------------------------------------
 
-const BASE_HASH = "d4790811f1c0887b138c54e3c5ffaea2df1d8dbf17398734cd3a260b3e4c8981";
+const BASE_HASH = "069afe4d5c32c7e366c9d1641849b9236275b03be363bf15bd98cc8946ec0bf2";
 
 const docRules = (): { section: string; rule: string }[] => {
   const md = readFileSync(fileURLToPath(new URL("../../../docs/MATH.md", import.meta.url)), "utf8");
@@ -133,10 +133,11 @@ const VECTORS: readonly (readonly [string, string, string, string])[] = [
   ["simplify", "sin(?c*?u) -> -sin(-?c*?u) if num?(?c) and lt(?c, 0)", "sin(-x)", "-sin(x)"],
   ["simplify", "tan(?n) -> -tan(-?n) if num?(?n) and lt(?n, 0)", "tan(-3)", "-tan(3)"],
   ["simplify", "tan(?c*?u) -> -tan(-?c*?u) if num?(?c) and lt(?c, 0)", "tan(-x)", "-tan(x)"],
-  ["simplify", "asin(?n) -> -asin(-?n) if num?(?n) and lt(?n, 0)", "asin(-1/3)", "-asin(1/3)"],
-  ["simplify", "asin(?c*?u) -> -asin(-?c*?u) if num?(?c) and lt(?c, 0)", "asin(-x)", "-asin(x)"],
+  ["simplify", "asin(?n) -> -asin(-?n) if num?(?n) and lt(?n, 0) and not lt(?n, -1)", "asin(-1/3)", "-asin(1/3)"],
+  ["simplify", "asin(?c*i) -> -asin(-?c*i) if num?(?c) and lt(?c, 0)", "asin(-2*i)", "-asin(2*i)"],
   ["simplify", "atan(?n) -> -atan(-?n) if num?(?n) and lt(?n, 0)", "atan(-2)", "-atan(2)"],
-  ["simplify", "atan(?c*?u) -> -atan(-?c*?u) if num?(?c) and lt(?c, 0)", "atan(-x)", "-atan(x)"],
+  ["simplify", "atan(?c*?u) -> -atan(-?c*?u) if num?(?c) and lt(?c, 0) and const?(?u) and neq(?u, i)", "atan(-pi)", "-atan(pi)"],
+  ["simplify", "atan(?c*i) -> -atan(-?c*i) if num?(?c) and lt(?c, 0) and gt(?c, -1)", "atan(-i/2)", "-atan(1/2*i)"],
   ["simplify", "sinh(?n) -> -sinh(-?n) if num?(?n) and lt(?n, 0)", "sinh(-2)", "-sinh(2)"],
   ["simplify", "sinh(?c*?u) -> -sinh(-?c*?u) if num?(?c) and lt(?c, 0)", "sinh(-x)", "-sinh(x)"],
   ["simplify", "tanh(?n) -> -tanh(-?n) if num?(?n) and lt(?n, 0)", "tanh(-2)", "-tanh(2)"],
