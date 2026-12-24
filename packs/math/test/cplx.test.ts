@@ -1058,3 +1058,10 @@ describe("atan near its poles", () => {
     expect(Math.abs(got.im / im - 1)).toBeLessThan(1e-15);
   });
 });
+
+describe("fpow that underflows", () => {
+  test('cplx"-1.0e+300-0.0i" -3.0 fpow is a signed zero', async () => {
+    expect(await stackOf('cplx"-1.0e+300-0.0i" -3.0 fpow')).toBe("cplx:-0.0-0.0i");
+    expect(await stackOf('cplx"-1.0e+103+0.0i" -3.0 fpow math:re')).toBe("num:-1e-309");
+  });
+});

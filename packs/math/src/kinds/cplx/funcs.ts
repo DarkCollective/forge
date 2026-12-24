@@ -97,6 +97,58 @@ export function ln(z: C): C {
   return c(lnAbs(z.re, z.im), Math.atan2(z.im, z.re));
 }
 
+/** The smallest positive normal double. */
+const MIN_NORMAL = 2 ** -1022;
+
+const isFiniteC = (z: C): boolean => Number.isFinite(z.re) && Number.isFinite(z.im);
+const larger = (z: C): number => Math.max(Math.abs(z.re), Math.abs(z.im));
+
+/** `z * 2^e`, in steps so that no factor overflows or underflows before the product does; the signs of zeros are kept. */
+function scale(z: C, e: number): C {
+  let { re, im } = z;
+  let left = Math.max(-2200, Math.min(2200, e)); // past this the result is 0 or infinite whatever `z` is
+  while (left !== 0) {
+    const step = Math.max(-1000, Math.min(1000, left));
+    re *= 2 ** step;
+    im *= 2 ** step;
+    left -= step;
+  }
+  return c(re, im);
+}
+
+/** `z` as a value of size about 1 and a binary exponent. */
+function split(z: C): [C, number] {
+  const m = larger(z);
+  if (m === 0 || !Number.isFinite(m)) return [z, 0];
+  const e = Math.floor(Math.log2(m));
+  return [scale(z, -e), e];
+}
+
+/**
+ * `powInt` with the binary exponents carried apart, for a power whose products leave the doubles. Scaling by a power of
+ * two is exact, so the products round and sign their zeros as the plain ones do.
+ */
+function powIntScaled(z: C, k: number): C {
+  let n = Math.abs(k);
+  let [base, be] = split(z);
+  let acc = c(1, 0);
+  let ae = 0;
+  while (n > 0) {
+    if (n % 2 === 1) {
+      const [v, e] = split(mul(acc, base));
+      acc = v;
+      ae += be + e;
+    }
+    n = Math.floor(n / 2);
+    if (n > 0) {
+      const [v, e] = split(mul(base, base));
+      base = v;
+      be = 2 * be + e;
+    }
+  }
+  return k < 0 ? scale(div(c(1, 0), acc), -ae) : scale(acc, ae);
+}
+
 /** `z` to an integer-valued float power by repeated multiplication (exact where the products are). */
 function powInt(z: C, k: number): C {
   let n = Math.abs(k);
@@ -107,7 +159,12 @@ function powInt(z: C, k: number): C {
     n = Math.floor(n / 2);
     if (n > 0) base = mul(base, base);
   }
-  return k < 0 ? div(c(1, 0), acc) : acc;
+  const r = k < 0 ? div(c(1, 0), acc) : acc;
+  // A negative power also needs a product that the reciprocal can be taken of: a subnormal one has lost precision, and
+  // dividing by one next to the largest double overflows inside the division.
+  const m = larger(acc);
+  const sound = isFiniteC(acc) && isFiniteC(r) && (k > 0 || (m >= MIN_NORMAL && m <= 2 ** 1021));
+  return sound ? r : powIntScaled(z, k);
 }
 
 /**

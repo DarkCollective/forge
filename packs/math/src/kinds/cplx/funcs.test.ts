@@ -371,3 +371,45 @@ describe("atan near its poles and cuts", () => {
     });
   });
 });
+
+describe("integer powers whose products leave the doubles", () => {
+  test("a negative power that underflows is a signed zero or a subnormal, not NaN", () => {
+    for (const im of [0, -0]) {
+      const r = f.pow(c(-1e300, im), c(-3, 0));
+      // -1e-900: the zeros are those of the same power of a base that does not overflow
+      const small = f.pow(c(-10, im), c(-3, 0));
+      expect(Object.is(r.re, -0), `re of (-1e300 ${im})^-3`).toBe(true);
+      expect(Object.is(r.im, small.im), `im of (-1e300 ${im})^-3`).toBe(true);
+    }
+    expect(f.pow(c(-1e103, 0), c(-3, 0)).re).toBe(-1e-309);
+    for (const z of [c(1e300, 1e300), c(0, 1e300), c(-1e300, -1e299), c(1e200, -3)]) {
+      for (const k of [-2, -3, -101, -(1 << 30)]) {
+        const r = f.pow(z, c(k, 0));
+        expect([r.re, r.im].map(Math.abs), `(${z.re}, ${z.im})^${k}`).toEqual([0, 0]);
+      }
+    }
+  });
+
+  test("a positive power that overflows stays not finite", () => {
+    const r = f.pow(c(-1e300, -0), c(3, 0));
+    expect(Number.isFinite(r.re)).toBe(false);
+  });
+
+  test("seeded: z^-k is the k-th power of 1/z when the products of z^k overflow", () => {
+    const points = (rng: Rng): [number, number, number] => {
+      const k = rng.int(2, 9);
+      const size = 10 ** (308 / k + rng.float() * 3); // z^k is past the largest double
+      const t = rng.float() * 2 * Math.PI;
+      return [size * Math.cos(t), size * Math.sin(t), k];
+    };
+    forAll(0xf90, 500, points, ([x, y, k]) => {
+      const got = f.pow(c(x, y), c(-k, 0));
+      let want = c(1, 0);
+      for (let i = 0; i < k; i++) want = f.mul(want, f.div(c(1, 0), c(x, y)));
+      // both underflow gradually, so the tolerance has an absolute floor of a few subnormals
+      const tol = 1e-12 * Math.hypot(want.re, want.im) + 1e-321;
+      expect(Math.abs(got.re - want.re)).toBeLessThanOrEqual(tol);
+      expect(Math.abs(got.im - want.im)).toBeLessThanOrEqual(tol);
+    });
+  });
+});
