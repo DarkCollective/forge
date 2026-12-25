@@ -155,6 +155,21 @@ Everything else in this document stays a core candidate, including: AEAD, the 25
 
 Decided 2026-12-10 (PACKS PQ16): the source of the extra packs lives in the separate GitHub repository `DarkCollective/forge-packs`. Forge consumes it at build time at a pinned commit (`forge-packs.lock.json`, `npm run packs:fetch`, [PACKS.md](PACKS.md) §3.1) and deploys it with the site. The packs in that repository are the ones listed in "Pack candidates" above, except `relix` and `demo`, which stay in this repository.
 
+## Math (built)
+
+The maths platform of [MATH.md](MATH.md) is built. Its topic packs are FL only, live in `DarkCollective/forge-packs` and are on channel `internal`, so the public site does not show them. They stand on the kernel packs `math`, `qty` and `symbolic`, in this repository (13, 7 and 10 ops). What each pack refuses, and its limits, is in MATH.md §8.1.
+
+| Pack | Purpose | Ops |
+|---|---|---|
+| `calculus` | Derivatives, Taylor polynomials, sums, antiderivatives, definite and numeric integrals | 6 |
+| `statistics` | Descriptive statistics, regression, distributions and confidence intervals | 26 |
+| `solving` | Isolating a letter, polynomial and numeric roots, small linear systems | 6 |
+| `numtheory` | Primality, factoring, divisor functions, congruences, continued fractions, Pell's equation | 21 |
+| `fields` | Finite fields, polynomials over them and elliptic curves, for study | 19 |
+| `constants` | Physical constants: describe, value, group and search | 4 |
+| `eqlib` | A library of textbook equations: list, search, show, solve and evaluate | 5 |
+| `finance` | Time value of money, cash flows, amortisation and break-even | 15 |
+
 ## Already planned or excluded elsewhere
 
 - Deferred in [PLAN.md](PLAN.md) and [TOOLKIT.md](TOOLKIT.md): PGP ops, disassembly, image forensics, Parse QR, Protobuf Encode, the Detect options pass, Register and Return, Render Markdown and OCR.

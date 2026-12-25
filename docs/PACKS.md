@@ -94,9 +94,17 @@ The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The rese
 |---|---|---|---|---|---|---|
 | `relix` | `relix` | `relation`, `relix-expr` | none (T3) | `relix-web`, at most 3 MB gzip (T12) | stable | RELIX.md (SP6), WPs R1 to R14 |
 | `demo` | `demo` | `demo-tally` | none | none | internal | this document, P8 |
-| `math` | planned: `math` and others | `rat`, `cplx`, `matrix`; `dec` reserved, not built (MD6) | none | none (a TypeScript kernel in primitives) | stable | MATH.md §4.5, §5.1 |
-| `qty` | planned: `qty` and others | `qty`, `unitlib` | none | none | stable | MATH.md §4.5, §5.1, §7 |
-| `symbolic` | planned: `sym` and others | `sym`, `symlib` | none | none (a TypeScript kernel in primitives) | stable | MATH.md §4.5, §5.1, §6, §7; SYMBOLIC.md v2 (SP5), WPs S1 to S10 |
+| `math` | `calc`; internal `rat`, `cplx`, `matrix`, `math` | `rat`, `cplx`, `matrix`; `dec` reserved, not built (MD6) | none | none (a TypeScript kernel in primitives) | internal | MATH.md §4.5, §5.1, §6.1 |
+| `qty` | `quantity`; internal `qty`, `unitlib` | `qty`, `unitlib` | none | none | internal | MATH.md §4.5, §5.1, §6.2, §7 |
+| `symbolic` | `algebra`; internal `sym`, `symlib`, `symlayout` | `sym`, `symlib` | none | none (a TypeScript kernel in primitives) | internal | MATH.md §4.5, §5.1, §6.3, §7 |
+| `calculus` | `calculus` | none | none | none | internal | MATH.md §8 |
+| `statistics` | `statistics`; internal `statspecial`, `statdata`, `stat`, `statdist` | none | none | none | internal | MATH.md §8 |
+| `solving` | `solving`; internal `solve` | none | none | none | internal | MATH.md §8 |
+| `numtheory` | `numtheory`; internal `ntio`, `ntprime`, `ntmod`, `ntcf` | none | none | none | internal | MATH.md §8 |
+| `fields` | `fields`; internal `fieldnum`, `fieldpoly`, `fieldexpr`, `fieldcurve` | none | none | none | internal | MATH.md §8 |
+| `constants` | `constants` | none | none | none | internal | MATH.md §8 |
+| `eqlib` | `eqlib` | none | none | none | internal | MATH.md §8 |
+| `finance` | `finance` | none | none | none | internal | MATH.md §8 |
 | `media` | planned: `image`, `audio`, `qr`, `chart` and others | `image`, `audio` | `+async`, `+media`; CSP `media-src blob:` | none | stable | WPs M1 to M7 |
 | `code` | planned: beautify, minify, highlight | none planned | none | none | stable | WP M8 |
 | `machines` | `enigma`, `typex`, `bombe`, `sigaba`, `lorenz`, `colossus` (moved in, PM1a); `hagelin`, `fialka`, `myszkowski`, `double-columnar`, `route`, `scytale`, `grille`, `checkerboard`, `chaocipher`, `solitaire`, `homophonic`, `running-key`, `book-cipher`, `tap-code`, `keyboard-shift`, `multitap` (PM1b); all done 2026-12-11 | none | none | none | stable | WP PM1 |
@@ -110,7 +118,7 @@ The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The rese
 
 The source of the last eight packs lives in the organisation's `DarkCollective/forge-packs` repository (PQ16, decided 2026-12-10). The eight math topic packs (calculus, statistics, solving, numtheory, fields, constants, eqlib, finance) live there too, on channel `internal`, and are described in MATH.md §8 (MD11). The other packs live in this repository's `packs/`.
 
-The last eight rows are the pack map decided on 2026-12-09 (PK25). Their vocabulary names are settled in each work package, except the moved vocabularies, which keep their names. The full op lists are in [OPS-CANDIDATES.md](OPS-CANDIDATES.md) ("Pack candidates"). The vocabulary names of `symbolic`, `media` and `code` are the owners' to settle. This table shows the shape, not the names. `channel` is explained in section 2.3. The demo pack exists to prove the mechanism (Gate T3). It is not shipped to users. (Note 2026-12-07: the `relix` pack is now `stable` and is shipped, off by default; only `demo` is internal.)
+The last eight rows are the pack map decided on 2026-12-09 (PK25). Their vocabulary names are settled in each work package, except the moved vocabularies, which keep their names. The full op lists are in [OPS-CANDIDATES.md](OPS-CANDIDATES.md) ("Pack candidates"). The vocabulary names of `media` and `code` are the owners' to settle. This table shows the shape, not the names. `channel` is explained in section 2.3. The demo pack exists to prove the mechanism (Gate T3). It is not shipped to users. (Note 2026-12-07: the `relix` pack is now `stable` and is shipped, off by default. The eleven math packs of MATH.md are on channel `internal`, as `demo` is, so the public site does not show them.)
 
 ---
 

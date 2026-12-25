@@ -1,6 +1,6 @@
 # Forge toolkit: Relix, symbolic algebra and packs (programme plan)
 
-Status: draft v1 (2026-11-11), amended 2026-11-23 with the owner's Gate T0 decisions for R0 and X0 and, the same day, the Gate T1 decisions for SP2 and SP6, and on 2026-11-24 with the rest of the Gate T1 decisions, for SP1, SP3 and SP4 (§3, T35 to T52). On 2026-11-24 the owner also set the scope: Relix first, the symbolic, media and code packs deferred (§3, T56 to T58). A plan, not yet normative. It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 phases, §8 orchestration, §9 decisions), [SYMBOLIC.md](SYMBOLIC.md) (v1), [LANGUAGE.md](LANGUAGE.md) (FL v0.1), [RECIPES.md](RECIPES.md) and [UI.md](UI.md) (§4 CSP). Relix facts come from the `relix-core` source tree, `relix/docs/design/query-builder.md` and `relix/.claude/BACKLOG.md`.
+Status: draft v1 (2026-11-11), amended 2026-11-23 with the owner's Gate T0 decisions for R0 and X0 and, the same day, the Gate T1 decisions for SP2 and SP6, and on 2026-11-24 with the rest of the Gate T1 decisions, for SP1, SP3 and SP4 (§3, T35 to T52). On 2026-11-24 the owner also set the scope: Relix first, the symbolic, media and code packs deferred (§3, T56 to T58). A plan, not yet normative. It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 phases, §8 orchestration, §9 decisions), [SYMBOLIC.md](SYMBOLIC.md) (v1), [LANGUAGE.md](LANGUAGE.md) (FL v0.1), [RECIPES.md](RECIPES.md) and [UI.md](UI.md) (§4 CSP). Relix facts come from the `relix-core` source tree, `relix/docs/design/query-builder.md` and `relix/.claude/BACKLOG.md`. (Note: symbolic math has since been built as the maths platform, [MATH.md](MATH.md); the media and code packs stay deferred.)
 
 > **Packages are frozen.** `packages/*` hold frozen Phase 1–2 contracts (CLAUDE.md). Most of this plan changes them. Nothing in it starts before the owner approves the version bump at the gate of Phase T1 (§13.3). The spikes of Phase T0 are throwaway code on branches and change no contract.
 
@@ -247,7 +247,7 @@ The owner decided the rest of Gate T1 that exists: **SP1 ([LANGUAGE-0.3.md](LANG
 3. **Kind names (T36).** `null` and `array` are reserved core kind names, which the pack manifest refuses.
 4. **Corpus counts (T52).** The counts here were stale; L1 has measured them on 2026-11-24.
 
-**Gate T1 status.** SP1, SP2, SP3, SP4 and SP6 are decided (T23 to T52). **SP5 (SYMBOLIC v2) is not written**, so Gate T1 stays open for it; it gates the symbolic pack (S rows) only. The frozen-contract version bump is **staged per T35** (G1 to G4), and Q15 is answered. `media-src blob:` waits for T6 (T46). Q14 and Q15 are answered (§14.2). Work packages that change `packages/*` follow the staging of T35.
+**Gate T1 status.** SP1, SP2, SP3, SP4 and SP6 are decided (T23 to T52). **SP5 (SYMBOLIC v2) is not written**, so Gate T1 stays open for it; it gates the symbolic pack (S rows) only. The frozen-contract version bump is **staged per T35** (G1 to G4), and Q15 is answered. `media-src blob:` waits for T6 (T46). Q14 and Q15 are answered (§14.2). Work packages that change `packages/*` follow the staging of T35. SP5 was later written as [MATH.md](MATH.md) (Gate M0, 2026-12-21), and the symbolic work was built under it.
 
 ### Scope decisions (owner, 2026-11-24)
 
@@ -255,12 +255,12 @@ The owner set the scope of the programme. Ids continue the T series.
 
 | ID | Decision | Rationale |
 |---|---|---|
-| T56 | **Relix is the immediate goal.** Symbolic math (Phase T5, SP5) and the media and code packs (Phase T6, M1 to M9) are **future goals, deferred**. The `media-src blob:` CSP change waits with T6 (T46 stands, with the date moved). Q8 (Render Markdown, OCR) is deferred with T6. Kernel-tier work that Relix does not need leaves the critical path: spike **L0**, **L7b** (32-bit words, gated on L0), **L11** (kernel tier) and the cipher and hash half of **L13**. J0 and J1 to J4 stay as planned: after Relix 1.0. **Gate T1 is closed for the Relix scope.** SP5 is needed only when the symbolic pack is resumed. | One goal at a time. Nothing in the Relix pack (Phase T4) depends on the symbolic or media work. |
+| T56 | **Relix is the immediate goal.** Symbolic math (Phase T5, SP5) and the media and code packs (Phase T6, M1 to M9) are **future goals, deferred**. The `media-src blob:` CSP change waits with T6 (T46 stands, with the date moved). Q8 (Render Markdown, OCR) is deferred with T6. Kernel-tier work that Relix does not need leaves the critical path: spike **L0**, **L7b** (32-bit words, gated on L0), **L11** (kernel tier) and the cipher and hash half of **L13**. J0 and J1 to J4 stay as planned: after Relix 1.0. **Gate T1 is closed for the Relix scope.** SP5 is needed only when the symbolic pack is resumed. | One goal at a time. Nothing in the Relix pack (Phase T4) depends on the symbolic or media work. *Note: for math only, T56 is superseded (MATH.md MD1, 2026-12-21), and symbolic math has been built as the maths platform ([MATH.md](MATH.md)). The media and code packs stay deferred.* |
 | T57 | **Relations are expression values.** T8 is accepted, and Q13 is closed. | The relation kind of RELIX.md already uses the one mechanism of §6.5. |
 | T58 | **Follow-on suggestions.** The operations drawer gains a **"Suggested next"** group at the top. It lists the operations that fit what the last step produces, for **any** kind of value. It uses the mechanisms Forge already has and adds no new one: the type-fit traffic light (`fit.ts`, extended for kinds in X2, with the catalogue's `inputKind` and `outputKind` from D2) and content identification and checks (the "Data here" line, each op's `expects` and `checks`). Raw text suggests text operations, Base64 or gzip data suggests the matching decoders, a `relation` suggests the relational operators (select, project, join, group, sort and so on), and a `table` suggests the table words and the op that lifts it into a relation. It ships in one work package, **F1** (§13.5), together with the stale "Data here" defect that D3 found. The design is in [UI-TOOLKIT](UI-TOOLKIT.md) §2.6. | The fit levels and checks already say what suits the data. Showing the best matches first saves a search, and works for every kind. |
 | T59 | **Phase 6 deferred until after Relix (Q12).** The Phase 6 items of PLAN.md §7 (the Detect options pass 6.31, the optional pipeline store backend, the PWA and offline mode, the `@forge/cli`, and pipeline diff and swap) are deferred until after Relix. Q12 is decided. Phase 6 work that is already done stays done. | Owner decision of 2026-11-24: one goal at a time (T56). Nothing in the Relix path depends on these items. |
 
-**What T56 changes in the plan.** Phases T5 and T6 are marked "Deferred (T56)" and are off the critical path; their rows stay as a record for when they resume. The Relix path is Phases T2, T3 and T4, then Gate T4. The kernel tier (L0, L7b, L11) and the cipher and hash half of L13 are not needed for it. L7a (the mutable array) is not deferred, but it is not on the Relix critical path; it serves L13's move of primitives to FL.
+**What T56 changes in the plan.** Phases T5 and T6 are marked "Deferred (T56)" and are off the critical path; their rows stay as a record for when they resume. The Relix path is Phases T2, T3 and T4, then Gate T4. The kernel tier (L0, L7b, L11) and the cipher and hash half of L13 are not needed for it. L7a (the mutable array) is not deferred, but it is not on the Relix critical path; it serves L13's move of primitives to FL. (Since 2026-12-21 the symbolic work runs under [MATH.md](MATH.md) and is built; only the media and code packs are still deferred.)
 
 ---
 
@@ -398,6 +398,8 @@ Adopt SYMBOLIC.md B1 as the single mechanism. Kinds are registered in a **proces
 | `image` | media | canvas |
 | `audio` | media | audio player |
 
+The math kinds were built as [MATH.md](MATH.md) says: they belong to the `math`, `qty` and `symbolic` packs (§5.1), and `sym` and `matrix` have their own viewers (§9).
+
 ### 6.3 Parameters
 
 `ext{kind}` parameters carry their text form in pipeline JSON and share URLs. The pipeline layer validates them with `fromText`. The UI supplies a text field first, and a structured widget later where one is worth building.
@@ -529,7 +531,7 @@ Forge publishes a single-file, dependency-free runtime bundle, `@forge/embed` (l
 
 ## 9. The symbolic pack
 
-**Deferred (T56).** The symbolic pack is a future goal. This section is kept as the design for when it resumes. It resumed on 2026-12-21 under [MATH.md](MATH.md) (Gate M0, MD1), which replaces §9.2 and §9.3 and the §13.7 table; this section stays as the record. Where it says the symbolic pack owns `rat`, `cplx`, `qty` or `matrix`, MATH.md §4.5 and §5.1 now divide them: `rat`, `cplx` and `matrix` belong to the `math` pack, `qty` and `unitlib` to the `qty` pack, `sym` and `symlib` to the `symbolic` pack.
+**Deferred (T56), then built as the maths platform ([MATH.md](MATH.md)).** The symbolic pack was a future goal when this was written. This section is kept as the design for when it resumes. It resumed on 2026-12-21 under [MATH.md](MATH.md) (Gate M0, MD1), which replaces §9.2 and §9.3 and the §13.7 table; this section stays as the record. Where it says the symbolic pack owns `rat`, `cplx`, `qty` or `matrix`, MATH.md §4.5 and §5.1 now divide them: `rat`, `cplx` and `matrix` belong to the `math` pack, `qty` and `unitlib` to the `qty` pack, `sym` and `symlib` to the `symbolic` pack.
 
 ### 9.1 Integral or plugin?
 
@@ -718,7 +720,7 @@ Parallel, time-boxed, throwaway code. Each ends in a written result and an owner
 | SP2 ✅ | The pipeline wave v1.2: ext parameters, slots for binary operators, named inputs, pack ops, pin behaviour, and `setup` and `finish` fields in the op vector format (T22). **Deliverable: a proposal file**; RECIPES.md changes at the fold-in (RW9) | `docs/RECIPES-1.2.md` | none (it did not in fact depend on SP1) | So | Schema changes listed; §2.2 internal-vocabulary drift fixed. Done 2026-11-23: [RECIPES-1.2.md](RECIPES-1.2.md); decided T23 to T28 |
 | SP3 ✅ | The UI proposal: viewers, kind-aware fit, ext fields, lanes and slots, named inputs, packs, the CSP. **Deliverable: a proposal file**; UI.md changes as work packages land (as for SP2) | `docs/UI-TOOLKIT.md` | none (it did not in fact depend on SP1) | So | Rules 5 to 8, 10, 12 and 13 written in full, and the `media-src` change. Written 2026-11-23: [UI-TOOLKIT.md](UI-TOOLKIT.md); decided 2026-11-24 (T42 to T46) |
 | SP4 ✅ | PACKS.md | `docs/PACKS.md` | SP1 | So | Manifest schema, discovery, init protocol, capability model. Written 2026-11-23: [PACKS.md](PACKS.md); decided 2026-11-24 (T47 to T51) |
-| SP5 | SYMBOLIC.md v2 (§9.3). **Not written** | `docs/SYMBOLIC.md` | SP1 (done) | So | Decision table updated; WP table rewritten |
+| SP5 | SYMBOLIC.md v2 (§9.3). **Not written** (written later as [MATH.md](MATH.md), 2026-12-21) | `docs/SYMBOLIC.md` | SP1 (done) | So | Decision table updated; WP table rewritten |
 | SP6 ✅ | RELIX.md: pack spec, value mapping, operator table | `docs/RELIX.md` | SP1, R0 | So | Mapping table complete; naming (Q2) decided. Done 2026-11-23: [RELIX.md](RELIX.md); decided T29 to T34. Its one question for SP1 is how FL holds JSON `null` (Q14) |
 
 **Gate T1.** The owner approves the frozen-contract changes. CLAUDE.md says `packages/*` are frozen; this plan needs an explicit version bump of FL, the pipeline schema and the worker protocol.
@@ -727,7 +729,7 @@ Parallel, time-boxed, throwaway code. Each ends in a written result and an owner
 
 **Gate T1 outcome (owner, 2026-11-24), for SP1, SP3 and SP4.** Every recommended answer is accepted (T35 to T52), and four conflicts between documents are resolved (T36, T46, T49, T52). The frozen-contract version bump is staged per T35 (G1 to G4). **SP5 is not written**, so Gate T1 stays open for it only. `media-src blob:` waits for T6 (T46).
 
-**Status (2026-11-24, L1):** Gate T1 is decided for every spec except SP5. SP5 (SYMBOLIC v2) is not written, and it gates only the symbolic pack (Phase T5). The owner's decisions of the same day are T53 to T55.
+**Status (2026-11-24, L1):** Gate T1 is decided for every spec except SP5. SP5 (SYMBOLIC v2) is not written, and it gates only the symbolic pack (Phase T5). The owner's decisions of the same day are T53 to T55. (Written since as [MATH.md](MATH.md).)
 
 ### 13.4 Phase T2: FL v0.3 and corpus migration
 
@@ -785,7 +787,7 @@ L3 and L10 need the `ext` tag (X1), so X1 is built inside Phase T2 although it a
 | D1 | `csv` words and the one CSV parser in core. Amended: parses straight into columns, not via a list of lists. Names the JSON-to-table parser (T55; no document fixed it before 2026-11-24) | `packages/ops/vocab/csv.fth`, `prims/csv.ts` | L3 | So | RFC 4180 vectors pass **Done 2026-11-24.** One tokenizer (`scanCsv` in `prims/csv.ts`) feeds both the old list path (`csv:to-json` keeps every name, parameter and vector) and the new table path, which fills one array a column and infers the types at the end (`table/builder.ts`), with no list of rows. Words: `csv:parse ( data cell-delimiter row-delimiter quote header -- ext{table} )`, `csv:parse-tsv ( data header -- ext{table} )` (the same parser, tab-separated), and the JSON-to-table parsers, named here (T55): **`table:from-json ( data header -- ext{table} )`** (an array of records, an array of arrays with a header row, or one record; built over `jsonToValue`) and **`table:from-ndjson ( data header -- ext{table} )`** (one record or array a line, for `relix:input format=ndjson`). `relix:input` reads `csv` with `csv:parse`, `tsv` with `csv:parse-tsv`, `json` with `table:from-json` and `ndjson` with `table:from-ndjson`. An empty unquoted cell is null and a quoted empty cell (`""`) is the empty string. CSV column types are read off the text: `int` when every non-null cell is `-?(0|[1-9][0-9]*)` within 64 bits (`007` and `+5` are text), `num` when every cell is a finite decimal or exponent number (an int and a num make a num, unless an int is beyond 2^53), `bool` when every cell is `true` or `false` in any case, else `str`; a mixed column keeps its text rather than failing (JSON cells have types, so `table:from-json` follows D2's `from-rows` and fails on a mix). Measured: 100,000 rows by 10 columns (6.5 MB) parse in about 0.4 s, and the same rows as NDJSON in about 0.7 s. |
 | D2 | `table` kind: columnar, typed, null mask. Amended: `int` column, faithful text form (null distinct from empty), honest size charge; `table` is core (Q4). Export words `table:to-csv` and `table:to-json` (T38) | `packages/ops/src/table/*` | X1 | So | Size cost near the §2.4 columnar figure (at most 0.8 MB for numbers and 2.0 MB for 8-character strings at 10,000 by 10); equality, size, text and view tested; `table:to-json` and `table:to-csv` round-trip nulls **Done 2026-11-24.** `int` is a BigInt64 column (64 bits; wider digits go in a `str` column), strings are one buffer plus end offsets, bools are bit-packed; measured 800,216 bytes (numbers) and 2,000,216 bytes (8-character strings) at 10,000 by 10. The text form is JSON `{columns, rows}`. The catalogue now carries `inputKind` and `outputKind`. A pipeline input is bytes and bytes do not coerce to `ext{table}`, so the single-step vectors of `to-json` and `to-csv` expect `E_TYPE`; their round trips are tested in `packages/ops/src/table/`. |
 | D3 | `table` words and table viewer (virtualised grid). Amended: first 100 rows with the total and a stated limit for 1.0, whole up to 5,000 cells then windowed, the null and empty rules of UI-TOOLKIT §1.7; rows on demand deferred (R9, T42) | `packages/ops/vocab/table.fth`, `apps/web/src/io/table-view.ts` | D2, X2 | So | Grid shows first N rows with total **Done 2026-11-24.** `apps/web/src/io/table-view.ts` (draw) and `table-model.ts` (pure model): `role="grid"` with a roving tabindex, typed headers, the first 100 rows, the limit sentence and hint, null (italic `null`) against empty (`""`), control and bidi characters shown as escapes, whole up to 5,000 cells and windowed beyond, Convert to bytes (`table:to-csv`, `table:to-json`). Loaded lazily from `io/index.ts`. No new word and no new token. |
-| D4 | Wave 1b data-format ops on `table` | `packages/ops/vocab/*` | D1, D3 | Ha | Vectors pass. **Done 2026-12-07.** `table:to-avro` was dropped by the owner on 2026-12-07 (Avro has a reader only; a writer would be a new codec). The scope was chosen by the owner on 2026-12-07, because the docs disagreed on the wave 1b list (§7 and PLAN §271 name different formats, and most codecs already exist). It is table bridges over the existing codecs: `table:from-yaml`/`table:to-yaml`, `table:from-msgpack`/`table:to-msgpack`, `table:from-cbor`/`table:to-cbor` and `table:from-avro`, with `table:_from-json-cells` (a nested list or mapping in a cell is a `json` column, R4, not an error). `table:to-avro` is not built: Avro has a reader only, and a writer would be a new codec, which this scope excludes. 22 vectors in `vocab/table.test.json` (round trips, nulls, nested values, errors) pass in gate 4. |
+| D4 | Wave 1b data-format ops on `table` | `packages/ops/vocab/*` | D1, D3 | Ha | Vectors pass. **Done 2026-12-07.** `table:to-avro` was dropped by the owner on 2026-12-07 (Avro has a reader only; a writer would be a new codec). The scope was chosen by the owner on 2026-12-07, because the docs disagreed on the wave 1b list (§7 and the wave 1 note of PLAN §7 name different formats, and most codecs already exist). It is table bridges over the existing codecs: `table:from-yaml`/`table:to-yaml`, `table:from-msgpack`/`table:to-msgpack`, `table:from-cbor`/`table:to-cbor` and `table:from-avro`, with `table:_from-json-cells` (a nested list or mapping in a cell is a `json` column, R4, not an error). `table:to-avro` is not built: Avro has a reader only, and a writer would be a new codec, which this scope excludes. 22 vectors in `vocab/table.test.json` (round trips, nulls, nested values, errors) pass in gate 4. |
 | F1 ✅ | "Suggested next" group in the operations drawer (T58, [UI-TOOLKIT](UI-TOOLKIT.md) §2.6), for any kind of value, from the existing fit levels and content checks. **Also fixes the stale "Data here" line** that D3 found: when the lazy table viewer loads, the facts cached in `StoreController` are not recomputed on `onViewersChanged`, so the line in `forge-operations` never shows the table's shape (the footer does not show it either) | `apps/web/src/ops/forge-operations.ts`, `apps/web/src/state/store-controller.ts`, the drawer's tests and e2e | X2, D2 (both done) | So | "Suggested next" shows the right operations for text, encoded bytes and a table, with an e2e test for each; the "Data here" line updates when a lazy viewer loads, with a test; axe passes in three themes; the existing "Fits the data" behaviour is unchanged. Done 2026-11-24: `ops/suggest.ts` ranks the catalogue with `fitLevel` and the content checks (green before amber, then checks that name the identified data, then checks that passed, then the drawer order), capped at eight; `StoreController.refresh()` and a viewer subscription keep the "Data here" line current; the footer already re-rendered on `onViewersChanged` |
 
 The P rows are PACKS §13, which holds their files and checks and wins if they differ; P1c, P9 and P8b are new, and P1, P2 and P8 split. RECIPES-1.2 §18 holds ten work packages for the pipeline wave, RW1 to RW10, each with a "Maps to" column naming the row here that it is part of or overlaps (RW1 and RW3 to RW8 sit under X3, X5, P3, P5 and R6; RW9 is the fold-in into RECIPES.md; RW10 is the web app's format-facing work). They are not counted again in §13.11.
@@ -827,7 +829,7 @@ The R-rows are refined in RELIX.md §15, which holds the files, sizes and "done 
 
 ### 13.7 Phase T5: symbolic pack
 
-**Deferred (T56).** Future goal; off the critical path. The rows are kept for when it resumes. The symbolic work resumed on 2026-12-21 under [MATH.md](MATH.md) (Gate M0, MD1), which replaces this table; the rows stay as the record.
+**Deferred (T56), then built as the maths platform.** The symbolic work resumed on 2026-12-21 under [MATH.md](MATH.md) (Gate M0, MD1), which replaces this table; it has been built under that document's own work packages (MATH.md §12). The rows S1 to S10 stay as the record.
 
 | WP | Deliverable | Owns | Depends on | Agent | Done when |
 |---|---|---|---|---|---|
@@ -842,7 +844,7 @@ The R-rows are refined in RELIX.md §15, which holds the files, sizes and "done 
 | S9 | **Deferred (T56).** Pipeline ops, catalogue entries, viewer, run tests | `packs/symbolic/ops/*` | S4 to S7 | Ha | `gate4:browser` passes with the new vectors |
 | S10 | **Deferred (T56).** Independent-CAS cross-check (throwaway) | none retained | S9 | So | All disagreements explained; script deleted |
 
-**Gate T5 (deferred, T56).** SYMBOLIC.md v2 vectors pass and the cross-check is closed.
+**Gate T5 (deferred, T56).** SYMBOLIC.md v2 vectors pass and the cross-check is closed. Its place is taken by the gates of MATH.md §12.
 
 ### 13.8 Phase T6: media and code packs
 
@@ -890,11 +892,11 @@ The R-rows are refined in RELIX.md §15, which holds the files, sizes and "done 
  Parallel throughout: PLAN wave 1b (needs D), wave 6, wave 7
 ```
 
-T5 and T6 are deferred (T56). When they resume they depend on Gate T3 only, not on T4, so they can run in parallel with the Relix pack.
+T5 and T6 are deferred (T56). When they resume they depend on Gate T3 only, not on T4, so they can run in parallel with the Relix pack. (T5 has since been built as the maths platform, [MATH.md](MATH.md).)
 
 ### 13.11 What can start now
 
-Scope: Relix first (T56). Phases T5 and T6, L0, L7b, L11 and the cipher and hash half of L13 are deferred and are not listed below.
+Scope: Relix first (T56). Phases T5 and T6, L0, L7b, L11 and the cipher and hash half of L13 are deferred and are not listed below. (Phase T5 was later built as the maths platform, [MATH.md](MATH.md).)
 
 - **Done to date:** R0, X0, SP1 to SP4, SP6, L1, H0, L2, X1, X2, X4, P1a, D2, D3, and RW1 (RECIPES-1.2 §18).
 - **Can start now:** F1 (suggestions and the "Data here" fix; X2 and D2 are done); the rest of Phase T2 that Relix needs (L3 to L10, then the G3 sweep); X3 and X5 with the pipeline wave (RW2, RW5); P1c, P1b and P2a; D1 and D4; R1a, R1b and R2a (R0 and SP6 are done).
@@ -957,7 +959,7 @@ The open questions of UI-TOOLKIT §11 (Q1 to Q16) and PACKS §12 (PQ1 to PQ15) a
 ## 15. Relationship to other documents
 
 - **PLAN.md.** The Phase 6 line "Relix vocabulary integration as an `relix:` vocab of primitives" is superseded by this plan. PLAN §9 gains the decisions T1 to T8 once approved; items 14, 15 and 16 of PLAN §9 point to T9 to T22, T23 to T34 and T35 onwards.
-- **SYMBOLIC.md.** Superseded in part: S2, S3, S5, S6 and S7 (§9.3). S8 to S14, S20 and S21 stand. A v2 is written in WP SP5.
+- **SYMBOLIC.md.** Superseded in part: S2, S3, S5, S6 and S7 (§9.3). S8 to S14, S20 and S21 stand. A v2 is written in WP SP5. Since 2026-12-21 [MATH.md](MATH.md) supersedes it as a whole, and is that v2.
 - **LANGUAGE.md.** v0.2 is the current specification. The next wave is [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (WP SP1, decided T35 to T41): the `ext` value, generic words, tagged literals, JSON and `null`, defining forms, the array, `charge`, and the fixes of §11.5. LANGUAGE.md becomes v0.3 at the fold-in (L14).
 - **LANGUAGE-0.3.md.** The proposal for FL v0.3 (WP SP1). Its work packages are H0 and the L rows of §13.4, and it wins over §11 where they differ.
 - **RECIPES.md.** The pipeline wave is specified in [RECIPES-1.2.md](RECIPES-1.2.md) (WP SP2, decided T23 to T28). RECIPES.md changes at the fold-in (RW9). The §2.2 internal-vocabulary drift (two named, eight in `INTERNAL_VOCABS`) is fixed.
@@ -966,5 +968,5 @@ The open questions of UI-TOOLKIT §11 (Q1 to Q16) and PACKS §12 (PQ1 to PQ15) a
 - **UI-TOOLKIT.md.** The UI proposal (WP SP3). Its work packages are carried by the X, D, P and R rows (UI-TOOLKIT §12) and by RL2 to RL7 of RELIX-LANES.
 - **RELIX.md.** The Relix pack specification (WP SP6, decided T29 to T34): value kinds, the `relix:` vocabulary, the operator table, the value mapping, the `fl` library, errors, limits, help and tests. Its work packages refine §13.6.
 - **PACKS.md.** The pack specification (WP SP4, decided T47 to T51): the manifest, discovery, the init protocol, the catalogue and packs, the capability model, enabling, security, versioning and testing. Its work packages P1a to P9 replace the P rows of §13.5.
-- **New documents.** SYMBOLIC.md v2 (SP5), not yet written.
+- **New documents.** SYMBOLIC.md v2 (SP5), not yet written. (Written since as [MATH.md](MATH.md).)
 - **RELIX-LANES.md.** Design proposal for binary Relix operators in the pipeline pane (lanes, slots, Tree view, pipeline JSON for slots). It elaborates §8.2 and refines WP R6.
