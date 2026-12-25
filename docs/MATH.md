@@ -1,12 +1,12 @@
-# Math platform: kinds, kernel packs and topic packs (design, v2 of SYMBOLIC.md)
+# Math platform: kinds, kernel packs and topic packs (v2 of SYMBOLIC.md)
 
-Status: approved at Gate M0 on 2026-12-21 for MD1 to MD6, which the owner accepted as recommended (§14). Gate M2 passed on 2026-12-21 (owner approved); MD7 and MD8 were decided there (with the angle decision, MD19). Gate M3 passed on 2026-12-22 (owner approved); the `qty` pack is built and its three open questions (exact trig of an angle quantity, `=` on quantities, a plain number beside an angle) were decided there (§6.2, §12). Gate M4 passed on 2026-12-22 (owner approved); the `symbolic` pack is built, with four decisions taken there (the `expand` exponent cap, the library functions in `sym:eval`, the M4.0 limits, `algebra:rewrite` rules alone by default; §6.3, §10, §12). Gate M5 passed on 2026-12-23; the eight topic packs (calculus, statistics, solving, numtheory, fields, constants, eqlib, finance) are built in forge-packs and pinned here, all on the `internal` channel, so the public site does not show them yet (§8.1). Gate M6 passed on 2026-12-23 (owner approved); M7 close-out is next (§12). MD11, MD13 and MD15 were decided by the owner on 2026-12-21 (work package M1.6); MD14 was decided by the owner on 2026-12-22 (hand-written kernel; work package M4.0); MD9 and MD10 were decided by the owner on 2026-12-22 (work package M5.2); MD12 and MD16 to MD18 are still proposed. This document is now the plan (§12). It is work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
+Status: **normative**. This document specifies the math platform as built. Phases M0 to M6 are done and their gates passed (M0 to M2 on 2026-12-21, M3 and M4 on 2026-12-22, M5 and M6 on 2026-12-23). Work packages M7.1 to M7.4 are done. **Gate M7 waits for the owner** (§12). The math packs are on channel `internal`, so the public site does not show them. Not built: M2.8 (eigenvalues, optional) and M6.5 (the plot viewer, optional). The owner's decisions are in §14; MD12 and MD16 to MD18 were not decided and are listed there as built. This document was work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
 
 It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 to §9 work packages, orchestration and decisions), [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (FL v0.3: §4 the `ext` value, §5 generic words, §6 tagged literals, §11 `charge`), [PACKS.md](PACKS.md) (manifest, kinds, dependency-closure loading, capabilities), [TOOLKIT.md](TOOLKIT.md) (§5.3.1 third-party vocabularies, §6 extension values, §9 the symbolic pack, T56), [RECIPES.md](RECIPES.md) (pipeline JSON, currently v1.3), [UI-TOOLKIT.md](UI-TOOLKIT.md) (viewers, ext parameters) and [UI.md](UI.md) (§4 CSP). Section references to code are to files in this repository as of the date above.
 
 > **Project rule.** Forge is inspired by the HP 48 calculators, not compatible with them (SYMBOLIC.md S1, restated here). Command names, text syntax, error messages, tables and example text are Forge's own. No HP command names, ROM tables or documentation text are copied, and keystroke, RPL and object-format compatibility are not goals. The same independence holds for any other calculator or algebra system.
 
-> **Packages are frozen.** `packages/*` hold frozen Phase 1 and 2 contracts (CLAUDE.md). Phase M1 (§12) changes several of them: `packages/lang` (the VM, `PrimitiveContext`, `ExtKind`), `packages/recipe` (pipeline format v1.4), `packages/worker` (run options), `packages/packs` (manifest) and the prose of the documents in §15. Each change needs the owner's approval of this document at Gate M0 and is listed in §4. Phases M2 to M7 change no frozen contract.
+> **Packages are frozen.** `packages/*` hold frozen Phase 1 and 2 contracts (CLAUDE.md). Phase M1 (§12) changed several of them: `packages/lang` (the VM, `PrimitiveContext`, `ExtKind`), `packages/recipe` (pipeline format v1.4), `packages/worker` (run options), `packages/packs` (manifest) and the prose of the documents in §15. The owner approved these changes with this document at Gate M0; they are listed in §4. Phases M2 to M7 change no frozen contract.
 
 ## Contents
 
@@ -30,7 +30,7 @@ It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security,
 
 ## 1. Goal and scope
 
-The owner wants the level of mathematical support that the HP 48 calculators had, with **packs** that add domains, the way the HP 48's expansion libraries did. The earlier design (SYMBOLIC.md) planned one symbolic engine. This document plans a **platform**: a small number of first-party kernel packs that define value kinds and generic arithmetic, and any number of topic packs, written in FL only, that add domain knowledge as data and words on top.
+The owner wants the level of mathematical support that the HP 48 calculators had, with **packs** that add domains, the way the HP 48's expansion libraries did. The earlier design (SYMBOLIC.md) planned one symbolic engine. This document specifies a **platform**: a small number of first-party kernel packs that define value kinds and generic arithmetic, and any number of topic packs, written in FL only, that add domain knowledge as data and words on top.
 
 Three properties define the platform:
 
@@ -56,10 +56,10 @@ What "HP 48-level" means here, by capability group. The right-hand columns say w
 | Statistics, regression, distributions | topic pack `statistics` | M5 |
 | Time value of money | topic pack `finance` | M5 |
 | Physical constants, an equation library | topic packs `constants`, `eqlib` | M5 |
-| Number theory, finite fields, elliptic curves | topic packs `numtheory`, `fields` | M5 (later) |
+| Number theory, finite fields, elliptic curves | topic packs `numtheory`, `fields` | M5 |
 | Modes (exact or approximate, angle unit, complex results) | pipeline options (v1.4) | M1, M2 |
 | 2-D expression display, matrix grid | viewers | M6 |
-| Plots | a plot viewer (canvas) | M6 (optional) |
+| Plots | not built: a plot viewer was optional work (MD17) | M6.5 (not built) |
 | Programming, loops, user words, lists, base conversion | FL and core (today) | done |
 
 **Non-goals.** HP RPL or file compatibility; a directory tree or global variable store (state is passed in values, SYMBOLIC.md S9); a graphical equation editor; a general theorem prover; arbitrary-precision decimals (MD6); anything that runs code from data. When a kernel cannot find a closed form it says so with an error. It never returns a wrong answer silently (SYMBOLIC.md §1).
@@ -70,7 +70,7 @@ Two framings keep the scope honest, as in SYMBOLIC.md §1. A computer algebra sy
 
 ## 2. Where we are (verified against the source)
 
-This section separates what is implemented from what is only specified. Each row names the file or section that shows it.
+This section is the survey made before Phase M1, kept as the record: it describes the state at that date, not today's. It separates what was implemented from what was only specified. Each row names the file or section that shows it.
 
 ### 2.1 The language
 
@@ -133,25 +133,25 @@ Layer 3  topic packs (FL only; third parties too)        M5
            constants  eqlib
 ```
 
-The arrows are `requires.packs` (PACKS.md §2.3, decision PK4: ids only, no ranges, acyclic). The proposed dependencies:
+The arrows are `requires.packs` (PACKS.md §2.3, decision PK4: ids only, no ranges, acyclic). The dependencies, as the manifests declare them:
 
-| Pack | Layer | `requires.packs` | Kinds owned | Vocabularies (proposed names; the owner settles them, as PACKS.md §1.4 notes) |
+| Pack | Layer | `requires.packs` | Kinds owned | Vocabularies |
 |---|---|---|---|---|
 | `math` | 2 | none | `rat`, `cplx`, `matrix` | internal: `rat`, `cplx`, `matrix`, `math`; public (text ops for pipelines): `calc` |
 | `qty` | 2 | `math` | `qty`, `unitlib` | internal: `qty`, `unitlib`; public: `quantity` (not `units`, which core owns) |
-| `symbolic` | 2 | `math`, `qty` | `sym`, `symlib` | internal: `sym`, `symlib`; public: `algebra` |
+| `symbolic` | 2 | `math`, `qty` | `sym`, `symlib` | internal: `sym`, `symlib`, `symlayout`; public: `algebra` |
 | `calculus` | 3 | `symbolic` | none | `calculus` |
-| `solving` | 3 | `symbolic` | none | `solving` |
-| `statistics` | 3 | `math` | none | `statistics` |
-| `finance` | 3 | `math` | none | `finance` |
-| `numtheory` | 3 | `math` | none | `numtheory` |
-| `fields` | 3 | `math` | none | `fields` |
-| `constants` | 3 | `qty` | none | `constants` |
-| `eqlib` | 3 | `symbolic`, `qty` | none | `eqlib` |
+| `solving` | 3 | `math`, `symbolic` | none | `solving` |
+| `statistics` | 3 | `math` | none | `statistics` (and internal helpers) |
+| `finance` | 3 | `math`, `symbolic` | none | `finance` |
+| `numtheory` | 3 | `math` | none | `numtheory` (and internal helpers) |
+| `fields` | 3 | `math` | none | `fields` (and internal helpers) |
+| `constants` | 3 | `math`, `qty` | none | `constants` |
+| `eqlib` | 3 | `math`, `qty`, `symbolic`, `solving`, `constants` | none | `eqlib` |
 
 Notes:
 
-- `symbolic` requires `qty` because the `sym` text grammar accepts `2[m]` (§6.3) and `sym` holds `qty` leaves. The code does not import `qty`: it reaches the kind through the registry (`getExtKind("qty")`), so M3 and M4 can be built in parallel against a stub (§12).
+- `symbolic` requires `qty` because the `sym` text grammar accepts `2[m]` (§6.3) and `sym` holds `qty` leaves. The code does not import `qty`: it reaches the kind through the registry (`getExtKind("qty")`), so M3 and M4 could be built in parallel (§12; `qty` merged first, so no stub was needed).
 - A topic pack owns no kind and no primitive. If a topic needs a new kind (a polynomial type, a finite-field element, a graph), that topic is first-party and its kind goes to a kernel pack or a new first-party pack with a rank in the tower (MD5, §5.2).
 - **Where the code lives (MD11, decided 2026-12-21).** The three kernel packs live in this repository (`packs/math`, `packs/qty`, `packs/symbolic`): they own kinds and must move in step with `packages/lang`. Topic packs live in `DarkCollective/forge-packs`, as the eight packs of PQ16 do (PLAN.md §9 item 22).
 - Packs are never loaded from a remote source and the manifest rules of PACKS.md §1.2 hold: same-origin, built with the site, off by default (PK14), with the enable offer for a shared pipeline (PACKS.md §7.4).
@@ -164,7 +164,7 @@ The HP 48's algebraic, unit, complex and matrix objects share one object system.
 
 ## 4. The language layer (Phase M1)
 
-Four additions to the language, in this order of dependency. Each changes frozen contracts and needs owner approval at Gate M0. LANGUAGE-0.3.md is the specification where it already covers the item.
+Four additions to the language, in this order of dependency. Each changed frozen contracts, was approved by the owner at Gate M0 and was built in Phase M1. LANGUAGE-0.3.md is the specification where it already covers the item.
 
 ### 4.1 Generic dispatch (L10), as specified
 
@@ -178,7 +178,7 @@ This document adds no change to that section. It uses three consequences:
 
 ### 4.2 Re-entry: `ctx.generic` and pack verbs (new, WP M1.3)
 
-A kind's method often needs generic arithmetic on values it contains. `cplx` adds two complex numbers whose parts may be `int`, `num` or `rat`; `matrix` multiplies elements of any scalar kind; `sym` folds constants of any numeric kind. Today a method can only call `ctx.charge` (LANGUAGE-0.3.md §5.3). The proposal:
+A kind's method often needs generic arithmetic on values it contains. `cplx` adds two complex numbers whose parts may be `int`, `num` or `rat`; `matrix` multiplies elements of any scalar kind; `sym` folds constants of any numeric kind. LANGUAGE-0.3.md §5.3 as first written let a method call only `ctx.charge`. The interface added:
 
 ```ts
 interface PrimitiveContext {
@@ -202,11 +202,11 @@ Rules:
 **Pack verbs.** The closed list of core generic words has no word for `>num` (approximate), `re`, `im`, `conj` or `exact?`, which every math kind must answer. Adding them as core words would put math into the language. Instead:
 
 - `ExtKind` gains an optional `verbs?: Readonly<Record<string, (args, ctx) => Value | undefined>>`, parallel to `methods`, with the same decline rule and the same candidate order.
-- A verb is **declared by the pack that defines the words that call it**. The verb set of the platform is owned by `math` and is listed in §6.1 (`>num`, `exact?`, `re`, `im`, `conj`, `arg`, `norm`). The kernel packs above `math` implement them for their kinds because they require `math`.
+- A verb is **declared by the pack that defines the words that call it**. The verb set of the platform is owned by `math` and is listed in §6.1 (`>num`, `exact?`, `re`, `im`, `conj`, `arg`). The kernel packs above `math` implement them for their kinds because they require `math`.
 - A pack word that exposes a verb is an ordinary primitive: `math:>num` returns an `int` or `num` unchanged (converted by the core rule) and otherwise calls `ctx.verb(">num", [x])`.
 - A verb has **no plain-number behaviour of its own**: `ctx.verb` with no `ext` operand is `E_TYPE`. The primitive that exposes it handles plain numbers first.
 
-Alternative considered: extend the closed list of §5.2 with these words. Rejected for v1 because every core word is a hash and a catalogue change, and these verbs have no meaning outside the math packs. Open as MD16.
+Alternative considered: extend the closed list of §5.2 with these words. Rejected for v1 because every core word is a hash and a catalogue change, and these verbs have no meaning outside the math packs. See MD16 (§14).
 
 ### 4.3 `charge` and `cost` (L8), as specified
 
@@ -216,7 +216,7 @@ How the kernels use it (SYMBOLIC.md S8 and S19, joined): one unit per node visit
 
 ### 4.4 Modes as pipeline options (new, WP M1.4)
 
-The HP 48 has mode flags. Forge has none, because a flag stored in the runtime would make a shared pipeline depend on the viewer's state (SYMBOLIC.md S10, S18). The proposal turns the modes into **pipeline options**, part of the pipeline document and the share link.
+The HP 48 has mode flags. Forge has none, because a flag stored in the runtime would make a shared pipeline depend on the viewer's state (SYMBOLIC.md S10, S18). Forge turns the modes into **pipeline options**, part of the pipeline document and the share link.
 
 **The options (v1):**
 
@@ -237,7 +237,7 @@ The HP 48 has mode flags. Forge has none, because a flag stored in the runtime w
 - A top-level, optional `options` object of scalar values. A pipeline without it is a v1.3 pipeline with the same canonical JSON, text and share fragment, and `forge` stays `1`, so an older reader rejects `options` with `unknown-field` and never misreads it (RECIPES.md Appendix C.9 is the precedent).
 - An option equal to its default is **omitted** from the canonical form, so equal pipelines have equal text. A default may not change after release; a changed behaviour is a new key.
 - Keys are `<pack-id>.<name>`. A pack declares its options in its manifest (new optional field `options`: key, label, type `choice` or `toggle`, choices, default), so the validator, the UI and the share decoder know them without loading pack code. New issue codes: `unknown-option`, `bad-option`.
-- At run time `BakeOptions.options` becomes `RunOptions.options` and `ctx.option(key)`. The console takes its options from the UI's session settings and passes them the same way.
+- At run time `BakeOptions.options` becomes `RunOptions.options` and `ctx.option(key)`. The console passes the options of the current pipeline the same way (UI.md).
 - **FL code cannot set an option.** There is no `set-mode` word in v1. Explicit alternatives exist: `math:>num` to approximate, unit literals for angles, `rat:make` to build an exact value (MD12).
 
 ### 4.5 Names, registry and manifest (WP M1.5)
@@ -383,13 +383,13 @@ Candidates `[qty]`. The `qty` method sees two quantities of different dimension 
 
 ## 6. The kernel packs
 
-In the word tables of this section and of §7, a type written `symlib`, `unitlib` or `sym` stands for `ext{symlib}`, `ext{unitlib}` or `ext{sym}`; `any` is any value. Headers are proposals, finalised in each WP.
+In the word tables of this section and of §7, a type written `symlib`, `unitlib` or `sym` stands for `ext{symlib}`, `ext{unitlib}` or `ext{sym}`; `any` is any value. The headers here are as designed; the vocabulary files of the packs are the reference.
 
 ### 6.1 `math`
 
 Kinds `rat`, `cplx`, `matrix` (§5.1). Written in TypeScript for the kinds and their methods; words and tables in FL where FL is fast enough (PLAN.md §3.5 and §9 item 9: FL first, a primitive only where FL cannot express the work or is too slow at 64 KiB).
 
-**Words (proposed; headers in the FL grammar, LANGUAGE.md §5.4).**
+**Words (headers in the FL grammar, LANGUAGE.md §5.4).**
 
 | Word | Effect | Notes |
 |---|---|---|
@@ -403,7 +403,7 @@ Kinds `rat`, `cplx`, `matrix` (§5.1). Written in TypeScript for the kinds and t
 | `math:exact?` | `( any -- bool )` | verb |
 | `math:re` `math:im` `math:conj` `math:arg` | `( any -- any )` | verbs; of a real number, `x`, 0, `x`, 0 (for a negative number `arg` is pi, or 180 in `deg` mode); `norm` is not a verb |
 | `math:mode` `math:angle` `math:complex?` | `( -- str )` and `( -- bool )` | read the options of §4.4 |
-| `matrix:from-list` | `( rows:list -- any )` | a list of lists of scalars of any math kind |
+| `matrix:from-list` `matrix:to-list` | `( rows:list -- any )`, `( any -- list )` | a list of lists of scalars of any math kind |
 | `matrix:identity` | `( n:int -- any )` | |
 | `matrix:rows` `matrix:cols` `matrix:at` | `( any -- int )`, `( any i:int j:int -- any )` | |
 | `matrix:transpose` `matrix:trace` | `( any -- any )` | |
@@ -426,7 +426,7 @@ Kinds `rat`, `cplx`, `matrix` (§5.1). Written in TypeScript for the kinds and t
 - A literal over a limit fails at load time as `E_SYNTAX`; the same text through `coerce` or `fromText` is `E_LIMIT_VALUE`.
 - The offset in the error of a malformed `1/` differs: `cplx` points at the slash, `rat` after it. Not unified.
 
-**Matrix details.** A vector is a matrix with `vector = true` and is **always one row**; a column of numbers is an n by 1 matrix (MD7, decided). A vector times a matrix is a vector (the vector read as a row), and a matrix times a vector is a vector (read as a column); a vector times a vector is `E_TYPE` pointing to `matrix:dot`. `nth` of a matrix is a row vector, and `cat`, `slice` and `rev` work on rows; there is no empty matrix (an empty `slice` is `E_RANGE`). The transpose of a vector is an n by 1 matrix. `matrix:dot` is the plain bilinear sum with no conjugation (a Hermitian product is `dot a (conj b)`). Pivoting: for exact cells the pivot of a column is the first row whose entry is not exactly zero; with any `num` cell everything is converted to the `num` family and the pivot is the entry of largest magnitude (the first of equals), singular only when every candidate is exactly 0.0. The 4096-cell cap means square matrices up to 64 by 64 (§5.6). `*` is the matrix product for two matrices, scalar broadcast for a scalar (§5.4), the dot product for two vectors of equal length is `matrix:dot`, never `*` (so `*` stays associative). `/` by a scalar only; division by a matrix is `matrix:solve` or `matrix:inv`. `pow` with an `int` exponent is repeated multiplication; negative exponents use the inverse. `len`, `nth`, `cat`, `slice`, `rev` dispatch through the structure words of LANGUAGE-0.3.md §5.2 (on rows). Eigenvalues are not in M2's core set; a numeric QR for real symmetric matrices is an optional work package (M2.8).
+**Matrix details.** A vector is a matrix with `vector = true` and is **always one row**; a column of numbers is an n by 1 matrix (MD7, decided). A vector times a matrix is a vector (the vector read as a row), and a matrix times a vector is a vector (read as a column); a vector times a vector is `E_TYPE` pointing to `matrix:dot`. `nth` of a matrix is a row vector, and `cat`, `slice` and `rev` work on rows; there is no empty matrix (an empty `slice` is `E_RANGE`). The transpose of a vector is an n by 1 matrix. `matrix:dot` is the plain bilinear sum with no conjugation (a Hermitian product is `dot a (conj b)`). Pivoting: for exact cells the pivot of a column is the first row whose entry is not exactly zero; with any `num` cell everything is converted to the `num` family and the pivot is the entry of largest magnitude (the first of equals), singular only when every candidate is exactly 0.0. The 4096-cell cap means square matrices up to 64 by 64 (§5.6). `*` is the matrix product for two matrices, scalar broadcast for a scalar (§5.4), the dot product for two vectors of equal length is `matrix:dot`, never `*` (so `*` stays associative). `/` by a scalar only; division by a matrix is `matrix:solve` or `matrix:inv`. `pow` with an `int` exponent is repeated multiplication; negative exponents use the inverse. `len`, `nth`, `cat`, `slice`, `rev` dispatch through the structure words of LANGUAGE-0.3.md §5.2 (on rows). Eigenvalues are not in the pack; a numeric QR for real symmetric matrices was an optional work package (M2.8) and is not built.
 
 ### 6.2 `qty`
 
@@ -513,10 +513,10 @@ Kinds `sym` and `symlib`. The engine is written in TypeScript (speed and exactne
 - **`collect`, `expand`, `simplify`, `zero?` (M4.4).** `collect` combines like terms and like factors and sorts (`x+x` is `2*x`, `x*x` is `x^2`; `x/x` is 1, the removable singularity being ignored). `expand` distributes products over sums and expands an integer power of a sum by the multinomial theorem; it **does not combine like terms** (`(x+1)*(x+2)` is `x^2+2*x+x+2`; use `collect`), then applies the base `expand` section. **`expand` refuses a power of a sum whose exponent is over 64 (`E_LIMIT_VALUE`) before any work, and a prediction of more than 5 000 terms (Gate M4 decision 1).** `simplify` is `collect` and the base `simplify` rules to a fixed point (passes capped, cycles reported); `simplify-with` uses only the `simplify` section of the library it is given, not the base. `zero?` simplifies, then tests for 0. MD9: the base rules include only identities valid for complex arguments (or guarded by `num?` and an order test); the ones that hold for real arguments only are left out (§7.2 lists them).
 - **Polynomials (M4.5).** `sym:coeffs` gives the coefficients **ascending** (constant term first), `[0]` for the zero polynomial, and never a zero last coefficient; a coefficient that is symbolic (free of the variable) is kept as written and **not collected or simplified** (`a*x^2+b` has the coefficients `[b 0 a]`); the degree is at most 256 (`E_LIMIT_VALUE`). `poly-divmod` and `poly-gcd` are exact over `int` and `rat` coefficients only (a symbolic or float coefficient is `E_TYPE`). The words are in `src/kinds/sym/polyprims.ts`.
 - **Layout (M4.6).** See §9.
-- **Pipeline ops (M4.7).** Eight public ops in `algebra` (below). They are FL over the `sym` and `symlib` words, with no TypeScript of their own; the options `math.mode` and `math.angle` are read from the run and are **not parameters** (§4.4). The bindings text is `x=1, y=1/2`: pieces are separated by a comma, a semicolon or a line break, a piece with no `=` continues the previous one (so `x=atan2(1,2)` is one binding), the later binding of a name wins, and a bad binding (a reserved name, an equation as the value, no `=` in the first piece) is `E_RANGE`. `algebra:rewrite ( x rules section mode with-base )` applies the rules of the text `rules` (a `symlib` text) in the named section (default `simplify`), `mode` `fixed` (repeated top-down passes), `down` or `up` (one pass); **it applies only the given rules unless `with-base` is true, which puts them in front of the base library (Gate M4 decision 4)**. `algebra:approximate` evaluates, then gives the decimal value (`math:>num`).
+- **Pipeline ops (M4.7).** Eight public ops in `algebra` (below; M6.1 added `show` and `to-text`, §9). They are FL over the `sym` and `symlib` words, with no TypeScript of their own; the options `math.mode` and `math.angle` are read from the run and are **not parameters** (§4.4). The bindings text is `x=1, y=1/2`: pieces are separated by a comma, a semicolon or a line break, a piece with no `=` continues the previous one (so `x=atan2(1,2)` is one binding), the later binding of a name wins, and a bad binding (a reserved name, an equation as the value, no `=` in the first piece) is `E_RANGE`. `algebra:rewrite ( x rules section mode with-base )` applies the rules of the text `rules` (a `symlib` text) in the named section (default `simplify`), `mode` `fixed` (repeated top-down passes), `down` or `up` (one pass); **it applies only the given rules unless `with-base` is true, which puts them in front of the base library (Gate M4 decision 4)**. `algebra:approximate` evaluates, then gives the decimal value (`math:>num`).
 - **Where the code is.** The primitives are `src/prims/sym.ts`, `symlib.ts` and `symlayout.ts`, and `sym.ts` appends the lists of three modules under `src/kinds/sym/`: `evalprims.ts` (eval, where, define), `polyprims.ts` (the polynomial words) and `algprims.ts` (collect, expand, simplify, simplify-with, zero?); the rows of §12 that name `src/prims/sym-num.ts`, `sym-alg.ts` or `sym-poly.ts` mean these files. The rules are in `rules/functions.symlib` and `rules/simplify.symlib` (not `rules/base.symlib`), embedded by a generator (§7.2).
 
-**What the kernel does not contain.** Derivatives, integrals, Taylor series, sums, equation isolation, polynomial roots and numeric root finding were SYMBOLIC.md S.4 to S.6. They become **FL words in topic packs** (§8) over `sym:rewrite`, `sym:coeffs`, `sym:poly-*` and `math:>num`, with their tables as `symlib` sections. Numeric loops (Gauss-Kronrod integration, Newton, Durand-Kerner) are written in FL over `math:>num` and the generic arithmetic of `cplx`; M5 measures them against `maxSteps` and moves a hot loop into the kernel only if the measurement says FL is too slow at the documented sizes (PLAN.md §9 item 9).
+**What the kernel does not contain.** Derivatives, integrals, Taylor series, sums, equation isolation, polynomial roots and numeric root finding were SYMBOLIC.md S.4 to S.6. They become **FL words in topic packs** (§8) over `sym:rewrite`, `sym:coeffs`, `sym:poly-*` and `math:>num`, with their tables as `symlib` sections. Numeric loops (Gauss-Kronrod integration, Newton, Durand-Kerner) are written in FL over `math:>num` and the generic arithmetic of `cplx`; A hot loop was to move into the kernel only if FL measured too slow at the documented sizes (PLAN.md §9 item 9); the topic packs have no primitives.
 
 **Budget.** Every kernel entry point charges as §4.3 says. The default work cap of a call is `min(2 000 000, ctx.limits.maxSteps)` charged units (SYMBOLIC.md S8's number, now accounted through `charge`).
 
@@ -532,7 +532,7 @@ A topic pack's words return **library values**. A kernel word that can be extend
 
 ```forth
 : my-lib ( -- ext{symlib} )
-  symlib:base calculus:lib symlib:merge statistics:lib symlib:merge ;
+  symlib:base calculus:lib symlib:merge finance:lib symlib:merge ;
 
 sym"erf(2*x)" "x" my-lib calculus:deriv-with   \ the library is a value; nothing else is consulted
 ```
@@ -541,11 +541,11 @@ Why this and not registration or manifest contributions:
 
 | Approach | What happens to a shared pipeline |
 |---|---|
-| **Explicit values (proposed)** | The result depends on the words in the pipeline and the versions of the packs it names. Enabling an unrelated pack changes nothing. |
+| **Explicit values (chosen, MD4)** | The result depends on the words in the pipeline and the versions of the packs it names. Enabling an unrelated pack changes nothing. |
 | Global registration (a topic pack registers a rule at load) | The result depends on load order and on the enabled set: `simplify` means something different with `calculus` on. This is the "hidden global registration" the owner excluded, and it breaks LANGUAGE-0.3.md §5.3's rule that a result never depends on which pack loaded first. |
 | Manifest contributions (the pack lists data files that the kernel merges) | The kernel's behaviour depends on the enabled set. That breaks the fragment invariant of PACKS.md §5.1: a catalogue entry may depend only on core and on the packs the op requires. |
 
-A topic pack can still offer convenience: `calculus:integrate` is `symlib:base calculus:lib symlib:merge integrate-with`, so the common case is one word. The explicit form exists for composition across topics.
+A topic pack can still offer convenience: `calculus:integrate` is `integrate-with` with `calculus:lib`, so the common case is one word. The explicit form exists for composition across topics.
 
 ### 7.2 `symlib`
 
@@ -796,13 +796,13 @@ Each topic pack is FL only, has a manifest with `requires.packs`, a vocabulary o
 | Pack | Content | Requires | Notes |
 |---|---|---|---|
 | `calculus` | derivative (rule-driven, `d` section), Taylor polynomial, sums, antiderivative (`int` section: table, linearity, substitution, a bounded set of by-parts patterns, partial fractions over exact roots), definite integral (exact through the antiderivative; numeric Gauss-Kronrod G7/K15 otherwise) | `symbolic` | SYMBOLIC.md S.4, S.5 content, rewritten as FL words and rule sections |
-| `solving` | isolate a variable, quadratic and polynomial roots (rational-root theorem, deflation, quadratic formula), all complex roots numerically (Durand-Kerner), numeric root with a safeguard (Newton with bisection), small linear systems through `matrix:solve` | `symbolic` | SYMBOLIC.md S.6 content; side conditions (MD9) |
-| `statistics` | descriptive statistics over lists and `matrix` (exact for `rat`), regression, distributions (normal, t, chi-square, binomial, Poisson), confidence intervals | `math` | needs special functions as `fn` entries when `symbolic` is present, and as numeric FL otherwise; core `arith` stays |
-| `finance` | time value of money (present and future value, annuities, amortisation, rate solving), exact over `rat` | `math` | the proof pack of M5.4 is written under third-party rules |
+| `solving` | isolate a variable, quadratic and polynomial roots (rational-root theorem, deflation, quadratic formula), all complex roots numerically (Durand-Kerner), numeric root with a safeguard (Newton with bisection), small linear systems through `matrix:solve` | `math`, `symbolic` | SYMBOLIC.md S.6 content; side conditions (MD9) |
+| `statistics` | descriptive statistics over lists and `matrix` (exact for `rat`), regression, distributions (normal, t, chi-square, binomial, Poisson), confidence intervals | `math` | computes its special functions in FL; core `arith` stays |
+| `finance` | time value of money (present and future value, annuities, amortisation, rate solving), exact over `rat` | `math`, `symbolic` | the proof pack of M5.4 is written under third-party rules |
 | `numtheory` | primes, factorisation, CRT, continued fractions, Pell and Diophantine helpers | `math` | on core integer words (`gcd`, `invmod`, `powmod`) and `rat` |
 | `fields` | arithmetic in GF(p), small GF(p^n), elliptic curves over GF(p), as teaching tools next to Forge's crypto ops | `math` | FL over lists and integers (no new kind, MD5); the internal `gf` vocabulary of the `cryptanalysis` pack (GF(2^m)) is a possible reuse, not a dependency |
-| `constants` | physical constants as a `unitlib` section (SI defining constants exact, measured constants with source year) | `qty` | standard data (PLAN.md §9 item 19) |
-| `eqlib` | an equation library: named equations by topic (kinematics, circuits, optics, gases) as `sym` values and variable descriptions, with a solve-for helper | `symbolic`, `qty` | Forge's own selection from standard textbooks; no HP equation library |
+| `constants` | physical constants as a `unitlib` section (SI defining constants exact, measured constants with source year) | `math`, `qty` | standard data (PLAN.md §9 item 19) |
+| `eqlib` | an equation library: named equations by topic (kinematics, circuits, optics, gases) as `sym` values and variable descriptions, with a solve-for helper | `math`, `qty`, `symbolic`, `solving`, `constants` | Forge's own selection from standard textbooks; no HP equation library |
 
 **Profile of a topic pack** (checked by a build rule): no `src/prims`, no `kinds`, no `capabilities.effects`, no `externalCode`, no `paramHelper`; vocabularies only; `requires.packs` limited to kernel packs and other topic packs. A pack that needs more is first-party and goes through the kernel list (MD5). Work package M5.0 built this check: `packs:gen` fails with `topic-profile` (PACKS.md §2.4) for any pack whose `requires` closure holds `math`, `qty` or `symbolic`, other than the first-party kind owners, when it breaks the profile (a page entry and `capabilities.csp` are refused too, as more than vocabularies).
 
@@ -812,7 +812,7 @@ Each topic pack is FL only, has a manifest with `requires.packs`, a vocabulary o
 
 ### 8.1 As built (M5)
 
-The eight packs live in `DarkCollective/forge-packs`, each FL only, channel `internal`, with a vocabulary of its name, vectors, one Guide and a budget. Where this differs from the table above: `finance` requires `math` and `symbolic`; `solving` requires `math` and `symbolic`; `constants` requires `math` and `qty`; `eqlib` requires `math`, `qty`, `symbolic`, `solving` and `constants`; `statistics` requires `math` only and computes its special functions in FL (no `fn` entries).
+The eight packs live in `DarkCollective/forge-packs`, each FL only, channel `internal`, with a vocabulary of its name, vectors, one Guide and a budget. The table above gives the requirements as built; `finance`, `solving`, `constants` and `eqlib` require more than the first design did, and `statistics` computes its special functions in FL (no `fn` entries).
 
 | Pack | Ops | What it refuses, and its limits |
 |---|---|---|
@@ -852,11 +852,11 @@ Everything here follows UI-TOOLKIT.md §1 and §3 and UI.md §4: DOM from `creat
 | `sym` | **2-D expression text viewer.** The kind's `view` returns lines of text from `sym:layout` (fraction bars, raised exponents on their own line, radical signs, cut to a width); the page draws them in a `<pre>`, and the canonical text under it in a second `<pre>` that is always there (it is the whole viewer when the view is missing or damaged); the view also carries the node count, the width, a `cut` flag when the lines were cut to the rows the host asked for, and an optional note. The layout is wrapped between the terms of a top-level sum or equation at the width (8 to 512, else `E_RANGE`; at most 2 000 lines, with a final `…`), and a single term still wider is cut with `…`. It is output only and not parsed back. The viewer also offers Copy as infix text. **As built (M6.1):** the public op `algebra:show` ends a pipeline in a `sym` value (read, no simplification), so that the viewer is reached; both regions are in the tab order and scroll by keyboard, the picture is hidden from assistive technology and the text is its accessible form; a note above says what is cut or why there is no picture; Download gives `expression.txt`; "Convert to bytes" offers `algebra:to-text`. The page is 1.50 kB gzip, within the 2 000 byte budget, which is unchanged. | `ext{sym}` field, live check through `fromText`, completion of function and unit names. **As built (M6.3):** the helper is in `packs/symbolic`: `kinds/sym/shape.ts` is the dependency-free parser module of tier 1 (syntax only, never refusing a text `fromText` reads), tier 2 is `fromText` in the worker (`onExtCheck("sym")`), and completion offers the functions and constants from two letters on (all of them on request with nothing typed) and common units inside `[`. The expression parameters of `calculus:taylor`, `summation`, `definite-integral`, `numeric-integral` (point, limits) and `solving:root` (ends) are `ext{sym}`. A register that supplies one gives it what it would give a `str` parameter (RECIPES.md R38): bytes, numbers and record fields are read as their text. The page budget is 4 500 bytes gzip (3.6 kB used). |
 | `matrix` | **Grid viewer.** `view` returns the dimensions and the first N cell texts (each cell cut); the page builds a `<table>` with row and column headers, scrolling, and a footer "3 by 4, exact". Cells of any scalar kind are text. **As built (M6.2):** `view` sends the rows, columns, vector flag, whether every cell is exact (null for a cell of a kind that does not say) and the texts of the first 100 rows, each cell cut at 48 code units; the page draws a native `<table>` numbered from 1 in a focusable scroll region with sticky headers, under a summary line (no footer). A vector has no row numbers. Copy and Download (`matrix.txt`) give the text form; "Convert to bytes" adds `calc:matrix-text`, and a declared conversion lets a `calc` op follow `calc:show-matrix`, the op that gives a pipeline a `matrix` value. | `ext{matrix}` field with a bracket-matching check **As built (M6.3):** the check covers the characters, the brackets and rows of equal length, then the cells are read by `fromText` in the worker. `calc:multiply` `b` and `calc:solve` `b` are `ext{matrix}`: they are checked as typed and hold at most 4,096 code points here, and a longer matrix comes from a register, which may hold the raw input, or a list of lists (RECIPES.md R38). |
 | `symlib`, `unitlib` | text fallback with a section index and entry count in the summary line | none (libraries are built in FL, not typed in a field) |
-| plot (optional, M6.5) | a `plot` kind holding sampled series (from `calculus:sample` or a topic pack), drawn on a `<canvas>` with the 2D API: sizes by attribute, colours from the design tokens, an accessible text alternative (the data as a table), no `blob:` navigation | none |
+| plot (not built: M6.5, MD17) | designed as a `plot` kind holding sampled series, drawn on a `<canvas>` with the 2D API: sizes by attribute, colours from the design tokens, an accessible text alternative (the data as a table), no `blob:` navigation | none |
 
 **Options in the UI (M6.4).** The three options of §4.4 appear as a small "Math" control with three choices, stored in the pipeline's `options` and written to the share link (so it is visible and shared, UI.md §4 rule 12 style), never in a hidden preference. The status bar shows the active non-default options. The console passes the same values to its runs. **As built (M6.4a):** the control is generic over the declared options: a button per enabled pack with options in the pipeline toolbar, which opens a strip of selects and check boxes with a Reset button (UI.md §1.7); a pack that is off under an option is explained in the pack notice, which can also remove the option.
 
-**Pipeline use.** Text ops (`algebra`, `calc`, `quantity`) take and return text. A step whose data input is `ext{sym}` after another op gets the value by `fromText` coercion (LANGUAGE-0.3.md §4.4); an `ext` result shown at the end of a pipeline uses its viewer, and "Convert to bytes" offers the text op (UI-TOOLKIT.md §1.5, `bytesOps`). **As built (M6.1):** `algebra:show` ( str -- ext{sym} ) is the way to the `sym` viewer and `algebra:to-text` ( ext{sym} -- str ) is its `bytesOps` op. The pack declares the conversion `sym` to `str` by `algebra:to-text`, so the compiler inserts it before a step that takes `str` (RECIPES-1.2.md §6.9); a step that takes `bytes` needs the op added by hand.
+**Pipeline use.** Text ops (`algebra`, `calc`, `quantity`) take and return text. A step whose data input is `ext{sym}` after another op gets the value by `fromText` coercion (LANGUAGE-0.3.md §4.4); an `ext` result shown at the end of a pipeline uses its viewer, and "Convert to bytes" offers the text op (UI-TOOLKIT.md §1.5, `bytesOps`). **As built (M6.1):** `algebra:show` ( str -- ext{sym} ) is the way to the `sym` viewer and `algebra:to-text` ( ext{sym} -- str ) is its `bytesOps` op. The pack declares the conversion `sym` to `str` by `algebra:to-text`, so the compiler inserts it before a step that takes `str` (RECIPES.md §5.3); a step that takes `bytes` needs the op added by hand.
 
 ---
 
@@ -891,7 +891,7 @@ Error mapping follows SYMBOLIC.md §6: syntax error to `E_COERCE` (`E_SYNTAX` fo
 
 - **Vector tables** for every public op in `vocab/<name>.test.json` (PACKS.md §10.3), run in Node and in Chromium Workers. Value-level words with no pipeline form are tested by vitest files in the pack. Every word has the happy path, the degenerate case, every documented error code, each limit at the boundary and just over, and a regression vector per bug. Each work package states its own coverage row, as the agent briefs require.
 - **Kind conformance.** Every kind runs `kindConformance` (`ext.ts`) with a small and a large sample. Every method set runs the shared **tower tests**: for each pair of kinds and each generic word, the result of `(a, b)` and `(b, a)` positions is checked against a reference table (the decline rule), demotion is checked, and plain-number words are checked bit for bit against a build without the packs.
-- **Property tests** with a seeded generator (reproducible failures): `fromText(toText(p)) = p` for each kind; canonicalisation is idempotent; `simplify` is idempotent; `eval` agrees with direct float evaluation; `det` and `inv` agree (`A * inv(A) = I` exactly over `rat`); `convert` there and back is the identity; derivative agrees with a central difference; an antiderivative differentiates back; `expand` then evaluate equals evaluate. Whether to add `fast-check` is carried as a detail of M2.0 and M4.0 (PLAN.md §6 names it, no `package.json` has it; SYMBOLIC.md Q7).
+- **Property tests** with a seeded generator (reproducible failures): `fromText(toText(p)) = p` for each kind; canonicalisation is idempotent; `simplify` is idempotent; `eval` agrees with direct float evaluation; `det` and `inv` agree (`A * inv(A) = I` exactly over `rat`); `convert` there and back is the identity; derivative agrees with a central difference; an antiderivative differentiates back; `expand` then evaluate equals evaluate. `fast-check` was not added (M2.0; PLAN.md §6 names it, no `package.json` has it; SYMBOLIC.md Q7).
 - **Language conformance.** Cases C431 to C445 (dispatch), C567 to C572 (`charge`) and the new cases from C595 for re-entry, verbs, options and `rank`.
 - **Independent cross-check, local, not committed** (M7.1, 2026-12-24). Seeded random cases, about 107,000, were compared with an independent algebra system installed only for the run: arithmetic, `pow` and polar (21,000), complex functions and branch cuts (11,800), matrices (6,000), units (5,700, plus the 110 constants), expressions (20,000), calculus (10,200), solving (5,500), statistics, finance, number theory and fields (19,200), and the equation library (7,800). Exact results agree exactly for rational and complex arithmetic, matrices, unit factors and dimensions, statistics, finance, number theory and fields; every library equation is dimensionally consistent and its solutions substitute back. Decimal complex functions are mostly within 4e-16 by norm. Conventions found: `int` over `int` is a float; a `num` part is rounded to a double before a function sees it, so published accuracy figures assume a representable argument; in exact mode only the arithmetic words, `pow`, `sqrt` and `abs` answer for `cplx`; `calc:polar` of a negative whole number gives a decimal pi; `67/10%` reads as 67 divided by 10%; derivatives involving `abs` hold for real arguments only; symbolic closed sums assume a ratio other than 1; a dimensionless conversion target gives a plain number; a primality answer at or above the proven bound is "probable prime". The bugs it found were fixed in M7.1b (branch cuts of `asin` and `atan` in `simplify`, `atan` near its poles, unit factors above 2^53, a complex power that underflows), M7.1c (range conditions of `solving:isolate` on the cuts, Student t beyond 1e150, `taylor` at a branch point, `linear` with a zero coefficient, accuracy of rates and distributions) and M7.1d (cases the ops promise but refused: repeated quadratic factors, one over the square root of a quadratic, definite integrals with parameters, checks by substitution). The affected areas were run again on the fixed build: no wrong answer was left; what still differs is the rounding of an argument to a double, the accuracy of repeated roots, a series of a term that is identically 0, and the sign of a zero imaginary part in `fpow`.
 - **Limit tests.** Each row of §10 has a test that the error fires with the right code and detail, and that a Worker run of `(x+1)^500` ends in an error, not a hang.
@@ -916,7 +916,7 @@ M0 spec --> M1 language --> M2 math --> M3 qty ----+--> M4 symbolic --> M5 topic
 |---|---|---|---|---|---|
 | M0 | MATH.md; the status line of SYMBOLIC.md; a pointer in TOOLKIT §9.3 | `docs/MATH.md`, one line each in `docs/SYMBOLIC.md` and `docs/TOOLKIT.md` | none | So | Statements about current code and docs are checked against the source; committed on `wp/m0-math-spec` |
 
-**Gate M0 (passed 2026-12-21).** The owner accepted MD1 to MD6 as recommended (MD7 to MD18 stay open). Approval resumes the work superseding T56 for math, authorises the frozen-contract changes of §4 and §15, and turns this document from proposal to plan. M1 may start.
+**Gate M0 (passed 2026-12-21).** The owner accepted MD1 to MD6 as recommended (MD7 to MD18 stayed open at that date). Approval resumes the work superseding T56 for math, authorises the frozen-contract changes of §4 and §15, and turns this document from proposal to plan. M1 may start.
 
 ### M1: language (frozen-contract changes; all Sonnet)
 
@@ -927,7 +927,7 @@ M1.1 to M1.3 touch `vm.ts`, `types.ts` and `primitives.ts` and therefore run **i
 | M1.1 | `charge` and `cost` (L8) | `packages/lang/src/vm.ts` (charge part), `primitives.ts`, `types.ts` (`PrimitiveContext.charge`, `PrimitiveDef.cost`), tests, flips C567 to C572 | M0 | So | C567 to C572 pass; a primitive reaches `maxSteps` at the same step in Node and in a Worker; no existing step count changes |
 | M1.2 | Generic dispatch (L10) per LANGUAGE-0.3.md §5, `generic: true` metadata, `sort` by `compare` | `vm.ts` (dispatch), `values.ts`, `primitives.ts`, `types.ts`, `meta.ts`, tests, flips C431 to C445 | M1.1 | So | C431 to C445 pass; plain numbers bit-identical; overhead within 2% on the 10^6-step benchmark; no word hash changes |
 | M1.3 | `ctx.generic`, `ctx.verb`, `ExtKind.verbs`, `ExtKind.rank`, `ctx.option` and `RunOptions.options` (language side) | `vm.ts`, `types.ts`, `ext.ts`, `index.ts`, tests, new cases from C595 | M1.2 | So | a test pair of toy kinds shows decline, lift and re-entry; depth cap 32 gives `E_LIMIT_RETURN`; a method that calls `generic` in a loop hits `maxSteps` deterministically; `kindConformance` still passes |
-| M1.4 | Pipeline v1.4: `options`, validator issues, share codec, manifest `options` and `kinds[].tag`, `sourceVocabs` tag scan, run plumbing | `packages/recipe/*`, `packages/worker/src/*` (options through `BakeOptions`), `packages/packs/src/manifest.schema.json`, `validate.ts`, `docs/RECIPES.md` Appendix D | M1.3 (types) | So | a v1.3 pipeline round-trips unchanged; an `options` pipeline round-trips JSON, text and URL; an older reader refuses it with `unknown-field`; a source that writes `sym"x"` and names no vocabulary loads the owning pack |
+| M1.4 | Pipeline v1.4: `options`, validator issues, share codec, manifest `options` and `kinds[].tag`, `sourceVocabs` tag scan, run plumbing | `packages/recipe/*`, `packages/worker/src/*` (options through `BakeOptions`), `packages/packs/src/manifest.schema.json`, `validate.ts`, `docs/RECIPES.md` Appendix D (written as Appendix E) | M1.3 (types) | So | a v1.3 pipeline round-trips unchanged; an `options` pipeline round-trips JSON, text and URL; an older reader refuses it with `unknown-field`; a source that writes `sym"x"` and names no vocabulary loads the owning pack |
 | M1.5 | Reserved names, owner table, registry text, doc updates | `packages/lang/src/ext.ts` (`RESERVED_EXT_KINDS`), `packages/packs/src/names.ts`, `validate.ts`, tests, `docs/LANGUAGE-0.3.md` §4.2, §5, §11 (status notes), `docs/PACKS.md` §1.4, `docs/TOOLKIT.md` §9 | M1.3 | So | the manifest check refuses a pack that claims `cplx`, `qty`, `sym`, `matrix`, `symlib`, `unitlib` or `dec` without being the owner; PACKS §1.4 lists the three kernel packs |
 
 **Gate M1 (passed 2026-12-21, owner confirmed).** `npm run lint && npm run typecheck && npm test && npm run build`, `npm run e2e`, `npm run size`; the language conformance cases pass; the dispatch overhead is measured and reported; the owner confirms the frozen-contract changes. **M2 starts only after this gate.**
@@ -946,7 +946,7 @@ M2.0 writes the manifest with **all** kinds, vocabularies and the `calc` ops dec
 | M2.5 | Pack verbs and mode words: `math:>num`, `exact?`, `re`, `im`, `conj`, `arg`, `mode`, `angle`, `complex?`; `math.*` options in the manifest | `src/prims/math.ts`, `vocab/math.fth`, `src/kernel/options.ts` (written in M2.0), tests | M2.1 to M2.3 | So | each verb on each kind; `math.mode` exact and approx vectors; plain numbers unchanged |
 | M2.6 | Pipeline ops `calc:*` and their vectors | `vocab/calc.fth`, `vocab/calc.test.json`, `vocab/rat.test.json`, `cplx.test.json`, `matrix.test.json` | M2.1 to M2.5 | Ha | vectors pass in Node and in the browser |
 | M2.7 | Tower tests across math kinds, hostile-text tests for `fromText` | `test/tower.test.ts`, `test/hostile.test.ts` | M2.1 to M2.5 | So | every pair and word in the reference table; no hang on malformed text |
-| M2.8 | Optional: numeric eigenvalues of a real symmetric matrix (QR) | `src/prims/eigen.ts`, `vocab/matrix.fth` (part 3) | M2.4 | So | residual bounds; iteration cap |
+| M2.8 | Optional, **not built**: numeric eigenvalues of a real symmetric matrix (QR) | `src/prims/eigen.ts`, `vocab/matrix.fth` (part 3) | M2.4 | So | residual bounds; iteration cap |
 
 **Gate M2.** The traces T2 to T5 of §5.7 pass (T1 needs `sym` and waits for Gate M4); branch-cut table reviewed by the owner; `npm run size` shows the pack's budget; production-header page run passes.
 
@@ -1010,7 +1010,7 @@ M5.1 to M5.3 and M5.5 to M5.7 are disjoint and run in parallel. **Gate M5.** All
 | M6.2 | `matrix` grid viewer | `packs/math/src/page/*` | Gate M2 | So | axe passes; keyboard navigation; large matrix is windowed. **As built:** nothing is windowed, because the cap of 4096 cells is under the 5,000 cells that the table viewer draws whole (UI-TOOLKIT.md §1.7). Also in `packs/math`: `calc:show-matrix` and `calc:matrix-text` (`vocab/calc.fth`) and the conversion in the manifest. |
 | M6.3 | Parameter helpers: `ext{sym}`, `ext{matrix}`, `ext{qty}`, `ext{rat}`, `ext{cplx}` | `packs/*/src/page/helpers/*` | M6.1, M6.2 | So | live check through `fromText`; completion; the dependency-free parser rule holds. **As built (M6.3):** `ext{sym}` is in `packs/symbolic/src/ui/*` and `src/kinds/sym/shape.ts` (§9); `e2e/param-helper-sym-packs.spec.ts` |
 | M6.4 | The "Math" options control, share link round trip, status bar notice | `apps/web/src/*` (options UI), `e2e` spec | M1.4 | So | an options pipeline shares and reopens identically; e2e and axe pass. **As built (M6.4a, the app):** `apps/web/src/{state/option-ops.ts,packs/option-view.ts,recipe/forge-pipeline-options.ts}`, `e2e/options-packs.spec.ts` |
-| M6.5 | Optional plot viewer and a `plot` kind (canvas) | `packs/plot/*` (new first-party pack) | M5.1 | So | canvas under the production CSP; text alternative; no console message |
+| M6.5 | Optional, **not built**: plot viewer and a `plot` kind (canvas) | `packs/plot/*` (new first-party pack) | M5.1 | So | canvas under the production CSP; text alternative; no console message |
 | M6.6 | Gate e2e `gate-m-math-packs.spec.ts` | `apps/web/e2e/gate-m-math-packs.spec.ts` | M6.1 to M6.4 | So | the pipeline of the gate runs in the browser. **As built:** the name ends in `packs.spec.ts` so that it runs against the build with the internal packs. The gate pipelines are: (A) a matrix with an exact inverse that has fractions, a register with no steps that holds the raw input, `calc:inverse`, `calc:multiply` with `b` from the register, `calc:show-matrix`, whose grid is the identity; (B) a `calculus` op with a typed `ext{sym}` limit holding a function completed from the list, then `algebra:show`; (C) `math.angle` and `math.mode`, set in the Math control, changing the result of pipelines through these features. The spec also covers the share link and JSON round trip, the eleven maths packs on at once, hostile links, axe and 375 px |
 
 **Gate M6 (passed 2026-12-23, owner approved).** Criterion: E2E, axe and the CSP check pass under production headers. M6.1 to M6.4 and M6.6 are built; M6.5 (the optional plot viewer) is not built. `e2e/gate-m-math-packs.spec.ts` (12 tests) runs gate pipelines A, B and C of the M6.6 row under the production headers, with no CSP violation, console message or request to another origin, and axe in three themes and at 375 px. Decided on the way (owner, 2026-12-23): parameters that hold a matrix, a complex number, a quantity or an expression are typed `ext{kind}`, with typed text of at most 4,096 code points; a register reaches them as text through `recipe:as-param` (RECIPES.md R38), and raw bytes as a data input are still refused (`E_TYPE`), never read as text. The maths packs are still on channel `internal`.
@@ -1026,7 +1026,9 @@ M5.1 to M5.3 and M5.5 to M5.7 are disjoint and run in parallel. **Gate M5.** All
 
 **Budgets and limits report (M7.2, 2026-12-24).** Every row of §10 has tests at the limit and one past it, in `packs/*/test/limits.test.ts` and the tests they name; hostile links also run in the browser's Worker (`apps/web/e2e/limits-packs.spec.ts`). Size, gzip: core and UI shell of the internal build 195.88 kB of 250. Packs, total of budget in kB: math 60.20 of 65, qty 50.21 of 57, symbolic 104.41 of 113, calculus 38.66 of 39, statistics 36.29 of 41, solving 46.51 of 48, numtheory 22.83 of 27, fields 29.62 of 36, constants 12.95 of 16, eqlib 24.20 of 29, finance 19.46 of 23. The next feature in calculus needs a larger budget or trimming. Start-up, internal build under the production headers on a local server, 21 cold loads each, medians: the catalogue is ready after 79 ms with no packs (463 operations) and after 119 ms with all eleven maths packs (595 operations); the first result of a shared link is there after 460 ms with no packs, and with the packs after 442 ms (a core op) and 443 ms (a maths op), so the packs do not delay a first run. Dispatch, the 10^6-step benchmark on plain numbers, 15 rounds of fresh processes in rotating order: a repeat of the same run differs by -0.22% (the noise; interquartile -0.59% to 0.26%); generic dispatch without packs costs 1.30% against the language before it (0.38% to 1.57%); all eleven packs cost a further 2.04% (1.74% to 3.26%). The method is new, so the figure is not comparable with the +0.75% of M1.2.
 
-**Gate M7.** The owner accepts the platform.
+**Production check (M7.3, 2026-12-24).** The internal build ran under the production headers (CSP from `infra/site.tf`, COOP `same-origin`, COEP `require-corp`) with all eleven math packs on. The 1 249 test vectors of the 132 math ops that need no setup were opened as share links in Chromium: 682 results and 563 documented errors were compared automatically and were as expected. The other four are values shown by the matrix and expression viewers, checked by hand (`apps/web/e2e/gate-m-math-packs.spec.ts` also covers the two viewers). The three vectors that need a setup step were not part of this run; the unit tests cover them. There was no CSP violation, console message, failed request or request to another origin, and `gate2:browser` passes.
+
+**Gate M7 (not passed: it waits for the owner).** The owner accepts the platform. At this gate the owner is also asked to confirm MD12, MD16, MD17 and MD18, which were never decided (§14).
 
 ---
 
@@ -1051,8 +1053,8 @@ What stands from SYMBOLIC.md: the representation (§3.2), canonical form C1 as C
 | S13 | Rewrite rules, wildcards, closed predicates, caps | **Stands**; extended by libraries (§7) |
 | S14 | Angles are radians | **Changed**: radians by default; `math.angle` option and angle units (Q4 answered) |
 | S15 | One registered `ext` tag | **Done**: implemented as LANGUAGE-0.3.md §4 with a process-wide registry |
-| S16 | Generic words as method tables, or `any` with handlers | **Superseded**: LANGUAGE-0.3.md §5 chose a third design (kind methods, closed list); not implemented yet (M1.2) |
-| S17 | Tagged string literal | **Done** in the language (X4); `sym"…"` registration is M4.1 |
+| S16 | Generic words as method tables, or `any` with handlers | **Superseded**: LANGUAGE-0.3.md §5 chose a third design (kind methods, closed list); built in M1.2 |
+| S17 | Tagged string literal | **Done** in the language (X4); the `symbolic` pack registers `sym"…"` (M4.1) |
 | S18 | `rat`/`cplx` are ext types; modes are pipeline options | **Changed**: kinds in the `math` pack, not `@forge/ops`; options are pipeline v1.4 (M1.4) |
 | S19 | `PrimitiveContext.charge` | **Specified** (LANGUAGE-0.3.md §11), implemented in M1.1 |
 | S20 | Named, tightened limits; iterative walkers | **Stands** (§10) |
@@ -1064,7 +1066,7 @@ What stands from SYMBOLIC.md: the representation (§3.2), canonical form C1 as C
 
 ## 14. Decisions and open questions
 
-MD1 to MD6 were decided at Gate M0 on 2026-12-21: the owner accepted each as recommended (marked under each heading; the options and reasoning are kept as the record). MD7 and MD8 were decided at Gate M2 on 2026-12-21, and MD19 (the angle unit of results) was added and decided then. MD11, MD13 and MD15 were decided by the owner on 2026-12-21 (work package M1.6), and MD14 on 2026-12-22. MD9 and MD10 were decided by the owner on 2026-12-22 (work package M5.2). The rest (MD12, MD16 to MD18) are still **proposed**: the further questions this specification found.
+MD1 to MD6 were decided at Gate M0 on 2026-12-21: the owner accepted each as recommended (marked under each heading; the options and reasoning are kept as the record). MD7 and MD8 were decided at Gate M2 on 2026-12-21, and MD19 (the angle unit of results) was added and decided then. MD11, MD13 and MD15 were decided by the owner on 2026-12-21 (work package M1.6), and MD14 on 2026-12-22. MD9 and MD10 were decided by the owner on 2026-12-22 (work package M5.2). The owner has **not** decided MD12, MD16, MD17 or MD18. Each has an "As built" line saying what exists, and waits to be confirmed at Gate M7 (§12).
 
 ### MD1. Resume symbolic and math now, superseding T56
 
@@ -1158,6 +1160,8 @@ Kernel packs in this repository's `packs/` (they move with `packages/lang`); top
 
 **Proposed:** none in v1 (§4.4). Options come from the pipeline or the UI. A scoped word `with-options ( quot opts -- )` is possible later, but it would make a word's meaning depend on a dynamic scope. Alternative: add it now. The owner chooses.
 
+As built: there is no FL-level mode word. FL can read the options (`math:mode`, `math:angle`, `math:complex?`) but cannot set them; they come from the pipeline or the UI.
+
 ### MD13. Complex quantities
 
 **Decided (owner, 2026-12-21): allow now.** A `qty` value may be `int`, `num`, `rat` or `cplx` (impedance `(3+4i)[ohm]`). Every `qty` method handles `cplx` values by going through `ctx.generic`; `cplx` still declines when a higher-ranked operand is present, and `qty` lifts a `cplx` operand to a dimensionless quantity whose value is that `cplx` (T5). An affine unit with a `cplx` value, and the order of complex quantities, are `E_TYPE`.
@@ -1180,13 +1184,19 @@ SYMBOLIC.md Q1, with its 2026-12-08 correction: npm dependencies are allowed in 
 
 **Proposed:** an `ExtKind.verbs` table and `ctx.verb` (§4.2), so the language gains no math word. Alternative: extend the closed list of LANGUAGE-0.3.md §5.2 with `>num`, `re`, `im`, `conj`, `exact?`. Simpler for users (they are core words); costs a language change, new word hashes and a catalogue version bump.
 
+As built: an `ExtKind.verbs` table and `ctx.verb` (§4.2); no math word was added to the language.
+
 ### MD17. MathML and plots
 
 MathML stays out of v1 (S21). A canvas plot viewer is proposed as optional work (M6.5), in its own pack. The owner decides whether either is wanted at all.
 
+As built: there is no MathML and no plot viewer (M6.5 is not built); expressions are drawn as text (§9).
+
 ### MD18. Which options exist in v1
 
 Three (`math.mode`, `math.angle`, `math.complex`). Not proposed: a display precision or a number-format option (output format is a viewer concern), a "results as symbolic" mode (the explicit `>sym` word does it). The owner may add or remove.
+
+As built: these three options exist, declared in the `math` pack's manifest, and no others.
 
 ### MD19. The angle unit of results (added at Gate M2)
 
@@ -1196,17 +1206,17 @@ Three (`math.mode`, `math.angle`, `math.complex`). Not proposed: a display preci
 
 ## 15. Changes needed in other documents
 
-Each is done by the work package named, after Gate M0.
+Each was to be done by the work package named, after Gate M0. The last column says where it stands.
 
-| Document | Change | WP |
-|---|---|---|
-| SYMBOLIC.md | Status line: superseded by MATH.md (after approval) | M0 (draft text), M7.4 |
-| TOOLKIT.md | §9.3: a one-line pointer to MATH.md; T56 note when MD1 is decided | M0, M1.5 |
-| LANGUAGE-0.3.md | §4.2 reserved names; §5.3 re-entry, verbs and `rank`; §11 unchanged; new cases from C595 | M1.3, M1.5 |
-| LANGUAGE.md | the fold-in of v0.3 (L14) as already planned | outside this plan |
-| RECIPES.md | Appendix D "Changes in v1.4"; §3 options; issue codes | M1.4 |
-| PACKS.md | §1.4: three packs, reserved names; §2.2 manifest `options` and `kinds[].tag`; §4.4 tag scan; §2.4 topic-pack profile check | M1.4, M1.5, M5.0 |
-| UI-TOOLKIT.md | §1.9: viewers for `sym` and `matrix`; §3: helpers; options control | M6 |
-| UI.md | Math options control in the settings description; no CSP change (canvas needs none) | M6.4 |
-| PLAN.md | §9: the decisions of §14 once decided | M7.4 |
-| OPS-CANDIDATES.md | a "Math" section listing the topic packs | M7.4 |
+| Document | Change | WP | Status |
+|---|---|---|---|
+| SYMBOLIC.md | Status line: superseded by MATH.md (after approval) | M0 (draft text), M7.4 | done |
+| TOOLKIT.md | §9.3: a one-line pointer to MATH.md; T56 note when MD1 is decided | M0, M1.5 | done |
+| LANGUAGE-0.3.md | §4.2 reserved names; §5.3 re-entry, verbs and `rank`; §11 unchanged; new cases from C595 | M1.3, M1.5 | done (§4.2, §5.3, cases C595 to C611) |
+| LANGUAGE.md | the fold-in of v0.3 (L14) as already planned | outside this plan | not part of this plan |
+| RECIPES.md | Appendix D "Changes in v1.4"; §3 options; issue codes | M1.4 | done, as Appendix E (Appendix D was already in use) |
+| PACKS.md | §1.4: three packs, reserved names; §2.2 manifest `options` and `kinds[].tag`; §4.4 tag scan; §2.4 topic-pack profile check | M1.4, M1.5, M5.0 | done |
+| UI-TOOLKIT.md | §1.9: viewers for `sym` and `matrix`; §3: helpers; options control | M6 | done (§1.9, §3) |
+| UI.md | Math options control in the settings description; no CSP change (canvas needs none) | M6.4 | done (§1.7: a button per pack with options) |
+| PLAN.md | §9: the decisions of §14 once decided | M7.4 | done (§9 items 24 to 30) |
+| OPS-CANDIDATES.md | a "Math" section listing the topic packs | M7.4 | done ("Math") |
