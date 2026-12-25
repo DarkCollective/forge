@@ -192,6 +192,8 @@ A `relation` is a lazy query. Its viewer shows the Relix text form in monospace 
 
 `relix-expr` and `rat` need no special viewer, and neither do the reserved kinds `null` and `array` (the language's own kinds; LANGUAGE-0.3.md §4.2, §7, §10): **all four render through the text fallback.** The fallback shows the kind's text form (`null` for a null; the array's text form for an array), and the footer reads `Type: ext{null}` or `Type: ext{array}`. A kind of the language never has a `view`; a kind with a `view` is for X2 only. The text fallback, with the normal look (no explanatory sentence, because a viewer for them is not expected), is their viewer. Kinds from later packs follow the same contract: `image` draws to a `<canvas>` or an `<img>` whose `src` is a `blob:` URL made by the viewer and revoked through `ctx.signal`; `audio` uses a native `<audio controls>` element, whose controls are accessible without work and never autoplay. Both need `media-src blob:` (§7).
 
+**The math kinds (built; MATH.md §9).** `sym` has a 2-D text viewer (the `symbolic` pack) and `matrix` a grid viewer (the `math` pack). `rat`, `cplx`, `qty`, `symlib` and `unitlib` use the text fallback.
+
 ---
 
 ## 2. Kind-aware type fit, badges and the "Data here" line
@@ -289,6 +291,8 @@ The checks of RELIX-LANES §6 hold, using the same function: a slot lane is chec
 **UI.md changes.** §2.3 WP 3.4 (a new field type, `ext`; the helper registry; the live check); §2.3 WP 3.3 (a step card with `pack-not-enabled` shows no fields); §1.6 (no change: the field follows the existing validation rules).
 
 A parameter whose type is `ext{kind}` carries the kind's **text form** as a JSON string (RECIPES-1.2 §3.2). The first and most important kind is `relix-expr`: a condition, a projection list, sort keys and so on (RELIX.md §2.3). X3 builds the field. R5b builds the Relix helper that plugs into it.
+
+The math packs have helpers for `ext{rat}`, `ext{cplx}`, `ext{matrix}`, `ext{qty}` and `ext{sym}` (MATH.md §9). Their pipeline options have a control in the pipeline toolbar (UI.md §1.7).
 
 ### 3.1 The field
 
