@@ -4,7 +4,7 @@
   "id": "math",
   "name": "Math",
   "summary": "Exact fractions, complex numbers and matrices.",
-  "description": "The math kernel: exact rational numbers, complex numbers and matrices as kinds with generic arithmetic, linear algebra, and text operations for pipelines. The base of the quantity, symbolic and topic packs.",
+  "description": "Reduce 6/4 to 3/2, or turn a fraction into a decimal. Add, subtract, multiply and divide complex numbers such as 3+4i. Find the determinant or inverse of a matrix, multiply matrices and solve a x = b. Whole numbers and fractions give exact answers, with no rounding.",
   "version": "0.1.0",
   "channel": "internal",
   "licence": "Apache-2.0",
