@@ -25,7 +25,8 @@ import type { ExtKind, Value } from "@forge/lang";
 import { beforeAll, describe, expect, test } from "vitest";
 import { RANK, declineAbove } from "../src/rank.js";
 import { qtyKind } from "../src/kinds/qty/kind.js";
-import { parseQty } from "../src/kinds/qty/payload.js";
+import { UNIT_AGG, parseQty } from "../src/kinds/qty/payload.js";
+import { unitsError } from "../src/kinds/qty/value.js";
 import { makeRunner, textOf } from "./helpers/runtime.js";
 import type { Runner } from "./helpers/runtime.js";
 
@@ -183,6 +184,48 @@ describe("traces T4 and T5 (MATH.md section 5.7)", () => {
 
   test("E_UNITS is catchable", async () => {
     expect(await text('[ qty"1[m]" qty"1[s]" + ] [ drop 7 ] try')).toBe("int:7");
+  });
+});
+
+describe("the message of E_UNITS names the dimensions", () => {
+  const message = async (src: string): Promise<string> => (await failure(src)).message;
+
+  test("a base dimension, a named derived one, an unnamed one and a plain number", async () => {
+    expect(await message('qty"1[km]" qty"2[s]" +')).toBe(
+      "+: the dimensions differ, length and time",
+    );
+    expect(await message('qty"1[J]" qty"1[m/s]" -')).toBe(
+      "-: the dimensions differ, energy or torque and speed",
+    );
+    expect(await message('qty"1[m^2*kg/s^4]" qty"1[Hz]" +')).toBe(
+      "+: the dimensions differ, length^2 * mass * time^-4 and frequency or rate",
+    );
+    expect(await message('qty"1[m]" 1 +')).toBe(
+      "+: the dimensions differ, length and a plain number",
+    );
+  });
+
+  test("the detail keeps the dimension symbols", async () => {
+    const f = await failure('qty"1[J]" qty"1[K*mol*cd*A]" +');
+    expect(f.detail).toEqual({
+      dimension: { left: "L^2 M T^-2", right: "I Th N J" },
+      word: "+",
+    });
+    expect(f.message).toBe(
+      "+: the dimensions differ, energy or torque and " +
+        "electric current * temperature * amount of substance * luminous intensity",
+    );
+  });
+
+  test("different dimensions never give the same words", () => {
+    const agg = (dim: number[]) => ({ ...UNIT_AGG, dim });
+    const exps = [-3, -2, -1, 0, 1, 2, 3];
+    const dims = exps.flatMap((l) =>
+      exps.flatMap((m) => exps.flatMap((t) => exps.map((i) => [l, m, t, i, 0, 0, 0]))),
+    );
+    for (const k of [4, 5, 6]) dims.push(UNIT_AGG.dim.map((_, j) => (j === k ? 1 : 0)));
+    const messages = dims.map((d) => unitsError("+", agg(d), UNIT_AGG).message);
+    expect(new Set(messages).size).toBe(dims.length);
   });
 });
 

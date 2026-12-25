@@ -178,7 +178,7 @@ describe("the guide runs as written", () => {
   });
 
   test("adding a time to a distance is refused in the words of stage 3", async () => {
-    const message = "+: the dimensions differ, L and T";
+    const message = "+: the dimensions differ, length and time";
     const out = await r.run(withParams(stage(3), { b: "2[s]" }), stage(3).input);
     expect(out).toBe(`E_UNITS: ${message}`);
     const said = guide.prose["stage-3:decide"];

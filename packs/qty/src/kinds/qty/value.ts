@@ -79,14 +79,54 @@ export function readOperands(args: readonly Value[]): Q[] | undefined {
 // Errors
 // ---------------------------------------------------------------------------------------------
 
-/** `E_UNITS` (MD15): the two dimensions in `detail.dimension`. */
+/** The names of the seven base dimensions, in the order of `DIM_SYMBOLS`. */
+const BASE_NAMES: readonly string[] = [
+  "length",
+  "mass",
+  "time",
+  "electric current",
+  "temperature",
+  "amount of substance",
+  "luminous intensity",
+];
+
+/**
+ * The dimensions with a name of their own, keyed by the exponents in the order `L M T I Th N J`. Where quantities
+ * share a dimension the name gives both (energy and torque, frequency and any other rate).
+ */
+const NAMED: ReadonlyMap<string, string> = new Map([
+  ["0,0,0,0,0,0,0", "a plain number"],
+  ["2,0,0,0,0,0,0", "area"],
+  ["3,0,0,0,0,0,0", "volume"],
+  ["1,0,-1,0,0,0,0", "speed"],
+  ["1,0,-2,0,0,0,0", "acceleration"],
+  ["1,1,-2,0,0,0,0", "force"],
+  ["2,1,-2,0,0,0,0", "energy or torque"],
+  ["2,1,-3,0,0,0,0", "power"],
+  ["-1,1,-2,0,0,0,0", "pressure"],
+  ["0,0,-1,0,0,0,0", "frequency or rate"],
+  ["0,0,1,1,0,0,0", "electric charge"],
+  ["2,1,-3,-1,0,0,0", "voltage"],
+  ["2,1,-3,-2,0,0,0", "electrical resistance"],
+]);
+
+/**
+ * A dimension as words for an error message: its name, or else the product of the base dimensions,
+ * `length^2 * mass * time^-3`. Different dimensions give different words.
+ */
+function dimName(dim: readonly number[]): string {
+  return (
+    NAMED.get(dim.join()) ??
+    dim.flatMap((e, i) => (e === 0 ? [] : [BASE_NAMES[i] + (e === 1 ? "" : `^${e}`)])).join(" * ")
+  );
+}
+
+/** `E_UNITS` (MD15): the two dimensions in words in the message, as symbols (`dimText`) in `detail.dimension`. */
 export function unitsError(word: string, left: Agg, right: Agg): ForgeError {
-  const l = dimText(left.dim);
-  const r = dimText(right.dim);
   return new ForgeError({
     code: "E_UNITS",
-    message: `${word}: the dimensions differ, ${l} and ${r}`,
-    detail: { dimension: { left: l, right: r }, word },
+    message: `${word}: the dimensions differ, ${dimName(left.dim)} and ${dimName(right.dim)}`,
+    detail: { dimension: { left: dimText(left.dim), right: dimText(right.dim) }, word },
   });
 }
 
