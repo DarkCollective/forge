@@ -1,0 +1,249 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Which number leaves these remainders? | Forge guides</title>
+    <meta
+      name="description"
+      content="Solve several congruences at once, including moduli that share a factor."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/numtheory/guides/which-number-leaves-these-remainders/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Which number leaves these remainders? | Forge guides" />
+    <meta
+      property="og:description"
+      content="Solve several congruences at once, including moduli that share a factor."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/numtheory/guides/which-number-leaves-these-remainders/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Which number leaves these remainders? | Forge guides" />
+    <meta
+      name="twitter:description"
+      content="Solve several congruences at once, including moduli that share a factor."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/numtheory/">Number theory</a>
+      </p>
+      <h1>Which number leaves these remainders?</h1>
+      <p class="lead">Solve several congruences at once, including moduli that share a factor.</p>
+      <p class="tags"><span class="tag">Number theory pack</span></p>
+      <p>
+        Uses the Number theory pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        You know what is left over when a number is divided by several others, and you want the
+        number. Cycles that repeat at different periods pose the same question: when do they next
+        line up? The Chinese remainder theorem answers it.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li>
+          <a href="#stage-1">Which number has these remainders for moduli with no common factor?</a>
+        </li>
+        <li><a href="#stage-2">What if the moduli share a factor?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">
+          Stage 1: Which number has these remainders for moduli with no common factor?
+        </h2>
+        <p>
+          Each line of the input holds a remainder and then a modulus, the number divided by. These
+          three lines are an old puzzle from the Sunzi Suanjing, a Chinese book of mathematics:
+          which number leaves 2 when divided by 3, 3 when divided by 5, and 2 when divided by 7?
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>numtheory:crt</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/numtheory/crt/"><code>numtheory:crt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDoMgEAXQu_y1ixlghOEqTRdQpDZNxaAuGuPdm77FO1Fbf06IPGDbp3VDvJ14v5aCiLZi-BexHJ99nlr_xkffMWBO24yIXMlSEXXGUVC1zMIk1mn2VsZk1I81u5CUSwmVxBsi6wpLNaw1J1z36wc&amp;i=0MiAzCjMgNQoyIDcK&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A remainder and a modulus on each line</figcaption>
+          <pre class="code">
+2 3
+3 5
+2 7</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>Every number that fits</figcaption>
+          <pre class="code">x = 23 mod 105</pre>
+        </figure>
+        <p>
+          The result <code>x = 23 mod 105</code> says that 23 fits every line, and so does every
+          number that differs from 23 by a multiple of 105.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Moduli with no common factor always have a solution. If two of your moduli share a factor,
+          the next stage shows what changes.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">Your moduli share a factor</a> (stage 2: What if the moduli share a
+            factor?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What if the moduli share a factor?</h2>
+        <p>
+          Both moduli in this input are multiples of 6, so the two lines could contradict each
+          other.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>numtheory:crt</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/numtheory/crt/"><code>numtheory:crt</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDoMgEAXQu_y1ixlghOEqTRdQpDZNxaAuGuPdm77FO1Fbf06IPGDbp3VDvJ14v5aCiLZi-BexHJ99nlr_xkffMWBO24yIXMlSEXXGUVC1zMIk1mn2VsZk1I81u5CUSwmVxBsi6wpLNaw1J1z36wc&amp;i=0NSAxMgoxMSAxOAo&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Two moduli with a common factor</figcaption>
+          <pre class="code">
+5 12
+11 18</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The numbers that fit both lines</figcaption>
+          <pre class="code">x = 29 mod 36</pre>
+        </figure>
+        <p>
+          The result is <code>x = 29 mod 36</code>. The new modulus 36 is the least common multiple
+          of the two moduli, not their product.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A solution exists only when the two remainders leave the same rest when divided by the
+          common factor. When they do not, the operation stops with an error that names the two
+          lines that disagree.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,385 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I convert units and calculate with them? | Forge guides</title>
+    <meta
+      name="description"
+      content="Change a speed to another unit, exactly or as a decimal, add and divide measurements, and see what happens when the units do not fit."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/packs/qty/guides/convert-units/" />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="How do I convert units and calculate with them? | Forge guides"
+    />
+    <meta
+      property="og:description"
+      content="Change a speed to another unit, exactly or as a decimal, add and divide measurements, and see what happens when the units do not fit."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/qty/guides/convert-units/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How do I convert units and calculate with them? | Forge guides"
+    />
+    <meta
+      name="twitter:description"
+      content="Change a speed to another unit, exactly or as a decimal, add and divide measurements, and see what happens when the units do not fit."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs"><a href="/packs/">All packs</a> / <a href="/packs/qty/">Quantities</a></p>
+      <h1>How do I convert units and calculate with them?</h1>
+      <p class="lead">
+        Change a speed to another unit, exactly or as a decimal, add and divide measurements, and
+        see what happens when the units do not fit.
+      </p>
+      <p class="tags"><span class="tag">Quantities pack</span></p>
+      <p>
+        Uses the Quantities pack, which Forge asks to turn on when you open a link. Everything runs
+        in your browser.
+      </p>
+      <p>
+        A measurement is a number with a unit. Write the unit in square brackets straight after the
+        number, with no space: <code>100[km/h]</code>. This guide converts a speed and then
+        calculates with distances and times.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What is this speed in metres per second?</a></li>
+        <li><a href="#stage-2">Can I have the answer as a decimal?</a></li>
+        <li><a href="#stage-3">How do I add kilometres and metres?</a></li>
+        <li><a href="#stage-4">How fast is a distance covered in a given time?</a></li>
+        <li><a href="#stage-5">How do I get that speed in km/h?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What is this speed in metres per second?</h2>
+        What is this speed in metres per second?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>quantity:convert</code> with <code>to</code> = <code>m/s</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/quantity/convert/"><code>quantity:convert</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDsIgEAXQu_w1iS1SoHMV4wJmwDampRY0MU3vbnyLdyCX_ZFAvUJtaaug24HnvAoIZYP6R3i9w9rm9iUu6yftDQpb2MNSQQdaAWG5VJwKU6gTCKwNyxgGp63OcRCfteFoxHSRE18lW4mdFd33nRutj94Ez94lxynmq8847-cP&amp;i=0MTAwW2ttL2hdCg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A speed</figcaption>
+          <pre class="code">100[km/h]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result, as an exact fraction</figcaption>
+          <pre class="code">250/9[m/s]</pre>
+        </figure>
+        <p>
+          The result is <code>250/9[m/s]</code>: 250 divided by 9, in metres per second. It is a
+          fraction because the value is not a whole number. Nothing has been rounded.
+        </p>
+        <h3>Decide</h3>
+        <p>If a fraction is hard to read, ask for a decimal, as the next stage does.</p>
+        <p class="continue">
+          Continue to <a href="#stage-2">stage 2: Can I have the answer as a decimal?</a>.
+        </p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Can I have the answer as a decimal?</h2>
+        Can I have the answer as a decimal?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>quantity:convert</code> with <code>to</code> = <code>m/s</code>, <code>as</code> =
+            <code>decimal</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/quantity/convert/"><code>quantity:convert</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRNDsIgEAbQu3xrEltKgc5VjIthANtofyxoYpre3fgW70Be93sCtQqlpq2Argce0xJBWDeof4TXm5c61S_JunzSXqGw8c5zAR3gAkJMMs38hEJdQZgvBafCyGUEQbSROHDvtNU59NFnbSSYaJogSbqYbQyNjbptGzdYH7xhL94lJynkzmect_MH&amp;i=0MTAwW2ttL2hdCg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The same speed</figcaption>
+          <pre class="code">100[km/h]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result, as a decimal</figcaption>
+          <pre class="code">27.77777777777778[m/s]</pre>
+        </figure>
+        <p>
+          The setting <code>as</code> is now <code>decimal</code>. The number is rounded in its last
+          digit, and it is easier to read.
+        </p>
+        <h3>Decide</h3>
+        <p>Next, add two distances that are written in different units.</p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: How do I add kilometres and metres?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: How do I add kilometres and metres?</h2>
+        How do I add kilometres and metres?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>quantity:arith</code> with <code>op</code> = <code>add</code>, <code>b</code> =
+            <code>500[m]</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/quantity/arith/"><code>quantity:arith</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Nco7DoMwEAXAu7zaBTa7Dt6roBSLbQKK-AQ7RYS4e5QizVRzYtyOR4ZYg1LzXiD9iee8Jgi2HeaH4PXWtc71I3rMdYLBrocuBXJigICbpl_u_6wp4TKYtEwQ5I6T81mjp0CjizdrcyDHHUduOTbaem2DjUoUfHCeiaINlNM4cEeJcN2vLw&amp;i=0MVtrbV0K&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The first distance</figcaption>
+          <pre class="code">1[km]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result, in the unit of the first distance</figcaption>
+          <pre class="code">3/2[km]</pre>
+        </figure>
+        <p>
+          The input is the first distance, and the setting <code>b</code> holds the second. The sum
+          is in the unit of the first: <code>3/2[km]</code> is one and a half kilometres.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Only measurements of the same kind can be added. Open the link and change
+          <code>b</code> to <code>2[s]</code>, a time. You get the error <code>E_UNITS</code> with
+          the message <code>+: the dimensions differ, length and time</code>. Converting a distance
+          to seconds gives the same kind of error.
+        </p>
+        <p class="continue">
+          Continue to
+          <a href="#stage-4">stage 4: How fast is a distance covered in a given time?</a>.
+        </p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: How fast is a distance covered in a given time?</h2>
+        How fast is a distance covered in a given time?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>quantity:arith</code> with <code>op</code> = <code>div</code>, <code>b</code> =
+            <code>90[min]</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/quantity/arith/"><code>quantity:arith</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1NcpNDoMgEAbQu3xrFoIDlbmKcTECVtL4U6FNGuPdmy66eat3YtqOewJrhVLTXsD9iUdeIxjbDvWD8XzJWnP9sBy5zlDY5ZClgE-MYPimX_I6_HfMb1wKs5QZjNTZaFyS4MjTZMJN6-TJ2M4G29rQSOuk9ToIkXfeOEsUtKcUp9F2FAnXcH0B&amp;i=0MTUwW2ttXQo&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The distance</figcaption>
+          <pre class="code">150[km]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: a speed</figcaption>
+          <pre class="code">5/3[km/min]</pre>
+        </figure>
+        <p>
+          Dividing a distance by a time gives a speed, so different kinds are fine here. The units
+          are combined as you wrote them: the result is in kilometres per minute, not per hour.
+        </p>
+        <h3>Decide</h3>
+        <p>To get the unit you want, convert the result, as the next stage does.</p>
+        <p class="continue">
+          Continue to <a href="#stage-5">stage 5: How do I get that speed in km/h?</a>.
+        </p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: How do I get that speed in km/h?</h2>
+        How do I get that speed in km/h?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>quantity:convert</code> with <code>to</code> = <code>km/h</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/quantity/convert/"><code>quantity:convert</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDoMgEAXQu_w1SRURcK7SdAEDVGMUC7RJY7x707d4J1IuzwjqBWqLRwXdT6zLHkDIB8Q_wuvt9ra0L3HeP7E0CByuuK2CTrQMwrrdZlwCs6szCCwVh8mNRmqZ_Bhskoq9CqrzHHkISQff6SD7vjOTtt4qZ9maaDj6NNiE63H9AA&amp;i=0NS8zW2ttL21pbl0K&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The result of the last stage</figcaption>
+          <pre class="code">5/3[km/min]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result, in kilometres per hour</figcaption>
+          <pre class="code">100[km/h]</pre>
+        </figure>
+        <p>
+          The speed is 100 kilometres per hour. The value is whole, so it is written as a whole
+          number.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Temperatures in <code>degC</code> and <code>degF</code> can be converted, but not added or
+          multiplied, because their zero is not a true zero. And a measurement needs its brackets:
+          <code>2 m</code> gives the error <code>E_COERCE</code> with the message
+          <code>unexpected character, a [ is expected</code>. Write <code>2[m]</code>.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "kind": "bytes",
+  "hex": "77762d70656e64756c756d202053696d706c652070656e64756c756d3a2054703d322a70692a73717274284c2f6729",
+  "text": "wv-pendulum  Simple pendulum: Tp=2*pi*sqrt(L/g)"
+}

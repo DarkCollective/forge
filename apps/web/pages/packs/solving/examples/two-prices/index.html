@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What did each ticket cost? | Forge examples</title>
+    <meta name="description" content="Solve two equations with two unknowns, exactly." />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/solving/examples/two-prices/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="What did each ticket cost? | Forge examples" />
+    <meta property="og:description" content="Solve two equations with two unknowns, exactly." />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/solving/examples/two-prices/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="What did each ticket cost? | Forge examples" />
+    <meta name="twitter:description" content="Solve two equations with two unknowns, exactly." />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>What did each ticket cost?</h1>
+      <p class="lead">Solve two equations with two unknowns, exactly.</p>
+      <p class="tags"><span class="tag">Forge + Solving</span></p>
+      <p>
+        Two adult tickets and three child tickets cost 33. Four adult tickets and one child ticket
+        cost 31.
+      </p>
+      <p>
+        The pipeline uses the Solving pack, which Forge asks to turn on when you open it. Everything
+        runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1FcQxDoMwDAXQu_yZAQeFkFyl6mATG1BRgkjFgrh71Te8G1bPRZGoQ_vq0ZBeNz5byUioB7p_Ca3u11aWtG9F-USHlduKBJJJ4-izxZ6192KUB1PnXGaLrD0JyWxjHMkNNLOEiYLTgYN4b5kEz_v5AQ&amp;i=0MiphKzMqYz0zMwo0KmErYz0zMQo&amp;ie=utf8"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input below is written into the address,
+        compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input</h2>
+      <p>
+        The input writes each sale as an equation, with a for an adult ticket and c for a child
+        ticket.
+      </p>
+      <figure class="sample">
+        <figcaption>Two equations, one to a line</figcaption>
+        <pre class="code">
+2*a+3*c=33
+4*a+c=31</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <ol class="steps">
+        <li>Solve the two equations together.</li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>Each operation links to its reference page in Forge.</p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/solving/linear/"><code>solving:linear</code></a>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>An adult ticket costs 6 and a child ticket 7. Check the first sale: 12 and 21 make 33.</p>
+      <figure class="sample">
+        <figcaption>The price of each ticket</figcaption>
+        <pre class="code">
+a = 6
+c = 7</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,445 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I tidy up or evaluate an expression? | Forge guides</title>
+    <meta
+      name="description"
+      content="Make an expression shorter, multiply out brackets, put values in for the letters, and see why some expressions are left as they are."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/symbolic/guides/tidy-an-expression/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="How do I tidy up or evaluate an expression? | Forge guides"
+    />
+    <meta
+      property="og:description"
+      content="Make an expression shorter, multiply out brackets, put values in for the letters, and see why some expressions are left as they are."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/symbolic/guides/tidy-an-expression/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How do I tidy up or evaluate an expression? | Forge guides"
+    />
+    <meta
+      name="twitter:description"
+      content="Make an expression shorter, multiply out brackets, put values in for the letters, and see why some expressions are left as they are."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/symbolic/">Symbolic</a>
+      </p>
+      <h1>How do I tidy up or evaluate an expression?</h1>
+      <p class="lead">
+        Make an expression shorter, multiply out brackets, put values in for the letters, and see
+        why some expressions are left as they are.
+      </p>
+      <p class="tags"><span class="tag">Symbolic pack</span></p>
+      <p>
+        Uses the Symbolic pack, which Forge asks to turn on when you open a link. Everything runs in
+        your browser.
+      </p>
+      <p>
+        An expression is a piece of maths such as <code>x^2 + 1</code>. Type it on one line. Write
+        <code>*</code> for every multiplication and <code>^</code> for a power: <code>2*x</code>,
+        not <code>2x</code>.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Can this be written more simply?</a></li>
+        <li><a href="#stage-2">How do I multiply out the brackets?</a></li>
+        <li><a href="#stage-3">How do I gather the terms?</a></li>
+        <li><a href="#stage-4">What is the value for a given x and y?</a></li>
+        <li><a href="#stage-5">Why does asin(-x) stay as it is?</a></li>
+        <li><a href="#stage-6">When is asin(-x) different from -asin(x)?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Can this be written more simply?</h2>
+        Can this be written more simply?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>algebra:simplify</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/algebra/simplify/"><code>algebra:simplify</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDoMgEAXQu_w1i4FaQa7SdMEwjJLaSsRNY7x707d4J3Tb54JoDfpRWkd8nHjVjyBiazD_ItI6F95T7PXd1qpfGCypL4iwMoi3LosEVRknucuN1NpSdBoceU2W2VEOnrOIcxSIVciPxWcWH3A9rx8&amp;i=1K87M06jQjDPSTs4vhjAqtCu4AA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A long expression</figcaption>
+          <pre class="code">sin(x)^2+cos(x)^2+x+x</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the shorter form</figcaption>
+          <pre class="code">1+2*x</pre>
+        </figure>
+        <p>
+          The two squares of sine and cosine always add up to 1, and the two copies of x make
+          <code>2*x</code>. The result is exact. The order of the terms may not be the one you would
+          choose: here the number comes first.
+        </p>
+        <p>
+          Simplifying follows a fixed list of rules. It does not try every possible way, so the
+          result may not be the shortest form there is.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Try leaving out a <code>*</code>: change the input to <code>2x+1</code>. You get the error
+          <code>E_COERCE</code> with the message
+          <code>implicit multiplication is not accepted: write * between the factors</code>. Write
+          <code>2*x+1</code> instead.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-2">stage 2: How do I multiply out the brackets?</a>.
+        </p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: How do I multiply out the brackets?</h2>
+        How do I multiply out the brackets?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>algebra:expand</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/algebra/expand/"><code>algebra:expand</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcQ9DsIwDAbQu3xzBpMfO8lVEIOtpC0CtVHLgFT17og3vBPTts8d9eZwfPo4UO8nXs-1oWIbcP8q9D1327X279C1wWHRY0GFnyhSNg0Sk4kkarmosXEJ6rmXwClKyNKIM2ki4aZM3mK0SCEVXI_rBw&amp;i=0KHgrMSkqKHgrMikK&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Two brackets multiplied</figcaption>
+          <pre class="code">(x+1)*(x+2)</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the brackets multiplied out</figcaption>
+          <pre class="code">2+x+x^2+2*x</pre>
+        </figure>
+        <p>
+          Each term of the first bracket is multiplied by each term of the second. The terms in x
+          are not yet added together: <code>x</code> and <code>2*x</code> are both still there.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Simplify the result to gather them, as the next stage does. Simplifying alone leaves
+          brackets in place.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: How do I gather the terms?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: How do I gather the terms?</h2>
+        How do I gather the terms?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>algebra:simplify</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/algebra/simplify/"><code>algebra:simplify</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDoMgEAXQu_w1i4FaQa7SdMEwjJLaSsRNY7x707d4J3Tb54JoDfpRWkd8nHjVjyBiazD_ItI6F95T7PXd1qpfGCypL4iwMoi3LosEVRknucuN1NpSdBoceU2W2VEOnrOIcxSIVciPxWcWH3A9rx8&amp;i=0Mit4K3heMisyKngK&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The result of the last stage</figcaption>
+          <pre class="code">2+x+x^2+2*x</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: one term of each kind</figcaption>
+          <pre class="code">2+x^2+3*x</pre>
+        </figure>
+        <p>
+          Now there is one term in x, <code>3*x</code>. This is the expression you would usually
+          write as x squared plus 3x plus 2.
+        </p>
+        <h3>Decide</h3>
+        <p>If you know the value of x, you can have a number instead, as the next stage does.</p>
+        <p class="continue">
+          Continue to <a href="#stage-4">stage 4: What is the value for a given x and y?</a>.
+        </p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: What is the value for a given x and y?</h2>
+        What is the value for a given x and y?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>algebra:eval</code> with <code>bindings</code> = <code>x=3, y=1/2</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/algebra/eval/"><code>algebra:eval</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcTRCoJAEAXQX4n7vNDOukM64JdED2M7q5KpuBGF-O_ReTg78rL1BiGH8rK1QK47HuOcIFhWuH8CnXrrNhV76wSHVTd9FsiObpzTOPcFgk9budO3pXPA4TBoGSDgHJVzJt-ErFVNdQyJfb5fmgsHJjULkWKIgWvy1JnFRBVHT75JdCfGcTt-&amp;i=0eF4yK3kK&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A formula with two letters</figcaption>
+          <pre class="code">x^2+y</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the exact value</figcaption>
+          <pre class="code">19/2</pre>
+        </figure>
+        <p>
+          The setting <code>bindings</code> gives the values: <code>x=3, y=1/2</code>. The result is
+          an exact fraction, <code>19/2</code>, which is nine and a half.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A letter you give no value stays in the result. Something that cannot be written as a
+          whole number or a fraction, such as
+          <code>sqrt(2)</code>, also stays as it is. The operation
+          <code>algebra:approximate</code> gives a decimal instead.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-5">stage 5: Why does asin(-x) stay as it is?</a>.
+        </p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: Why does asin(-x) stay as it is?</h2>
+        Why does asin(-x) stay as it is?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>algebra:simplify</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/algebra/simplify/"><code>algebra:simplify</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDoMgEAXQu_w1i4FaQa7SdMEwjJLaSsRNY7x707d4J3Tb54JoDfpRWkd8nHjVjyBiazD_ItI6F95T7PXd1qpfGCypL4iwMoi3LosEVRknucuN1NpSdBoceU2W2VEOnrOIcxSIVciPxWcWH3A9rx8&amp;i=1K87M09Ct0NROLIYwuAA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A sine and an inverse sine of minus x</figcaption>
+          <pre class="code">sin(-x)+asin(-x)</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: only the sine has changed</figcaption>
+          <pre class="code">asin(-x)-sin(x)</pre>
+        </figure>
+        <p>
+          For sine, a minus sign can always be moved to the front: <code>sin(-x)</code> became
+          <code>-sin(x)</code>. The inverse sine, <code>asin(-x)</code>, was left alone. That is on
+          purpose.
+        </p>
+        <p>
+          The letter x can stand for any number, and the rule used for sine does not hold for every
+          number with <code>asin</code>. The next stage shows one where it fails.
+        </p>
+        <h3>Decide</h3>
+        <p>See it with a number.</p>
+        <p class="continue">
+          Continue to <a href="#stage-6">stage 6: When is asin(-x) different from -asin(x)?</a>.
+        </p>
+      </section>
+      <section id="stage-6" aria-labelledby="stage-6-h">
+        <h2 id="stage-6-h">Stage 6: When is asin(-x) different from -asin(x)?</h2>
+        When is asin(-x) different from -asin(x)?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>algebra:approximate</code> with <code>bindings</code> = <code>x=2</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/algebra/approximate/"><code>algebra:approximate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDoMgEAXQu_w1iw4q0kl6kqaLoTBKWpWACxPj3Zu-xTuhW50SmAzankoDP0988hrB2ArMP4Z8pxSqsJRStyMvsicYFKmyNPCJkNeY16mBcTwsLoNZ2gxGtNElktHdUhg1RO8H61XJjn0f37EjokQavA2BbqqOYj-IdgPdrevVJ1yv6wc&amp;i=1SyzOzNPQrdDUTgQxKjS5AA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>This sum would be zero if the two were opposites</figcaption>
+          <pre class="code">asin(-x)+asin(x)</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result for x = 2</figcaption>
+          <pre class="code">0.0+2.633915793849633*i</pre>
+        </figure>
+        <p>
+          No sine of a real number is 2, so <code>asin(2)</code> is a complex number:
+          <code>i</code> stands for the square root of minus one. The sum is not zero. For 2 and for
+          -2, Forge picks values whose imaginary parts have the same sign, so they do not cancel.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          For x between -1 and 1 the two cancel. Change the setting <code>bindings</code> to
+          <code>x=1/2</code> and the result is <code>0.0</code>, which is zero written as a decimal.
+          Because an unknown x may be either kind of number, simplifying does not move the minus
+          sign.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

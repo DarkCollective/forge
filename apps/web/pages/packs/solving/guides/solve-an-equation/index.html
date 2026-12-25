@@ -1,0 +1,310 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I solve an equation, and can I trust the answer? | Forge guides</title>
+    <meta
+      name="description"
+      content="Rearrange a formula for one letter, find the exact roots of a polynomial, and use decimals when there is no exact form."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/solving/guides/solve-an-equation/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="How do I solve an equation, and can I trust the answer? | Forge guides"
+    />
+    <meta
+      property="og:description"
+      content="Rearrange a formula for one letter, find the exact roots of a polynomial, and use decimals when there is no exact form."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/solving/guides/solve-an-equation/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How do I solve an equation, and can I trust the answer? | Forge guides"
+    />
+    <meta
+      name="twitter:description"
+      content="Rearrange a formula for one letter, find the exact roots of a polynomial, and use decimals when there is no exact form."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs"><a href="/packs/">All packs</a> / <a href="/packs/solving/">Solving</a></p>
+      <h1>How do I solve an equation, and can I trust the answer?</h1>
+      <p class="lead">
+        Rearrange a formula for one letter, find the exact roots of a polynomial, and use decimals
+        when there is no exact form.
+      </p>
+      <p class="tags"><span class="tag">Solving pack</span></p>
+      <p>
+        Uses the Solving pack, which Forge asks to turn on when you open a link. Everything runs in
+        your browser.
+      </p>
+      <p>
+        Solving an equation can mean rearranging a formula, finding exact roots, or finding
+        decimals. This guide does one of each. Solutions are checked against the equation before
+        they are shown, so a wrong one gives an error and not an answer.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">How is the formula rearranged for t?</a></li>
+        <li><a href="#stage-2">What are the exact roots of a cubic?</a></li>
+        <li><a href="#stage-3">What if there is no simple exact form?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: How is the formula rearranged for t?</h2>
+        <p>
+          The input is the formula for the speed after a time of steady acceleration. The setting of
+          the step names the letter to solve for: here, the time t.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>solving:isolate</code> with <code>var</code> = <code>t</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/solving/isolate/"><code>solving:isolate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcQ7DoMwEAXAu7zaRfwB7L1KlGLZtQGFxAgjGsTdo0wxF0rdpwyyBu3IWwM9L7yXr4JQN5h_hFbXc_lOtLS68pFhsPHOnwa6cPIOwoHbYOY2g5B8iDbmBwdRiWy70TvJKXrhYtNge45O3Zi1T2NycdCi2pUg6kUSB8X9un8&amp;i=0dj11K2EqdAo&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A formula with letters</figcaption>
+          <pre class="code">v=u+a*t</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: t and its condition</figcaption>
+          <pre class="code">t = a^-1*(v-u)  if a != 0</pre>
+        </figure>
+        <p>
+          The line gives t in terms of the other letters. <code>a^-1</code> means one divided by a.
+          The text after <code>if</code> is a condition: the formula divides by a, so it holds only
+          when a is not zero.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A condition is part of the answer, so read it before you use the formula. If your equation
+          has one unknown and only numbers besides it, you can ask for all of its roots, as the next
+          stage does.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">The equation is a polynomial with whole numbers</a> (stage 2: What
+            are the exact roots of a cubic?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What are the exact roots of a cubic?</h2>
+        <p>
+          Here the input is a cubic with whole coefficients. All of its roots are wanted, exactly.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>solving:polynomial</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/solving/polynomial/"><code>solving:polynomial</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRLDsIgFAXQvdwxA4ot8NiKccDvtUSERhoT03TvxjM4J7i_1ww3CYwj7wPufuJZWoJD3yH-OYxeP6Wtbu_12_qr-AqBzY8NDuRTyop5CdLKSDbpyViestJzToZkoptVHAwtWgdDhuOslmi0ZzXbwBLX4_oB&amp;i=0eF4zLTYqeF4yKzExKngtNj0wCg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A cubic with whole coefficients</figcaption>
+          <pre class="code">x^3-6*x^2+11*x-6=0</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the exact roots</figcaption>
+          <pre class="code">
+x = 1
+x = 2
+x = 3</pre>
+        </figure>
+        <p>
+          There are three roots, one on each line. A root that occurs more than once is listed once,
+          with a note of how often.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          A list from this operation is complete. If part of the polynomial has no exact root that
+          it can find, you get an error that names that part, and never a shorter list.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">The roots have no exact form</a> (stage 3: What if there is no simple
+            exact form?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What if there is no simple exact form?</h2>
+        <p>
+          This cubic looks much like the last one, but no whole number or fraction solves it, so the
+          exact method gives an error. This step asks for decimals instead.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>solving:roots</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/solving/roots/"><code>solving:roots</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcQ7DsMgEAXAu7yagmVxgL1KlIIF_5TIWMZKY_nuUaaYC1M75hFCBv0c9w55XnivW4Wg7TD_BL19vus2y9Ha2WGw5L5AYF2NFAK7UDhZtRxjdLlSeAw1evXsmGhIpQ5qLTEVW9T5mpOfWGNQ3K_7Bw&amp;i=0eF4zLTIqeC01PTAK&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A cubic with no rational root</figcaption>
+          <pre class="code">x^3-2*x-5=0</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: all roots as decimals</figcaption>
+          <pre class="code">
+x ~= -1.0472757407711633-1.1359398890889283*i
+x ~= -1.0472757407711633+1.1359398890889283*i
+x ~= 2.0945514815423265</pre>
+        </figure>
+        <p>
+          Each line starts with <code>~=</code>, which marks a decimal value that is close and not
+          exact. One root is real, and the other two are a pair of complex numbers, written with
+          <code>i</code>.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Decimals are enough for most measurements. For an equation that is not a polynomial, such
+          as
+          <code>cos(x)=x</code>, the pack can also search for one real root between two ends that
+          you give.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

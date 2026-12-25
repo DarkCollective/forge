@@ -6,7 +6,7 @@
   "summary": "Calculate with units: convert between them and check that they match.",
   "description": "Convert between units exactly, for example 100[degC] to 212[degF] or 5280[ft] to 1[mi]. Add, subtract, multiply and divide quantities: 6[m] divided by 2[s] gives 3[m/s]. Adding a length to a time is reported as an error. You can also look up common physical constants, such as the speed of light.",
   "version": "0.1.0",
-  "channel": "internal",
+  "channel": "stable",
   "licence": "Apache-2.0",
   "requires": { "packApi": 1, "packs": ["math"] },
   "vocabularies": [

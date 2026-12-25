@@ -1,0 +1,307 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I find an equation and work out a value from it? | Forge guides</title>
+    <meta
+      name="description"
+      content="Search the equation library, read what an equation means, and evaluate it with units."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/eqlib/guides/use-an-equation/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="How do I find an equation and work out a value from it? | Forge guides"
+    />
+    <meta
+      property="og:description"
+      content="Search the equation library, read what an equation means, and evaluate it with units."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/eqlib/guides/use-an-equation/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How do I find an equation and work out a value from it? | Forge guides"
+    />
+    <meta
+      name="twitter:description"
+      content="Search the equation library, read what an equation means, and evaluate it with units."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/eqlib/">Equation library</a>
+      </p>
+      <h1>How do I find an equation and work out a value from it?</h1>
+      <p class="lead">
+        Search the equation library, read what an equation means, and evaluate it with units.
+      </p>
+      <p class="tags"><span class="tag">Equation library pack</span></p>
+      <p>
+        Uses the Equation library pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        You want to know how long to make a pendulum, but do not remember the formula. The equation
+        library holds named equations from physics and geometry, each with the meaning and unit of
+        every letter, the conditions under which it holds and a textbook that treats it. This guide
+        finds one, reads it, and works out the length.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Which equations involve a pendulum?</a></li>
+        <li><a href="#stage-2">What do its letters stand for, and when does it hold?</a></li>
+        <li><a href="#stage-3">How long must the pendulum be for a period of 2 seconds?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Which equations involve a pendulum?</h2>
+        <p>
+          The input is a word. The search looks at titles, equations and the descriptions of
+          letters.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>eqlib:search</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/eqlib/search/"><code>eqlib:search</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcQ5DsIwFAXAu7zaRbw--18FUSRecAQiIaaLcnfEFHOibcejQrTC-NZ9QG4nnuu7QLDtUP8E9fNaFxl1PnKHQp9HhyD6ltksS5mYbU2ODJba28CpLCwpmuSspqM3jjpR--iZFxMaSV9x3a8f&amp;i=0cGVuZHVsdW0K&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A word</figcaption>
+          <pre class="code">pendulum</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: matching equations</figcaption>
+          <pre class="code">wv-pendulum  Simple pendulum: Tp=2*pi*sqrt(L/g)</pre>
+        </figure>
+        <p>
+          Each line gives the id of an equation, its title and the equation itself. Here
+          <code>Tp</code> is the period and <code>L</code> the length.
+        </p>
+        <h3>Decide</h3>
+        <p>The other operations of the library ask for the id. Copy it.</p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">An equation in the list is the one you need</a> (stage 2: What do its
+            letters stand for, and when does it hold?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What do its letters stand for, and when does it hold?</h2>
+        <p>The input is the id. The result is the full entry for the equation.</p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>eqlib:show</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/eqlib/show/"><code>eqlib:show</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcQ9DsIwDAbQu3xzhtLYDvVVEEOcH1KBSCFIDFXvjnjD21H7-1agJ4fxKduAXnbc12eGom9w_xTl9VhNR-tfOLQ4GhTZqlSaKUmM3jjRstDZKvOcs5FRoGI-h-I5c6CUJpsSk5DEJOwl4rgePw&amp;i=0d3YtcGVuZHVsdW0K&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>An equation id</figcaption>
+          <pre class="code">wv-pendulum</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: variables, units, conditions and source</figcaption>
+          <pre class="code">
+wv-pendulum  Simple pendulum
+Tp=2*pi*sqrt(L/g)
+Tp: period [s]
+L: length of the pendulum [m]
+g: acceleration of free fall [m/s^2] (default g_n)
+holds when: small swings of a point mass on a light string
+source: OpenStax University Physics Volume 1, section 15.4 Pendulums</pre>
+        </figure>
+        <p>
+          The letter g has a default: when you give no value, the standard acceleration of free fall
+          is used. The last lines say that the equation is for small swings only, and name the
+          source.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          An equation used outside its conditions gives a number that looks right and is not. Check
+          them before you go on.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">The conditions fit your case</a> (stage 3: How long must the pendulum
+            be for a period of 2 seconds?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: How long must the pendulum be for a period of 2 seconds?</h2>
+        <p>
+          The input gives the period with its unit. The settings name the equation and the letter to
+          find.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>eqlib:evaluate</code> with <code>id</code> = <code>wv-pendulum</code>,
+            <code>var</code> = <code>L</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/eqlib/evaluate/"><code>eqlib:evaluate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcpBDoIwEAXQu_x1TbADtM4ZvIFxMS1TIQIiBVwQ7m7YvNXbkT7zS8FXg7zolMGPHe9ubMD4TDAnDP32XWDdpF9lURhMMsuQwTu6c_62y6Rjs_brAINNZjDuOAxayS0YRUXWpYpEyXpSqYK66Eof6uiKVNZiPZGTQkOj1tchiXUS6RadJ3EUcDyPPw&amp;i=0VHA9MltzXQo&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The known value, with its unit</figcaption>
+          <pre class="code">Tp=2[s]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the length</figcaption>
+          <pre class="code">L = 0.9936213855661318[m]</pre>
+        </figure>
+        <p>
+          The result is a length in metres, a little under one metre. It is a decimal, so its last
+          digits are not meaningful.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          To use another value of g, for example on another planet, add g with its value and unit to
+          the input. Units are checked, so a length typed where a time belongs is refused.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

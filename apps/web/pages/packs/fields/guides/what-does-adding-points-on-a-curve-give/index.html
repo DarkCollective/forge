@@ -1,0 +1,310 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What happens when you keep adding a point of an elliptic curve? | Forge guides</title>
+    <meta
+      name="description"
+      content="Double a point of a toy curve, find how many copies of it add up to O, and count the points of the curve."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/fields/guides/what-does-adding-points-on-a-curve-give/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="What happens when you keep adding a point of an elliptic curve? | Forge guides"
+    />
+    <meta
+      property="og:description"
+      content="Double a point of a toy curve, find how many copies of it add up to O, and count the points of the curve."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/fields/guides/what-does-adding-points-on-a-curve-give/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="What happens when you keep adding a point of an elliptic curve? | Forge guides"
+    />
+    <meta
+      name="twitter:description"
+      content="Double a point of a toy curve, find how many copies of it add up to O, and count the points of the curve."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/fields/">Finite fields</a>
+      </p>
+      <h1>What happens when you keep adding a point of an elliptic curve?</h1>
+      <p class="lead">
+        Double a point of a toy curve, find how many copies of it add up to O, and count the points
+        of the curve.
+      </p>
+      <p class="tags"><span class="tag">Finite fields pack</span></p>
+      <p>
+        Uses the Finite fields pack, which Forge asks to turn on when you open a link. Everything
+        runs in your browser.
+      </p>
+      <p>
+        The points of an elliptic curve over a prime field can be added, and they form a group. This
+        is the arithmetic behind elliptic curve cryptography. Here you follow one point of the small
+        curve
+        <code>y^2 = x^3 + 2x + 2</code>, with all numbers taken modulo 17. The curve is small so
+        that you can check everything by hand. It protects nothing.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What is the point added to itself?</a></li>
+        <li><a href="#stage-2">After how many additions is the sum O?</a></li>
+        <li><a href="#stage-3">How many points does the curve have?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What is the point added to itself?</h2>
+        <p>
+          The point is written as x and y. To add it to itself, take the tangent to the curve at the
+          point, find where that line meets the curve again, and mirror that place. The settings
+          give the prime 17 and the two numbers of the curve.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>fields:ec-double</code> with <code>p</code> = <code>17</code>, <code>a</code> =
+            <code>2</code>, <code>b</code> = <code>2</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/fields/ec-double/"><code>fields:ec-double</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1LcvLDoIwEEbhd_nXNWEqtJ15FeNiehMiCqG6Iry7IXFzvtXZUZftUSBk0D5lbZDbjuf0zhAsK8wZQZ3KnJuUdMnLN84FBqtu-mqQHQqBhUH8ew7kcRiM2kYIUqLCg_ZX21NNTpUscdCsofOWmCu7qC74TrvkXRwohuDrwImzdSVmHPfjBw&amp;i=0KDUsIDEpCg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A point of the curve</figcaption>
+          <pre class="code">(5, 1)</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The doubled point</figcaption>
+          <pre class="code">(6, 3)</pre>
+        </figure>
+        <p>
+          The result is another point of the same curve, <code>(6, 3)</code>. All the arithmetic is
+          done modulo 17, so a division is a multiplication by an inverse.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Doubling is one step of a longer walk. Keep adding the same point, and see where the walk
+          ends.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">You want to know how many additions lead back to the start</a> (stage
+            2: After how many additions is the sum O?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: After how many additions is the sum O?</h2>
+        <p>
+          Adding the point again and again must in the end give O, the point at infinity, which
+          plays the part of zero. The curve has only finitely many points.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>fields:ec-order</code> with <code>p</code> = <code>17</code>, <code>a</code> =
+            <code>2</code>, <code>b</code> = <code>2</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/fields/ec-order/"><code>fields:ec-order</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1LYrNCsMgEAbf5TtbiK7G6KuUHFZdm9CfBO0t5N1LoJcZBuZA3dpDELVC_8reEe8HnuunIGLboS5E1FVepUfJt60VaVDYufG7Ix5gRBgopL-vX3ucCgv35YogVG0ahUz2iV3IySU7Og61UK0lGCaxbJMNTN4O2jC5rAc90ZC1n3DO5w8&amp;i=0KDUsIDEpCg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The same point</figcaption>
+          <pre class="code">(5, 1)</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The order of the point</figcaption>
+          <pre class="code">19</pre>
+        </figure>
+        <p>
+          The order is 19: that many copies of the point add up to O. The order of a point always
+          divides the number of points of the curve.
+        </p>
+        <h3>Decide</h3>
+        <p>Count the points of the curve to see how much of it this one point reaches.</p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: How many points does the curve have?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: How many points does the curve have?</h2>
+        <p>
+          This step counts the points of the curve itself, by trying every x. It does not use the
+          input.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>fields:ec-count</code> with <code>p</code> = <code>17</code>, <code>a</code> =
+            <code>2</code>, <code>b</code> = <code>2</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/fields/ec-count/"><code>fields:ec-count</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1LYs7DoMwEAXv8mpHwgZnzV4lovBnN6AkgDCpEHePkNLMNDMHdNmeArYGdZe1gh8HXtNcwFhWmAsMneRdKku-5eU77zBY4xY_FXwgguFgkP6-eks4DcZYx2vu8z1Qsm1QS0WIUkeS1DdNFMrSe-mCa8WH7LSkRJqcFmm8uqCx94JzOH8&amp;i=0KDUsIDEpCg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The same point; counting the curve does not read it</figcaption>
+          <pre class="code">(5, 1)</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The number of points, O included</figcaption>
+          <pre class="code">19</pre>
+        </figure>
+        <p>
+          The curve has 19 points, the same number as the order of the point. So adding this one
+          point to itself visits every point of the curve.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          On a curve used in practice the order is a prime of hundreds of bits. Then nobody can find
+          how many times a point was added from the result alone, and that is what protects a key.
+          Here it can be found by trying. These operations are for study: they do not hide how long
+          they take.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

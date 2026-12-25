@@ -125,6 +125,64 @@ export const PACKS: readonly PackInfo[] = [
     loadPage: () => import("@forge/pack-binfmt/page"),
   },
   {
+    id: "calculus",
+    name: "Calculus",
+    summary: "Derivatives, integrals, Taylor polynomials and sums.",
+    description:
+      "Differentiate an expression (x^3 gives 3*x^2), find its Taylor polynomial or add up a series. Integrate exactly, so x^2 from 0 to 1 gives 1/3. Where no exact method works, as with exp(-x^2), a numerical integral gives a decimal and an estimate of its error. Not every expression can be integrated exactly.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["symbolic"],
+    vocabularies: [{ name: "calculus", internal: false }],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-calculus/catalogue.json?url"),
+        import("@forge/pack-calculus/help.json?url"),
+        import("@forge/pack-calculus/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
+  },
+  {
+    id: "constants",
+    name: "Physical constants",
+    summary: "Look up physical constants with their units, uncertainties and sources.",
+    description:
+      "Search for a constant by name or symbol, or browse a group such as atomic or astronomical. Each one shows its value, unit and source, and its uncertainty if it was measured: try the Bohr magneton or the radius of the Sun. The data include CODATA 2022, IAU 2015 and WGS 84 values, ready to use in calculations with units.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math", "qty"],
+    vocabularies: [{ name: "constants", internal: false }],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-constants/catalogue.json?url"),
+        import("@forge/pack-constants/help.json?url"),
+        import("@forge/pack-constants/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
+  },
+  {
     id: "cryptanalysis",
     name: "Cryptanalysis",
     summary:
@@ -165,6 +223,99 @@ export const PACKS: readonly PackInfo[] = [
         checks: checks.default,
       })),
     loadPage: () => import("@forge/pack-cryptanalysis/page"),
+  },
+  {
+    id: "eqlib",
+    name: "Equation library",
+    summary: "100 textbook equations, with units: find one, rearrange it or work out a value.",
+    description:
+      "Find equations for motion, forces, energy, fluids, circuits, optics, waves, gases and geometry. Each one explains its letters, their units and when it applies. Rearrange it for another letter, or work out a value: with v0=3[m/s], a=2[m/s^2] and t=4[s], the final velocity is 11[m/s].",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math", "qty", "symbolic", "solving", "constants"],
+    vocabularies: [{ name: "eqlib", internal: false }],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-eqlib/catalogue.json?url"),
+        import("@forge/pack-eqlib/help.json?url"),
+        import("@forge/pack-eqlib/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
+  },
+  {
+    id: "fields",
+    name: "Finite fields",
+    summary: "Arithmetic in finite fields and on elliptic curves, for learning and study.",
+    description:
+      "Calculate modulo a prime: in GF(7), 3 / 5 is 2. Multiply bytes in the field that AES uses, divide polynomials and test whether they factorise, and add points on an elliptic curve. This is a teaching tool. It is not protected against timing attacks, so do not use it with real keys.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math"],
+    vocabularies: [
+      { name: "fieldnum", internal: true },
+      { name: "fieldpoly", internal: true },
+      { name: "fieldexpr", internal: true },
+      { name: "fieldcurve", internal: true },
+      { name: "fields", internal: false },
+    ],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-fields/catalogue.json?url"),
+        import("@forge/pack-fields/help.json?url"),
+        import("@forge/pack-fields/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
+  },
+  {
+    id: "finance",
+    name: "Finance",
+    summary: "Loans and savings: payments, interest rates, and present and future value.",
+    description:
+      'Work out the payment on a loan and see its repayment schedule, or find what savings will grow to. Calculate the return on a series of cash flows. Money you receive is positive and money you pay is negative. Some answers, such as most rates of return, need "Exact or approximate" set to approx. This is a calculation aid, not financial advice.',
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math", "symbolic"],
+    vocabularies: [{ name: "finance", internal: false }],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-finance/catalogue.json?url"),
+        import("@forge/pack-finance/help.json?url"),
+        import("@forge/pack-finance/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
   },
   {
     id: "identifiers",
@@ -297,6 +448,61 @@ export const PACKS: readonly PackInfo[] = [
     loadPage: () => import("@forge/pack-machines/page"),
   },
   {
+    id: "math",
+    name: "Math",
+    summary: "Exact fractions, complex numbers and matrices.",
+    description:
+      "Reduce 6/4 to 3/2, or turn a fraction into a decimal. Add, subtract, multiply and divide complex numbers such as 3+4i. Find the determinant or inverse of a matrix, multiply matrices and solve a x = b. Whole numbers and fractions give exact answers, with no rounding.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: [],
+    vocabularies: [
+      { name: "rat", internal: true },
+      { name: "cplx", internal: true },
+      { name: "matrix", internal: true },
+      { name: "math", internal: true },
+      { name: "calc", internal: false },
+    ],
+    kinds: [
+      { name: "rat", label: "fraction", viewer: false, paramHelper: true, tag: "rat" },
+      { name: "cplx", label: "complex number", viewer: false, paramHelper: true, tag: "cplx" },
+      { name: "matrix", label: "matrix", viewer: true, paramHelper: true, tag: "matrix" },
+    ],
+    options: [
+      {
+        key: "math.mode",
+        label: "Exact or approximate",
+        type: "choice",
+        choices: ["exact", "approx"],
+        default: "exact",
+      },
+      {
+        key: "math.angle",
+        label: "Angle unit",
+        type: "choice",
+        choices: ["rad", "deg"],
+        default: "rad",
+      },
+      { key: "math.complex", label: "Complex results", type: "toggle", default: true },
+    ],
+    conversions: [{ from: "matrix", to: "str", op: "calc:matrix-text" }],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-math/catalogue.json?url"),
+        import("@forge/pack-math/help.json?url"),
+        import("@forge/pack-math/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-math/page"),
+  },
+  {
     id: "national-crypto",
     name: "National cryptography",
     summary:
@@ -331,6 +537,77 @@ export const PACKS: readonly PackInfo[] = [
         checks: checks.default,
       })),
     loadPage: () => import("@forge/pack-national-crypto/page"),
+  },
+  {
+    id: "numtheory",
+    name: "Number theory",
+    summary: "Primes, factorisation, congruences, continued fractions and Pell's equation.",
+    description:
+      "Test whether a number is prime and split it into prime factors: 360 gives 2^3 * 3^2 * 5. Solve simultaneous congruences, or equations such as 3x + 5y = 1 in whole numbers. Find a simple fraction close to a decimal, such as 355/113 for pi. Very large primes are only reported as probable, and some large numbers are too hard to factorise.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math"],
+    vocabularies: [
+      { name: "ntio", internal: true },
+      { name: "ntprime", internal: true },
+      { name: "ntmod", internal: true },
+      { name: "ntcf", internal: true },
+      { name: "numtheory", internal: false },
+    ],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-numtheory/catalogue.json?url"),
+        import("@forge/pack-numtheory/help.json?url"),
+        import("@forge/pack-numtheory/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
+  },
+  {
+    id: "qty",
+    name: "Quantities",
+    summary: "Calculate with units: convert between them and check that they match.",
+    description:
+      "Convert between units exactly, for example 100[degC] to 212[degF] or 5280[ft] to 1[mi]. Add, subtract, multiply and divide quantities: 6[m] divided by 2[s] gives 3[m/s]. Adding a length to a time is reported as an error. You can also look up common physical constants, such as the speed of light.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math"],
+    vocabularies: [
+      { name: "qty", internal: true },
+      { name: "unitlib", internal: true },
+      { name: "quantity", internal: false },
+    ],
+    kinds: [
+      { name: "qty", label: "quantity", viewer: false, paramHelper: true, tag: "qty" },
+      { name: "unitlib", label: "unit library", viewer: false, paramHelper: false, tag: "unitlib" },
+    ],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-qty/catalogue.json?url"),
+        import("@forge/pack-qty/help.json?url"),
+        import("@forge/pack-qty/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-qty/page"),
   },
   {
     id: "relix",
@@ -368,6 +645,74 @@ export const PACKS: readonly PackInfo[] = [
     loadPage: () => import("@forge/pack-relix/page"),
   },
   {
+    id: "solving",
+    name: "Solving",
+    summary: "Solve equations for a letter, find roots and solve systems of linear equations.",
+    description:
+      "Rearrange an equation for one letter, such as r in A = pi*r^2. Find the roots of quadratics and many other polynomials exactly, or as decimals, including complex roots. Solve linear equations together, such as x+y=5 and x-y=1. Write every multiplication with *, as in 2*x. Not every equation can be solved; you are told when one cannot.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math", "symbolic"],
+    vocabularies: [
+      { name: "solve", internal: true },
+      { name: "solving", internal: false },
+    ],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-solving/catalogue.json?url"),
+        import("@forge/pack-solving/help.json?url"),
+        import("@forge/pack-solving/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
+  },
+  {
+    id: "statistics",
+    name: "Statistics",
+    summary:
+      "Averages and spread, best-fit lines, probability distributions and confidence intervals.",
+    description:
+      'Summarise a list of numbers with its mean, median, quartiles and variance, or fit a line or curve to data points. Work with the normal, t, chi-square, binomial and Poisson distributions and find confidence intervals. Many results have no exact form, including all the intervals: for those, set "Exact or approximate" to approx.',
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math"],
+    vocabularies: [
+      { name: "statspecial", internal: true },
+      { name: "statdata", internal: true },
+      { name: "stat", internal: true },
+      { name: "statdist", internal: true },
+      { name: "statistics", internal: false },
+    ],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-statistics/catalogue.json?url"),
+        import("@forge/pack-statistics/help.json?url"),
+        import("@forge/pack-statistics/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
+  },
+  {
     id: "stego",
     name: "Steganography",
     summary:
@@ -400,6 +745,43 @@ export const PACKS: readonly PackInfo[] = [
         checks: checks.default,
       })),
     loadPage: () => import("@forge/pack-stego/page"),
+  },
+  {
+    id: "symbolic",
+    name: "Symbolic",
+    summary: "Algebra with letters: simplify, expand, evaluate and neatly display expressions.",
+    description:
+      "Simplify x+x to 2*x, expand brackets such as (x+1)*(x+2), or put values in for the letters: sin(pi/6) gives 1/2. Show an expression as you would write it by hand, with fraction bars and raised powers. Write every multiplication with *, as in 2*x. Simplifying follows a fixed set of rules, so the answer may not be the shortest possible.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math", "qty"],
+    vocabularies: [
+      { name: "sym", internal: true },
+      { name: "symlib", internal: true },
+      { name: "symlayout", internal: true },
+      { name: "algebra", internal: false },
+    ],
+    kinds: [
+      { name: "sym", label: "algebraic expression", viewer: true, paramHelper: true, tag: "sym" },
+      { name: "symlib", label: "rule library", viewer: false, paramHelper: false, tag: "symlib" },
+    ],
+    options: [],
+    conversions: [{ from: "sym", to: "str", op: "algebra:to-text" }],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-symbolic/catalogue.json?url"),
+        import("@forge/pack-symbolic/help.json?url"),
+        import("@forge/pack-symbolic/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: () => import("@forge/pack-symbolic/page"),
   },
   {
     id: "unicode-data",
