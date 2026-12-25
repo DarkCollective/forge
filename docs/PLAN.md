@@ -675,7 +675,7 @@ Decided 2026-12-14:
 
 Decided 2026-12-21:
 
-24. **Gate M0: math platform resumed as [MATH.md](MATH.md).** The owner accepted MD1 to MD6 of [MATH.md](MATH.md) §14 as recommended. Symbolic and math work resume now, superseding T56 for math only (MD1). Three kernel packs: `math`, `qty` and `symbolic` (MD2). Kind order `rat < cplx < qty < sym < matrix`, with `dec` reserved below `rat` (MD3; ranks in MATH.md §5.2). Rule sets are explicit library values, not manifest contributions (MD4). Third-party packs stay FL-only; a topic pack that needs a new kind is first-party (MD5). The `dec` kind is deferred and its name reserved (MD6). The approval also authorises the frozen-contract changes of MATH.md §4 (Phase M1). MD7 to MD18 were open at that date; items 25 to 30 record the later decisions. MD12, MD16, MD17 and MD18 have not been decided (MATH.md §14).
+24. **Gate M0: math platform resumed as [MATH.md](MATH.md).** The owner accepted MD1 to MD6 of [MATH.md](MATH.md) §14 as recommended. Symbolic and math work resume now, superseding T56 for math only (MD1). Three kernel packs: `math`, `qty` and `symbolic` (MD2). Kind order `rat < cplx < qty < sym < matrix`, with `dec` reserved below `rat` (MD3; ranks in MATH.md §5.2). Rule sets are explicit library values, not manifest contributions (MD4). Third-party packs stay FL-only; a topic pack that needs a new kind is first-party (MD5). The `dec` kind is deferred and its name reserved (MD6). The approval also authorises the frozen-contract changes of MATH.md §4 (Phase M1). MD7 to MD18 were open at that date; items 25 to 31 record the later decisions.
 
 25. **Gate M2: vectors, branch cuts and the angle unit** ([MATH.md](MATH.md) §14). MD7: one kind `matrix` with a `vector` flag, always one row. MD8: the principal branches as built (C99 Annex G and Kahan). MD19, added and decided then: in `deg` mode the real angles a math function returns are in degrees.
 
@@ -692,6 +692,10 @@ Decided 2026-12-22:
 Decided 2026-12-23:
 
 30. **Gate M6: typed parameters** ([MATH.md](MATH.md) §12, Gate M6). Parameters that hold a matrix, a complex number, a quantity or an expression are typed `ext{kind}`, with typed text of at most 4,096 code points; a register reaches them as text, and raw bytes as a data input are refused.
+
+Decided 2026-12-24:
+
+31. **Gate M7: the math platform is accepted** ([MATH.md](MATH.md) §12, Gate M7, and §14). Gate M7 is passed. MD12, MD16, MD17 and MD18 are decided as built. MD12: there is no FL-level mode setting; options come from the pipeline or the UI, and FL can read but not set them. MD16: the `ExtKind.verbs` table and `ctx.verb`; no math word is added to the language. MD17: no MathML and no plot viewer (M6.5 is not built); expressions are drawn as text. MD18: the three options `math.mode`, `math.angle` and `math.complex`, and no others.
 
 ## 10. Hosting and deployment
 

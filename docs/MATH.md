@@ -1,6 +1,6 @@
 # Math platform: kinds, kernel packs and topic packs (v2 of SYMBOLIC.md)
 
-Status: **normative**. This document specifies the math platform as built. Phases M0 to M6 are done and their gates passed (M0 to M2 on 2026-12-21, M3 and M4 on 2026-12-22, M5 and M6 on 2026-12-23). Work packages M7.1 to M7.4 are done. **Gate M7 waits for the owner** (§12). The math packs are on channel `internal`, so the public site does not show them. Not built: M2.8 (eigenvalues, optional) and M6.5 (the plot viewer, optional). The owner's decisions are in §14; MD12 and MD16 to MD18 were not decided and are listed there as built. This document was work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
+Status: **normative**. This document specifies the math platform as built. All phases, M0 to M7, are done and their gates passed (M0 to M2 on 2026-12-21, M3 and M4 on 2026-12-22, M5 and M6 on 2026-12-23, M7 on 2026-12-24). The math packs are on channel `internal`, so the public site does not show them. Not built: M2.8 (eigenvalues, optional) and M6.5 (the plot viewer, optional). The owner's decisions are in §14. This document was work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
 
 It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 to §9 work packages, orchestration and decisions), [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (FL v0.3: §4 the `ext` value, §5 generic words, §6 tagged literals, §11 `charge`), [PACKS.md](PACKS.md) (manifest, kinds, dependency-closure loading, capabilities), [TOOLKIT.md](TOOLKIT.md) (§5.3.1 third-party vocabularies, §6 extension values, §9 the symbolic pack, T56), [RECIPES.md](RECIPES.md) (pipeline JSON, currently v1.3), [UI-TOOLKIT.md](UI-TOOLKIT.md) (viewers, ext parameters) and [UI.md](UI.md) (§4 CSP). Section references to code are to files in this repository as of the date above.
 
@@ -1028,7 +1028,7 @@ M5.1 to M5.3 and M5.5 to M5.7 are disjoint and run in parallel. **Gate M5.** All
 
 **Production check (M7.3, 2026-12-24).** The internal build ran under the production headers (CSP from `infra/site.tf`, COOP `same-origin`, COEP `require-corp`) with all eleven math packs on. The 1 249 test vectors of the 132 math ops that need no setup were opened as share links in Chromium: 682 results and 563 documented errors were compared automatically and were as expected. The other four are values shown by the matrix and expression viewers, checked by hand (`apps/web/e2e/gate-m-math-packs.spec.ts` also covers the two viewers). The three vectors that need a setup step were not part of this run; the unit tests cover them. There was no CSP violation, console message, failed request or request to another origin, and `gate2:browser` passes.
 
-**Gate M7 (not passed: it waits for the owner).** The owner accepts the platform. At this gate the owner is also asked to confirm MD12, MD16, MD17 and MD18, which were never decided (§14).
+**Gate M7 (passed 2026-12-24, owner approved).** Criterion: the owner accepts the platform. The owner also decided MD12, MD16, MD17 and MD18 as built (§14).
 
 ---
 
@@ -1066,7 +1066,7 @@ What stands from SYMBOLIC.md: the representation (§3.2), canonical form C1 as C
 
 ## 14. Decisions and open questions
 
-MD1 to MD6 were decided at Gate M0 on 2026-12-21: the owner accepted each as recommended (marked under each heading; the options and reasoning are kept as the record). MD7 and MD8 were decided at Gate M2 on 2026-12-21, and MD19 (the angle unit of results) was added and decided then. MD11, MD13 and MD15 were decided by the owner on 2026-12-21 (work package M1.6), and MD14 on 2026-12-22. MD9 and MD10 were decided by the owner on 2026-12-22 (work package M5.2). The owner has **not** decided MD12, MD16, MD17 or MD18. Each has an "As built" line saying what exists, and waits to be confirmed at Gate M7 (§12).
+MD1 to MD6 were decided at Gate M0 on 2026-12-21: the owner accepted each as recommended (marked under each heading; the options and reasoning are kept as the record). MD7 and MD8 were decided at Gate M2 on 2026-12-21, and MD19 (the angle unit of results) was added and decided then. MD11, MD13 and MD15 were decided by the owner on 2026-12-21 (work package M1.6), and MD14 on 2026-12-22. MD9 and MD10 were decided by the owner on 2026-12-22 (work package M5.2). MD12, MD16, MD17 and MD18 were decided at Gate M7 on 2026-12-24, as built (§12).
 
 ### MD1. Resume symbolic and math now, superseding T56
 
@@ -1158,6 +1158,8 @@ Kernel packs in this repository's `packs/` (they move with `packages/lang`); top
 
 ### MD12. FL-level mode setting
 
+**Decided (owner, 2026-12-24): no FL-level mode setting.** Options come from the pipeline or the UI; FL can read them but not set them.
+
 **Proposed:** none in v1 (§4.4). Options come from the pipeline or the UI. A scoped word `with-options ( quot opts -- )` is possible later, but it would make a word's meaning depend on a dynamic scope. Alternative: add it now. The owner chooses.
 
 As built: there is no FL-level mode word. FL can read the options (`math:mode`, `math:angle`, `math:complex?`) but cannot set them; they come from the pipeline or the UI.
@@ -1182,17 +1184,23 @@ SYMBOLIC.md Q1, with its 2026-12-08 correction: npm dependencies are allowed in 
 
 ### MD16. Pack verbs: a `verbs` table, or core words
 
+**Decided (owner, 2026-12-24): an `ExtKind.verbs` table and `ctx.verb`.** No math word is added to the language.
+
 **Proposed:** an `ExtKind.verbs` table and `ctx.verb` (§4.2), so the language gains no math word. Alternative: extend the closed list of LANGUAGE-0.3.md §5.2 with `>num`, `re`, `im`, `conj`, `exact?`. Simpler for users (they are core words); costs a language change, new word hashes and a catalogue version bump.
 
 As built: an `ExtKind.verbs` table and `ctx.verb` (§4.2); no math word was added to the language.
 
 ### MD17. MathML and plots
 
+**Decided (owner, 2026-12-24): no MathML and no plot viewer.** M6.5 is not built; expressions are drawn as text.
+
 MathML stays out of v1 (S21). A canvas plot viewer is proposed as optional work (M6.5), in its own pack. The owner decides whether either is wanted at all.
 
 As built: there is no MathML and no plot viewer (M6.5 is not built); expressions are drawn as text (§9).
 
 ### MD18. Which options exist in v1
+
+**Decided (owner, 2026-12-24): three options, `math.mode`, `math.angle` and `math.complex`, and no others.**
 
 Three (`math.mode`, `math.angle`, `math.complex`). Not proposed: a display precision or a number-format option (output format is a viewer concern), a "results as symbolic" mode (the explicit `>sym` word does it). The owner may add or remove.
 
@@ -1218,5 +1226,5 @@ Each was to be done by the work package named, after Gate M0. The last column sa
 | PACKS.md | §1.4: three packs, reserved names; §2.2 manifest `options` and `kinds[].tag`; §4.4 tag scan; §2.4 topic-pack profile check | M1.4, M1.5, M5.0 | done |
 | UI-TOOLKIT.md | §1.9: viewers for `sym` and `matrix`; §3: helpers; options control | M6 | done (§1.9, §3) |
 | UI.md | Math options control in the settings description; no CSP change (canvas needs none) | M6.4 | done (§1.7: a button per pack with options) |
-| PLAN.md | §9: the decisions of §14 once decided | M7.4 | done (§9 items 24 to 30) |
+| PLAN.md | §9: the decisions of §14 once decided | M7.4 | done (§9 items 24 to 31) |
 | OPS-CANDIDATES.md | a "Math" section listing the topic packs | M7.4 | done ("Math") |
