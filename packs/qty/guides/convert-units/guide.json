@@ -1,0 +1,73 @@
+{
+  "title": "How do I convert units and calculate with them?",
+  "summary": "Change a speed to another unit, exactly or as a decimal, add and divide measurements, and see what happens when the units do not fit.",
+  "order": 10,
+  "packs": ["qty"],
+  "stages": [
+    {
+      "question": "What is this speed in metres per second?",
+      "input": {
+        "file": "speed.txt",
+        "format": "text",
+        "caption": "A speed"
+      },
+      "pipeline": "stage-1/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result, as an exact fraction"
+      }
+    },
+    {
+      "question": "Can I have the answer as a decimal?",
+      "input": {
+        "file": "speed.txt",
+        "format": "text",
+        "caption": "The same speed"
+      },
+      "pipeline": "stage-2/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result, as a decimal"
+      }
+    },
+    {
+      "question": "How do I add kilometres and metres?",
+      "input": {
+        "file": "distance.txt",
+        "format": "text",
+        "caption": "The first distance"
+      },
+      "pipeline": "stage-3/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result, in the unit of the first distance"
+      }
+    },
+    {
+      "question": "How fast is a distance covered in a given time?",
+      "input": {
+        "file": "distance.txt",
+        "format": "text",
+        "caption": "The distance"
+      },
+      "pipeline": "stage-4/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: a speed"
+      }
+    },
+    {
+      "question": "How do I get that speed in km/h?",
+      "input": {
+        "file": "speed.txt",
+        "format": "text",
+        "caption": "The result of the last stage"
+      },
+      "pipeline": "stage-5/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result, in kilometres per hour"
+      }
+    }
+  ]
+}

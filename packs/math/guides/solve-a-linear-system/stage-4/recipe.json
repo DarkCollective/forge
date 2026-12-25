@@ -1,0 +1,12 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "calc:multiply",
+      "params": {
+        "b": "[5/3 2/3]"
+      }
+    }
+  ]
+}

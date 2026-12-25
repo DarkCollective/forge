@@ -1,0 +1,85 @@
+<!--prose:intro-->
+<p>
+  Here are two equations with two unknowns: <code>2x + y = 4</code> and <code>x + 2y = 3</code>.
+  This guide finds x and y as exact fractions, shows how they differ from decimals, and checks them.
+</p>
+<p>
+  The numbers go in as a matrix, which is a table of numbers. Each inner pair of brackets is one
+  row:
+  <code>[[2, 1], [1, 2]]</code> holds the numbers in front of x and y, one row for each equation.
+  The right-hand sides go in a list of their own, <code>[4, 3]</code>.
+</p>
+
+<!--prose:stage-1:question-->
+What are x and y?
+
+<!--prose:stage-1:read-->
+<p>
+  The result lists the unknowns in the order of the columns: first x, then y. So x is
+  <code>5/3</code> and y is <code>2/3</code>.
+</p>
+<p>
+  These are exact. <code>5/3</code> means five divided by three, and nothing has been rounded. Whole
+  numbers and fractions that you type stay exact.
+</p>
+
+<!--prose:stage-1:decide-->
+<p>
+  Keep the fractions if you will calculate with them again. If you want to measure or compare, turn
+  them into decimals, as the next stage does.
+</p>
+
+<!--prose:stage-2:question-->
+What are these fractions as decimals?
+
+<!--prose:stage-2:read-->
+<p>
+  Each fraction is now a decimal. The digits of five thirds go on for ever, so a decimal has to stop
+  somewhere. The last digit shown is rounded. The decimal is close to the fraction, but not equal to
+  it.
+</p>
+
+<!--prose:stage-2:decide-->
+<p>
+  Make decimals at the end, when the exact work is done. The next stage shows what happens when
+  decimals go in at the start.
+</p>
+
+<!--prose:stage-3:question-->
+What happens if I type decimals?
+
+<!--prose:stage-3:read-->
+<p>
+  These are the same equations, so x and y have not changed. But the last digits differ from the
+  ones in the last stage. A number typed with a decimal point is treated as approximate, and small
+  rounding errors build up while the equations are solved.
+</p>
+
+<!--prose:stage-3:decide-->
+<p>
+  For an exact answer, type fractions, such as <code>1/5</code> for one fifth. Use decimals when
+  your numbers are measurements that are not exact anyway.
+</p>
+
+<!--prose:stage-4:question-->
+Does the answer fit the equations?
+
+<!--prose:stage-4:read-->
+<p>
+  Multiplying the matrix by the answer works out both left-hand sides. They come to 4 and 3, which
+  are the right-hand sides, so the answer is correct.
+</p>
+
+<!--prose:stage-4:decide-->
+<p>
+  Not every system has one answer. Go back to the first stage, open it, and change the input to
+  <code>[[1, 2], [2, 4]]</code> and the setting <code>b</code> to <code>[3, 7]</code>. The second
+  row is twice the first, but 7 is not twice 3, so the equations contradict each other. You get the
+  error <code>E_RANGE</code> with the message
+  <code>solve: the system has no solution (inconsistent)</code>.
+</p>
+<p>
+  With <code>[3, 6]</code> instead, the two equations say the same thing, so there are many answers.
+  The message is then <code>solve: the 2x2 matrix is singular</code>. Singular means that the matrix
+  alone cannot settle every unknown.
+</p>

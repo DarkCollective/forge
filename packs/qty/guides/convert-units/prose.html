@@ -1,0 +1,73 @@
+<!--prose:intro-->
+<p>
+  A measurement is a number with a unit. Write the unit in square brackets straight after the
+  number, with no space: <code>100[km/h]</code>. This guide converts a speed and then calculates
+  with distances and times.
+</p>
+
+<!--prose:stage-1:question-->
+What is this speed in metres per second?
+
+<!--prose:stage-1:read-->
+<p>
+  The result is <code>250/9[m/s]</code>: 250 divided by 9, in metres per second. It is a fraction
+  because the value is not a whole number. Nothing has been rounded.
+</p>
+
+<!--prose:stage-1:decide-->
+<p>If a fraction is hard to read, ask for a decimal, as the next stage does.</p>
+
+<!--prose:stage-2:question-->
+Can I have the answer as a decimal?
+
+<!--prose:stage-2:read-->
+<p>
+  The setting <code>as</code> is now <code>decimal</code>. The number is rounded in its last digit,
+  and it is easier to read.
+</p>
+
+<!--prose:stage-2:decide-->
+<p>Next, add two distances that are written in different units.</p>
+
+<!--prose:stage-3:question-->
+How do I add kilometres and metres?
+
+<!--prose:stage-3:read-->
+<p>
+  The input is the first distance, and the setting <code>b</code> holds the second. The sum is in
+  the unit of the first: <code>3/2[km]</code> is one and a half kilometres.
+</p>
+
+<!--prose:stage-3:decide-->
+<p>
+  Only measurements of the same kind can be added. Open the link and change <code>b</code> to
+  <code>2[s]</code>, a time. You get the error <code>E_UNITS</code> with the message
+  <code>+: the dimensions differ, L and T</code>. Here L stands for length and T for time.
+  Converting a distance to seconds gives the same kind of error.
+</p>
+
+<!--prose:stage-4:question-->
+How fast is a distance covered in a given time?
+
+<!--prose:stage-4:read-->
+<p>
+  Dividing a distance by a time gives a speed, so different kinds are fine here. The units are
+  combined as you wrote them: the result is in kilometres per minute, not per hour.
+</p>
+
+<!--prose:stage-4:decide-->
+<p>To get the unit you want, convert the result, as the next stage does.</p>
+
+<!--prose:stage-5:question-->
+How do I get that speed in km/h?
+
+<!--prose:stage-5:read-->
+<p>The speed is 100 kilometres per hour. The value is whole, so it is written as a whole number.</p>
+
+<!--prose:stage-5:decide-->
+<p>
+  Temperatures in <code>degC</code> and <code>degF</code> can be converted, but not added or
+  multiplied, because their zero is not a true zero. And a measurement needs its brackets:
+  <code>2 m</code> gives the error <code>E_COERCE</code> with the message
+  <code>unexpected character, a [ is expected</code>. Write <code>2[m]</code>.
+</p>

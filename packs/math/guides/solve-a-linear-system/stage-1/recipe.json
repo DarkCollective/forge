@@ -1,0 +1,12 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "calc:solve",
+      "params": {
+        "b": "[4, 3]"
+      }
+    }
+  ]
+}
