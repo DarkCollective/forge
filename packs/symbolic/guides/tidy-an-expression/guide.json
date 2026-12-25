@@ -1,0 +1,86 @@
+{
+  "title": "How do I tidy up or evaluate an expression?",
+  "summary": "Make an expression shorter, multiply out brackets, put values in for the letters, and see why some expressions are left as they are.",
+  "order": 10,
+  "packs": ["symbolic"],
+  "stages": [
+    {
+      "question": "Can this be written more simply?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "A long expression"
+      },
+      "pipeline": "stage-1/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the shorter form"
+      }
+    },
+    {
+      "question": "How do I multiply out the brackets?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "Two brackets multiplied"
+      },
+      "pipeline": "stage-2/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the brackets multiplied out"
+      }
+    },
+    {
+      "question": "How do I gather the terms?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "The result of the last stage"
+      },
+      "pipeline": "stage-3/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: one term of each kind"
+      }
+    },
+    {
+      "question": "What is the value for a given x and y?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "A formula with two letters"
+      },
+      "pipeline": "stage-4/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the exact value"
+      }
+    },
+    {
+      "question": "Why does asin(-x) stay as it is?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "A sine and an inverse sine of minus x"
+      },
+      "pipeline": "stage-5/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: only the sine has changed"
+      }
+    },
+    {
+      "question": "When is asin(-x) different from -asin(x)?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "This sum would be zero if the two were opposites"
+      },
+      "pipeline": "stage-6/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result for x = 2"
+      }
+    }
+  ]
+}

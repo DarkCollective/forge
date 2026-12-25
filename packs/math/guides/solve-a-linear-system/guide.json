@@ -1,0 +1,60 @@
+{
+  "title": "How do I solve a small system of equations exactly?",
+  "summary": "Write two equations as a matrix, solve them with fractions, turn the fractions into decimals when you need them, and check the answer.",
+  "order": 10,
+  "packs": ["math"],
+  "stages": [
+    {
+      "question": "What are x and y?",
+      "input": {
+        "file": "a.txt",
+        "format": "text",
+        "caption": "The numbers in front of x and y"
+      },
+      "pipeline": "stage-1/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: x, then y"
+      }
+    },
+    {
+      "question": "What are these fractions as decimals?",
+      "input": {
+        "file": "x.txt",
+        "format": "text",
+        "caption": "The answer from the last stage"
+      },
+      "pipeline": "stage-2/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the same two numbers as decimals"
+      }
+    },
+    {
+      "question": "What happens if I type decimals?",
+      "input": {
+        "file": "a.txt",
+        "format": "text",
+        "caption": "The same equations, with every number divided by ten"
+      },
+      "pipeline": "stage-3/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: x and y, worked out with decimals"
+      }
+    },
+    {
+      "question": "Does the answer fit the equations?",
+      "input": {
+        "file": "a.txt",
+        "format": "text",
+        "caption": "The numbers in front of x and y"
+      },
+      "pipeline": "stage-4/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the left-hand sides with x and y put in"
+      }
+    }
+  ]
+}

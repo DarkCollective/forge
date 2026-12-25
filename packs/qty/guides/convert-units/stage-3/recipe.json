@@ -1,0 +1,13 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "quantity:arith",
+      "params": {
+        "op": "add",
+        "b": "500[m]"
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "algebra:eval",
+      "params": {
+        "bindings": "x=3, y=1/2"
+      }
+    }
+  ]
+}

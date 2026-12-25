@@ -1,0 +1,104 @@
+<!--prose:intro-->
+<p>
+  An expression is a piece of maths such as <code>x^2 + 1</code>. Type it on one line. Write
+  <code>*</code> for every multiplication and <code>^</code> for a power: <code>2*x</code>, not
+  <code>2x</code>.
+</p>
+
+<!--prose:stage-1:question-->
+Can this be written more simply?
+
+<!--prose:stage-1:read-->
+<p>
+  The two squares of sine and cosine always add up to 1, and the two copies of x make
+  <code>2*x</code>. The result is exact. The order of the terms may not be the one you would choose:
+  here the number comes first.
+</p>
+<p>
+  Simplifying follows a fixed list of rules. It does not try every possible way, so the result may
+  not be the shortest form there is.
+</p>
+
+<!--prose:stage-1:decide-->
+<p>
+  Try leaving out a <code>*</code>: change the input to <code>2x+1</code>. You get the error
+  <code>E_COERCE</code> with the message
+  <code>implicit multiplication is not accepted: write * between the factors</code>. Write
+  <code>2*x+1</code> instead.
+</p>
+
+<!--prose:stage-2:question-->
+How do I multiply out the brackets?
+
+<!--prose:stage-2:read-->
+<p>
+  Each term of the first bracket is multiplied by each term of the second. The terms in x are not
+  yet added together: <code>x</code> and <code>2*x</code> are both still there.
+</p>
+
+<!--prose:stage-2:decide-->
+<p>
+  Simplify the result to gather them, as the next stage does. Simplifying alone leaves brackets in
+  place.
+</p>
+
+<!--prose:stage-3:question-->
+How do I gather the terms?
+
+<!--prose:stage-3:read-->
+<p>
+  Now there is one term in x, <code>3*x</code>. This is the expression you would usually write as x
+  squared plus 3x plus 2.
+</p>
+
+<!--prose:stage-3:decide-->
+<p>If you know the value of x, you can have a number instead, as the next stage does.</p>
+
+<!--prose:stage-4:question-->
+What is the value for a given x and y?
+
+<!--prose:stage-4:read-->
+<p>
+  The setting <code>bindings</code> gives the values: <code>x=3, y=1/2</code>. The result is an
+  exact fraction, <code>19/2</code>, which is nine and a half.
+</p>
+
+<!--prose:stage-4:decide-->
+<p>
+  A letter you give no value stays in the result. Something with no exact value, such as
+  <code>sqrt(2)</code>, also stays as it is. The operation <code>algebra:approximate</code> gives a
+  decimal instead.
+</p>
+
+<!--prose:stage-5:question-->
+Why does asin(-x) stay as it is?
+
+<!--prose:stage-5:read-->
+<p>
+  For sine, a minus sign can always be moved to the front: <code>sin(-x)</code> became
+  <code>-sin(x)</code>. The inverse sine, <code>asin(-x)</code>, was left alone. That is on purpose.
+</p>
+<p>
+  The letter x can stand for any number, and the rule used for sine does not hold for every number
+  with <code>asin</code>. The next stage shows one where it fails.
+</p>
+
+<!--prose:stage-5:decide-->
+<p>See it with a number.</p>
+
+<!--prose:stage-6:question-->
+When is asin(-x) different from -asin(x)?
+
+<!--prose:stage-6:read-->
+<p>
+  No sine of a real number is 2, so <code>asin(2)</code> is a complex number: <code>i</code> stands
+  for the square root of minus one. The sum is not zero. For 2 and for -2, Forge picks values whose
+  imaginary parts have the same sign, so they do not cancel.
+</p>
+
+<!--prose:stage-6:decide-->
+<p>
+  For x between -1 and 1 the sum is zero, and you can see this by changing the setting
+  <code>bindings</code> to <code>x=1/2</code>. Because an unknown x may be either kind of number,
+  simplifying does not move the minus sign.
+</p>

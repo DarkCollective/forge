@@ -1,0 +1,12 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "algebra:approximate",
+      "params": {
+        "bindings": "x=2"
+      }
+    }
+  ]
+}
