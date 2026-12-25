@@ -653,7 +653,7 @@ Decided 2026-11-24:
 
 16. **Gate T1 for SP1, SP3 and SP4** ([TOOLKIT.md](TOOLKIT.md) §3, T35 to T52): every recommended answer is accepted. FL becomes **v0.3** ([LANGUAGE-0.3.md](LANGUAGE-0.3.md)), with the `ext` value, generic words, tagged literals, JSON `null` as `ext{null}`, and one breaking item, `E_RANGE` for interval, set and length violations; the version bump is staged G1 to G4. The UI proposal ([UI-TOOLKIT.md](UI-TOOLKIT.md)) is accepted, with `media-src blob:` applied at T6 and a CSP golden test now. The pack specification ([PACKS.md](PACKS.md)) is accepted: the manifest is compiled into the page, every pack is off by default, and `init.packs` rides protocol 2. Four conflicts between documents are resolved (CSP rule 8, `recipe.catalogue`, the reserved kind names `null` and `array`, and stale corpus counts). SP5 (SYMBOLIC v2) is not written, so Gate T1 stays open for it.
 
-17. **Scope of the toolkit programme** ([TOOLKIT.md](TOOLKIT.md) §3, T56 to T58): Relix is the immediate goal. Symbolic math (Phase T5, SP5) and the media and code packs (Phase T6) are future goals, deferred, with the `media-src blob:` CSP change and Q8 (Render Markdown, OCR). Spike L0, L7b, L11 and the cipher and hash half of L13 leave the critical path. J0 and J1 to J4 stay after Relix 1.0, and Gate T1 is closed for the Relix scope. Relations are expression values (T8 accepted, Q13 closed). The operations drawer gains a "Suggested next" group built from the existing type fit and content checks, shipped as work package F1 with a fix for the stale "Data here" line. Symbolic math resumed on 2026-12-21 as [MATH.md](MATH.md), superseding T56 for math only; the media and code packs stay deferred (item 24).
+17. **Scope of the toolkit programme** ([TOOLKIT.md](TOOLKIT.md) §3, T56 to T58): Relix is the immediate goal. Symbolic math (Phase T5, SP5) and the media and code packs (Phase T6) are future goals, deferred, with the `media-src blob:` CSP change and Q8 (Render Markdown, OCR). Spike L0, L7b, L11 and the cipher and hash half of L13 leave the critical path. J0 and J1 to J4 stay after Relix 1.0, and Gate T1 is closed for the Relix scope. Relations are expression values (T8 accepted, Q13 closed). The operations drawer gains a "Suggested next" group built from the existing type fit and content checks, shipped as work package F1 with a fix for the stale "Data here" line. Symbolic math resumed on 2026-12-21 as [MATH.md](MATH.md), superseding T56 for math only; the media and code packs stay deferred (item 24). Symbolic math is therefore no longer deferred, and it has been built as the maths platform.
 
 18. **Phase 6 deferred until after Relix** (owner decision Q12, [TOOLKIT.md](TOOLKIT.md) §3, T59): the Detect options pass 6.31, the pipeline store backend, the PWA and offline mode, the `@forge/cli`, and pipeline diff and swap are deferred until after Relix.
 
@@ -675,7 +675,23 @@ Decided 2026-12-14:
 
 Decided 2026-12-21:
 
-24. **Gate M0: math platform resumed as [MATH.md](MATH.md).** The owner accepted MD1 to MD6 of [MATH.md](MATH.md) §14 as recommended. Symbolic and math work resume now, superseding T56 for math only (MD1). Three kernel packs: `math`, `qty` and `symbolic` (MD2). Kind order `rat < cplx < qty < sym < matrix`, with `dec` reserved below `rat` (MD3; ranks in MATH.md §5.2). Rule sets are explicit library values, not manifest contributions (MD4). Third-party packs stay FL-only; a topic pack that needs a new kind is first-party (MD5). The `dec` kind is deferred and its name reserved (MD6). The approval also authorises the frozen-contract changes of MATH.md §4 (Phase M1). MD7 to MD18 stay open (proposed).
+24. **Gate M0: math platform resumed as [MATH.md](MATH.md).** The owner accepted MD1 to MD6 of [MATH.md](MATH.md) §14 as recommended. Symbolic and math work resume now, superseding T56 for math only (MD1). Three kernel packs: `math`, `qty` and `symbolic` (MD2). Kind order `rat < cplx < qty < sym < matrix`, with `dec` reserved below `rat` (MD3; ranks in MATH.md §5.2). Rule sets are explicit library values, not manifest contributions (MD4). Third-party packs stay FL-only; a topic pack that needs a new kind is first-party (MD5). The `dec` kind is deferred and its name reserved (MD6). The approval also authorises the frozen-contract changes of MATH.md §4 (Phase M1). MD7 to MD18 were open at that date; items 25 to 30 record the later decisions. MD12, MD16, MD17 and MD18 have not been decided (MATH.md §14).
+
+25. **Gate M2: vectors, branch cuts and the angle unit** ([MATH.md](MATH.md) §14). MD7: one kind `matrix` with a `vector` flag, always one row. MD8: the principal branches as built (C99 Annex G and Kahan). MD19, added and decided then: in `deg` mode the real angles a math function returns are in degrees.
+
+26. **Packs, complex quantities and `E_UNITS`** ([MATH.md](MATH.md) §14, work package M1.6). MD11: the kernel packs live in this repository and the topic packs in `DarkCollective/forge-packs`. MD13: a quantity may hold a complex value. MD15: a dimension mismatch is a new error code, `E_UNITS`.
+
+Decided 2026-12-22:
+
+27. **Gate M3: quantities** ([MATH.md](MATH.md) §6.2). Trig of an angle quantity is exact at the known angles; `=` on quantities stays structural; a plain number added to or compared with an angle quantity is `E_UNITS`.
+
+28. **Symbolic kernel: MD14 and Gate M4** ([MATH.md](MATH.md) §14, §12 Gate M4). MD14: a hand-written kernel, with no computer-algebra library. Gate M4: `sym:expand` keeps the exponent cap of 64 for a power of a sum; `sym:eval` uses the base library's `fn` entries, and an environment definition wins; the limits of §10 chosen at M4.0 are accepted; `algebra:rewrite` applies only the user's rules unless `with-base` is set.
+
+29. **Conditions on solutions and exact mode** ([MATH.md](MATH.md) §14). MD9: a solution carries its conditions, and nothing is dropped silently. MD10: in `exact` mode a result with no exact form is `E_RANGE` with a hint to use `approx`.
+
+Decided 2026-12-23:
+
+30. **Gate M6: typed parameters** ([MATH.md](MATH.md) §12, Gate M6). Parameters that hold a matrix, a complex number, a quantity or an expression are typed `ext{kind}`, with typed text of at most 4,096 code points; a register reaches them as text, and raw bytes as a data input are refused.
 
 ## 10. Hosting and deployment
 
