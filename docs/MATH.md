@@ -1,6 +1,6 @@
 # Math platform: kinds, kernel packs and topic packs (v2 of SYMBOLIC.md)
 
-Status: **normative**. This document specifies the math platform as built. All phases, M0 to M7, are done and their gates passed (M0 to M2 on 2026-12-21, M3 and M4 on 2026-12-22, M5 and M6 on 2026-12-23, M7 on 2026-12-24). The math packs are on channel `internal`, so the public site does not show them. Not built: M2.8 (eigenvalues, optional) and M6.5 (the plot viewer, optional). The owner's decisions are in §14. This document was work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
+Status: **normative**. This document specifies the math platform as built. All phases, M0 to M7, are done and their gates passed (M0 to M2 on 2026-12-21, M3 and M4 on 2026-12-22, M5 and M6 on 2026-12-23, M7 on 2026-12-24). Since 2026-12-25 the eleven math packs are on channel `stable`: the public site carries them, all off by default (PLAN.md §9 item 32). Not built: M2.8 (eigenvalues, optional) and M6.5 (the plot viewer, optional). The owner's decisions are in §14. This document was work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
 
 It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 to §9 work packages, orchestration and decisions), [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (FL v0.3: §4 the `ext` value, §5 generic words, §6 tagged literals, §11 `charge`), [PACKS.md](PACKS.md) (manifest, kinds, dependency-closure loading, capabilities), [TOOLKIT.md](TOOLKIT.md) (§5.3.1 third-party vocabularies, §6 extension values, §9 the symbolic pack, T56), [RECIPES.md](RECIPES.md) (pipeline JSON, currently v1.3), [UI-TOOLKIT.md](UI-TOOLKIT.md) (viewers, ext parameters) and [UI.md](UI.md) (§4 CSP). Section references to code are to files in this repository as of the date above.
 
@@ -812,7 +812,7 @@ Each topic pack is FL only, has a manifest with `requires.packs`, a vocabulary o
 
 ### 8.1 As built (M5)
 
-The eight packs live in `DarkCollective/forge-packs`, each FL only, channel `internal`, with a vocabulary of its name, vectors, one Guide and a budget. The table above gives the requirements as built; `finance`, `solving`, `constants` and `eqlib` require more than the first design did, and `statistics` computes its special functions in FL (no `fn` entries).
+The eight packs live in `DarkCollective/forge-packs`, each FL only, channel `stable` (`internal` until 2026-12-25), with a vocabulary of its name, vectors, one Guide and a budget. The table above gives the requirements as built; `finance`, `solving`, `constants` and `eqlib` require more than the first design did, and `statistics` computes its special functions in FL (no `fn` entries).
 
 | Pack | Ops | What it refuses, and its limits |
 |---|---|---|

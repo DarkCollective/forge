@@ -94,17 +94,17 @@ The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The rese
 |---|---|---|---|---|---|---|
 | `relix` | `relix` | `relation`, `relix-expr` | none (T3) | `relix-web`, at most 3 MB gzip (T12) | stable | RELIX.md (SP6), WPs R1 to R14 |
 | `demo` | `demo` | `demo-tally` | none | none | internal | this document, P8 |
-| `math` | `calc`; internal `rat`, `cplx`, `matrix`, `math` | `rat`, `cplx`, `matrix`; `dec` reserved, not built (MD6) | none | none (a TypeScript kernel in primitives) | internal | MATH.md §4.5, §5.1, §6.1 |
-| `qty` | `quantity`; internal `qty`, `unitlib` | `qty`, `unitlib` | none | none | internal | MATH.md §4.5, §5.1, §6.2, §7 |
-| `symbolic` | `algebra`; internal `sym`, `symlib`, `symlayout` | `sym`, `symlib` | none | none (a TypeScript kernel in primitives) | internal | MATH.md §4.5, §5.1, §6.3, §7 |
-| `calculus` | `calculus` | none | none | none | internal | MATH.md §8 |
-| `statistics` | `statistics`; internal `statspecial`, `statdata`, `stat`, `statdist` | none | none | none | internal | MATH.md §8 |
-| `solving` | `solving`; internal `solve` | none | none | none | internal | MATH.md §8 |
-| `numtheory` | `numtheory`; internal `ntio`, `ntprime`, `ntmod`, `ntcf` | none | none | none | internal | MATH.md §8 |
-| `fields` | `fields`; internal `fieldnum`, `fieldpoly`, `fieldexpr`, `fieldcurve` | none | none | none | internal | MATH.md §8 |
-| `constants` | `constants` | none | none | none | internal | MATH.md §8 |
-| `eqlib` | `eqlib` | none | none | none | internal | MATH.md §8 |
-| `finance` | `finance` | none | none | none | internal | MATH.md §8 |
+| `math` | `calc`; internal `rat`, `cplx`, `matrix`, `math` | `rat`, `cplx`, `matrix`; `dec` reserved, not built (MD6) | none | none (a TypeScript kernel in primitives) | stable | MATH.md §4.5, §5.1, §6.1 |
+| `qty` | `quantity`; internal `qty`, `unitlib` | `qty`, `unitlib` | none | none | stable | MATH.md §4.5, §5.1, §6.2, §7 |
+| `symbolic` | `algebra`; internal `sym`, `symlib`, `symlayout` | `sym`, `symlib` | none | none (a TypeScript kernel in primitives) | stable | MATH.md §4.5, §5.1, §6.3, §7 |
+| `calculus` | `calculus` | none | none | none | stable | MATH.md §8 |
+| `statistics` | `statistics`; internal `statspecial`, `statdata`, `stat`, `statdist` | none | none | none | stable | MATH.md §8 |
+| `solving` | `solving`; internal `solve` | none | none | none | stable | MATH.md §8 |
+| `numtheory` | `numtheory`; internal `ntio`, `ntprime`, `ntmod`, `ntcf` | none | none | none | stable | MATH.md §8 |
+| `fields` | `fields`; internal `fieldnum`, `fieldpoly`, `fieldexpr`, `fieldcurve` | none | none | none | stable | MATH.md §8 |
+| `constants` | `constants` | none | none | none | stable | MATH.md §8 |
+| `eqlib` | `eqlib` | none | none | none | stable | MATH.md §8 |
+| `finance` | `finance` | none | none | none | stable | MATH.md §8 |
 | `media` | planned: `image`, `audio`, `qr`, `chart` and others | `image`, `audio` | `+async`, `+media`; CSP `media-src blob:` | none | stable | WPs M1 to M7 |
 | `code` | planned: beautify, minify, highlight | none planned | none | none | stable | WP M8 |
 | `machines` | `enigma`, `typex`, `bombe`, `sigaba`, `lorenz`, `colossus` (moved in, PM1a); `hagelin`, `fialka`, `myszkowski`, `double-columnar`, `route`, `scytale`, `grille`, `checkerboard`, `chaocipher`, `solitaire`, `homophonic`, `running-key`, `book-cipher`, `tap-code`, `keyboard-shift`, `multitap` (PM1b); all done 2026-12-11 | none | none | none | stable | WP PM1 |
@@ -116,9 +116,9 @@ The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The rese
 | `stego` | `zerowidth`, `snow`, `bitplane` (PM7); all done 2026-12-13 | none | none | none | stable | WP PM7 |
 | `unicode-data` | `codepoint`, `confusable` (PM8a, PM8b), with the internal `ucd`, `ucdconf` and `ucdlib`; all done 2026-12-14 | none | none | none | stable | WP PM8 |
 
-The source of the last eight packs lives in the organisation's `DarkCollective/forge-packs` repository (PQ16, decided 2026-12-10). The eight math topic packs (calculus, statistics, solving, numtheory, fields, constants, eqlib, finance) live there too, on channel `internal`, and are described in MATH.md §8 (MD11). The other packs live in this repository's `packs/`.
+The source of the last eight packs lives in the organisation's `DarkCollective/forge-packs` repository (PQ16, decided 2026-12-10). The eight math topic packs (calculus, statistics, solving, numtheory, fields, constants, eqlib, finance) live there too, on channel `stable` since 2026-12-25, and are described in MATH.md §8 (MD11). The other packs live in this repository's `packs/`.
 
-The last eight rows are the pack map decided on 2026-12-09 (PK25). Their vocabulary names are settled in each work package, except the moved vocabularies, which keep their names. The full op lists are in [OPS-CANDIDATES.md](OPS-CANDIDATES.md) ("Pack candidates"). The vocabulary names of `media` and `code` are the owners' to settle. This table shows the shape, not the names. `channel` is explained in section 2.3. The demo pack exists to prove the mechanism (Gate T3). It is not shipped to users. (Note 2026-12-07: the `relix` pack is now `stable` and is shipped, off by default. The eleven math packs of MATH.md are on channel `internal`, as `demo` is, so the public site does not show them.)
+The last eight rows are the pack map decided on 2026-12-09 (PK25). Their vocabulary names are settled in each work package, except the moved vocabularies, which keep their names. The full op lists are in [OPS-CANDIDATES.md](OPS-CANDIDATES.md) ("Pack candidates"). The vocabulary names of `media` and `code` are the owners' to settle. This table shows the shape, not the names. `channel` is explained in section 2.3. The demo pack exists to prove the mechanism (Gate T3). It is not shipped to users. (Note 2026-12-07: the `relix` pack is now `stable` and is shipped, off by default. Since 2026-12-25 the eleven math packs of MATH.md are `stable` too: the public site carries them, all off by default.)
 
 ---
 
@@ -703,7 +703,7 @@ A Vite plugin, `forgePacks()` in `apps/web/vite.config.ts` (WP P1b), reads the o
 | Gate T3 e2e | `npm run e2e` | the demo pack test of section 10.4 fails |
 | Guides and examples | `npm test` (`apps/web`) | a result, page or share link is stale, or a rule of UI.md section 8.4 fails (section 3.7) |
 
-CI builds twice: once as production (stable packs only, which since 2026-12-07 means `relix`; no internal pack) for `size` and the deploy job's check, and once with `FORGE_PACKS_INTERNAL=1` into a second output directory for the pack end-to-end test (WP P8b). The deploy workflow keeps running `npm run build`, which excludes internal packs by default.
+CI builds twice: once as production (stable packs only: since 2026-12-07 `relix`, later the other packs of the table of §1.4, and since 2026-12-25 the eleven math packs; no internal pack, so not `demo`) for `size` and the deploy job's check, and once with `FORGE_PACKS_INTERNAL=1` into a second output directory for the pack end-to-end test (WP P8b). The deploy workflow keeps running `npm run build`, which excludes internal packs by default.
 
 ### 3.7 Guides and examples in a pack
 
