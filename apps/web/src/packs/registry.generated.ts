@@ -89,9 +89,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "binfmt",
     name: "Binary formats",
-    summary: "ELF, PE and Mach-O info; ar and cpio archives; BSON, Thrift and Ion decoded to JSON.",
+    summary: "Look inside program files, archives and binary data formats.",
     description:
-      "Readers and writers for binary executable, archive and serialisation formats, written in FL only. ELF, PE and Mach-O give info reports in the layouts of readelf, objdump -x and llvm-objdump --macho --private-headers. ar (GNU and BSD) and cpio (newc, crc, odc and binary) list, extract and create archives. BSON (Extended JSON v2), Thrift (Binary and Compact protocols, in the TJSONProtocol layout, without an IDL) and Amazon Ion binary decode to JSON. Each format is its own vocabulary and its ops keep the names of their vocabulary, such as elf:info.",
+      "Read the headers of Linux (ELF), Windows (PE) and macOS (Mach-O) programs, for example to see which processor one was built for. List and extract ar and cpio archives, or put a file into one. Turn BSON, Thrift and Amazon Ion data into readable JSON without needing a schema. Programs are only read and shown, never run.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -185,10 +185,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "cryptanalysis",
     name: "Cryptanalysis",
-    summary:
-      "Key lengths, crib and frequency key recovery, LFSR, Reed-Solomon, BCH, CRC, Base-N and substitution analysis.",
+    summary: "Break simple ciphers and work out unknown settings.",
     description:
-      "Break simple ciphers and generators from ciphertext or a known plaintext. Estimate the key length of a repeating-key cipher (keylength). Recover a repeating XOR key from a crib or English frequencies, an affine byte map and an LCG (crib). Recover an LFSR from its bits (lfsr). Encode and decode Reed-Solomon and BCH codes (reedsolomon, bch). Search CRC parameters (crcsearch). Infer a Base-N alphabet (basen) and solve substitutions by quadgram hill climbing and put the spaces back into the plaintext (subsolve, wordseg). Written in FL; three use private TypeScript primitives.",
+      "Find the key of a repeating XOR or letter-substitution cipher on English text. Work out the rule behind a simple random-number generator or an unknown CRC, or repair data with Reed-Solomon codes. Put word breaks back, so ATTHEEDGEOFTHEVILLAGE gives AT THE EDGE OF THE VILLAGE. Some answers are estimates that need enough text, and strong modern encryption cannot be broken this way.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -320,10 +319,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "identifiers",
     name: "Identifiers",
-    summary:
-      "Check digits (Luhn, ISBN, EAN, IBAN, VIN and more) and identifier encodings (BIP-39, Bubble Babble, Proquint).",
+    summary: "Check card numbers, ISBNs, IBANs, barcodes and other numbers for typing mistakes.",
     description:
-      "Compute and verify check digits (Luhn for any even radix, Verhoeff, Damm, ISBN-10 and ISBN-13 with their conversions, EAN-8, EAN-13, UPC-A and GTIN-14, IBAN, the eight ISO 7064 systems, and the North American VIN) and encode identifiers (BIP-39 mnemonics with the seed, Bubble Babble and Proquint). Written in FL only: no kinds, no viewers, no primitives, no libraries.",
+      "Check or work out the check digit of card numbers (Luhn), ISBN book numbers, EAN and UPC barcodes, IBAN bank accounts and North American VINs. For example, ISBN 0306406152 becomes 9780306406157. Also make and read BIP-39 wallet recovery phrases. A passing check does not prove that a number exists, and take great care with the phrase of a real wallet.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -363,9 +361,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "legacy-text",
     name: "Legacy text encodings",
-    summary: "uuencode, xxencode and yEnc: the old ways of sending binary data as text.",
+    summary: "Decode and encode uuencode, xxencode and yEnc, old ways of sending files as text.",
     description:
-      "Encode and decode uuencode (with begin and end lines), xxencode and yEnc 1.3 (with =ybegin and =yend lines and the CRC-32 check). Written in FL only: no kinds, no viewers, no primitives, no libraries.",
+      "Turn uuencode, xxencode or yEnc text, as found in old emails and newsgroup posts, back into the original file, or encode a file that way. For example, Cat in uuencode becomes the line #0V%T. A yEnc checksum is verified, so damaged data is reported. These formats only repackage data; they do not hide or protect it.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -396,10 +394,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "machines",
     name: "Cipher machines",
-    summary:
-      "Cipher machines (Enigma, Typex, SIGABA, Lorenz, Hagelin, Fialka, Bombe, Colossus) and classical ciphers.",
+    summary: "Run Enigma, Lorenz and other historical cipher machines, and classical ciphers.",
     description:
-      "Simulations of Second World War and Cold War cipher machines: Enigma I, M3 and M4; a Typex-style five-rotor machine with parameter wirings; SIGABA; Lorenz SZ40/42 with the KH, ZMUG and BREAM patterns; Hagelin M-209 (C-38); Fialka M-125 with wheel sets 68, 3K, 5K and 6K. The Bombe (Enigma) and a Colossus-style counter (Lorenz) break them. Classical: transpositions Myszkowski, double columnar, route, scytale and grille; substitutions checkerboard, Chaocipher, Solitaire, homophonic, running key and book cipher; tap code, keyboard shift and multi-tap. FL over two private TypeScript primitives.",
+      "Encrypt and decrypt with Enigma, SIGABA, Lorenz, Hagelin M-209, Fialka and a Typex-style machine, or with hand ciphers such as Solitaire and tap code. Help break Enigma and Lorenz messages with a Bombe or a Colossus-style counter. With the default settings, Enigma turns HELLOWORLD into ILBDAAMTAZ. For history and puzzles, not for real secrets; the Typex rotors are made up.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -505,10 +502,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "national-crypto",
     name: "National cryptography",
-    summary:
-      "GOST 28147-89, GOST R 34.10-2012, SM2 and SM4: the national ciphers and signatures of Russia and China.",
+    summary: "Russian and Chinese standard encryption: GOST, SM2 and SM4.",
     description:
-      "Ciphers, a MAC, a signature and public-key encryption from national standards: GOST 28147-89 (five modes, the S-box sets of RFC 4357, CryptoPro key meshing, key wrap and unwrap), its MAC (IMIT) with a length of 8 to 64 bits, GOST R 34.10-2012 signatures (RFC 7091) with Streebog, SM2 public-key encryption (GB/T 32918.4) and SM4 (GB/T 32907-2016). Written in FL over a few private TypeScript primitives for the block functions and the elliptic-curve arithmetic. The hash words gost, streebog and sm3 stay in the core, which the pack uses.",
+      "Encrypt and decrypt with the Russian GOST 28147-89 and Chinese SM4 ciphers, or encrypt to a public key with SM2. Sign and verify with GOST R 34.10-2012. Useful for data from systems that follow these standards, and for study. GOST 28147-89 is an old design with small blocks, so do not choose it for new work. Never share a link that holds a real key.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -612,9 +608,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "relix",
     name: "Relix",
-    summary: "Build and run relational queries on your tables.",
+    summary: "Build and run queries on your tables.",
     description:
-      "Relational algebra on tables: build queries as pipeline steps and run them in the browser.",
+      "Filter, join, group and sort tables one step at a time, for example to total the paid orders of each customer and list the top three. Load tables as CSV, TSV or JSON. Everything runs in your browser, and your tables are not sent anywhere. Queries use Relix, a language based on relational algebra.",
     homepage: "https://relix.darkcollective.com",
     logo: () => import("@forge/pack-relix/logo.webp?url").then((m) => m.default as string),
     version: "0.1.0",
@@ -715,10 +711,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "stego",
     name: "Steganography",
-    summary:
-      "Steganography: zero-width and variation-selector text, SNOW trailing whitespace, and bit planes of raw buffers.",
+    summary: "Hide messages in ordinary text or raw data, and find them again.",
     description:
-      "Hide a secret in a cover and find it again. Zero-width Unicode characters and variation selectors in text, compatible with the Unicode Steganography tool of 330k (zerowidth). SNOW plain mode: data in trailing whitespace at the end of lines, with no compression or encryption (snow). Bit-plane extract and embed on raw buffers, with zsteg-style options (bitplane). Written in FL only: no kinds, no viewers, no primitives, no libraries.",
+      "Hide a secret in invisible characters, behind an emoji, in spaces at line ends or in the low bits of raw data such as pixel values, and read it back. Check a suspicious text for hidden characters. Raw data means plain bytes, not a compressed picture file such as PNG. Hiding is not encrypting: anyone who finds the message can read it.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -786,10 +781,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "unicode-data",
     name: "Unicode data",
-    summary:
-      "A code-point inspector, and confusable and mixed-script detection, with the data of Unicode 16.0.0.",
+    summary: "Identify Unicode characters and spot look-alike letters.",
     description:
-      "Inspect text by code point (codepoint:inspect: the character, its name, category, script, UTF-8 and UTF-16, as a table), find the name of a character (codepoint:name) and the character of a name (codepoint:lookup), or of a whole text, a line each (codepoint:names, codepoint:from-names). Find look-alike characters and mixed-script words as UTS #39 defines them (confusable:skeleton, confusable:confusable?, confusable:detect, confusable:mixed-script). The data (Unicode 16.0.0) are held in the pack, so the answer does not depend on the browser. Written in FL with one small TS helper.",
+      "See each character of a text with its name, code and bytes, or find a character by name: SNOWMAN gives ☃. Spot look-alike tricks, such as a Cyrillic letter inside the word paypal, and words that mix alphabets. It uses Unicode 16.0, so newer characters are unknown, and not every similar-looking pair is on the standard list.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",

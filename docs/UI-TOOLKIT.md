@@ -727,7 +727,7 @@ interface PacksState {
  ------------------------------------------------------------------------
  It uses 7 steps from the Relix pack: Select, Theta join, Group, Sort and 3 more.
 
- Relix: Build and run relational queries on your tables.
+ Relix: Build and run queries on your tables.
  No extra capabilities.
 
  The Relix pack is part of Forge. It loads from this site and cannot reach
