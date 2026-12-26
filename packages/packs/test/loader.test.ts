@@ -413,3 +413,111 @@ describe("createPackLoader: conversions", () => {
     expect((await loader.loadBundle("all", [])).conversions).toEqual([]);
   });
 });
+
+describe("createPackLoader: worker entries are imported at once", () => {
+  const ids = ["pa", "pb", "pc"];
+  const turn = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+
+  interface Gate {
+    ok(): void;
+    fail(e: Error): void;
+  }
+
+  /** `pa`, `pb` (requires `pa`) and `pc`, each with one kind; every `load` waits for its gate. */
+  function gated(prefix: string): {
+    readonly packs: Record<string, WorkerPackEntry>;
+    readonly gates: Record<string, Gate>;
+    readonly called: string[];
+    readonly registrations: string[];
+  } {
+    const gates: Record<string, Gate> = {};
+    const called: string[] = [];
+    const registrations: string[] = [];
+    const packs = Object.fromEntries(
+      ids.map((id) => {
+        const kind = `${prefix}-${id}`;
+        const inner = fixture({ kinds: [kind] });
+        const entry: WorkerPackEntry = {
+          ...inner,
+          requires: id === "pb" ? ["pa"] : [],
+          load: async () => {
+            called.push(id);
+            await new Promise<void>((ok, fail) => {
+              gates[id] = { ok, fail };
+            });
+            const { default: pack } = (await inner.load()) as { default: WorkerPack };
+            return {
+              ...pack,
+              registerKinds(register: (k: ExtKind<unknown>) => void): void {
+                registrations.push(id);
+                pack.registerKinds(register);
+              },
+            };
+          },
+        };
+        return [id, entry] as const;
+      }),
+    );
+    return { packs, gates, called, registrations };
+  }
+
+  test("every entry is asked for before any has to resolve, and concurrent calls share them", async () => {
+    const { packs, gates, called } = gated("once");
+    const loader = createPackLoader({ core, packs });
+    const first = loader.loadBundle("all", ids);
+    const second = loader.loadBundle("all", ids);
+    await turn();
+    expect(called).toEqual(ids);
+    for (const id of ids) gates[id]?.ok();
+    await expect(first).resolves.toMatchObject({ packs: ids });
+    await expect(second).resolves.toMatchObject({ packs: ids });
+    expect(called).toEqual(ids);
+  });
+
+  test("kinds are registered in dependency order, whatever resolves first", async () => {
+    const { packs, gates, registrations } = gated("order");
+    const bundle = createPackLoader({ core, packs }).loadBundle("all", ids);
+    await turn();
+    for (const id of [...ids].reverse()) {
+      expect(registrations).toEqual([]);
+      gates[id]?.ok();
+      await turn();
+    }
+    await bundle;
+    expect(registrations).toEqual(ids);
+  });
+
+  test("the failure reported is the first in order, and a retry works", async () => {
+    const { packs, gates, called } = gated("retry");
+    const loader = createPackLoader({ core, packs });
+    const failed = refusal(loader.loadBundle("all", ids));
+    await turn();
+    gates["pc"]?.fail(new Error("pc failed"));
+    await turn();
+    gates["pb"]?.fail(new Error("pb failed"));
+    await turn();
+    gates["pa"]?.ok();
+    expect((await failed).detail).toEqual({ pack: "pb", message: "pb failed" });
+
+    called.length = 0;
+    const again = loader.loadBundle("all", ids);
+    await turn();
+    expect(called).toEqual(["pb", "pc"]);
+    gates["pb"]?.ok();
+    gates["pc"]?.ok();
+    await expect(again).resolves.toMatchObject({ packs: ids });
+  });
+
+  test("a failed dependency leaves the kinds of its dependants unregistered", async () => {
+    const { packs, gates, registrations } = gated("dep");
+    const failed = refusal(createPackLoader({ core, packs }).loadBundle("all", ids));
+    await turn();
+    gates["pc"]?.ok();
+    gates["pb"]?.ok();
+    await turn();
+    gates["pa"]?.fail(new Error("pa failed"));
+    expect((await failed).detail).toEqual({ pack: "pa", message: "pa failed" });
+    expect(registrations).toEqual([]);
+    for (const id of ids) expect(getExtKind(`dep-${id}`)).toBeUndefined();
+  });
+});

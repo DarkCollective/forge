@@ -317,3 +317,72 @@ describe("assembleRuntime", () => {
     }
   });
 });
+
+describe("createBundleLoader: modules are imported at once", () => {
+  const names = ["a", "b", "c"];
+
+  function deferred(): {
+    readonly provider: VocabSourceProvider;
+    readonly called: string[];
+    readonly settle: Record<string, { ok(m: PrimitiveModule): void; fail(e: Error): void }>;
+  } {
+    const called: string[] = [];
+    const settle: Record<string, { ok(m: PrimitiveModule): void; fail(e: Error): void }> = {};
+    const loaders = Object.fromEntries(
+      names.map((v) => [
+        v,
+        () => {
+          called.push(v);
+          return new Promise<PrimitiveModule>((ok, fail) => {
+            settle[v] = { ok, fail };
+          });
+        },
+      ]),
+    );
+    return {
+      provider: { fthFiles: () => Promise.resolve([]), primitiveLoaders: () => loaders },
+      called,
+      settle,
+    };
+  }
+  const turn = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+  const module = (vocab: string): PrimitiveModule => ({ primitives: [prim(vocab, "x")] });
+
+  test("every loader is called before any has to resolve", async () => {
+    const { provider, called, settle } = deferred();
+    const bundle = createBundleLoader(provider)("all");
+    await turn();
+    expect(called).toEqual(names);
+    for (const v of names) settle[v]?.ok(module(v));
+    await expect(bundle).resolves.toMatchObject({ vocabs: names });
+  });
+
+  test("the primitives are in vocabulary order, whatever resolves first", async () => {
+    const { provider, settle } = deferred();
+    const bundle = createBundleLoader(provider)("all");
+    await turn();
+    for (const v of [...names].reverse()) {
+      settle[v]?.ok(module(v));
+      await turn();
+    }
+    expect((await bundle).primitives.map((p) => p.vocab)).toEqual(names);
+  });
+
+  test("the failure reported is the first in vocabulary order, and a retry works", async () => {
+    const { provider, settle } = deferred();
+    const load = createBundleLoader(provider);
+    const bundle = load("all");
+    const refused = expect(bundle).rejects.toThrow("b failed");
+    await turn();
+    settle["c"]?.fail(new Error("c failed"));
+    await turn();
+    settle["b"]?.fail(new Error("b failed"));
+    await turn();
+    settle["a"]?.ok(module("a"));
+    await refused;
+    const again = load("all");
+    await turn();
+    for (const v of names) settle[v]?.ok(module(v));
+    await expect(again).resolves.toMatchObject({ vocabs: names });
+  });
+});
