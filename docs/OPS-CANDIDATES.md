@@ -157,7 +157,7 @@ Decided 2026-12-10 (PACKS PQ16): the source of the extra packs lives in the sepa
 
 ## Math (built)
 
-The maths platform of [MATH.md](MATH.md) is built. Its topic packs are FL only, live in `DarkCollective/forge-packs` and are on channel `internal`, so the public site does not show them. They stand on the kernel packs `math`, `qty` and `symbolic`, in this repository (13, 7 and 10 ops). What each pack refuses, and its limits, is in MATH.md §8.1.
+The maths platform of [MATH.md](MATH.md) is built. Its topic packs are FL only, live in `DarkCollective/forge-packs` and are on channel `stable` since 2026-12-25: the public site carries them, off by default. They stand on the kernel packs `math`, `qty` and `symbolic`, in this repository (13, 7 and 10 ops). What each pack refuses, and its limits, is in MATH.md §8.1.
 
 | Pack | Purpose | Ops |
 |---|---|---|

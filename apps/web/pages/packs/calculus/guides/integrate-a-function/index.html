@@ -1,0 +1,314 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I integrate a function, and check the answer? | Forge guides</title>
+    <meta
+      name="description"
+      content="Find an antiderivative, differentiate it to check it, and fall back to numbers when there is no formula."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/calculus/guides/integrate-a-function/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="How do I integrate a function, and check the answer? | Forge guides"
+    />
+    <meta
+      property="og:description"
+      content="Find an antiderivative, differentiate it to check it, and fall back to numbers when there is no formula."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/calculus/guides/integrate-a-function/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How do I integrate a function, and check the answer? | Forge guides"
+    />
+    <meta
+      name="twitter:description"
+      content="Find an antiderivative, differentiate it to check it, and fall back to numbers when there is no formula."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/calculus/">Calculus</a>
+      </p>
+      <h1>How do I integrate a function, and check the answer?</h1>
+      <p class="lead">
+        Find an antiderivative, differentiate it to check it, and fall back to numbers when there is
+        no formula.
+      </p>
+      <p class="tags"><span class="tag">Calculus pack</span></p>
+      <p>
+        Uses the Calculus pack, which Forge asks to turn on when you open a link. Everything runs in
+        your browser.
+      </p>
+      <p>
+        Some integrals have a formula and some do not. This guide asks for a formula first, shows
+        how to check it, and then computes a number for a function that has none. You can use it to
+        check homework, or a formula that you found in a book.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">Is there a formula for the integral?</a></li>
+        <li><a href="#stage-2">Does the derivative give the integrand back?</a></li>
+        <li><a href="#stage-3">What is the value when there is no formula?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: Is there a formula for the integral?</h2>
+        <p>
+          The input is the function to integrate, with x as the variable. The answer wanted is an
+          antiderivative: a function whose derivative is the input. The constant of integration is
+          not written.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>calculus:antiderivative</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calculus/antiderivative/"><code>calculus:antiderivative</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDoMgEAXQu_y1C0SFDldpuhiYoZIaNaJujHc3fYt3IS_bVxHaBnXXtSK8L_zKLAhYVjT_AhJP6ZiOGnjei-hWTt7LqWgwch0RENPQOWVPNrKI5pStpZ5sjs6LeMcme6eGyNjYdiYlMfElgyeStmc74P7cDw&amp;i=0eCpjb3MoeCk&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The integrand</figcaption>
+          <pre class="code">x*cos(x)</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: an antiderivative</figcaption>
+          <pre class="code">cos(x)+x*sin(x)</pre>
+        </figure>
+        <p>
+          The answer is <code>cos(x)+x*sin(x)</code>. The operation has already differentiated it
+          and compared the result with the input, so it does not hand back a formula that fails that
+          check.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If you got a formula, you can differentiate it yourself, as the next stage does. If you
+          got an error instead, there is no formula that the operation can find, and you can still
+          get a number.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">A formula comes back and you want to check it</a> (stage 2: Does the
+            derivative give the integrand back?)
+          </li>
+          <li>
+            <a href="#stage-3">The result is an error saying that no closed form was found</a>
+            (stage 3: What is the value when there is no formula?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: Does the derivative give the integrand back?</h2>
+        <p>
+          Here the formula from the last stage is the input, and it is differentiated. The answer
+          should be the function that you started with.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>calculus:derivative</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calculus/derivative/"><code>calculus:derivative</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRLDoMgFAXQvdwxA0CBB1tpOnj8KqmpRtSJce-mZ3Au1GX7FAQl0PeydoTXhW_7ZQQsK8S_gMRzOuajh1y2dvLezgKBifuEAFnlwFXZ7EmxJ_LOWKdpjEYZMlrJovOYrLbOSCY7UNQUfXJmTEyxKtzv-wE&amp;i=0Y29zKHgpK3gqc2luKHgp&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The formula from the last stage, pasted in</figcaption>
+          <pre class="code">cos(x)+x*sin(x)</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the derivative</figcaption>
+          <pre class="code">x*cos(x)</pre>
+        </figure>
+        <p>
+          The two sine terms cancel, and what is left is <code>x*cos(x)</code>, the function of the
+          first stage.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The formula is right. To get the area between two limits, give the first function to the
+          definite integral operation. It also refuses a function that it cannot show to be
+          continuous between the limits.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">Your function has no formula for its integral</a> (stage 3: What is
+            the value when there is no formula?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What is the value when there is no formula?</h2>
+        <p>
+          The bell curve <code>exp(-x^2)</code> has no antiderivative made of the usual functions,
+          so the first stage would fail on it. The numeric integral instead evaluates the function
+          at many points between the limits. The limits here are from 0 to 1.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>calculus:numeric-integral</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calculus/numeric-integral/"><code>calculus:numeric-integral</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcQ7DoMwEAXAu7yaSNgs_l0lorDXa0AhgDBUiLtHmWJulO0YBUE1qKfsFeF94zOvGQHbjuZfAMeFr-WqYb2-csz8mtdTxiMuaDDFOiHAiY3aKda-z0Rd1ClJ6cgoSoUUi1HZGNt7UtlpLq7NPuXeG24psjUWz_D8AA&amp;i=0ZXhwKC14XjIp&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A function with no elementary antiderivative</figcaption>
+          <pre class="code">exp(-x^2)</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the value and its error estimate</figcaption>
+          <pre class="code">
+0.746824132812427
+7.887024366937112e-13</pre>
+        </figure>
+        <p>
+          The first line is the value of the integral. The second line is an estimate of the error.
+          It is tiny, so nearly all the digits of the value can be trusted.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The error is an estimate and not a guarantee. A very narrow spike can fall between the
+          points that were tried, so look at the shape of the function before you trust a number for
+          it.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

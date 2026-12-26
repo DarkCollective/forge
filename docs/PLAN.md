@@ -697,6 +697,10 @@ Decided 2026-12-24:
 
 31. **Gate M7: the math platform is accepted** ([MATH.md](MATH.md) §12, Gate M7, and §14). Gate M7 is passed. MD12, MD16, MD17 and MD18 are decided as built. MD12: there is no FL-level mode setting; options come from the pipeline or the UI, and FL can read but not set them. MD16: the `ExtKind.verbs` table and `ctx.verb`; no math word is added to the language. MD17: no MathML and no plot viewer (M6.5 is not built); expressions are drawn as text. MD18: the three options `math.mode`, `math.angle` and `math.complex`, and no others.
 
+Decided 2026-12-25:
+
+32. **The 11 math packs go public** ([MATH.md](MATH.md) §8, [PACKS.md](PACKS.md) §1.4). The kernel packs `math`, `qty` and `symbolic` and the topic packs `calculus`, `solving`, `statistics`, `finance`, `numtheory`, `fields`, `constants` and `eqlib` are on channel `stable`, all off by default.
+
 ## 10. Hosting and deployment
 
 Forge is a fully static site (`apps/web/dist`), hosted the same way as the Relix site, whose setup is in `relix/infra`.

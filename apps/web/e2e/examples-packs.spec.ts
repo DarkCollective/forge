@@ -21,6 +21,7 @@ import { examplePath } from "../src/pages/examples-page";
 import { showCell } from "../src/io/table-model";
 import { audit } from "./audit";
 import { cards, expect, openApp, outputText, test } from "./fixtures";
+import { turnOnLabel } from "./offer-label";
 
 // The Examples pages (UI.md sections 8.3 and 8.4), in the project `packs`: the pages are static, but the link of an example
 // opens a recipe that may need packs, so the whole path is followed for every example directory, core and pack (there is no
@@ -60,7 +61,7 @@ async function openExample(page: Page, ex: ExampleFiles, packOn = false): Promis
   if (needsPack(ex) && !packOn) {
     // The offer names exactly the packs the pipeline needs.
     for (const name of packsNeeded(ex)) await expect(offer).toContainText(name);
-    await offer.getByRole("button", { name: "Turn on and open" }).click();
+    await offer.getByRole("button", { name: turnOnLabel(ex.recipe), exact: true }).click();
   }
   await expect(cards(page)).toHaveCount(countSteps(ex.recipe));
   // An example that needs no pack is never offered one, and a pack that is on is not offered again.

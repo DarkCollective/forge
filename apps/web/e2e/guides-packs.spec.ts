@@ -21,6 +21,7 @@ import type { GuideFiles, StageFiles } from "../src/pages/guides-fs";
 import { showCell } from "../src/io/table-model";
 import { audit } from "./audit";
 import { cards, expect, openApp, outputText, test } from "./fixtures";
+import { turnOnLabel } from "./offer-label";
 
 // The guide pages (UI.md section 8.4), in the project `packs`: there is no list of guides here, they come from the packs of
 // the checkout (content-fs.ts), so adding a guide adds its tests, and a checkout with no guides has none. Each guide page is
@@ -124,7 +125,7 @@ test.describe("the guide pages", () => {
           if (needs.length > 0) {
             // The offer names exactly the packs of the pipeline.
             for (const id of needs) await expect(offer).toContainText(nameOf(id));
-            await offer.getByRole("button", { name: "Turn on and open" }).click();
+            await offer.getByRole("button", { name: turnOnLabel(s.recipe), exact: true }).click();
           }
           await expect(cards(page)).toHaveCount(countSteps(s.recipe));
           // A stage that needs no pack is never offered one, and a pack that is on is not offered again.

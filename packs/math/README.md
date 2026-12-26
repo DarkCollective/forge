@@ -1,8 +1,8 @@
 # math pack
 
 Exact fractions (`rat`), complex numbers (`cplx`) and matrices (`matrix`) for Forge, with generic arithmetic and
-elementary functions on them. Specification: `docs/MATH.md` in the Forge repository. The pack is internal until the
-owner ships it; every option and word below is read from `manifest.json` and `vocab/`.
+elementary functions on them. Specification: `docs/MATH.md` in the Forge repository. The pack is on channel `stable`, off by
+default; every option and word below is read from `manifest.json` and `vocab/`.
 
 ## `cplx`: complex numbers
 

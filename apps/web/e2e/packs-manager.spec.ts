@@ -15,12 +15,12 @@
  */
 import type { Page } from "@playwright/test";
 import { audit } from "./audit";
-import { test, expect, openApp } from "./fixtures";
+import { addOpByKeyboard, cards, expect, expectOutput, input, openApp, test } from "./fixtures";
 
-// The pack manager (PACKS.md section 7.2; UI-TOOLKIT.md section 6.2). The production build has one pack, Relix (stable,
-// off by default; the demo is internal), so the manager's own rows are mostly tested in unit tests; here the dialog is
-// opened in the real app under the production headers, once with nothing in the store and once with a record of a
-// pack this build does not have.
+// The pack manager (PACKS.md section 7.2; UI-TOOLKIT.md section 6.2). The production build has the stable packs, all off
+// by default (the demo is internal). The manager's own rows are mostly tested in unit tests; here the dialog is opened in
+// the real app under the production headers: with nothing in the store, with a maths pack turned on by hand, and with a
+// record of a pack this build does not have.
 
 const THEMES = [
   ["Light", "light"],
@@ -99,6 +99,44 @@ test("the manager opens from the More menu and lists the stable pack, off", asyn
   await expect(dialog.getByRole("switch")).toHaveCount(listed);
   await page.keyboard.press("Escape");
   await expect(page.locator("forge-packs-dialog dialog[open]")).toHaveCount(0);
+});
+
+const MATH_PACKS = [
+  "math",
+  "qty",
+  "symbolic",
+  "calculus",
+  "solving",
+  "statistics",
+  "finance",
+  "numtheory",
+  "fields",
+  "constants",
+  "eqlib",
+];
+
+test("the public build lists the eleven math packs, off, and one turned on by hand runs", async ({
+  page,
+}) => {
+  await openApp(page);
+  await openPacks(page);
+  const dialog = page.locator("forge-packs-dialog");
+  for (const id of MATH_PACKS) {
+    const row = dialog.locator(`li[data-pack="${id}"]`);
+    await expect(row).toHaveAttribute("data-status", "off");
+    await expect(row.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  }
+  await dialog.locator("button[data-switch=math]").click();
+  const confirm = dialog.locator("button[data-confirm]");
+  if (await confirm.isVisible()) await confirm.click();
+  await expect(dialog.locator("li[data-pack=math]")).toHaveAttribute("data-status", "on");
+  await page.keyboard.press("Escape");
+  await expect(dialog.locator("dialog[open]")).toHaveCount(0);
+
+  await addOpByKeyboard(page, "calc:fraction");
+  await expect(cards(page)).toHaveAttribute("aria-label", /fraction/);
+  await input(page).fill("6/4");
+  await expectOutput(page, "3/2");
 });
 
 test("every row has the link to its pack page, in a new tab, in the tab order", async ({

@@ -95,8 +95,8 @@ describe("the manifest (PACKS.md section 2.4)", () => {
     expect(result).toEqual({ ok: true, manifest: expect.anything(), problems: [] });
   });
 
-  test("the pack is internal until the owner ships it, asks for no capability, requires math", () => {
-    expect(manifestJson.channel).toBe("internal");
+  test("the pack is stable, asks for no capability, requires math", () => {
+    expect(manifestJson.channel).toBe("stable");
     expect(manifestJson.capabilities.effects).toEqual([]);
     expect(manifestJson.requires.packs).toEqual(["math"]);
   });

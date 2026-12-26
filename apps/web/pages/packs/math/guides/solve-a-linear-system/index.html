@@ -1,0 +1,355 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do I solve a small system of equations exactly? | Forge guides</title>
+    <meta
+      name="description"
+      content="Write two equations as a matrix, solve them with fractions, turn the fractions into decimals when you need them, and check the answer."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/math/guides/solve-a-linear-system/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="How do I solve a small system of equations exactly? | Forge guides"
+    />
+    <meta
+      property="og:description"
+      content="Write two equations as a matrix, solve them with fractions, turn the fractions into decimals when you need them, and check the answer."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/math/guides/solve-a-linear-system/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How do I solve a small system of equations exactly? | Forge guides"
+    />
+    <meta
+      name="twitter:description"
+      content="Write two equations as a matrix, solve them with fractions, turn the fractions into decimals when you need them, and check the answer."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs"><a href="/packs/">All packs</a> / <a href="/packs/math/">Math</a></p>
+      <h1>How do I solve a small system of equations exactly?</h1>
+      <p class="lead">
+        Write two equations as a matrix, solve them with fractions, turn the fractions into decimals
+        when you need them, and check the answer.
+      </p>
+      <p class="tags"><span class="tag">Math pack</span></p>
+      <p>
+        Uses the Math pack, which Forge asks to turn on when you open a link. Everything runs in
+        your browser.
+      </p>
+      <p>
+        Here are two equations with two unknowns: <code>2x + y = 4</code> and
+        <code>x + 2y = 3</code>. This guide finds x and y as exact fractions, shows how they differ
+        from decimals, and checks them.
+      </p>
+      <p>
+        The numbers go in as a matrix, which is a table of numbers. Each inner pair of brackets is
+        one row:
+        <code>[[2, 1], [1, 2]]</code> holds the numbers in front of x and y, one row for each
+        equation. The right-hand sides go in a list of their own, <code>[4, 3]</code>.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What are x and y?</a></li>
+        <li><a href="#stage-2">What are these fractions as decimals?</a></li>
+        <li><a href="#stage-3">What happens if I type decimals?</a></li>
+        <li><a href="#stage-4">Does the answer fit the equations?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What are x and y?</h2>
+        What are x and y?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>calc:solve</code> with <code>b</code> = <code>[4, 3]</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calc/solve/"><code>calc:solve</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRNDoMgEAbQqzTfmoXACDhXMS6Gv9rUViNNN8S7N32L11H3817AWqF9ytHAc8fz8c5g7AfUP0aSLXHbt2-BwiGnvBq4I4Ixk7rZBZfCKm0FI-tcvchgQjLF0CghGj266ImCtZQpF-dskjpMg8nT6HXWtZL2ploXKeBarh8&amp;i=0W1syLCAxXSwgWzEsIDJdXQo&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The numbers in front of x and y</figcaption>
+          <pre class="code">[[2, 1], [1, 2]]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: x, then y</figcaption>
+          <pre class="code">[5/3 2/3]</pre>
+        </figure>
+        <p>
+          The result lists the unknowns in the order of the columns: first x, then y. So x is
+          <code>5/3</code> and y is <code>2/3</code>.
+        </p>
+        <p>
+          These are exact. <code>5/3</code> means five divided by three, and nothing has been
+          rounded. Whole numbers and fractions that you type stay exact.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Keep the fractions if you will calculate with them again. If you want to measure or
+          compare, turn them into decimals, as the next stage does.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-2">stage 2: What are these fractions as decimals?</a>.
+        </p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What are these fractions as decimals?</h2>
+        What are these fractions as decimals?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>calc:approximate</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calc/approximate/"><code>calc:approximate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcQ9DsIwDAbQu3xzBwcrcZWrIIZgO7TiJ1HTAanq3RFveAdq2x6OHCaM3ftAvh54rh9DRuuY_mVoeWkuvW_tu77L7piwlLEgw4kpMUkKlSKZzEH5YqyukcSMmWZOYY5VWIqL3DXUmDiaKbmT4rydPw&amp;i=0WzUvMyAyLzNdCg&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The answer from the last stage</figcaption>
+          <pre class="code">[5/3 2/3]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the same two numbers as decimals</figcaption>
+          <pre class="code">[1.6666666666666667 0.6666666666666666]</pre>
+        </figure>
+        <p>
+          Each fraction is now a decimal. The digits of five thirds go on for ever, so a decimal has
+          to stop somewhere. The last digit shown is rounded. The decimal is close to the fraction,
+          but not equal to it.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Make decimals at the end, when the exact work is done. The next stage shows what happens
+          when decimals go in at the start.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: What happens if I type decimals?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What happens if I type decimals?</h2>
+        What happens if I type decimals?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>calc:solve</code> with <code>b</code> = <code>[0.4, 0.3]</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calc/solve/"><code>calc:solve</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcTLDoIwEAXQXzF33ZA-hhbmVwiL6UuMKIQaN4R_N57FOVG3417ARqF9yt7A04nn453B2Haof4wka-K2rd8ChV0OeTXwiQjGpDtSN925GZfCIm0BI5tcg4i2Q7LFUi9DtKb3MRANzlGmXLx3Saoetc1jH0w2tZIJtjofacA1Xz8&amp;i=1i4420DPSUTDQM4zVUYg20DMEsY1iY7kA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The same equations, with every number divided by ten</figcaption>
+          <pre class="code">[[0.2, 0.1], [0.1, 0.2]]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: x and y, worked out with decimals</figcaption>
+          <pre class="code">[1.6666666666666672 0.6666666666666662]</pre>
+        </figure>
+        <p>
+          These are the same equations, so x and y have not changed. But the last digits differ from
+          the ones in the last stage. A number typed with a decimal point is treated as approximate,
+          and small rounding errors build up while the equations are solved.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          For an exact answer, type fractions, such as <code>1/5</code> for one fifth. Use decimals
+          when your numbers are measurements that are not exact anyway.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-4">stage 4: Does the answer fit the equations?</a>.
+        </p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: Does the answer fit the equations?</h2>
+        Does the answer fit the equations?
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>calc:multiply</code> with <code>b</code> = <code>[5/3 2/3]</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calc/multiply/"><code>calc:multiply</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRNDoIwEAbQq5hv3QTKtLXOVQiLoT9CBGkoLgzh7sa3eCfytj8TWCvUI5UK7k-85ncEYytQ_xhBlsDrZznmsnyhUGSXtYJPjGD0tqFb19CAS2GSOoEhOlhH0cQx2GRM9lZn0jpJkDxqT4Fs66LRnfUP5wy5zkiKdwmeXEs-4xquHw&amp;i=0W1syLCAxXSwgWzEsIDJdXQo&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The numbers in front of x and y</figcaption>
+          <pre class="code">[[2, 1], [1, 2]]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the left-hand sides with x and y put in</figcaption>
+          <pre class="code">[4 3]</pre>
+        </figure>
+        <p>
+          Multiplying the matrix by the answer works out both left-hand sides. They come to 4 and 3,
+          which are the right-hand sides, so the answer is correct.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Not every system has one answer. Go back to the first stage, open it, and change the input
+          to
+          <code>[[1, 2], [2, 4]]</code> and the setting <code>b</code> to <code>[3, 7]</code>. The
+          second row is twice the first, but 7 is not twice 3, so the equations contradict each
+          other. You get the error <code>E_RANGE</code> with the message
+          <code>solve: the system has no solution (inconsistent)</code>.
+        </p>
+        <p>
+          With <code>[3, 6]</code> instead, the two equations say the same thing, so there are many
+          answers. The message is then <code>solve: the 2x2 matrix is singular</code>. Singular
+          means that the matrix alone cannot settle every unknown.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

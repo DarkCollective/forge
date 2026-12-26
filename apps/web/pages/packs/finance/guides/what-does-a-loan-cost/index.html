@@ -1,0 +1,307 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What will this loan cost me? | Forge guides</title>
+    <meta
+      name="description"
+      content="Find the monthly payment of a loan, the total interest, and what a shorter term saves."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/finance/guides/what-does-a-loan-cost/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="What will this loan cost me? | Forge guides" />
+    <meta
+      property="og:description"
+      content="Find the monthly payment of a loan, the total interest, and what a shorter term saves."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/finance/guides/what-does-a-loan-cost/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="What will this loan cost me? | Forge guides" />
+    <meta
+      name="twitter:description"
+      content="Find the monthly payment of a loan, the total interest, and what a shorter term saves."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs"><a href="/packs/">All packs</a> / <a href="/packs/finance/">Finance</a></p>
+      <h1>What will this loan cost me?</h1>
+      <p class="lead">
+        Find the monthly payment of a loan, the total interest, and what a shorter term saves.
+      </p>
+      <p class="tags"><span class="tag">Finance pack</span></p>
+      <p>
+        Uses the Finance pack, which Forge asks to turn on when you open a link. Everything runs in
+        your browser.
+      </p>
+      <p>
+        You are borrowing 200000 at a yearly rate of 6%, repaid monthly. This guide finds the
+        payment, then what the loan costs in all, then what a shorter term changes. It is a
+        calculation aid, not financial advice: a lender may round payments and count days
+        differently.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What is the monthly payment?</a></li>
+        <li><a href="#stage-2">How much interest is paid in all?</a></li>
+        <li><a href="#stage-3">What does a shorter term change?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What is the monthly payment?</h2>
+        <p>
+          The input is the amount borrowed. The rate is given per period, so <code>6%/12</code> is
+          one month's share of the yearly 6%, and there are 360 monthly payments.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>finance:payment</code> with <code>rate</code> = <code>6%/12</code>,
+            <code>nper</code> = <code>360</code>, <code>places</code> = <code>2</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/finance/payment/"><code>finance:payment</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fck7DoMwEEXRvTwpnaUA_jJbiVJM7HFACcbCNBFi7xHNLc49kNftLaBeoe1SG-hx4DOXBMJaoa4Q8ly4RKHKv0XKDoXKGy8NdKBU2UDQrrv4y1EaCAMUNt4FBHe79wNOhYnbdK384iHnZEbO3tqYnIg2PvfGxWQdGxmCtyGGEEPymfXoRHttk_adM2OP83n-AQ&amp;i=1MzIAAS4A&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The amount borrowed</figcaption>
+          <pre class="code">200000</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The payment, negative because you pay it</figcaption>
+          <pre class="code">-1199.10</pre>
+        </figure>
+        <p>
+          The result is <code>-1199.10</code>. Money that you receive is positive and money that you
+          pay is negative, so the payment on borrowed money has a minus sign.
+        </p>
+        <h3>Decide</h3>
+        <p>If you can afford the payment, look at what it adds up to over the whole term.</p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">You want to know what the loan costs in interest</a> (stage 2: How
+            much interest is paid in all?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: How much interest is paid in all?</h2>
+        <p>
+          This step works through the loan month by month and adds it up. The payment and each
+          month's interest are rounded to 2 places.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>finance:amortisation-totals</code> with <code>rate</code> = <code>6%/12</code>,
+            <code>nper</code> = <code>360</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/finance/amortisation-totals/"><code>finance:amortisation-totals</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDsIgEAXQu_zEHUYpUxjnKsbFlFJtVGiAXdO7G9_i7VhKfSaINWg9bQ1y3_Fe8wxB2WD-CZY1a45J9FtqX5v2teRzL10_DQabVv02yI68pQqB81cYVO0JAn-62AGHwUvbC4JwY8c0XwcaF2dZQ7A0eQ6RFueTkosTJY7sRxqVp3kITmeOTi2xUkg4HscP&amp;i=1MzIAAS4A&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The same loan</figcaption>
+          <pre class="code">200000</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>Totals of the repayment schedule</figcaption>
+          <pre class="code">
+periods: 360
+payment: 1199.10
+last payment: 1200.14
+total paid: 431677.04
+total interest: 231677.04
+total principal: 200000.00</pre>
+        </figure>
+        <p>
+          The total interest is <code>231677.04</code>, more than the amount borrowed. The last
+          payment is <code>1200.14</code>, a little more than the others, because it takes up what
+          rounding left over and brings the balance to 0.
+        </p>
+        <h3>Decide</h3>
+        <p>A shorter term costs less interest in all, but more each month.</p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">You want to compare a term half as long</a> (stage 3: What does a
+            shorter term change?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: What does a shorter term change?</h2>
+        <p>The same loan over 180 months, which is half as long.</p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>finance:amortisation-totals</code> with <code>rate</code> = <code>6%/12</code>,
+            <code>nper</code> = <code>180</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/finance/amortisation-totals/"><code>finance:amortisation-totals</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDoIwEAXQu_zEXY2UDnScqxgXQylC1Ja03RHubnyLd2DJ5RUh1qC2uFfI48B7SzMEeYf5J1i2pClE0W8ubavatpyuLTf9VBjsWvRbIQfSHgsEljsYFG0RgvFysz1Og1XrCoG_s2Oau56GxVlW7y1NI_tAixujkgsTRQ48DjQoT3Pvnc4cnFpiJR9xPs8f&amp;i=1MzIAAS4A&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The same loan</figcaption>
+          <pre class="code">200000</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>Totals over 180 months</figcaption>
+          <pre class="code">
+periods: 180
+payment: 1687.71
+last payment: 1688.73
+total paid: 303788.82
+total interest: 103788.82
+total principal: 200000.00</pre>
+        </figure>
+        <p>
+          The payment is now <code>1687.71</code>, higher than for the longer term. The total
+          interest is <code>103788.82</code>, less than half of what the longer term costs.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Choose the term whose payment you can keep up. The pack can also list the split between
+          interest and principal for each month.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>
