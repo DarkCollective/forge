@@ -141,6 +141,8 @@ export function createPackLoader(options: PackLoaderOptions): PackLoader {
   const entryOf = (id: string): WorkerPackEntry => registry[id] as WorkerPackEntry;
   const loaded = new Map<string, Promise<WorkerPack>>();
   const loaders = new Map<string, LoadBundleFn>();
+  /** The worker entries being imported, or imported and not yet registered. */
+  const imports = new Map<string, Promise<unknown>>();
 
   /** Refuses unknown ids, an unclosed list and a clash in the registry; returns the ids, dependencies first. */
   function check(list: readonly string[]): string[] {
@@ -224,11 +226,26 @@ export function createPackLoader(options: PackLoaderOptions): PackLoader {
     return order.filter((id) => chosen.has(id));
   }
 
-  async function loadPack(id: string): Promise<WorkerPack> {
+  /** Starts the import of a pack's worker entry, or returns the one there is. A failed import is dropped. */
+  function importOnce(id: string): Promise<unknown> {
+    let p = imports.get(id);
+    if (p === undefined) {
+      const made = (async () => entryOf(id).load())();
+      p = made;
+      imports.set(id, made);
+      // This also handles a failure that nothing awaits, because an earlier pack failed first.
+      made.catch(() => {
+        if (imports.get(id) === made) imports.delete(id);
+      });
+    }
+    return p;
+  }
+
+  async function loadPack(id: string, imported: Promise<unknown>): Promise<WorkerPack> {
     const entry = entryOf(id);
     let pack: WorkerPack;
     try {
-      pack = workerPackOf(id, await entry.load());
+      pack = workerPackOf(id, await imported);
     } catch (e) {
       throw e instanceof PackInitError ? e : loadFailure(id, "failed to load", e);
     }
@@ -256,15 +273,19 @@ export function createPackLoader(options: PackLoaderOptions): PackLoader {
     return pack;
   }
 
-  function packOnce(id: string): Promise<WorkerPack> {
+  function packOnce(id: string, imported: Promise<unknown> | undefined): Promise<WorkerPack> {
     let p = loaded.get(id);
     if (p === undefined) {
-      const made = loadPack(id);
+      const made = loadPack(id, imported ?? importOnce(id));
       p = made;
       loaded.set(id, made);
-      made.catch(() => {
-        if (loaded.get(id) === made) loaded.delete(id);
-      });
+      made.then(
+        () => imports.delete(id),
+        () => {
+          imports.delete(id);
+          if (loaded.get(id) === made) loaded.delete(id);
+        },
+      );
     }
     return p;
   }
@@ -273,8 +294,11 @@ export function createPackLoader(options: PackLoaderOptions): PackLoader {
     async loadBundle(names, packs): Promise<PackBundle> {
       const order = check(packs);
       const chosen = choose(order, names);
+      // Every entry is imported at once (each is a network round trip). The kinds are registered one pack at a time,
+      // dependencies first, and nothing after a pack that fails.
+      const imported = chosen.map((id) => (loaded.has(id) ? undefined : importOnce(id)));
       const instances: WorkerPack[] = [];
-      for (const id of chosen) instances.push(await packOnce(id));
+      for (const [i, id] of chosen.entries()) instances.push(await packOnce(id, imported[i]));
 
       const key = [...chosen].sort().join(",");
       let load = loaders.get(key);

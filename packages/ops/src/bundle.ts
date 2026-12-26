@@ -104,11 +104,18 @@ export const createBundleLoader: CreateBundleLoaderFn = (provider) => {
     }
     const vocabs = [...wanted].sort(cpCompare);
     const available = provider.primitiveLoaders();
-    const primitives: PrimitiveDef[] = [];
-    for (const vocab of vocabs) {
+    // Every module is asked for at once (each import is a network round trip), and checked in vocabulary order.
+    const pending = vocabs.flatMap((vocab) => {
       const load = Object.hasOwn(available, vocab) ? available[vocab] : undefined;
-      if (load === undefined) continue;
-      const mod: PrimitiveModule = await load();
+      if (load === undefined) return [];
+      const module = (async () => load())();
+      // A failure is thrown by the `await` below, unless an earlier module's failure is thrown first.
+      module.catch(() => undefined);
+      return [{ vocab, module }];
+    });
+    const primitives: PrimitiveDef[] = [];
+    for (const { vocab, module } of pending) {
+      const mod: PrimitiveModule = await module;
       if (!Array.isArray(mod.primitives)) {
         throw new Error(`prims/${vocab}: the module does not export a 'primitives' array`);
       }
