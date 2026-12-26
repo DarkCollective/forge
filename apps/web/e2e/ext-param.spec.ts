@@ -82,6 +82,22 @@ async function openWithHelper(page: Page, completeLabel?: string): Promise<void>
 
 const form = (page: Page) => page.locator("forge-param-form");
 
+/**
+ * Holds the bake worker's script, so that no run can finish and there is no result until the returned function is
+ * called. The client gives a worker 20 s to start, so release it well within that.
+ */
+async function holdRuns(page: Page): Promise<() => void> {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/assets\/worker-[^/]*\.js/, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  return release;
+}
+
 test("a helper with its own words shows only the button that opens the completions", async ({
   page,
 }) => {
@@ -105,11 +121,21 @@ test("a helper with its own words shows only the button that opens the completio
 test("a helper without its own words completes columns, with the columns line and button", async ({
   page,
 }) => {
+  // The columns line says to run only while there is no result, so hold the first run back.
+  const release = await holdRuns(page);
   await openWithHelper(page);
-  await expect(form(page).getByRole("button", { name: "Columns", exact: true })).toBeVisible();
-  await expect(form(page).locator(".ext-columns")).toContainText("Columns");
+  const button = form(page).getByRole("button", { name: "Columns", exact: true });
+  const line = form(page).locator(".ext-columns");
+  await expect(button).toBeVisible();
+  await expect(line).toContainText("Run the pipeline to see the columns.");
   await expect(field(page)).toHaveAttribute("aria-describedby", /ext-columns-expr/);
   await audit(page, "ext field that completes columns");
+
+  // After a run the first step has no columns: the line goes, and nothing names it. The button stays.
+  release();
+  await expect(line).toHaveText("Columns");
+  await expect(field(page)).not.toHaveAttribute("aria-describedby", /ext-columns-expr/);
+  await expect(button).toBeVisible();
 });
 
 test("an ext parameter is a text field that keeps what is typed, with no check when the kind has no helper", async ({
@@ -135,9 +161,13 @@ test("the text of an ext parameter comes back from the share link", async ({ pag
   await addOpByKeyboard(page, "extparam");
   await page.keyboard.press("Alt+3");
   const text = "a & b = c # d";
+  const hash = () => page.evaluate(() => location.hash);
+  // The link is written after a pause: wait for the one with the step, then for the one that replaces it.
+  await expect.poll(async () => (await hash()).length).toBeGreaterThan(8);
+  const withoutText = await hash();
   await field(page).fill(text);
   await expect(field(page)).toHaveValue(text);
-  await expect.poll(() => page.evaluate(() => location.hash.length)).toBeGreaterThan(8);
+  await expect.poll(hash).not.toBe(withoutText);
   await page.reload();
   await expect(page.getByText(/\d+ operations/)).toBeVisible();
   await page.keyboard.press("Alt+3");

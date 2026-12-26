@@ -524,6 +524,8 @@ test.describe("Gate M6: maths together", () => {
     page,
   }) => {
     await openApp(page);
+    // the start-up run of the empty pipeline gives an empty output: wait for it, so that it cannot arrive later
+    await expect(outputText(page)).toHaveText("");
     // the math pack is off: the link is held, nothing is loaded or run, and Cancel leaves it so
     await openLink(page, [op("calc:fraction")], "6/4");
     const offer = page.locator("forge-pack-offer-dialog");
@@ -532,7 +534,8 @@ test.describe("Gate M6: maths together", () => {
     await offer.getByRole("button", { name: "Cancel" }).click();
     await expect(offer.locator("dialog[open]")).toHaveCount(0);
     await expect(cards(page)).toHaveCount(0);
-    await expect(outputText(page)).toHaveCount(0);
+    await expect(input(page)).toHaveValue("");
+    await expect(outputText(page)).toHaveText("");
 
     await packsOn(page, ["math"]);
     // Auto-run is on by default: a link runs without a further step (in the bake Worker, as untrusted)
