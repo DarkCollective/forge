@@ -60,6 +60,11 @@ export interface BakeController {
   start(): Promise<void>;
   /** Bake now (the Bake button), without waiting for the debounce. */
   bakeNow(): void;
+  /**
+   * A whole pipeline was just loaded (from a link, or by accepting the pack offer): the run that the load queued does not
+   * wait for the typing pause. It runs nothing that was not already queued, so nothing with auto-run off.
+   */
+  runLoaded(): void;
   step(): void;
   continue(): void;
   /** Cancel a pending, running or paused bake. */
@@ -226,6 +231,8 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
   let restStatus: AppState["bake"]["status"] = "idle";
   /** What the baker has loaded (PACKS.md section 4.4), or null when it has no runtime. It only grows until a reset. */
   let loaded: LoadedSet | null = null;
+  /** How many times an auto-run was queued. */
+  let queued = 0;
   let unsubs: (() => void)[] = [];
 
   const debouncer = createDebouncer(
@@ -473,7 +480,17 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
     if (store.get().catalogue.status !== "ready") return;
     const status = store.get().bake.status;
     if (status !== "queued") actions.setBake({ status: "queued" });
+    queued += 1;
     debouncer.schedule();
+  }
+
+  /** Resolves when the baker's reloads are over, those queued while waiting included. */
+  async function settled(): Promise<void> {
+    let seen: Promise<void>;
+    do {
+      seen = ready;
+      await seen;
+    } while (seen !== ready);
   }
 
   function onTriggerChange(now: Trigger, before: Trigger): void {
@@ -523,11 +540,20 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
         }),
       );
       await ready;
-      // The catalogue may already be there (or arrive later: the trigger fires then).
-      if (store.get().catalogue.status === "ready") schedule();
+      // The catalogue may already be there (or arrive later: the trigger fires then). A change that came in during the init
+      // has queued its own run, so there is no second one.
+      if (store.get().catalogue.status === "ready" && queued === 0) schedule();
     },
     bakeNow(): void {
       void run();
+    },
+    runLoaded(): void {
+      const mine = queued;
+      // After the reloads: one that started during the run would throw its result away.
+      void settled().then(() => {
+        // A later change keeps its pause.
+        if (mine === queued) debouncer.flush();
+      });
     },
     step(): void {
       if (store.get().bake.status === "paused") void baker?.step();

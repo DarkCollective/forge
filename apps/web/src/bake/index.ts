@@ -20,7 +20,7 @@ import { getOfferController } from "../packs/offer/service.js";
 import { getPacksManager, whenPacksStarted } from "../packs/service.js";
 import { createBakeController } from "./controller.js";
 import { shortcutAction } from "./format.js";
-import { setBakeController } from "./service.js";
+import { bakeController, setBakeController } from "./service.js";
 import { createUrlSync } from "./url-sync.js";
 import { createWebBaker } from "./web-baker.js";
 import "./forge-bake-controls.js";
@@ -56,6 +56,7 @@ export const feature: Feature = {
         present: (offer) => getOfferController().present(offer),
         dismiss: () => getOfferController().cancel(),
       },
+      onLoaded: () => bakeController()?.runLoaded(),
     });
     urlSync.start();
     const controller = createBakeController({

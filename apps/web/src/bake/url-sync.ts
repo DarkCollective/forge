@@ -59,6 +59,11 @@ export interface UrlSyncDeps {
     present(offer: { readonly recipe: Recipe; readonly open: () => void }): void;
     dismiss(): void;
   };
+  /**
+   * A link's pipeline was loaded straight from the link. Not called for a link that needs packs: the offer says when that
+   * pipeline was accepted.
+   */
+  readonly onLoaded?: () => void;
   readonly timers?: Timers;
   readonly debounceMs?: number;
 }
@@ -139,6 +144,7 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
       ...(result.inputName === undefined ? {} : { inputName: result.inputName }),
       ...(result.tabs === undefined ? {} : { tabs: result.tabs }),
     });
+    deps.onLoaded?.();
     const notice = describeWarnings(result.warnings);
     ui.set({ notice });
     actions.announce(
