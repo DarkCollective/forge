@@ -18,6 +18,7 @@
  * The application's one offer controller, made on first use. The dialog, the banner and the URL sync reach it here without
  * importing each other.
  */
+import { bakeController } from "../../bake/service.js";
 import { actions, store } from "../../state/app.js";
 import { PACKS } from "../registry.generated.js";
 import { getPacksManager } from "../service.js";
@@ -36,6 +37,7 @@ export function getOfferController(): OfferController {
     ui: offerUi,
     packs: PACKS,
     manager: getPacksManager,
+    loaded: () => bakeController()?.runLoaded(),
   });
   return current;
 }

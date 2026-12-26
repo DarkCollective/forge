@@ -61,6 +61,8 @@ export interface OfferDeps {
   /** The build's registry. */
   readonly packs: readonly OfferPack[];
   readonly manager: () => PacksManager | null;
+  /** A whole pipeline was accepted: its packs are on and it is in the editor. Not after Open without, nor for one op. */
+  readonly loaded?: () => void;
 }
 
 export interface OfferController {
@@ -110,6 +112,12 @@ export function createOfferController(deps: OfferDeps): OfferController {
     },
   );
 
+  /** Open with every needed pack on. An offer with `skip` adds one op to the open pipeline, which is an edit. */
+  function open(offer: PendingOffer): void {
+    offer.open();
+    if (offer.skip === undefined) deps.loaded?.();
+  }
+
   function show(offer: PendingOffer): void {
     ui.set({ pending: offer, busy: false, failed: false });
     actions.openDialog(DIALOG);
@@ -118,7 +126,7 @@ export function createOfferController(deps: OfferDeps): OfferController {
   function present(offer: PendingOffer): void {
     if (planFor(offer.recipe).items.length === 0) {
       // Nothing of the build is needed any more (the state moved on while the link was decoded). Nothing to ask.
-      offer.open();
+      open(offer);
       return;
     }
     show(offer);
@@ -161,7 +169,7 @@ export function createOfferController(deps: OfferDeps): OfferController {
       }
       clear();
       closeIfOpen();
-      offer.open();
+      open(offer);
     },
     openWithout() {
       const offer = ui.get().pending;
