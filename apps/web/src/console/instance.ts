@@ -17,6 +17,8 @@
 import { createConsoleClient } from "../fl/console-client.js";
 import { createWebConsoleTransport } from "../fl/web-worker.js";
 import { actions, store } from "../state/app.js";
+import { getServices } from "../persist/services.js";
+import { createStackStore } from "./stack-store.js";
 import { createConsoleController, type ConsoleController } from "./controller.js";
 
 let instance: ConsoleController | undefined;
@@ -28,7 +30,12 @@ export function getConsoleController(): ConsoleController {
       createTransport: createWebConsoleTransport,
       onRestart: (result) => holder.controller?.restarted(result),
     });
-    instance = holder.controller = createConsoleController({ client, store, actions });
+    instance = holder.controller = createConsoleController({
+      client,
+      store,
+      actions,
+      stackStore: createStackStore(async () => (await getServices()).db),
+    });
   }
   return instance;
 }

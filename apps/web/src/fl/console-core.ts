@@ -35,7 +35,8 @@ import {
 } from "@forge/ops";
 import type { BakerPackBundle, BakerPackLoader } from "@forge/worker";
 import type { ForgeRuntime } from "@forge/lang";
-import type { ClientMessage, RunError, UserUnit, WorkerMessage } from "./protocol.js";
+import type { ClientMessage, RunError, StackAction, UserUnit, WorkerMessage } from "./protocol.js";
+import { loadStack, panelOf, saveStack, taken, UNDO_DEPTH } from "./stack-values.js";
 
 /** Limits for console runs: bounded, and below the client's 10 s watchdog so a runaway loop is a plain error. */
 export const CONSOLE_LIMITS: Readonly<Partial<Limits>> = Object.freeze({
@@ -100,6 +101,10 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
   let userFailed = false;
   let runtime: ForgeRuntime | undefined;
   let stack: readonly Value[] = [];
+  /** The stacks before the last changes, oldest first. Only the stack: words and variables are not taken back. */
+  let past: (readonly Value[])[] = [];
+  /** What the last line that took something took. */
+  let lastArgs: readonly Value[] = [];
   let vars = new Map<string, Value>();
   let chain: Promise<void> = Promise.resolve();
 
@@ -160,6 +165,39 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     return shown.output.split("\n").filter((line) => line !== "");
   }
 
+  function clearSession(): void {
+    stack = [];
+    past = [];
+    lastArgs = [];
+    vars = new Map();
+  }
+
+  /** Replace the stack, so that undo can bring the old one back; a line that leaves it as it was is not a change. */
+  function change(next: readonly Value[]): void {
+    if (next.length === stack.length && next.every((v, i) => v === stack[i])) return;
+    past = [...past, stack].slice(-UNDO_DEPTH);
+    stack = next;
+  }
+
+  async function answer(
+    rt: ForgeRuntime,
+    id: number,
+    post: (m: WorkerMessage) => void,
+    r: { ok: boolean; output: string; error?: RunError },
+  ): Promise<void> {
+    post({
+      type: "result",
+      id,
+      ok: r.ok,
+      output: r.output,
+      stack: await renderStack(rt),
+      panel: panelOf(stack, past.length, lastArgs.length),
+      vocab: rt.currentVocab(),
+      vocabs: vocabsOf(rt),
+      ...(r.error === undefined ? {} : { error: r.error }),
+    });
+  }
+
   async function doInit(id: number, post: (m: WorkerMessage) => void): Promise<void> {
     const warnings: string[] = [];
     const warn = (m: string): void => void warnings.push(m);
@@ -179,8 +217,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       catalogue = buildCatalogue(rt, { bundleVocabs: b.vocabs, warn, ...internalOf(b) });
     }
     runtime = rt;
-    stack = [];
-    vars = new Map();
+    clearSession();
     post({
       type: "ready",
       id,
@@ -201,20 +238,13 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       post({ type: "fatal", message: "the console session is not initialised" });
       return;
     }
-    const answer = async (ok: boolean, output: string, error?: RunError): Promise<void> =>
-      post({
-        type: "result",
-        id,
-        ok,
-        output,
-        stack: await renderStack(rt),
-        vocab: rt.currentVocab(),
-        vocabs: vocabsOf(rt),
-        ...(error === undefined ? {} : { error }),
-      });
     if (optionsError !== undefined) {
       const message = `the line was not run: bad pipeline options (${optionsError})`;
-      return answer(false, "", { code: "E_PARAM_INVALID", message });
+      return answer(rt, id, post, {
+        ok: false,
+        output: "",
+        error: { code: "E_PARAM_INVALID", message },
+      });
     }
     const result = await rt.run(source, {
       stack,
@@ -222,20 +252,75 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       limits,
       ...(options === undefined ? {} : { options }),
     });
-    if (result.ok) stack = [...result.stack];
+    if (result.ok) {
+      const next = [...result.stack];
+      const args = taken(stack, next);
+      if (args.length > 0) lastArgs = args;
+      change(next);
+      return answer(rt, id, post, { ok: true, output: result.output });
+    }
+    const error = { code: result.error.code, message: formatErrorMessage(result.error) };
+    await answer(rt, id, post, { ok: false, output: result.output, error });
+  }
+
+  /** What went wrong with a panel action, or what to say about it ("" for nothing). */
+  function act(action: StackAction): { problem?: string; note?: string } {
+    if (action.op === "undo") {
+      const before = past.at(-1);
+      if (before === undefined) return { problem: "there is nothing to undo" };
+      past = past.slice(0, -1);
+      stack = before;
+      return {};
+    }
+    if (action.op === "last-args") {
+      if (lastArgs.length === 0) return { problem: "no line has taken anything yet" };
+      change([...stack, ...lastArgs]);
+      return {};
+    }
+    if (action.op === "restore") {
+      const saved = loadStack(action.data);
+      stack = [...saved.stack, ...stack];
+      const n = saved.stack.length;
+      const lost =
+        saved.skipped === 0
+          ? ""
+          : ` ${saved.skipped} could not be read; a pack they need may be off.`;
+      return n + saved.skipped === 0
+        ? {}
+        : { note: `Saved stack restored: ${n} ${n === 1 ? "value" : "values"}.${lost}` };
+    }
+    const at = stack.length - action.level;
+    const value = stack[at];
+    if (value === undefined) return { problem: `the stack has no level ${action.level}` };
+    const rest = stack.filter((_, i) => i !== at);
+    if (action.op === "pick") change([...stack, value]);
+    else change(action.op === "roll" ? [...rest, value] : rest);
+    return {};
+  }
+
+  async function doStack(
+    { id, action }: Extract<ClientMessage, { type: "stack" }>,
+    post: (m: WorkerMessage) => void,
+  ): Promise<void> {
+    const rt = runtime;
+    if (rt === undefined) {
+      post({ type: "fatal", message: "the console session is not initialised" });
+      return;
+    }
+    const { problem, note } = act(action);
     await answer(
-      result.ok,
-      result.output,
-      result.ok
-        ? undefined
-        : { code: result.error.code, message: formatErrorMessage(result.error) },
+      rt,
+      id,
+      post,
+      problem === undefined
+        ? { ok: true, output: note ?? "" }
+        : { ok: false, output: "", error: { code: "E_STACK_UNDERFLOW", message: problem } },
     );
   }
 
   async function doReset(id: number, post: (m: WorkerMessage) => void): Promise<void> {
     runtime = await assemble(!userFailed);
-    stack = [];
-    vars = new Map();
+    clearSession();
     post({ type: "reset-done", id, vocab: runtime.currentVocab() });
   }
 
@@ -291,6 +376,12 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
               break;
             case "run":
               await doRun(message, post);
+              break;
+            case "stack":
+              await doStack(message, post);
+              break;
+            case "save":
+              post({ type: "saved", id: message.id, ...saveStack(stack) });
               break;
             case "reset":
               await doReset(message.id, post);

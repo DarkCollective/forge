@@ -46,9 +46,44 @@ export type ClientMessage =
       /** Set by the worker's own check instead of `options` when they are badly shaped: the line is not run. */
       readonly optionsError?: string;
     }
+  | { readonly type: "stack"; readonly id: number; readonly action: StackAction }
+  | { readonly type: "save"; readonly id: number }
   | { readonly type: "reset"; readonly id: number }
   | { readonly type: "inspect"; readonly id: number; readonly qname: string }
   | { readonly type: "dispose" };
+
+/** What the stack panel asks of the worker, without running FL; `level` counts from 1, the top. */
+export type StackAction =
+  | { readonly op: "pick" | "roll" | "drop"; readonly level: number }
+  | { readonly op: "undo" }
+  | { readonly op: "last-args" }
+  /** Put the values of a saved stack (a `saved` text) on the stack of a fresh session. */
+  | { readonly op: "restore"; readonly data: string };
+
+/** One level of the stack as text. */
+export interface StackLevel {
+  readonly text: string;
+  /** The 2-D lines of an expression. */
+  readonly layout?: readonly string[];
+}
+
+/** The stack as the page draws it. */
+export interface StackPanel {
+  /** Level 1, the top, first; a deep stack is cut (`depth` is its true size). */
+  readonly levels: readonly StackLevel[];
+  readonly depth: number;
+  /** How many changes can be undone. */
+  readonly undo: number;
+  /** How many values the last line took. */
+  readonly lastArgs: number;
+}
+
+export const EMPTY_PANEL: StackPanel = Object.freeze({
+  levels: [],
+  depth: 0,
+  undo: 0,
+  lastArgs: 0,
+});
 
 export interface RunError {
   readonly code: string;
@@ -76,9 +111,18 @@ export type WorkerMessage =
       readonly output: string;
       /** The `.s` text of the stack after the line, one string per line. */
       readonly stack: readonly string[];
+      /** The same stack level by level. */
+      readonly panel?: StackPanel;
       readonly vocab: string;
       readonly vocabs: readonly string[];
       readonly error?: RunError;
+    }
+  /** The stack as one text that `restore` reads back, and how many values it had to leave out. */
+  | {
+      readonly type: "saved";
+      readonly id: number;
+      readonly data: string;
+      readonly skipped: number;
     }
   | { readonly type: "reset-done"; readonly id: number; readonly vocab: string }
   | {
@@ -164,6 +208,16 @@ export function runOptionsProblem(v: unknown): string | null {
   return null;
 }
 
+function parseStackAction(v: unknown): StackAction | null {
+  if (!isRecord(v)) return null;
+  const op = v["op"];
+  const level = v["level"];
+  if (op === "undo" || op === "last-args") return { op };
+  if (op === "restore") return typeof v["data"] === "string" ? { op, data: v["data"] } : null;
+  if (op !== "pick" && op !== "roll" && op !== "drop") return null;
+  return isId(level) && level >= 1 ? { op, level } : null;
+}
+
 /** Validate a message received by the worker; `null` when it is not a well formed `ClientMessage`. */
 export function parseClientMessage(data: unknown): ClientMessage | null {
   if (!isRecord(data)) return null;
@@ -186,6 +240,12 @@ export function parseClientMessage(data: unknown): ClientMessage | null {
         ? { ...run, options: options as RunOptionValues }
         : { ...run, optionsError: problem };
     }
+    case "stack": {
+      const action = parseStackAction(data["action"]);
+      return isId(id) && action !== null ? { type: "stack", id, action } : null;
+    }
+    case "save":
+      return isId(id) ? { type: "save", id } : null;
     case "reset":
       return isId(id) ? { type: "reset", id } : null;
     case "inspect":
@@ -205,6 +265,19 @@ function parseRunError(v: unknown): RunError | undefined | null {
     return null;
   return { code: v["code"], message: v["message"] };
 }
+
+const isLevel = (v: unknown): v is StackLevel =>
+  isRecord(v) &&
+  typeof v["text"] === "string" &&
+  (v["layout"] === undefined || isStringArray(v["layout"]));
+
+const isPanel = (v: unknown): v is StackPanel =>
+  isRecord(v) &&
+  Array.isArray(v["levels"]) &&
+  v["levels"].every(isLevel) &&
+  isId(v["depth"]) &&
+  isId(v["undo"]) &&
+  isId(v["lastArgs"]);
 
 /** Validate a message received by the client; `null` when it is not a well formed `WorkerMessage`. */
 export function parseWorkerMessage(data: unknown): WorkerMessage | null {
@@ -234,11 +307,13 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
         : null;
     case "result": {
       const error = parseRunError(data["error"]);
+      const panel = data["panel"];
       if (
         !isId(id) ||
         typeof data["ok"] !== "boolean" ||
         typeof data["output"] !== "string" ||
         !isStringArray(data["stack"]) ||
+        (panel !== undefined && !isPanel(panel)) ||
         typeof data["vocab"] !== "string" ||
         !isStringArray(data["vocabs"]) ||
         error === null
@@ -253,9 +328,14 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
         stack: data["stack"],
         vocab: data["vocab"],
         vocabs: data["vocabs"],
+        ...(panel !== undefined ? { panel } : {}),
         ...(error !== undefined ? { error } : {}),
       };
     }
+    case "saved":
+      return isId(id) && typeof data["data"] === "string" && isId(data["skipped"])
+        ? { type: "saved", id, data: data["data"], skipped: data["skipped"] }
+        : null;
     case "reset-done":
       return isId(id) && typeof data["vocab"] === "string"
         ? { type: "reset-done", id, vocab: data["vocab"] }
