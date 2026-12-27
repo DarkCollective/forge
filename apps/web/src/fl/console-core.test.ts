@@ -16,7 +16,7 @@
 import { loadBundleNode } from "@forge/ops/node";
 import { describe, expect, it } from "vitest";
 import { createConsoleCore } from "./console-core.js";
-import type { ClientMessage, WorkerMessage } from "./protocol.js";
+import type { ClientMessage, StackAction, WorkerMessage } from "./protocol.js";
 
 const USER = `IN: user
 : sq ( n:int -- int ) "square" doc "Mine" category n n * ;
@@ -25,6 +25,8 @@ const USER = `IN: user
 type Req =
   | { type: "init"; units: { name: string; source: string }[]; packs?: string[] }
   | { type: "run"; source: string }
+  | { type: "stack"; action: StackAction }
+  | { type: "save" }
   | { type: "reset" }
   | { type: "inspect"; qname: string };
 
@@ -161,5 +163,63 @@ describe("console core", () => {
     const unknown = await send({ type: "inspect", qname: "nope:nope" }, "inspect-result");
     expect(unknown.ok).toBe(false);
     expect(unknown.error).toBeTruthy();
+  });
+});
+
+describe("the stack panel", () => {
+  const texts = (m: Extract<WorkerMessage, { type: "result" }>): string[] =>
+    (m.panel?.levels ?? []).map((l) => l.text);
+
+  async function session(...lines: string[]) {
+    const h = harness();
+    await h.send({ type: "init", units: [] }, "ready");
+    for (const source of lines) await h.send({ type: "run", source }, "result");
+    const act = (action: StackAction) => h.send({ type: "stack", action }, "result");
+    return { ...h, act };
+  }
+
+  it("picks, rolls and drops a level counted from the top", async () => {
+    const { act } = await session("10 20 30");
+    expect(texts(await act({ op: "pick", level: 3 }))).toEqual(["10", "30", "20", "10"]);
+    expect(texts(await act({ op: "roll", level: 2 }))).toEqual(["30", "10", "20", "10"]);
+    expect(texts(await act({ op: "drop", level: 4 }))).toEqual(["30", "10", "20"]);
+    const none = await act({ op: "drop", level: 9 });
+    expect(none).toMatchObject({ ok: false, error: { message: "the stack has no level 9" } });
+    expect(texts(none)).toEqual(["30", "10", "20"]);
+  });
+
+  it("undoes line by line, and a line that fails or changes nothing is not a step", async () => {
+    const { act, send } = await session("1 2", "+", "1 0 /", '"x" .');
+    const now = await send({ type: "run", source: "" }, "result");
+    expect(texts(now)).toEqual(["3"]);
+    expect(now.panel?.undo).toBe(2);
+    expect(texts(await act({ op: "undo" }))).toEqual(["2", "1"]);
+    expect(texts(await act({ op: "undo" }))).toEqual([]);
+    expect((await act({ op: "undo" })).ok).toBe(false);
+  });
+
+  it("brings back what the last line took", async () => {
+    const { act } = await session("5 6 7", "* +");
+    const back = await act({ op: "last-args" });
+    expect(texts(back)).toEqual(["7", "6", "5", "47"]);
+    expect(texts(await act({ op: "undo" }))).toEqual(["47"]);
+  });
+
+  it("saves the stack as text, and a new session restores it with nothing to undo", async () => {
+    const { send } = await session('1 { 2.5 "a" }', "[ 1 ]");
+    const saved = await send({ type: "save" }, "saved");
+    expect(saved.skipped).toBe(1);
+    const { act } = await session();
+    const back = await act({ op: "restore", data: saved.data });
+    expect(texts(back)).toEqual(['{ 2.5 "a" }', "1"]);
+    expect(back.output).toBe("Saved stack restored: 2 values.");
+    expect(back.panel?.undo).toBe(0);
+  });
+
+  it("a reset forgets the steps and the arguments", async () => {
+    const { act, send } = await session("1 2", "+");
+    await send({ type: "reset" }, "reset-done");
+    expect((await act({ op: "undo" })).ok).toBe(false);
+    expect((await act({ op: "last-args" })).ok).toBe(false);
   });
 });

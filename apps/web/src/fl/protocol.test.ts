@@ -76,6 +76,46 @@ describe("parseClientMessage", () => {
   });
 });
 
+describe("the stack messages", () => {
+  const result = {
+    type: "result",
+    id: 1,
+    ok: true,
+    output: "",
+    stack: [],
+    vocab: "user",
+    vocabs: [],
+  };
+  const panel = { levels: [{ text: "1", layout: ["1"] }], depth: 1, undo: 0, lastArgs: 0 };
+
+  it("accepts the actions and refuses a bad level or an unknown action", () => {
+    for (const action of [
+      { op: "undo" },
+      { op: "last-args" },
+      { op: "drop", level: 1 },
+      { op: "restore", data: "[]" },
+    ])
+      expect(parseClientMessage({ type: "stack", id: 1, action })).toMatchObject({ action });
+    for (const action of [
+      null,
+      { op: "drop" },
+      { op: "drop", level: 0 },
+      { op: "roll", level: 1.5 },
+      { op: "restore" },
+      { op: "swap", level: 1 },
+    ])
+      expect(parseClientMessage({ type: "stack", id: 1, action })).toBeNull();
+  });
+
+  it("checks the panel and the saved text", () => {
+    expect(parseWorkerMessage({ ...result, panel })).toMatchObject({ panel });
+    expect(parseWorkerMessage({ ...result, panel: { ...panel, levels: [{}] } })).toBeNull();
+    expect(parseWorkerMessage({ ...result, panel: { ...panel, undo: "1" } })).toBeNull();
+    expect(parseWorkerMessage({ type: "saved", id: 1, data: "[]", skipped: 0 })).not.toBeNull();
+    expect(parseWorkerMessage({ type: "saved", id: 1, data: [], skipped: 0 })).toBeNull();
+  });
+});
+
 describe("parseWorkerMessage", () => {
   it("requires a ready message to echo the packs", () => {
     const ready = {

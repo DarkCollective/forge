@@ -20,7 +20,9 @@ import { createConsoleCore } from "../fl/console-core.js";
 import { parseClientMessage } from "../fl/protocol.js";
 import { createActions, createAppStore } from "../state/actions.js";
 import { DEFAULT_LAYOUT } from "../state/layout.js";
+import { createMemoryDatabase, getKv } from "../persist/db.js";
 import { createConsoleController, userUnits } from "./controller.js";
+import { createStackStore, KV_CONSOLE_STACK } from "./stack-store.js";
 
 function transport(): ConsoleTransport {
   const core = createConsoleCore({ loadBundle: loadBundleNode });
@@ -37,12 +39,18 @@ function transport(): ConsoleTransport {
   };
 }
 
-function setup() {
+function setup(db = createMemoryDatabase()) {
   const store = createAppStore({ layout: { ...DEFAULT_LAYOUT }, theme: "system" });
   const actions = createActions(store, false);
   const client = createConsoleClient({ createTransport: transport });
-  const controller = createConsoleController({ client, store, actions, debounceMs: 5 });
-  return { store, actions, client, controller };
+  const controller = createConsoleController({
+    client,
+    store,
+    actions,
+    debounceMs: 5,
+    stackStore: createStackStore(() => Promise.resolve(db)),
+  });
+  return { store, actions, client, controller, db };
 }
 
 const texts = (c: ReturnType<typeof setup>["controller"]): string[] =>
@@ -277,6 +285,58 @@ describe("console controller and pipeline options", () => {
     const { controller } = fake();
     await controller.submit(".help");
     expect(texts(controller).some((t) => t.includes("options of the current pipeline"))).toBe(true);
+    controller.dispose();
+  });
+});
+
+describe("the stack of the console", () => {
+  const levels = (c: ReturnType<typeof setup>["controller"]): string[] =>
+    c.getState().panel.levels.map((l) => l.text);
+
+  it("has .undo and .last at the prompt", async () => {
+    const { controller } = setup();
+    await controller.submit("2 3");
+    await controller.submit("+");
+    await controller.submit(".last");
+    expect(levels(controller)).toEqual(["3", "2", "5"]);
+    await controller.submit(".undo");
+    await controller.submit(".undo");
+    expect(levels(controller)).toEqual(["3", "2"]);
+    controller.dispose();
+  });
+
+  it("stores nothing until the user asks for it", async () => {
+    const { controller, db } = setup();
+    await controller.submit("1 2 3");
+    expect(controller.getState().keepStack).toBe(false);
+    expect(await db.getAll("kv")).toEqual([]);
+    controller.dispose();
+  });
+
+  it("keeps the stack for the next visit, and deletes it when turned off", async () => {
+    const { controller, db } = setup();
+    await controller.submit("1 2");
+    await controller.setKeepStack(true);
+    await controller.submit("40 +");
+    controller.dispose();
+
+    const next = setup(db).controller;
+    next.start();
+    await vi.waitFor(() => expect(levels(next)).toEqual(["42", "1"]));
+    expect(next.getState().keepStack).toBe(true);
+    await next.setKeepStack(false);
+    expect(await getKv(db, KV_CONSOLE_STACK)).toBeUndefined();
+    await next.submit("9");
+    expect(await getKv(db, KV_CONSOLE_STACK)).toBeUndefined();
+    next.dispose();
+  });
+
+  it("a reset empties the kept stack too", async () => {
+    const { controller, db } = setup();
+    await controller.submit("1 2");
+    await controller.setKeepStack(true);
+    await controller.reset();
+    expect(await getKv(db, KV_CONSOLE_STACK)).toBe("[]");
     controller.dispose();
   });
 });

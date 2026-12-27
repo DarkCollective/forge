@@ -18,11 +18,12 @@
 // (UI.md section 5): starting the worker, publishing the catalogue with user ops, reloading on user
 // word changes. It lives outside the element so the scrollback survives the pane being closed.
 import type { Actions, AppStore } from "../state/actions.js";
-import type { ConsoleClient, InitResult } from "../fl/console-client.js";
-import type { UserUnit } from "../fl/protocol.js";
+import type { ConsoleClient, InitResult, RunOutcome } from "../fl/console-client.js";
+import { EMPTY_PANEL, type StackAction, type StackPanel, type UserUnit } from "../fl/protocol.js";
 import { classifyLine } from "./definition.js";
 import { CommandHistory } from "./history.js";
 import { consoleRunOptions, describeOptions } from "./options.js";
+import type { StackStore } from "./stack-store.js";
 
 export type EntryKind = "input" | "output" | "error" | "info";
 
@@ -47,6 +48,10 @@ export interface ConsoleViewState {
   readonly entries: readonly ConsoleEntry[];
   /** `.s` text of the session stack, one string per line. */
   readonly stack: readonly string[];
+  /** The same stack level by level, with what undo and last arguments have. */
+  readonly panel: StackPanel;
+  /** The stack is kept in this browser between visits (off until the user turns it on). */
+  readonly keepStack: boolean;
   readonly vocab: string;
   readonly vocabs: readonly string[];
   readonly busy: boolean;
@@ -70,6 +75,9 @@ export const HELP_TEXT = [
   "  .help    show this help",
   "  .clear   clear the scrollback",
   "  .reset   start a fresh session (empty stack and variables); your user words stay",
+  "  .undo    put the stack back as it was before the last change (not words or variables)",
+  "  .last    put back what the last line took off the stack",
+  "Choose a level of the stack to pick (copy it to the top), roll (move it to the top) or drop it.",
   'Words: help and see describe a word (for example: "dup" see .), words lists a vocabulary, VOCAB x changes the current vocabulary.',
   "Lines run with the options of the current pipeline (for example math.angle), as they are when you press Enter.",
   "Definitions typed here last for this session only. Keep words in the My words tab of the Open dialog.",
@@ -107,6 +115,10 @@ export interface ConsoleController {
   /** Hard-kill the running line; the worker restarts and the session is lost. */
   stop(): void;
   reset(): Promise<void>;
+  /** Pick, roll or drop a level, undo, or bring the last arguments back. */
+  act(action: StackAction): Promise<void>;
+  /** Start or stop keeping the stack in this browser; stopping deletes what is kept. */
+  setKeepStack(keep: boolean): Promise<void>;
   clear(): void;
   setVocab(vocab: string): Promise<void>;
   inspect(qname: string): Promise<void>;
@@ -122,10 +134,12 @@ export interface ConsoleControllerOptions {
   readonly store: AppStore;
   readonly actions: Actions;
   readonly debounceMs?: number;
+  /** Where a kept stack lives; without it the stack cannot be kept. */
+  readonly stackStore?: StackStore;
 }
 
 export function createConsoleController(options: ConsoleControllerOptions): ConsoleController {
-  const { client, store, actions } = options;
+  const { client, store, actions, stackStore } = options;
   const debounceMs = options.debounceMs ?? RELOAD_DEBOUNCE_MS;
   const history = new CommandHistory();
   const listeners = new Set<() => void>();
@@ -136,6 +150,8 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
   let state: ConsoleViewState = {
     entries: [],
     stack: [],
+    panel: EMPTY_PANEL,
+    keepStack: false,
     vocab: "user",
     vocabs: [],
     busy: false,
@@ -186,10 +202,63 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
         : why === "reload"
           ? "User words reloaded; the session was reset."
           : "Console restarted with a fresh session.";
-    set({ vocab: result.vocab, vocabs: result.vocabs, stack: [], starting: false, pending: "" });
+    set({
+      vocab: result.vocab,
+      vocabs: result.vocabs,
+      stack: [],
+      panel: EMPTY_PANEL,
+      starting: false,
+      pending: "",
+    });
     add("info", message);
     if (result.userError !== null) add("error", `User words not loaded: ${result.userError}`);
     for (const w of result.warnings) add("info", `warning: ${w}`);
+  }
+
+  // ---- a stack kept between visits ----
+
+  const warnStorage = (e: unknown): void => {
+    console.warn(`console: ${e instanceof Error ? e.message : String(e)}`);
+  };
+
+  /** Counts the changes of the setting, so that a save that began before it was turned off is not written after. */
+  let keepEpoch = 0;
+  /** The last write, so that writes and the deletion land in the order they were asked for. */
+  let writing: Promise<void> = Promise.resolve();
+  let toldSkipped = false;
+
+  /** Read the setting and put the kept stack on a fresh session. */
+  async function restoreStack(): Promise<void> {
+    if (stackStore === undefined) return;
+    try {
+      const { keep, data } = await stackStore.load();
+      set({ keepStack: keep });
+      if (keep && data !== null) applyStack(await client.stack({ op: "restore", data }));
+    } catch (e) {
+      warnStorage(e);
+    }
+  }
+
+  /** Write the stack, if it is kept. */
+  async function keepNow(): Promise<void> {
+    if (stackStore === undefined || !state.keepStack) return;
+    const epoch = keepEpoch;
+    try {
+      const saved = await client.save();
+      writing = writing.then(async () => {
+        if (epoch === keepEpoch) await stackStore.save(saved.data).catch(warnStorage);
+      });
+      await writing;
+      if (saved.skipped > 0 && !toldSkipped) {
+        toldSkipped = true;
+        add(
+          "info",
+          "Some values cannot be kept (keys, files and quotations, or a very large stack).",
+        );
+      }
+    } catch (e) {
+      warnStorage(e);
+    }
   }
 
   async function load(why: "start" | "reload"): Promise<void> {
@@ -201,6 +270,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       const result = await client.init(userUnits(source), store.get().packs.enabled);
       // The user words changed while loading: that change has its own pending reload.
       applyInit(result, why);
+      await restoreStack();
     } catch (e) {
       started = false;
       set({ starting: false });
@@ -226,6 +296,24 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     return options;
   }
 
+  /** Show the outcome of a panel action or a restore. */
+  function applyStack(outcome: RunOutcome): void {
+    if (outcome.kind === "killed") {
+      set({ stack: [], panel: EMPTY_PANEL, status: `Result: ${outcome.message}` });
+      add("error", outcome.message);
+      return;
+    }
+    if (outcome.output !== "") add("info", outcome.output);
+    if (outcome.error !== undefined) add("error", outcome.error.message);
+    const panel = outcome.panel ?? EMPTY_PANEL;
+    const top = panel.levels[0]?.text ?? "the stack is empty";
+    set({
+      stack: outcome.stack,
+      panel,
+      status: `Result: ${lastLine(outcome.error?.message ?? top)}`,
+    });
+  }
+
   async function runSource(source: string): Promise<void> {
     set({ busy: true, pending: "" });
     const outcome = await client.run(source, takeOptions());
@@ -234,6 +322,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       set({
         busy: false,
         stack: [],
+        panel: EMPTY_PANEL,
         vocab: "user",
         pending: "",
         status: `Result: ${outcome.message}`,
@@ -252,10 +341,12 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     set({
       busy: false,
       stack: outcome.stack,
+      panel: outcome.panel ?? EMPTY_PANEL,
       vocab: outcome.vocab,
       vocabs: outcome.vocabs,
       status: `Result: ${lastLine(summary)}`,
     });
+    if (outcome.ok) await keepNow();
   }
 
   const controller: ConsoleController = {
@@ -278,6 +369,8 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
         case "meta":
           if (action.command === ".help") add("info", HELP_TEXT);
           else if (action.command === ".clear") set({ entries: [] });
+          else if (action.command === ".undo") await controller.act({ op: "undo" });
+          else if (action.command === ".last") await controller.act({ op: "last-args" });
           else await controller.reset();
           return;
         case "continue":
@@ -306,11 +399,49 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       lastOptions = "";
       try {
         const vocab = await client.reset();
-        set({ stack: [], pending: "", vocab, status: "Result: session reset" });
+        set({
+          stack: [],
+          panel: EMPTY_PANEL,
+          pending: "",
+          vocab,
+          status: "Result: session reset",
+        });
         add("info", "Session reset: empty stack and variables.");
+        await keepNow();
       } catch (e) {
         add("error", `Reset failed: ${e instanceof Error ? e.message : String(e)}`);
       }
+    },
+
+    async act(action) {
+      if (state.busy || state.starting) return;
+      start();
+      applyStack(await client.stack(action));
+      await keepNow();
+    },
+
+    async setKeepStack(keep) {
+      if (stackStore === undefined || keep === state.keepStack) return;
+      keepEpoch++;
+      set({ keepStack: keep });
+      toldSkipped = false;
+      try {
+        writing = writing.then(() => stackStore.setKeep(keep));
+        await writing;
+        add(
+          "info",
+          keep
+            ? "The stack is now kept in this browser, for your next visit."
+            : "The stack is no longer kept, and the kept copy is deleted.",
+        );
+      } catch (e) {
+        writing = Promise.resolve();
+        warnStorage(e);
+        set({ keepStack: !keep });
+        add("error", "Browser storage refused the change, so the setting is as it was.");
+        return;
+      }
+      await keepNow();
     },
 
     clear() {
@@ -355,6 +486,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
 
     restarted(result) {
       applyInit(result, "restart");
+      void restoreStack();
     },
 
     attach() {

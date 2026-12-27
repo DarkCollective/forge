@@ -44,7 +44,7 @@ export type LineAction =
   | { readonly kind: "continue"; readonly pending: string }
   | { readonly kind: "run"; readonly source: string };
 
-export const META_COMMANDS = [".help", ".clear", ".reset"] as const;
+export const META_COMMANDS = [".help", ".clear", ".reset", ".undo", ".last"] as const;
 
 /**
  * Decide what a typed line means given the unfinished definition text `pending` ("" when none).

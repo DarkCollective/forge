@@ -23,6 +23,8 @@ import {
   type ClientMessage,
   type RunError,
   type RunOptionValues,
+  type StackAction,
+  type StackPanel,
   type UserUnit,
   type WorkerMessage,
 } from "./protocol.js";
@@ -56,6 +58,7 @@ export type RunOutcome =
       readonly ok: boolean;
       readonly output: string;
       readonly stack: readonly string[];
+      readonly panel?: StackPanel;
       readonly vocab: string;
       readonly vocabs: readonly string[];
       readonly error?: RunError;
@@ -69,6 +72,11 @@ export interface InspectOutcome {
   readonly source: string;
   readonly help: string;
   readonly error?: string;
+}
+
+export interface SavedStack {
+  readonly data: string;
+  readonly skipped: number;
 }
 
 export interface ConsoleClientOptions {
@@ -87,6 +95,10 @@ export interface ConsoleClient {
   init(units: readonly UserUnit[], packs?: readonly string[]): Promise<InitResult>;
   /** Run a line, with the pipeline options of this run if there are any. */
   run(source: string, options?: RunOptionValues): Promise<RunOutcome>;
+  /** Do something with the stack from its panel (pick, undo, ...); answers like a line that ran. */
+  stack(action: StackAction): Promise<RunOutcome>;
+  /** The stack as one text that `stack({ op: "restore" })` reads back, and how many values it leaves out. */
+  save(): Promise<SavedStack>;
   /** Fresh session (empty stack and variables, current vocabulary `user`); resolves with the vocabulary. */
   reset(): Promise<string>;
   inspect(qname: string): Promise<InspectOutcome>;
@@ -98,7 +110,7 @@ export interface ConsoleClient {
 export const DEFAULT_RUN_TIMEOUT_MS = 10_000;
 
 interface Pending {
-  readonly kind: "init" | "run" | "reset" | "inspect";
+  readonly kind: "init" | "run" | "save" | "reset" | "inspect";
   readonly resolve: (value: never) => void;
   readonly reject: (error: Error) => void;
   /** init only: the message of an `init-error` that arrived before `ready`. */
@@ -190,12 +202,17 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
           ok: message.ok,
           output: message.output,
           stack: message.stack,
+          ...(message.panel !== undefined ? { panel: message.panel } : {}),
           vocab: message.vocab,
           vocabs: message.vocabs,
           ...(message.error !== undefined ? { error: message.error } : {}),
         });
         return;
       }
+      case "saved":
+        pending.delete(message.id);
+        (p.resolve as (v: SavedStack) => void)({ data: message.data, skipped: message.skipped });
+        return;
       case "reset-done":
         pending.delete(message.id);
         (p.resolve as (v: string) => void)(message.vocab);
@@ -242,6 +259,12 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
     });
   }
 
+  const crashed = (e: unknown): RunOutcome => ({
+    kind: "killed",
+    reason: "crashed",
+    message: e instanceof Error ? e.message : String(e),
+  });
+
   return {
     init(next, nextPacks) {
       units = next;
@@ -263,11 +286,7 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
       try {
         t = await connection();
       } catch (e) {
-        return {
-          kind: "killed",
-          reason: "crashed",
-          message: e instanceof Error ? e.message : String(e),
-        };
+        return crashed(e);
       }
       const outcome = request<RunOutcome>(
         "run",
@@ -291,6 +310,21 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
         t,
       );
       return outcome;
+    },
+
+    async stack(action) {
+      let t: ConsoleTransport;
+      try {
+        t = await connection();
+      } catch (e) {
+        return crashed(e);
+      }
+      return request<RunOutcome>("run", (id) => ({ type: "stack", id, action }), t);
+    },
+
+    async save() {
+      const t = await connection();
+      return request<SavedStack>("save", (id) => ({ type: "save", id }), t);
     },
 
     async reset() {

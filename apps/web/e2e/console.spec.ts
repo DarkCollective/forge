@@ -43,3 +43,38 @@ test("the console evaluates, defines words and recovers from a runaway loop", as
   await run(page, "10 20 + .");
   await expect(log).toContainText("30", { timeout: 20_000 });
 });
+
+test("the stack has levels to pick, roll and drop, undo, and is kept only when asked", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.keyboard.press("Alt+5");
+  const stack = page.locator("forge-console").getByRole("group", { name: "Stack" });
+  const levels = stack.getByRole("listitem");
+  const button = (name: string) => stack.getByRole("button", { name, exact: true });
+
+  await run(page, "10 20 30");
+  await expect(levels).toHaveText([/3:\s*10/, /2:\s*20/, /1:\s*30/]);
+  await stack.getByRole("button", { name: "Level 3: 10" }).click();
+  await button("Roll").click();
+  await expect(levels).toHaveText([/3:\s*20/, /2:\s*30/, /1:\s*10/]);
+  await run(page, "+");
+  await expect(levels).toHaveText([/2:\s*20/, /1:\s*40/]);
+  await button("Last args").click();
+  await expect(levels).toHaveCount(4);
+  await button("Undo").click();
+  await expect(levels).toHaveText([/2:\s*20/, /1:\s*40/]);
+
+  await stack.getByRole("checkbox", { name: "Keep stack" }).check();
+  await expect(page.locator("forge-console [role=log]")).toContainText("now kept in this browser");
+  await button("Drop").click();
+  await expect(levels).toHaveText([/1:\s*20/]);
+  await page.reload();
+  await page.keyboard.press("Alt+5");
+  await expect(levels).toHaveText([/1:\s*20/]);
+  await stack.getByRole("checkbox", { name: "Keep stack" }).uncheck();
+  await expect(page.locator("forge-console [role=log]")).toContainText("kept copy is deleted");
+  await page.reload();
+  await page.keyboard.press("Alt+5");
+  await expect(stack).toContainText("Stack (empty)");
+});

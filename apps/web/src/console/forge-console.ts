@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 import { LitElement, css, html, nothing } from "lit";
-import { customElement, query } from "lit/decorators.js";
+import { customElement, query, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { baseStyles, paneStyles } from "../styles/shared.js";
 import { store } from "../state/app.js";
 import { StoreController } from "../state/store-controller.js";
 import type { ConsoleController, ConsoleViewState } from "./controller.js";
+import type { StackLevel } from "../fl/protocol.js";
 import { getConsoleController } from "./instance.js";
 
 /**
@@ -32,11 +33,31 @@ export class ForgeConsole extends LitElement {
     baseStyles,
     paneStyles,
     css`
+      :host {
+        container-type: inline-size;
+      }
       .pane-body {
         display: flex;
         flex-direction: column;
         gap: var(--space-2);
         overflow: hidden;
+      }
+      .session {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        gap: var(--space-2);
+      }
+      /* A wide console is usually a low one: the stack stands beside the log, which keeps the full height for both. */
+      @container (min-width: 50rem) {
+        .session {
+          flex-direction: row;
+        }
+        .session .stack {
+          flex: 0 0 45%;
+          max-height: none;
+        }
       }
       .scrollback {
         flex: 1;
@@ -67,23 +88,84 @@ export class ForgeConsole extends LitElement {
       }
       .stack {
         display: flex;
-        gap: var(--space-2);
-        align-items: baseline;
-        font-family: var(--font-mono);
-        font-size: var(--text-sm);
-        padding: var(--space-1) var(--space-2);
+        flex-direction: column;
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: 55%;
         background: var(--surface-2);
         border-radius: var(--radius-s);
-        overflow-x: auto;
-        white-space: pre;
       }
-      .stack .label {
-        font-family: var(--font-ui);
+      .stack-bar {
+        display: flex;
+        flex-wrap: wrap;
+        flex: none;
+        gap: var(--space-1) var(--space-2);
+        align-items: center;
+        padding: var(--space-1) var(--space-2);
+      }
+      .stack-bar h3 {
         color: var(--text-muted);
-        font-weight: var(--weight-bold);
         font-size: var(--text-xs);
         text-transform: uppercase;
         letter-spacing: 0.06em;
+        margin-inline-end: auto;
+      }
+      .stack-bar label {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        min-height: var(--hit-min);
+        font-size: var(--text-sm);
+      }
+      .stack-bar input {
+        min-height: 0;
+        accent-color: var(--accent);
+      }
+      .levels {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .levels button {
+        width: 100%;
+        min-height: 0;
+        justify-content: flex-start;
+        align-items: flex-end;
+        padding: var(--space-1) var(--space-2);
+        border-color: transparent;
+        border-radius: 0;
+        background: transparent;
+        font-family: var(--font-mono);
+        font-weight: var(--weight-normal);
+        text-align: start;
+      }
+      .levels button[aria-pressed="true"] {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+      }
+      .levels .n {
+        flex: none;
+        min-width: 2.5em;
+        color: var(--text-muted);
+      }
+      .levels .value {
+        min-width: 0;
+        margin-inline-start: auto;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      .levels .layout {
+        overflow-x: auto;
+        white-space: pre;
+        line-height: 1.2;
+      }
+      .levels .more {
+        padding: var(--space-1) var(--space-2);
+        color: var(--text-muted);
+        font-size: var(--text-sm);
       }
       .line {
         display: flex;
@@ -157,6 +239,9 @@ export class ForgeConsole extends LitElement {
     `,
   ];
 
+  /** The chosen level of the stack, or 0: the buttons then act on level 1. */
+  @state() private level = 0;
+
   private readonly controller: ConsoleController = getConsoleController();
   private view: ConsoleViewState = this.controller.getState();
   private unsubscribe: (() => void) | undefined;
@@ -165,15 +250,18 @@ export class ForgeConsole extends LitElement {
 
   @query("input.cmd") private cmd?: HTMLInputElement;
   @query(".scrollback") private scrollback?: HTMLElement;
+  @query(".levels") private levels?: HTMLElement;
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.view = this.controller.getState();
     this.unsubscribe = this.controller.subscribe(() => {
-      const before = this.view.entries.length;
+      const before = this.view;
       this.view = this.controller.getState();
+      const moved = this.view.panel !== before.panel;
+      if (moved) this.level = 0;
       this.requestUpdate();
-      if (this.view.entries.length !== before) void this.scrollToEnd();
+      if (moved || this.view.entries.length !== before.entries.length) void this.scrollToEnd();
     });
     this.controller.start();
   }
@@ -191,8 +279,8 @@ export class ForgeConsole extends LitElement {
 
   private async scrollToEnd(): Promise<void> {
     await this.updateComplete;
-    const el = this.scrollback;
-    if (el) el.scrollTop = el.scrollHeight;
+    // The newest entry and level 1 are both at the bottom.
+    for (const el of [this.scrollback, this.levels]) if (el) el.scrollTop = el.scrollHeight;
   }
 
   private onKeydown(e: KeyboardEvent): void {
@@ -243,9 +331,100 @@ export class ForgeConsole extends LitElement {
   }
 
   private renderEntry(entry: ConsoleViewState["entries"][number]) {
-    return html`<p class="entry ${entry.kind}">
-      ${entry.prompt !== undefined ? html`<span class="prompt">${entry.prompt} </span>` : nothing}${entry.text}
-    </p>`;
+    // One line: the entry keeps its white space, so a line break in this template would show.
+    const prompt =
+      entry.prompt === undefined ? nothing : html`<span class="prompt">${entry.prompt} </span>`;
+    // prettier-ignore
+    return html`<p class="entry ${entry.kind}">${prompt}${entry.text}</p>`;
+  }
+
+  private actOnLevel(op: "pick" | "roll" | "drop"): void {
+    void this.controller.act({ op, level: Math.max(1, this.level) });
+  }
+
+  private renderLevel(level: StackLevel, n: number) {
+    const chosen = this.level === n;
+    return html`<li>
+      <button
+        type="button"
+        aria-pressed=${String(chosen)}
+        aria-label=${`Level ${n}: ${level.text}`}
+        @click=${() => (this.level = chosen ? 0 : n)}
+      >
+        <span class="n">${n}:</span>
+        ${
+          level.layout === undefined
+            ? html`<span class="value">${level.text}</span>`
+            : html`<span class="value layout">${level.layout.join("\n")}</span>`
+        }
+      </button>
+    </li>`;
+  }
+
+  private renderStack() {
+    const v = this.view;
+    const { levels, depth, undo, lastArgs } = v.panel;
+    const off = v.busy || v.starting;
+    const target = Math.max(1, this.level);
+    const hidden = depth - levels.length;
+    return html`<div class="stack" aria-label="Stack" role="group">
+      <div class="stack-bar">
+        <h3>${depth === 0 ? "Stack (empty)" : `Stack (${depth})`}</h3>
+        <button
+          title=${`Copy level ${target} to the top`}
+          ?disabled=${off || depth === 0}
+          @click=${() => this.actOnLevel("pick")}
+        >
+          Pick
+        </button>
+        <button
+          title="Move the chosen level to the top"
+          ?disabled=${off || depth === 0 || target === 1}
+          @click=${() => this.actOnLevel("roll")}
+        >
+          Roll
+        </button>
+        <button
+          title=${`Remove level ${target}`}
+          ?disabled=${off || depth === 0}
+          @click=${() => this.actOnLevel("drop")}
+        >
+          Drop
+        </button>
+        <button
+          title="Put the stack back as it was before the last change"
+          ?disabled=${off || undo === 0}
+          @click=${() => void this.controller.act({ op: "undo" })}
+        >
+          Undo
+        </button>
+        <button
+          title="Put back what the last line took off the stack"
+          ?disabled=${off || lastArgs === 0}
+          @click=${() => void this.controller.act({ op: "last-args" })}
+        >
+          Last args
+        </button>
+        <label title="Keep the stack in this browser between visits. Keys are never kept.">
+          <input
+            type="checkbox"
+            .checked=${v.keepStack}
+            ?disabled=${off}
+            @change=${(e: Event) =>
+              void this.controller.setKeepStack((e.target as HTMLInputElement).checked)}
+          />
+          Keep stack
+        </label>
+      </div>
+      <ul class="levels" aria-label="Levels, the top last" ?hidden=${depth === 0}>
+        ${
+          hidden > 0
+            ? html`<li class="more">${hidden} more ${hidden === 1 ? "level" : "levels"} above</li>`
+            : nothing
+        }
+        ${levels.map((l, i) => this.renderLevel(l, i + 1)).reverse()}
+      </ul>
+    </div>`;
   }
 
   private renderInspector() {
@@ -322,17 +501,22 @@ export class ForgeConsole extends LitElement {
         </div>
       </header>
       <div class="pane-body">
-        <div class="scrollback" role="log" aria-live="off" aria-label="Console output" tabindex="0">
-          ${v.starting && v.entries.length === 0 ? html`<p class="entry info">Starting the console...</p>` : nothing}
-          ${repeat(
-            v.entries,
-            (e) => e.id,
-            (e) => this.renderEntry(e),
-          )}
-        </div>
-        <div class="stack" aria-label="Stack" role="group">
-          <span class="label">Stack</span>
-          <span class="mono">${v.stack.length === 0 ? "(empty)" : v.stack.join("  ")}</span>
+        <div class="session">
+          <div
+            class="scrollback"
+            role="log"
+            aria-live="off"
+            aria-label="Console output"
+            tabindex="0"
+          >
+            ${v.starting && v.entries.length === 0 ? html`<p class="entry info">Starting the console...</p>` : nothing}
+            ${repeat(
+              v.entries,
+              (e) => e.id,
+              (e) => this.renderEntry(e),
+            )}
+          </div>
+          ${this.renderStack()}
         </div>
         <div class="line">
           <label for="cmd">${prompt}</label>
