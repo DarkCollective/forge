@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Forge is a browser-only toolkit for codes, ciphers and data encodings. Nothing leaves your browser."
+      content="Decode data, work on ciphers, do exact maths and query tables in your browser. Nothing you type or open is sent anywhere."
     />
     <meta name="color-scheme" content="light dark" />
     <link rel="canonical" href="https://forge.darkcollective.com/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Forge: codes, ciphers and data encodings in your browser</title>
+    <title>Forge: codes, ciphers, maths and data in your browser</title>
     <!-- Data for search engines, not code: it is not executed, so the strict CSP does not touch it. -->
     <script type="application/ld+json">
       {
@@ -23,7 +23,7 @@
           "@type": "SoftwareApplication",
           "name": "Forge",
           "url": "https://forge.darkcollective.com/",
-          "description": "A browser-only toolkit for codes, ciphers and data encodings. Build a pipeline from operations; everything runs in your browser.",
+          "description": "A browser-only toolkit for codes, ciphers, exact maths and tables. Build a pipeline from operations, or use the console as a stack calculator; everything runs in your browser.",
           "applicationCategory": "DeveloperApplication",
           "operatingSystem": "Any (web browser)",
           "isAccessibleForFree": true,
@@ -35,10 +35,27 @@
   </head>
   <body>
     <forge-app></forge-app>
-    <noscript
-      >Forge needs JavaScript. Everything runs in your browser and nothing is sent
-      anywhere.</noscript
-    >
+    <noscript>
+      <h1>Forge</h1>
+      <p>
+        Forge needs JavaScript. It all runs in your browser, and nothing you type or open is sent
+        anywhere. With JavaScript on, you can work on:
+      </p>
+      <ul>
+        <li>
+          Decode and inspect: Base64, hex, gzip, tokens, certificates, images and program files.
+        </li>
+        <li>Ciphers and hashes: modern ciphers, machines such as Enigma, and classical ciphers.</li>
+        <li>
+          Maths and units: exact fractions, algebra, calculus, matrices, statistics and units.
+        </li>
+        <li>Tables and logs: filter, join and group CSV, JSON and log lines.</li>
+      </ul>
+      <p>
+        These pages need no JavaScript: <a href="/examples/">All examples</a>,
+        <a href="/packs/">Guides and packs</a>, <a href="/ops/">Every operation</a>.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

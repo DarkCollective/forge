@@ -115,6 +115,15 @@ A pack may declare pipeline options in its manifest (RECIPES.md §3.1, v1.4; MAT
 
 ---
 
+### 1.8 The welcome
+
+The pipeline pane shows the **welcome** (`forge-welcome`, `src/welcome/`) under its empty state while the pipeline has no steps and every input tab is empty. It is part of the pane and covers nothing, so the operations and the input work at once, and it goes as soon as there is a step or input. It has no setting and stores nothing.
+
+- **Content** (`content.ts`): what Forge does in four topics (decode, ciphers, maths, tables), each with links to example and guide pages, and links to all examples, the packs and the operation reference. `content.test.ts` checks that every linked page is committed, and that the `<noscript>` text of `index.html` names the same topics.
+- **Open the calculator** turns on `CALCULATOR_PACKS` and what they require through the pack manager, then opens the console at a height of at least 400 px (the stack needs the room) and moves the focus to it. The text beside it says how many packs it turns on. It is absent in a build without those packs. The lines to try beside it are run by `e2e/welcome.spec.ts`.
+
+---
+
 ## 2. Architecture, file ownership, work packages
 
 ### 2.1 Stack
