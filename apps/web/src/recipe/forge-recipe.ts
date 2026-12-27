@@ -43,6 +43,7 @@ import type {
 import { describeIssue } from "../params/issues.js";
 import { bakeErrorText } from "../bake/format.js";
 import { actions, store } from "../state/app.js";
+import "../welcome/forge-welcome.js";
 import {
   beginPointerDrag,
   canDropOn,
@@ -175,6 +176,10 @@ export class ForgeRecipe extends LitElement {
   private readonly bake = new StoreController(this, store, (s) => s.bake);
   private readonly selected = new StoreController(this, store, (s) => s.ui.selectedPath);
   private readonly view = new StoreController(this, store, (s) => s.ui.recipeView);
+  /** Nothing has been typed or opened: with no steps either, the pane shows the welcome. */
+  private readonly noInput = new StoreController(this, store, (s) =>
+    s.inputs.every((t) => t.bytes.length === 0),
+  );
   private readonly compact = new StoreController(this, store, (s) => s.ui.compact);
   private readonly packIndex = new StoreController(this, store, (s) => s.packs.index);
   private readonly enabledPacks = new StoreController(this, store, (s) => s.packs.enabled);
@@ -2157,6 +2162,7 @@ export class ForgeRecipe extends LitElement {
                       comments.
                     </p>
                   </div>
+                  ${this.noInput.value ? html`<forge-welcome></forge-welcome>` : nothing}
                 </div>`
               : this.renderLane("/steps", recipe.steps, null, false, "")
         }
