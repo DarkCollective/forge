@@ -645,7 +645,7 @@ export const PACKS: readonly PackInfo[] = [
     name: "Solving",
     summary: "Solve equations for a letter, find roots and solve systems of linear equations.",
     description:
-      "Rearrange an equation for one letter, such as r in A = pi*r^2. Find the roots of quadratics and many other polynomials exactly, or as decimals, including complex roots. Solve linear equations together, such as x+y=5 and x-y=1. Write every multiplication with *, as in 2*x. Not every equation can be solved; you are told when one cannot.",
+      "Rearrange an equation for one letter, such as r in A = pi*r^2, or x in x/(x-1)=2, where x is also below the line. Find the roots of quadratics and many other polynomials exactly, or as decimals, including complex roots. Solve linear equations together, such as x+y=5 and x-y=1. Write every multiplication with *, as in 2*x. Not every equation can be solved; you are told when one cannot.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
