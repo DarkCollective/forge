@@ -335,8 +335,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
   statistics: {
     id: "statistics",
     requires: ["math"],
-    vocabularies: ["statspecial", "statdata", "stat", "statdist", "statistics"],
-    internalVocabularies: ["statspecial", "statdata", "stat", "statdist"],
+    vocabularies: ["statspecial", "statdata", "stat", "statdist", "statfit", "statistics"],
+    internalVocabularies: ["statspecial", "statdata", "stat", "statdist", "statfit"],
     kinds: [],
     tags: [],
     options: [],
