@@ -392,6 +392,38 @@ export const PACKS: readonly PackInfo[] = [
     loadPage: () => import("@forge/pack-legacy-text/page"),
   },
   {
+    id: "linalg",
+    name: "Linear algebra",
+    summary: "Rank, row reduction, null spaces, eigenvalues and eigenvectors of a matrix.",
+    description:
+      'Reduce a matrix to its echelon form, count its independent rows, and find every solution of a x = 0. Find eigenvalues with how often each repeats, and the eigenvectors that go with them. Whole numbers, fractions and complex numbers give exact answers where there is one; otherwise set "Exact or approximate" to approx for decimals. Write a matrix as [[1, 2], [3, 4]].',
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math", "symbolic", "solving"],
+    vocabularies: [
+      { name: "la", internal: true },
+      { name: "linalg", internal: false },
+    ],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-linalg/catalogue.json?url"),
+        import("@forge/pack-linalg/help.json?url"),
+        import("@forge/pack-linalg/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
+  },
+  {
     id: "machines",
     name: "Cipher machines",
     summary: "Run Enigma, Lorenz and other historical cipher machines, and classical ciphers.",

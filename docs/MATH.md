@@ -1,6 +1,6 @@
 # Math platform: kinds, kernel packs and topic packs (v2 of SYMBOLIC.md)
 
-Status: **normative**. This document specifies the math platform as built. All phases, M0 to M7, are done and their gates passed (M0 to M2 on 2026-12-21, M3 and M4 on 2026-12-22, M5 and M6 on 2026-12-23, M7 on 2026-12-24). Since 2026-12-25 the eleven math packs are on channel `stable`: the public site carries them, all off by default (PLAN.md §9 item 32). Not built: M2.8 (eigenvalues, optional) and M6.5 (the plot viewer, optional). The owner's decisions are in §14. This document was work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
+Status: **normative**. This document specifies the math platform as built. All phases, M0 to M7, are done and their gates passed (M0 to M2 on 2026-12-21, M3 and M4 on 2026-12-22, M5 and M6 on 2026-12-23, M7 on 2026-12-24). Since 2026-12-25 the eleven math packs are on channel `stable`: the public site carries them, all off by default (PLAN.md §9 item 32). A twelfth, `linalg`, joined them on 2026-12-27; it has the eigenvalues that M2.8 left out. Not built: M6.5 (the plot viewer, optional). The owner's decisions are in §14. This document was work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
 
 It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 to §9 work packages, orchestration and decisions), [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (FL v0.3: §4 the `ext` value, §5 generic words, §6 tagged literals, §11 `charge`), [PACKS.md](PACKS.md) (manifest, kinds, dependency-closure loading, capabilities), [TOOLKIT.md](TOOLKIT.md) (§5.3.1 third-party vocabularies, §6 extension values, §9 the symbolic pack, T56), [RECIPES.md](RECIPES.md) (pipeline JSON, currently v1.3), [UI-TOOLKIT.md](UI-TOOLKIT.md) (viewers, ext parameters) and [UI.md](UI.md) (§4 CSP). Section references to code are to files in this repository as of the date above.
 
@@ -148,6 +148,7 @@ The arrows are `requires.packs` (PACKS.md §2.3, decision PK4: ids only, no rang
 | `fields` | 3 | `math` | none | `fields` (and internal helpers) |
 | `constants` | 3 | `math`, `qty` | none | `constants` |
 | `eqlib` | 3 | `math`, `qty`, `symbolic`, `solving`, `constants` | none | `eqlib` |
+| `linalg` | 3 | `math`, `symbolic`, `solving` | none | `linalg` (and the internal helper `la`) |
 
 Notes:
 
@@ -812,7 +813,7 @@ Each topic pack is FL only, has a manifest with `requires.packs`, a vocabulary o
 
 ### 8.1 As built (M5)
 
-The eight packs live in `DarkCollective/forge-packs`, each FL only, channel `stable` (`internal` until 2026-12-25), with a vocabulary of its name, vectors, one Guide and a budget. The table above gives the requirements as built; `finance`, `solving`, `constants` and `eqlib` require more than the first design did, and `statistics` computes its special functions in FL (no `fn` entries).
+The eight packs, and `linalg` since 2026-12-27, live in `DarkCollective/forge-packs`, each FL only, channel `stable` (the eight were `internal` until 2026-12-25), with a vocabulary of its name, vectors, one Guide and a budget. The table above gives the requirements as built; `finance`, `solving`, `constants` and `eqlib` require more than the first design did, and `statistics` computes its special functions in FL (no `fn` entries).
 
 | Pack | Ops | What it refuses, and its limits |
 |---|---|---|
@@ -824,6 +825,7 @@ The eight packs live in `DarkCollective/forge-packs`, each FL only, channel `sta
 | `fields` | `gfp`, `gfp-calc`, `gfpn`, `gfpn-field`, `gfpn-order`, `gfpn-table`, `poly`, `poly-divmod`, `poly-gcd`, `poly-irreducible`, `poly-roots`, `ec-check`, `ec-add`, `ec-double`, `ec-negate`, `ec-multiply`, `ec-order`, `ec-count`, `ec-points` | for study only, not constant time; GF(p^n) has `n` from 2 to 16 and `n` times the bits of `p` at most 64; tables up to 64 elements; polynomials up to degree 64 (irreducibility 32); curves need a prime above 3 of at most 521 bits |
 | `constants` | `describe`, `value`, `group`, `search`; the unit library `constants:lib` (110 constants in 9 groups) | an unknown or empty name or group; a value that is not whole is printed as the nearest decimal |
 | `eqlib` | `list`, `search`, `show`, `solve`, `evaluate` (100 equations in 9 topics) | `solve` refuses what `solving:isolate` cannot invert; `evaluate` needs units on values, prints decimals and gives principal angles only |
+| `linalg` | `rank`, `row-reduce`, `null-space`, `eigenvalues`, `eigenvectors` | at most 64 rows and columns, 12 for eigenvalues; exact for exact cells, where eigenvalues are the roots that `solve:polynomial` finds of the characteristic polynomial (else `E_RANGE` in exact mode); an eigenvalue with radicals has no exact eigenvector; decimals (a decimal cell, or `approx`) come from the shifted QR method, and each decimal eigenvector is checked against `a x = k x`; a repeated decimal eigenvalue can come out as several close ones |
 
 ### 8.2 What the proof pack showed (M5.4)
 
@@ -946,7 +948,7 @@ M2.0 writes the manifest with **all** kinds, vocabularies and the `calc` ops dec
 | M2.5 | Pack verbs and mode words: `math:>num`, `exact?`, `re`, `im`, `conj`, `arg`, `mode`, `angle`, `complex?`; `math.*` options in the manifest | `src/prims/math.ts`, `vocab/math.fth`, `src/kernel/options.ts` (written in M2.0), tests | M2.1 to M2.3 | So | each verb on each kind; `math.mode` exact and approx vectors; plain numbers unchanged |
 | M2.6 | Pipeline ops `calc:*` and their vectors | `vocab/calc.fth`, `vocab/calc.test.json`, `vocab/rat.test.json`, `cplx.test.json`, `matrix.test.json` | M2.1 to M2.5 | Ha | vectors pass in Node and in the browser |
 | M2.7 | Tower tests across math kinds, hostile-text tests for `fromText` | `test/tower.test.ts`, `test/hostile.test.ts` | M2.1 to M2.5 | So | every pair and word in the reference table; no hang on malformed text |
-| M2.8 | Optional, **not built**: numeric eigenvalues of a real symmetric matrix (QR) | `src/prims/eigen.ts`, `vocab/matrix.fth` (part 3) | M2.4 | So | residual bounds; iteration cap |
+| M2.8 | Optional, **not built** here: numeric eigenvalues of a real symmetric matrix (QR). The topic pack `linalg` has them, for any square matrix (§8.1) | `src/prims/eigen.ts`, `vocab/matrix.fth` (part 3) | M2.4 | So | residual bounds; iteration cap |
 
 **Gate M2.** The traces T2 to T5 of §5.7 pass (T1 needs `sym` and waits for Gate M4); branch-cut table reviewed by the owner; `npm run size` shows the pack's budget; production-header page run passes.
 
