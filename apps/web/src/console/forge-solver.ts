@@ -1,0 +1,453 @@
+/*
+ * Copyright 2026 Darkcollective, LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { LitElement, css, html, nothing } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
+import { repeat } from "lit/directives/repeat.js";
+import {
+  SOLVER_PACK,
+  type EquationVariable,
+  type LibraryEquation,
+  type SolverAnswer,
+} from "../fl/solver-protocol.js";
+import { getPacksManager } from "../packs/service.js";
+import { turnOnPacks } from "../packs/turn-on.js";
+import { baseStyles } from "../styles/shared.js";
+import { getSolverModel } from "./instance.js";
+import { valueOf, type SolverModel, type SolverState } from "./solver.js";
+
+/** The equations of the library by topic, in the order of the library. */
+function byTopic(
+  library: readonly LibraryEquation[],
+): readonly (readonly [string, readonly LibraryEquation[]])[] {
+  const topics = new Map<string, LibraryEquation[]>();
+  for (const e of library) topics.set(e.topic, [...(topics.get(e.topic) ?? []), e]);
+  return [...topics];
+}
+
+/**
+ * The solver form (UI.md section 5.4): choose an equation or write one, fill in what is known and press Solve beside the
+ * unknown. Everything shown is text.
+ */
+@customElement("forge-solver")
+export class ForgeSolver extends LitElement {
+  static override styles = [
+    baseStyles,
+    css`
+      :host {
+        display: block;
+        container-type: inline-size;
+        overflow: auto;
+        padding: var(--space-2);
+        background: var(--bg);
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius-s);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1) var(--space-2);
+        align-items: center;
+        margin-top: var(--space-2);
+      }
+      .row > label {
+        flex: 0 0 5.5rem;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-bold);
+      }
+      .row > :is(input, select) {
+        flex: 1 1 12rem;
+        min-width: 0;
+      }
+      input {
+        font-family: var(--font-mono);
+      }
+      .equation {
+        margin: var(--space-2) 0 0;
+        font-family: var(--font-mono);
+        overflow-wrap: anywhere;
+      }
+      p {
+        margin: var(--space-1) 0 0;
+      }
+      .note {
+        color: var(--text-muted);
+        font-size: var(--text-sm);
+      }
+      .error {
+        color: var(--danger);
+        overflow-wrap: anywhere;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .variable {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: var(--space-1) var(--space-2);
+        align-items: center;
+        padding: var(--space-2) 0;
+        border-top: var(--border-width) solid var(--border);
+      }
+      .variable label {
+        grid-column: 1 / -1;
+        font-size: var(--text-sm);
+        overflow-wrap: anywhere;
+      }
+      .variable label b {
+        font-family: var(--font-mono);
+      }
+      .variable input {
+        min-width: 0;
+        width: 100%;
+      }
+      .variables,
+      .answers,
+      .extra {
+        margin-top: var(--space-2);
+      }
+      .answers {
+        padding: var(--space-2);
+        background: var(--accent-soft);
+        border-radius: var(--radius-s);
+      }
+      .answers:empty {
+        display: none;
+      }
+      .answer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1) var(--space-2);
+        align-items: center;
+      }
+      .answer .value {
+        flex: 1 1 10rem;
+        min-width: 0;
+        font-family: var(--font-mono);
+        overflow-wrap: anywhere;
+      }
+      .extra summary {
+        cursor: pointer;
+        padding: var(--space-2) 0;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-bold);
+      }
+      @container (min-width: 34rem) {
+        .variable {
+          grid-template-columns: minmax(8rem, 2fr) 3fr auto auto;
+          padding: var(--space-1) 0;
+        }
+        .variable label {
+          grid-column: auto;
+        }
+      }
+    `,
+  ];
+
+  /** The packs of the console's session: the form needs the equation library among them. */
+  @property({ attribute: false }) packs: readonly string[] = [];
+  /** The console is loading its vocabularies. */
+  @property({ type: Boolean }) starting = false;
+  /** The text of the stack level that Take copies into a field, null when there is none. */
+  @property({ attribute: false }) level: { readonly n: number; readonly text: string } | null =
+    null;
+
+  @state() private turningOn = false;
+  @state() private problem = "";
+
+  private readonly model: SolverModel = getSolverModel();
+  private view: SolverState = this.model.getState();
+  private unsubscribe: (() => void) | undefined;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.view = this.model.getState();
+    this.unsubscribe = this.model.subscribe(() => {
+      const before = this.view;
+      this.view = this.model.getState();
+      this.requestUpdate();
+      const { solution, error } = this.view;
+      if (
+        (solution !== null && solution !== before.solution) ||
+        (error !== "" && error !== before.error)
+      )
+        void this.showOutcome();
+    });
+  }
+
+  override disconnectedCallback(): void {
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
+    super.disconnectedCallback();
+  }
+
+  private get ready(): boolean {
+    return this.packs.includes(SOLVER_PACK) && !this.starting;
+  }
+
+  protected override updated(): void {
+    if (this.ready) void this.model.open();
+  }
+
+  /** Move focus to the first control. */
+  override focus(): void {
+    this.renderRoot.querySelector<HTMLElement>("select, button")?.focus();
+  }
+
+  /** The answers and the error stand below the fields, which can fill the pane. */
+  private async showOutcome(): Promise<void> {
+    await this.updateComplete;
+    this.renderRoot.querySelector(".error, .answers")?.scrollIntoView({ block: "nearest" });
+  }
+
+  private async turnOn(): Promise<void> {
+    this.turningOn = true;
+    this.problem = "";
+    try {
+      if ((await turnOnPacks([SOLVER_PACK])).length > 0)
+        this.problem = "The pack could not be turned on. The Packs dialog says why.";
+    } finally {
+      this.turningOn = false;
+    }
+  }
+
+  private renderOff() {
+    if (this.starting || this.turningOn)
+      return html`<p class="note" role="status">Loading the equation library...</p>`;
+    if (getPacksManager() === null)
+      return html`<p>
+        The solver needs the Equation library pack, which this version of Forge does not have.
+      </p>`;
+    return html`<p>
+        The solver needs the Equation library pack. Turning it on restarts the console, which clears
+        the stack unless Keep stack is on.
+      </p>
+      <div class="row">
+        <button class="primary" @click=${() => void this.turnOn()}>
+          Turn on the equation library
+        </button>
+      </div>
+      ${this.problem === "" ? nothing : html`<p class="error" role="alert">${this.problem}</p>`}`;
+  }
+
+  private renderChoice() {
+    const v = this.view;
+    return html`<div class="row">
+        <label for="choice">Equation</label>
+        <select
+          id="choice"
+          @change=${(e: Event) => void this.model.choose((e.target as HTMLSelectElement).value)}
+        >
+          <option value="" ?selected=${v.chosen === ""}>My own equation</option>
+          ${byTopic(v.library ?? []).map(
+            ([topic, equations]) =>
+              html`<optgroup label=${topic}>
+                ${equations.map(
+                  (e) =>
+                    html`<option value=${e.id} ?selected=${v.chosen === e.id}>
+                      ${e.title}: ${e.equation}
+                    </option>`,
+                )}
+              </optgroup>`,
+          )}
+        </select>
+      </div>
+      ${
+        v.chosen === ""
+          ? html`<div class="row">
+              <label for="written">Write it</label>
+              <input
+                id="written"
+                placeholder="F = m*a"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                .value=${v.written}
+                @change=${(e: Event) => void this.model.write((e.target as HTMLInputElement).value)}
+              />
+            </div>`
+          : nothing
+      }
+      ${
+        v.details === null
+          ? nothing
+          : html`<p class="equation">${v.details.equation}</p>
+              <p class="note">Holds when: ${v.details.holds}.</p>`
+      }`;
+  }
+
+  private placeholder(x: EquationVariable): string {
+    if (x.constant !== "") return `the constant ${x.constant}`;
+    return x.unit === "" ? "such as 3, 1/2 or 3[m]" : "";
+  }
+
+  private renderVariable(x: EquationVariable) {
+    const v = this.view;
+    const unit = x.unit === "" || x.unit === "1" ? "" : ` [${x.unit}]`;
+    const { level } = this;
+    return html`<li class="variable">
+      <label for=${`v-${x.name}`}
+        ><b>${x.name}</b>${x.description === "" ? "" : `: ${x.description}`}${unit}</label
+      >
+      <input
+        id=${`v-${x.name}`}
+        placeholder=${this.placeholder(x)}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        .value=${valueOf(v.values, x.name)}
+        @input=${(e: Event) => this.model.setValue(x.name, (e.target as HTMLInputElement).value)}
+      />
+      <button
+        aria-label=${`Take level ${level?.n ?? 1} of the stack for ${x.name}`}
+        title=${level === null ? "The stack is empty" : `Copy level ${level.n} of the stack here`}
+        ?disabled=${level === null}
+        @click=${() => level !== null && this.model.setValue(x.name, level.text)}
+      >
+        Take
+      </button>
+      <button
+        aria-label=${`Solve for ${x.name}`}
+        ?disabled=${v.busy}
+        @click=${() => void this.model.solve(x.name)}
+      >
+        Solve
+      </button>
+    </li>`;
+  }
+
+  private renderExtra() {
+    const v = this.view;
+    return html`<details class="extra">
+      <summary>Guess and unit of the answer</summary>
+      <div class="row">
+        <label for="guess">Guess</label>
+        <input
+          id="guess"
+          placeholder="0"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          .value=${v.guess}
+          @input=${(e: Event) => this.model.setGuess((e.target as HTMLInputElement).value)}
+        />
+      </div>
+      <p class="note">
+        Where the search starts when an equation has no formula for the unknown. Give it a unit when
+        the values have units, such as 1[s].
+      </p>
+      <div class="row">
+        <label for="to">Answer in</label>
+        <input
+          id="to"
+          placeholder="km/h"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          .value=${v.to}
+          @input=${(e: Event) => this.model.setUnit((e.target as HTMLInputElement).value)}
+        />
+      </div>
+    </details>`;
+  }
+
+  private renderAnswer(answer: SolverAnswer, i: number) {
+    const v = this.view;
+    const used = valueOf(v.values, v.solvedFor) === answer.text;
+    const conditions = answer.conditions.join(" and ");
+    return html`<li class="answer">
+      <span class="value"
+        >${v.solvedFor} =
+        ${answer.text}${answer.decimal === "" ? "" : ` ≈ ${answer.decimal}`}${
+          conditions === "" ? "" : `, if ${conditions}`
+        }</span
+      >
+      ${
+        used
+          ? nothing
+          : html`<button
+              aria-label=${`Use ${answer.text} for ${v.solvedFor}`}
+              @click=${() => this.model.use(i)}
+            >
+              Use
+            </button>`
+      }
+      <button
+        aria-label=${`Put ${answer.text} on the stack`}
+        @click=${() => void this.model.push(i)}
+      >
+        To stack
+      </button>
+    </li>`;
+  }
+
+  private renderSolution() {
+    const s = this.view.solution;
+    if (s === null) return nothing;
+    return html`<ul>
+        ${s.answers.map((a, i) => this.renderAnswer(a, i))}
+      </ul>
+      ${
+        s.method === "search"
+          ? html`<p class="note">
+              Approximate: there is no formula for ${this.view.solvedFor}, so this was found by a
+              search from the guess. There may be other answers.
+            </p>`
+          : nothing
+      }
+      ${s.notes.map((n) => html`<p class="note">${n}</p>`)}`;
+  }
+
+  protected override render() {
+    if (!this.ready) return this.renderOff();
+    const v = this.view;
+    const names = v.variables;
+    return html`${this.renderChoice()}
+      ${
+        names.length === 0
+          ? html`<p class="note">
+              ${
+                v.chosen === ""
+                  ? "Write an equation with * for products and press Enter, or choose one from the library."
+                  : ""
+              }
+            </p>`
+          : html`<ul class="variables" aria-label="Variables">
+                ${repeat(
+                  names,
+                  (x) => `${v.chosen} ${x.name}`,
+                  (x) => this.renderVariable(x),
+                )}
+              </ul>
+              <p class="note">
+                Fill in what you know and press Solve beside what you
+                want.${v.chosen === "" ? " A field left empty stays a letter in the answer." : ""}
+              </p>
+              ${this.renderExtra()}`
+      }
+      ${v.error === "" ? nothing : html`<p class="error" role="alert">${v.error}</p>`}
+      <div class="answers" role="group" aria-label="Answers" aria-live="polite">
+        ${this.renderSolution()}
+      </div>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "forge-solver": ForgeSolver;
+  }
+}

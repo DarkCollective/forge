@@ -19,6 +19,7 @@ import { createWebConsoleTransport } from "../fl/web-worker.js";
 import { actions, store } from "../state/app.js";
 import { getServices } from "../persist/services.js";
 import { createStackStore } from "./stack-store.js";
+import { createSolverModel, type SolverModel } from "./solver.js";
 import { createConsoleController, type ConsoleController } from "./controller.js";
 
 let instance: ConsoleController | undefined;
@@ -38,4 +39,18 @@ export function getConsoleController(): ConsoleController {
     });
   }
   return instance;
+}
+
+let solver: SolverModel | undefined;
+
+/** The solver form's state, which outlives the pane. */
+export function getSolverModel(): SolverModel {
+  if (solver === undefined) {
+    const controller = getConsoleController();
+    solver = createSolverModel({
+      ask: (query) => controller.ask(query),
+      act: (action) => controller.act(action),
+    });
+  }
+  return solver;
 }

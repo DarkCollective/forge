@@ -36,6 +36,7 @@ import {
 import type { BakerPackBundle, BakerPackLoader } from "@forge/worker";
 import type { ForgeRuntime } from "@forge/lang";
 import type { ClientMessage, RunError, StackAction, UserUnit, WorkerMessage } from "./protocol.js";
+import { solverCall, solverReply } from "./solver-values.js";
 import { loadStack, panelOf, saveStack, taken, UNDO_DEPTH } from "./stack-values.js";
 
 /** Limits for console runs: bounded, and below the client's 10 s watchdog so a runaway loop is a plain error. */
@@ -105,6 +106,8 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
   let past: (readonly Value[])[] = [];
   /** What the last line that took something took. */
   let lastArgs: readonly Value[] = [];
+  /** The values of the last solution of the solver form. */
+  let answers: readonly Value[] = [];
   let vars = new Map<string, Value>();
   let chain: Promise<void> = Promise.resolve();
 
@@ -169,6 +172,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     stack = [];
     past = [];
     lastArgs = [];
+    answers = [];
     vars = new Map();
   }
 
@@ -277,6 +281,12 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       change([...stack, ...lastArgs]);
       return {};
     }
+    if (action.op === "answer") {
+      const value = answers[action.index];
+      if (value === undefined) return { problem: "that answer is no longer there: solve again" };
+      change([...stack, value]);
+      return {};
+    }
     if (action.op === "restore") {
       const saved = loadStack(action.data);
       stack = [...saved.stack, ...stack];
@@ -316,6 +326,33 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
         ? { ok: true, output: note ?? "" }
         : { ok: false, output: "", error: { code: "E_STACK_UNDERFLOW", message: problem } },
     );
+  }
+
+  /** A query runs on a stack of its own: the session is not touched. */
+  async function doSolver(
+    { id, query, options }: Extract<ClientMessage, { type: "solver" }>,
+    post: (m: WorkerMessage) => void,
+  ): Promise<void> {
+    const rt = runtime;
+    if (rt === undefined) {
+      post({ type: "fatal", message: "the console session is not initialised" });
+      return;
+    }
+    const { word, stack: args } = solverCall(query);
+    const r = await rt.run(word, {
+      stack: args,
+      limits,
+      ...(options === undefined ? {} : { options }),
+    });
+    if (!r.ok) {
+      // The form shows what is wrong with what was typed, not where in the pack that was found.
+      const error = { code: r.error.code, message: r.error.message };
+      post({ type: "solver-result", id, error });
+      return;
+    }
+    const { reply, values } = solverReply(query, r.stack.at(-1));
+    if (query.op === "solve") answers = values;
+    post({ type: "solver-result", id, reply });
   }
 
   async function doReset(id: number, post: (m: WorkerMessage) => void): Promise<void> {
@@ -379,6 +416,9 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
               break;
             case "stack":
               await doStack(message, post);
+              break;
+            case "solver":
+              await doSolver(message, post);
               break;
             case "save":
               post({ type: "saved", id: message.id, ...saveStack(stack) });

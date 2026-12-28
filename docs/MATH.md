@@ -147,7 +147,7 @@ The arrows are `requires.packs` (PACKS.md §2.3, decision PK4: ids only, no rang
 | `numtheory` | 3 | `math` | none | `numtheory` (and internal helpers) |
 | `fields` | 3 | `math` | none | `fields` (and internal helpers) |
 | `constants` | 3 | `math`, `qty` | none | `constants` |
-| `eqlib` | 3 | `math`, `qty`, `symbolic`, `solving`, `constants` | none | `eqlib` |
+| `eqlib` | 3 | `math`, `qty`, `symbolic`, `solving`, `constants` | none | `eqlib` (and the internal helper `eqform`) |
 | `linalg` | 3 | `math`, `symbolic`, `solving` | none | `linalg` (and the internal helper `la`) |
 
 Notes:
@@ -824,7 +824,7 @@ The eight packs, and `linalg` since 2026-12-27, live in `DarkCollective/forge-pa
 | `numtheory` | `primality`, `next-prime`, `prev-prime`, `factor`, `divisors`, `divisor-count`, `divisor-sum`, `totient`, `carmichael`, `mobius`, `crt`, `diophantine`, `order`, `primitive-root`, `jacobi`, `sqrt-mod`, `continued-fraction`, `sqrt-continued-fraction`, `convergents`, `best-approximation`, `pell` | primality is proven below about 3.3e24, above it "probable prime"; `primality` takes 1000 digits, `next-prime` and `prev-prime` 300, most others 100; factoring has a step limit (factors of up to 10 or 11 digits are usually found) and never shows a composite as a prime |
 | `fields` | `gfp`, `gfp-calc`, `gfpn`, `gfpn-field`, `gfpn-order`, `gfpn-table`, `poly`, `poly-divmod`, `poly-gcd`, `poly-irreducible`, `poly-roots`, `ec-check`, `ec-add`, `ec-double`, `ec-negate`, `ec-multiply`, `ec-order`, `ec-count`, `ec-points` | for study only, not constant time; GF(p^n) has `n` from 2 to 16 and `n` times the bits of `p` at most 64; tables up to 64 elements; polynomials up to degree 64 (irreducibility 32); curves need a prime above 3 of at most 521 bits |
 | `constants` | `describe`, `value`, `group`, `search`; the unit library `constants:lib` (110 constants in 9 groups) | an unknown or empty name or group; a value that is not whole is printed as the nearest decimal |
-| `eqlib` | `list`, `search`, `show`, `solve`, `evaluate` (100 equations in 9 topics) | `solve` refuses what `solving:isolate` cannot invert; `evaluate` needs units on values, prints decimals and gives principal angles only |
+| `eqlib` | `list`, `search`, `show`, `solve`, `evaluate` (100 equations in 9 topics); the internal vocabulary `eqform`, the engine of the console's solver form (UI.md §5.4), with a search from a guess where no formula is found | `solve` refuses what `solving:isolate` cannot invert; `evaluate` needs units on values, prints decimals and gives principal angles only |
 | `linalg` | `rank`, `row-reduce`, `null-space`, `eigenvalues`, `eigenvectors` | at most 64 rows and columns, 12 for eigenvalues; exact for exact cells, where eigenvalues are the roots that `solve:polynomial` finds of the characteristic polynomial (else `E_RANGE` in exact mode); an eigenvalue with radicals has no exact eigenvector; decimals (a decimal cell, or `approx`) come from the shifted QR method, and each decimal eigenvector is checked against `a x = k x`; a repeated decimal eigenvalue can come out as several close ones |
 
 ### 8.2 What the proof pack showed (M5.4)

@@ -16,10 +16,10 @@
 // The stack of the console as the page draws it, and as text that survives a reload (UI.md section 5.3). Runs in the
 // console worker: the page gets strings only. Free of worker globals, so Node tests drive it.
 import { extText, getExtKind, reprShort, type Value } from "@forge/lang";
-import type { StackLevel, StackPanel } from "./protocol.js";
+import { MAX_LEVEL_CHARS, type StackLevel, type StackPanel } from "./protocol.js";
 
 /** What the panel draws; the rest of a deep stack is only counted. */
-export const PANEL_LIMITS = Object.freeze({ levels: 32, chars: 400, lines: 12 });
+export const PANEL_LIMITS = Object.freeze({ levels: 32, chars: MAX_LEVEL_CHARS, lines: 12 });
 
 /** How many stacks undo goes back. */
 export const UNDO_DEPTH = 50;
