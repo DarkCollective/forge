@@ -699,7 +699,7 @@ Decided 2026-12-24:
 
 Decided 2026-12-25:
 
-32. **The 11 math packs go public** ([MATH.md](MATH.md) §8, [PACKS.md](PACKS.md) §1.4). The kernel packs `math`, `qty` and `symbolic` and the topic packs `calculus`, `solving`, `statistics`, `finance`, `numtheory`, `fields`, `constants` and `eqlib` are on channel `stable`, all off by default.
+32. **The 11 math packs go public** ([MATH.md](MATH.md) §8, [PACKS.md](PACKS.md) §1.4). The kernel packs `math`, `qty` and `symbolic` and the topic packs `calculus`, `solving`, `statistics`, `finance`, `numtheory`, `fields`, `constants` and `eqlib` are on channel `stable`, all off by default. `linalg` followed on 2026-12-27, also off by default.
 
 ## 10. Hosting and deployment
 

@@ -186,6 +186,18 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
     conversions: [],
     load: () => import("@forge/pack-legacy-text/worker"),
   },
+  linalg: {
+    id: "linalg",
+    requires: ["math", "symbolic", "solving"],
+    vocabularies: ["la", "linalg"],
+    internalVocabularies: ["la"],
+    kinds: [],
+    tags: [],
+    options: [],
+    effects: [],
+    conversions: [],
+    load: () => import("@forge/pack-linalg/worker"),
+  },
   machines: {
     id: "machines",
     requires: [],

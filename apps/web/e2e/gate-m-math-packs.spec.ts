@@ -233,6 +233,7 @@ const MATHS_PACKS = [
   "fields",
   "constants",
   "eqlib",
+  "linalg",
 ];
 
 test.describe("Gate M6: maths together", () => {
@@ -458,7 +459,7 @@ test.describe("Gate M6: maths together", () => {
     await second.close();
   });
 
-  test("the eleven maths packs on at once: one operation of each gives its known result", async ({
+  test("the twelve maths packs on at once: one operation of each gives its known result", async ({
     page,
   }) => {
     await openApp(page);
@@ -486,6 +487,8 @@ test.describe("Gate M6: maths together", () => {
       [op("constants:describe"), "c0", /value: 299792458\[m\/s\]/],
       // eqlib: v = v0 + a*t solved for a
       [op("eqlib:solve", { var: "a" }), "kin-velocity", /a = t\^-1\*\(v-v0\)\s+if t != 0/],
+      // linalg: the second row is twice the first
+      [op("linalg:rank"), "[[1, 2], [2, 4]]", "1"],
     ];
     expect(runs).toHaveLength(MATHS_PACKS.length);
     for (const [step, data, expected] of runs) {
