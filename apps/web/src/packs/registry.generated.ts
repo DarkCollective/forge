@@ -713,7 +713,7 @@ export const PACKS: readonly PackInfo[] = [
     summary:
       "Averages and spread, best-fit lines, probability distributions and confidence intervals.",
     description:
-      'Summarise a list of numbers with its mean, median, quartiles and variance, or fit a line or curve to data points. Work with the normal, t, chi-square, binomial and Poisson distributions and find confidence intervals. Many results have no exact form, including all the intervals: for those, set "Exact or approximate" to approx.',
+      'Summarise a list of numbers with its mean, median, quartiles and variance, or fit a line or curve to data points and predict from it. Work with the normal, t, chi-square, binomial and Poisson distributions and find confidence intervals. Many results have no exact form, including all the intervals: for those, set "Exact or approximate" to approx.',
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -725,6 +725,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "statdata", internal: true },
       { name: "stat", internal: true },
       { name: "statdist", internal: true },
+      { name: "statfit", internal: true },
       { name: "statistics", internal: false },
     ],
     kinds: [],
