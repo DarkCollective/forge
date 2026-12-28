@@ -16,7 +16,12 @@
 import type { Value } from "@forge/lang";
 import { describe, expect, it } from "vitest";
 import { parseClientMessage, parseWorkerMessage } from "./protocol.js";
-import { parseSolverQuery, parseSolverReply, type SolveQuery } from "./solver-protocol.js";
+import {
+  parseSolverQuery,
+  parseSolverReply,
+  type SolveQuery,
+  type SolveSetQuery,
+} from "./solver-protocol.js";
 import { solverCall, solverReply } from "./solver-values.js";
 
 const str = (v: string): Value => ({ tag: "str", v });
@@ -36,18 +41,35 @@ const query: SolveQuery = {
   to: "",
 };
 
+const setQuery: SolveSetQuery = {
+  op: "solve-set",
+  source: "written",
+  set: "x+y=10\nx*y=21",
+  known: [["x", "7"]],
+  guesses: [["y", "1"]],
+};
+
 describe("the solver messages", () => {
   it("accepts the queries and refuses malformed ones", () => {
     for (const q of [
       { op: "library" },
       { op: "names", equation: "x" },
       { op: "describe", equation: "x" },
+      { op: "sets" },
+      { op: "describe-set", set: "x" },
+      { op: "set-names", equations: "x" },
+      setQuery,
       query,
     ])
       expect(parseSolverQuery(q)).toEqual(q);
     for (const q of [
       null,
       { op: "names" },
+      { op: "describe-set" },
+      { op: "set-names" },
+      { ...setQuery, source: "other" },
+      { ...setQuery, guesses: [["y"]] },
+      { ...setQuery, known: undefined },
       { ...query, source: "other" },
       { ...query, known: [["F"]] },
       { ...query, known: [["F", 6]] },
@@ -74,6 +96,8 @@ describe("the solver messages", () => {
     expect(parseWorkerMessage({ ...base, reply: { op: "names", names: [1] } })).toBeNull();
     const solution = { method: "guess", answers: [], notes: [] };
     expect(parseSolverReply({ op: "solve", solution })).toBeNull();
+    const one = { values: [["x", { text: "7" }]], steps: [], missing: [] };
+    expect(parseSolverReply({ op: "solve-set", solutions: [one] })).toBeNull();
   });
 });
 
@@ -99,7 +123,59 @@ describe("solverCall", () => {
   });
 });
 
+describe("solverCall for linked equations", () => {
+  it("gives the values and the guesses as pairs", () => {
+    expect(solverCall(setQuery)).toEqual({
+      word: "eqform:written-set",
+      stack: [str(setQuery.set), list(list(str("x"), str("7"))), list(list(str("y"), str("1")))],
+    });
+  });
+
+  it("solves a ready set in radians and asks for angles in the unit of the options", () => {
+    const q = { ...setQuery, source: "library", set: "projectile" } as const;
+    const options = { "math.angle": "deg", "math.mode": "approx" };
+    const call = solverCall(q, options);
+    expect(call.stack.at(-1)).toEqual(str("deg"));
+    expect(call.options).toEqual({ "math.angle": "rad", "math.mode": "approx" });
+    expect(solverCall(q).stack.at(-1)).toEqual(str("rad"));
+    expect(solverCall(setQuery, options).options).toBe(options);
+  });
+});
+
 describe("solverReply", () => {
+  it("lists the values of all the solutions in the order of the reply", () => {
+    const value = (v: number): Value =>
+      record({
+        value: { tag: "int", v },
+        text: str(String(v)),
+        decimal: str(""),
+        conditions: list(),
+      });
+    const solution = (x: number, y: number): Value =>
+      record({
+        values: list(list(str("x"), value(x)), list(str("y"), value(y))),
+        steps: list(record({ names: list(str("x")), equations: str("e"), method: str("formula") })),
+        missing: list(str("z")),
+      });
+    const { reply, values } = solverReply(setQuery, list(solution(7, 3), solution(3, 7)));
+    expect(values.map((v) => (v.tag === "int" ? v.v : null))).toEqual([7, 3, 3, 7]);
+    expect(reply).toMatchObject({
+      op: "solve-set",
+      solutions: [
+        {
+          values: [
+            ["x", { text: "7" }],
+            ["y", { text: "3" }],
+          ],
+          steps: [{ names: ["x"], equations: "e", method: "formula" }],
+          missing: ["z"],
+        },
+        {},
+      ],
+    });
+    expect(parseSolverReply(reply)).toEqual(reply);
+  });
+
   it("splits a solution into plain data and the values for the stack", () => {
     const three: Value = { tag: "int", v: 3 };
     const top = record({

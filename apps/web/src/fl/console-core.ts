@@ -338,12 +338,8 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       post({ type: "fatal", message: "the console session is not initialised" });
       return;
     }
-    const { word, stack: args } = solverCall(query);
-    const r = await rt.run(word, {
-      stack: args,
-      limits,
-      ...(options === undefined ? {} : { options }),
-    });
+    const { word, ...call } = solverCall(query, options);
+    const r = await rt.run(word, { ...call, limits });
     if (!r.ok) {
       // The form shows what is wrong with what was typed, not where in the pack that was found.
       const error = { code: r.error.code, message: r.error.message };
@@ -351,7 +347,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       return;
     }
     const { reply, values } = solverReply(query, r.stack.at(-1));
-    if (query.op === "solve") answers = values;
+    if (query.op === "solve" || query.op === "solve-set") answers = values;
     post({ type: "solver-result", id, reply });
   }
 

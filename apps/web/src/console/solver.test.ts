@@ -15,8 +15,14 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import type { ReplyTo } from "../fl/console-client.js";
-import type { SolveQuery, Solution, SolverQuery, SolverReply } from "../fl/solver-protocol.js";
-import { createSolverModel, valueOf, withUnit } from "./solver.js";
+import type {
+  SetSolution,
+  SolveQuery,
+  Solution,
+  SolverQuery,
+  SolverReply,
+} from "../fl/solver-protocol.js";
+import { SET_PREFIX, createSolverModel, guessesOf, valueOf, withUnit } from "./solver.js";
 
 const details = {
   equation: "v=v0+a*t",
@@ -35,8 +41,18 @@ const one = (text: string, conditions: string[] = []): Solution => ({
   notes: [],
 });
 
+/** A solution of linked equations. */
+const all = (values: Record<string, string>, missing: string[] = []): SetSolution => ({
+  values: Object.entries(values).map(([n, text]) => [n, { text, decimal: "", conditions: [] }]),
+  steps: [],
+  missing,
+});
+
 /** A model over canned answers; `queries` has what it asked. */
-function setup(answer: (q: SolveQuery) => Solution | Promise<Solution> = () => one("11[m/s]")) {
+function setup(
+  answer: (q: SolveQuery) => Solution | Promise<Solution> = () => one("11[m/s]"),
+  solutions: readonly SetSolution[] = [all({ x: "7", y: "3" })],
+) {
   const queries: SolverQuery[] = [];
   const reply = async (q: SolverQuery): Promise<SolverReply> => {
     switch (q.op) {
@@ -47,6 +63,17 @@ function setup(answer: (q: SolveQuery) => Solution | Promise<Solution> = () => o
       case "names":
         if (q.equation.includes("==")) throw new Error("write one equation");
         return { op: "names", names: q.equation.match(/[a-z]+/g) ?? [] };
+      case "sets":
+        return { op: "sets", sets: [{ id: "line", title: "A line" }] };
+      case "describe-set":
+        return {
+          op: "describe-set",
+          details: { equations: ["v=v0+a*t"], holds: "always", variables: details.variables },
+        };
+      case "set-names":
+        return { op: "set-names", names: [...new Set(q.equations.match(/[a-z]+/g))] };
+      case "solve-set":
+        return { op: "solve-set", solutions };
       case "solve":
         return { op: "solve", solution: await answer(q) };
     }
@@ -152,5 +179,103 @@ describe("the solver model", () => {
     await model.write("constructor+a");
     expect(valueOf(model.getState().values, "constructor")).toBe("");
     await expect(model.solve("a")).resolves.toBeUndefined();
+  });
+});
+
+describe("linked equations", () => {
+  it("reads guesses as name=value items", () => {
+    expect(guessesOf(" x=1, y = 2[m];\n")).toEqual([
+      ["x", "1"],
+      ["y", "2[m]"],
+    ]);
+    expect(guessesOf("")).toEqual([]);
+    expect(() => guessesOf("1")).toThrow("name=value");
+  });
+
+  it("loads the sets with the library, and asks for neither twice", async () => {
+    const { model, queries } = setup();
+    await Promise.all([model.open(), model.open()]);
+    await model.open();
+    expect(queries.map((q) => q.op)).toEqual(["sets", "library"]);
+    expect(model.getState().sets).toEqual([{ id: "line", title: "A line" }]);
+  });
+
+  it("sends the values of a ready set with their units", async () => {
+    const { model, queries } = setup();
+    await model.choose(`${SET_PREFIX}line`);
+    expect(model.getState().setDetails?.equations).toEqual(["v=v0+a*t"]);
+    model.setValue("v0", "3");
+    model.setGuess("a=1");
+    await model.solveSet();
+    expect(queries.at(-1)).toEqual({
+      op: "solve-set",
+      source: "library",
+      set: "line",
+      known: [["v0", "3[m/s]"]],
+      guesses: [["a", "1[m/s^2]"]],
+    });
+  });
+
+  it("fills in the only solution, and works out what it found again", async () => {
+    const { model, queries } = setup();
+    await model.choose(SET_PREFIX);
+    await model.writeSet("x+y=z\nx*y=w");
+    model.setValue("z", "10");
+    model.setValue("w", "21");
+    await model.solveSet();
+    expect(model.getState()).toMatchObject({
+      values: { x: "7", y: "3", z: "10", w: "21" },
+      found: ["x", "y"],
+    });
+    await model.solveSet();
+    expect(queries.at(-1)).toMatchObject({
+      source: "written",
+      set: "x+y=z\nx*y=w",
+      known: [
+        ["z", "10"],
+        ["w", "21"],
+      ],
+    });
+    // A changed value takes what was found from the old ones with it.
+    model.setValue("z", "11");
+    expect(model.getState()).toMatchObject({ values: { z: "11", w: "21" }, found: [] });
+    expect(model.getState().solutions).toBeNull();
+  });
+
+  it("a found value that the user changes is the user's", async () => {
+    const { model } = setup();
+    await model.choose(SET_PREFIX);
+    await model.writeSet("x+y=z");
+    await model.solveSet();
+    model.setValue("x", "8");
+    expect(model.getState()).toMatchObject({ values: { x: "8" }, found: [] });
+  });
+
+  it("leaves the choice among solutions to the user, and finds a value among all of them", async () => {
+    const two = [all({ x: "7", y: "3" }), all({ x: "3", y: "7" })];
+    const { model, act } = setup(undefined, two);
+    await model.choose(SET_PREFIX);
+    await model.writeSet("x+y=z");
+    await model.solveSet();
+    expect(model.getState()).toMatchObject({ values: {}, found: [] });
+    model.useSolution(1);
+    expect(model.getState().values).toEqual({ x: "3", y: "7" });
+    model.useSolution(0);
+    expect(model.getState().values).toEqual({ x: "7", y: "3" });
+    await model.push(1, 0);
+    expect(act).toHaveBeenLastCalledWith({ op: "answer", index: 2 });
+    await model.push(1, 2);
+    expect(act).toHaveBeenCalledTimes(1);
+  });
+
+  it("says what is wrong with a guess without asking", async () => {
+    const { model, queries } = setup();
+    await model.choose(SET_PREFIX);
+    await model.writeSet("x+y=z");
+    model.setGuess("3");
+    const asked = queries.length;
+    await model.solveSet();
+    expect(model.getState().error).toContain("name=value");
+    expect(queries).toHaveLength(asked);
   });
 });
