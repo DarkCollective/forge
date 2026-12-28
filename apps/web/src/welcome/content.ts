@@ -89,6 +89,7 @@ export const WELCOME_MORE: readonly WelcomeLink[] = [
 export const CALCULATOR_PACKS: readonly string[] = [
   "calculus",
   "solving",
+  "linalg",
   "statistics",
   "constants",
 ];

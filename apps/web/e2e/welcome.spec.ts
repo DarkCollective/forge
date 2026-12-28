@@ -48,7 +48,7 @@ test("the calculator button turns the packs on, and its lines give what they say
   }
   // The console is tall enough for the first levels.
   for (const i of [-1, -2, -3]) await expect(levels.nth(i)).toBeInViewport({ ratio: 1 });
-  await expect(page.locator("forge-topbar")).toContainText(/7\s*on/);
+  await expect(page.locator("forge-topbar")).toContainText(/8\s*on/);
   await levels.first().getByRole("button").click();
   await audit(page, "the calculator with a chosen level");
 });
