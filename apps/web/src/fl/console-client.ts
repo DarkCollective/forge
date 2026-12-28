@@ -28,6 +28,7 @@ import {
   type UserUnit,
   type WorkerMessage,
 } from "./protocol.js";
+import type { SolverQuery, SolverReply } from "./solver-protocol.js";
 
 /** What the client needs from a worker; the browser one is in web-worker.ts, tests use a fake. */
 export interface ConsoleTransport {
@@ -79,6 +80,9 @@ export interface SavedStack {
   readonly skipped: number;
 }
 
+/** The reply to a query. */
+export type ReplyTo<Q extends SolverQuery> = Extract<SolverReply, { op: Q["op"] }>;
+
 export interface ConsoleClientOptions {
   readonly createTransport: () => ConsoleTransport;
   /** Wall-clock limit for one run before the worker is killed. Default 10 s. */
@@ -99,6 +103,8 @@ export interface ConsoleClient {
   stack(action: StackAction): Promise<RunOutcome>;
   /** The stack as one text that `stack({ op: "restore" })` reads back, and how many values it leaves out. */
   save(): Promise<SavedStack>;
+  /** Ask the solver form's question; rejects with the reason when there is no answer. */
+  solver<Q extends SolverQuery>(query: Q, options?: RunOptionValues): Promise<ReplyTo<Q>>;
   /** Fresh session (empty stack and variables, current vocabulary `user`); resolves with the vocabulary. */
   reset(): Promise<string>;
   inspect(qname: string): Promise<InspectOutcome>;
@@ -110,7 +116,7 @@ export interface ConsoleClient {
 export const DEFAULT_RUN_TIMEOUT_MS = 10_000;
 
 interface Pending {
-  readonly kind: "init" | "run" | "save" | "reset" | "inspect";
+  readonly kind: "init" | "run" | "save" | "solver" | "reset" | "inspect";
   readonly resolve: (value: never) => void;
   readonly reject: (error: Error) => void;
   /** init only: the message of an `init-error` that arrived before `ready`. */
@@ -133,6 +139,19 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
     if (watchdog !== undefined) clearTimeout(watchdog);
     watchdog = undefined;
   };
+
+  /** Kill the worker when the request `id` takes too long. */
+  function watch(id: number, what: string): void {
+    watchedId = id;
+    clearWatchdog();
+    watchdog = setTimeout(() => {
+      kill(
+        "timeout",
+        `${what} ran for more than ${Math.round(timeoutMs / 1000)} s; the console worker was restarted and the session (stack, variables, vocabulary) was lost`,
+        true,
+      );
+    }, timeoutMs);
+  }
 
   function request<T>(
     kind: Pending["kind"],
@@ -209,6 +228,13 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
         });
         return;
       }
+      case "solver-result":
+        pending.delete(message.id);
+        if (watchedId === message.id) clearWatchdog();
+        if (message.reply === undefined)
+          p.reject(new Error(message.error?.message ?? "the solver gave no answer"));
+        else (p.resolve as (v: SolverReply) => void)(message.reply);
+        return;
       case "saved":
         pending.delete(message.id);
         (p.resolve as (v: SavedStack) => void)({ data: message.data, skipped: message.skipped });
@@ -291,15 +317,7 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
       const outcome = request<RunOutcome>(
         "run",
         (id) => {
-          watchedId = id;
-          clearWatchdog();
-          watchdog = setTimeout(() => {
-            kill(
-              "timeout",
-              `the line ran for more than ${Math.round(timeoutMs / 1000)} s; the console worker was restarted and the session (stack, variables, vocabulary) was lost`,
-              true,
-            );
-          }, timeoutMs);
+          watch(id, "the line");
           return {
             type: "run",
             id,
@@ -320,6 +338,23 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
         return crashed(e);
       }
       return request<RunOutcome>("run", (id) => ({ type: "stack", id, action }), t);
+    },
+
+    async solver<Q extends SolverQuery>(query: Q, runOptions?: RunOptionValues) {
+      const t = await connection();
+      return request<ReplyTo<Q>>(
+        "solver",
+        (id) => {
+          watch(id, "the solver");
+          return {
+            type: "solver",
+            id,
+            query,
+            ...(runOptions === undefined ? {} : { options: runOptions }),
+          };
+        },
+        t,
+      );
     },
 
     async save() {

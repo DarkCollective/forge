@@ -16,6 +16,12 @@
 // The console worker protocol (UI.md section 5.2). Structured-clone-only: every FL value is rendered
 // to text inside the worker, no `Value` crosses the boundary. Both sides validate the shape of every
 // message they receive (a worker message is data, never trusted to be well formed).
+import {
+  parseSolverQuery,
+  parseSolverReply,
+  type SolverQuery,
+  type SolverReply,
+} from "./solver-protocol.js";
 import type { Catalogue } from "@forge/ops";
 import { OPTION_KEY_RE } from "@forge/recipe";
 import { MAX_PACKS, MAX_PACK_ID_CHARS } from "@forge/worker";
@@ -48,6 +54,13 @@ export type ClientMessage =
     }
   | { readonly type: "stack"; readonly id: number; readonly action: StackAction }
   | { readonly type: "save"; readonly id: number }
+  /** A question of the solver form, with the pipeline options of the run if there are any. */
+  | {
+      readonly type: "solver";
+      readonly id: number;
+      readonly query: SolverQuery;
+      readonly options?: RunOptionValues;
+    }
   | { readonly type: "reset"; readonly id: number }
   | { readonly type: "inspect"; readonly id: number; readonly qname: string }
   | { readonly type: "dispose" };
@@ -57,8 +70,13 @@ export type StackAction =
   | { readonly op: "pick" | "roll" | "drop"; readonly level: number }
   | { readonly op: "undo" }
   | { readonly op: "last-args" }
+  /** Put an answer of the last solution of the solver form on the stack; `index` counts from 0. */
+  | { readonly op: "answer"; readonly index: number }
   /** Put the values of a saved stack (a `saved` text) on the stack of a fresh session. */
   | { readonly op: "restore"; readonly data: string };
+
+/** The longest text of a level; a longer value is cut to it. */
+export const MAX_LEVEL_CHARS = 400;
 
 /** One level of the stack as text. */
 export interface StackLevel {
@@ -123,6 +141,13 @@ export type WorkerMessage =
       readonly id: number;
       readonly data: string;
       readonly skipped: number;
+    }
+  /** What the solver form asked for, or why there is none. */
+  | {
+      readonly type: "solver-result";
+      readonly id: number;
+      readonly reply?: SolverReply;
+      readonly error?: RunError;
     }
   | { readonly type: "reset-done"; readonly id: number; readonly vocab: string }
   | {
@@ -213,6 +238,8 @@ function parseStackAction(v: unknown): StackAction | null {
   const op = v["op"];
   const level = v["level"];
   if (op === "undo" || op === "last-args") return { op };
+  const index = v["index"];
+  if (op === "answer") return isId(index) ? { op, index } : null;
   if (op === "restore") return typeof v["data"] === "string" ? { op, data: v["data"] } : null;
   if (op !== "pick" && op !== "roll" && op !== "drop") return null;
   return isId(level) && level >= 1 ? { op, level } : null;
@@ -246,6 +273,15 @@ export function parseClientMessage(data: unknown): ClientMessage | null {
     }
     case "save":
       return isId(id) ? { type: "save", id } : null;
+    case "solver": {
+      const query = parseSolverQuery(data["query"]);
+      const options = data["options"];
+      if (!isId(id) || query === null) return null;
+      if (options === undefined) return { type: "solver", id, query };
+      return runOptionsProblem(options) === null
+        ? { type: "solver", id, query, options: options as RunOptionValues }
+        : null;
+    }
     case "reset":
       return isId(id) ? { type: "reset", id } : null;
     case "inspect":
@@ -329,6 +365,18 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
         vocab: data["vocab"],
         vocabs: data["vocabs"],
         ...(panel !== undefined ? { panel } : {}),
+        ...(error !== undefined ? { error } : {}),
+      };
+    }
+    case "solver-result": {
+      const reply = data["reply"] === undefined ? undefined : parseSolverReply(data["reply"]);
+      const error = parseRunError(data["error"]);
+      if (!isId(id) || reply === null || error === null) return null;
+      if ((reply === undefined) === (error === undefined)) return null; // one of the two
+      return {
+        type: "solver-result",
+        id,
+        ...(reply !== undefined ? { reply } : {}),
         ...(error !== undefined ? { error } : {}),
       };
     }

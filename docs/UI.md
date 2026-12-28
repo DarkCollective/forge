@@ -471,6 +471,15 @@ Rules that follow, which every WP must obey (WP 3.9 tests them against a product
 - **Undo** (also `.undo`) puts the stack back as it was before the last line or action that changed it, up to 50 steps. It restores the stack only: words, variables and output stay. **Last args** (also `.last`) puts back what the last line that took anything took: the part of the old stack that is not the bottom of the new one.
 - **Keep stack** is off by default, because a stack can hold private data. On, the stack is written after each change to the kv row `console-stack`, and put back when the console starts, when it reloads (a pack or the user words changed) and after a stopped line. Off deletes the row at once. The row is JSON of tagged text (at most 256 KiB, the top kept first), written and read only in the worker, and read as untrusted input. Keys, quotations, files and values of a kind with no `fromText` are left out, and the console says so once. Variables and console definitions are never kept.
 
+### 5.4 The solver form
+
+**Solver** in the head of the console puts a form (`forge-solver`) in the place of the scrollback; the stack and the prompt stay. The form needs the pack `eqlib` in the console's session and offers to turn it on.
+
+- **Equation.** One of the library, by topic, with its meaning, units and conditions, or one the user writes. Each variable has a field, **Take** (copy the chosen level of the stack, level 1 when none is chosen) and **Solve** (find this one from the others). A plain number for a variable of the library gets the unit that stands beside it; any other unit is written in the field, `3[ft]`. In a written equation an empty field stays a letter in the answer, unless values have units.
+- **Answers.** All that a formula gives, exact where the equation is written, with a decimal beside a radical or a fraction and the conditions they need. With no formula, one approximate answer is found by a search from the guess, and the form says so. A single answer without conditions becomes the value of its field, so that another variable can be solved for next; with several the user chooses (**Use**). **To stack** puts the value itself on the stack, as one step of undo.
+- **Engine.** The internal vocabulary `eqform` of `eqlib` (forge-packs) does the mathematics. The page sends a `solver` message (`src/fl/solver-protocol.ts`) and gets plain data back; the texts of the form reach FL as values on a stack, never as source. A query runs with the limits and the pipeline options of a console line, on a stack of its own, and the values of the last solution stay in the worker until the session ends.
+- **State.** `src/console/solver.ts` holds the form while the page is open; nothing is stored.
+
 ---
 
 ## 6. Testing

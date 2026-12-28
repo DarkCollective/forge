@@ -1,0 +1,115 @@
+/*
+ * Copyright 2026 Darkcollective, LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import type { Locator, Page } from "@playwright/test";
+import { audit } from "./audit";
+import { expect, openApp, test } from "./fixtures";
+
+const levels = (page: Page): Locator => page.locator("forge-console .levels li");
+
+/** The solver form, with its packs on. */
+async function openSolver(page: Page): Promise<Locator> {
+  await openApp(page);
+  await page.getByRole("button", { name: "Open the calculator" }).click();
+  await expect(page.locator("forge-console [role=log]")).toContainText("Console ready");
+  await page.getByRole("button", { name: "Solver", exact: true }).click();
+  const form = page.getByRole("region", { name: "Solver" });
+  await expect(form.getByLabel("Equation", { exact: true })).toBeFocused();
+  return form;
+}
+
+const solve = (form: Locator, name: string): Promise<void> =>
+  form.getByRole("button", { name: `Solve for ${name}`, exact: true }).click();
+
+test("an equation of the library is solved for one variable, then for another", async ({
+  page,
+}) => {
+  const form = await openSolver(page);
+  await form.getByLabel("Equation", { exact: true }).selectOption("kin-velocity");
+  await expect(form).toContainText("the acceleration is constant");
+  await form.getByLabel(/^v0:/).fill("3");
+  await form.getByLabel(/^a:/).fill("2");
+  await form.getByLabel(/^t:/).fill("4");
+  await solve(form, "v");
+  const answers = form.getByRole("group", { name: "Answers" });
+  await expect(answers).toContainText("v = 11[m/s]");
+  await expect(answers.getByRole("listitem")).toBeInViewport();
+  await expect(form.getByLabel(/^v:/)).toHaveValue("11[m/s]");
+
+  await form.getByLabel(/^a:/).fill("4");
+  await expect(answers).toBeEmpty();
+  await solve(form, "t");
+  await expect(answers).toContainText("t = 2[s]");
+  await form.getByRole("button", { name: "Put 2[s] on the stack" }).click();
+  await expect(levels(page)).toHaveText([/1:\s*2\.0\[s\]/]);
+  await audit(page, "the solver with an answer");
+
+  // Take copies the stack into a field, and a unit that does not fit is said.
+  await form.getByRole("button", { name: "Take level 1 of the stack for a" }).click();
+  await expect(form.getByLabel(/^a:/)).toHaveValue("2.0[s]");
+  await solve(form, "v");
+  await expect(form.getByRole("alert")).toContainText("dimensions");
+});
+
+test("a written equation gives exact answers, letters, and a search from the guess", async ({
+  page,
+}) => {
+  const form = await openSolver(page);
+  const written = form.getByLabel("Write it");
+  const answers = form.getByRole("group", { name: "Answers" });
+  await written.fill("x^2 = 2*x + a");
+  await written.press("Enter");
+  await solve(form, "a");
+  await expect(answers).toContainText("x^2");
+  await form.getByLabel("a", { exact: true }).fill("1");
+  await solve(form, "x");
+  await expect(answers.getByRole("listitem")).toHaveText([
+    /x =\s+1-sqrt\(2\) ≈ -0\.414/,
+    /≈ 2\.414/,
+  ]);
+  await form.getByRole("button", { name: "Put 1+sqrt(2) on the stack" }).click();
+  await expect(levels(page)).toHaveCount(1);
+
+  await written.fill("cos(x) = x");
+  await written.press("Enter");
+  await expect(form.getByLabel("a", { exact: true })).toHaveCount(0);
+  await solve(form, "x");
+  await expect(answers).toContainText("x = 0.73908513321516");
+  await expect(answers).toContainText("Approximate");
+
+  await written.fill("a = b = c");
+  await written.press("Enter");
+  await expect(form.getByRole("alert")).toContainText("write one equation");
+});
+
+test("without its pack the form offers to turn it on", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("Alt+5");
+  await page.getByRole("button", { name: "Solver", exact: true }).click();
+  const form = page.getByRole("region", { name: "Solver" });
+  await form.getByRole("button", { name: "Turn on the equation library" }).click();
+  await expect(form.getByLabel("Equation", { exact: true })).toBeVisible();
+});
+
+test("on a phone the head of the console fits, and the answer is in view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const form = await openSolver(page);
+  await form.getByLabel("Equation", { exact: true }).selectOption("kin-velocity");
+  for (const name of ["v0", "a", "t"]) await form.getByLabel(new RegExp(`^${name}:`)).fill("2");
+  await solve(form, "v");
+  await expect(form.getByRole("button", { name: /on the stack/ })).toBeInViewport({ ratio: 1 });
+  const clear = page.locator("forge-console").getByRole("button", { name: "Clear", exact: true });
+  await expect(clear).toBeInViewport({ ratio: 1 });
+});

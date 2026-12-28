@@ -18,8 +18,9 @@
 // (UI.md section 5): starting the worker, publishing the catalogue with user ops, reloading on user
 // word changes. It lives outside the element so the scrollback survives the pane being closed.
 import type { Actions, AppStore } from "../state/actions.js";
-import type { ConsoleClient, InitResult, RunOutcome } from "../fl/console-client.js";
+import type { ConsoleClient, InitResult, ReplyTo, RunOutcome } from "../fl/console-client.js";
 import { EMPTY_PANEL, type StackAction, type StackPanel, type UserUnit } from "../fl/protocol.js";
+import type { SolverQuery } from "../fl/solver-protocol.js";
 import { classifyLine } from "./definition.js";
 import { CommandHistory } from "./history.js";
 import { consoleRunOptions, describeOptions } from "./options.js";
@@ -55,6 +56,8 @@ export interface ConsoleViewState {
   readonly vocab: string;
   readonly vocabs: readonly string[];
   readonly busy: boolean;
+  /** The packs of this session; a new list object for every new session. */
+  readonly packs: readonly string[];
   /** True while the worker is loading the vocabularies. */
   readonly starting: boolean;
   /** Source of the unfinished multi-line definition, "" when none. */
@@ -117,6 +120,8 @@ export interface ConsoleController {
   reset(): Promise<void>;
   /** Pick, roll or drop a level, undo, or bring the last arguments back. */
   act(action: StackAction): Promise<void>;
+  /** Ask a question of the solver form, with the options of the pipeline; rejects with the reason for no answer. */
+  ask<Q extends SolverQuery>(query: Q): Promise<ReplyTo<Q>>;
   /** Start or stop keeping the stack in this browser; stopping deletes what is kept. */
   setKeepStack(keep: boolean): Promise<void>;
   clear(): void;
@@ -154,6 +159,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     keepStack: false,
     vocab: "user",
     vocabs: [],
+    packs: [],
     busy: false,
     starting: false,
     pending: "",
@@ -205,6 +211,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     set({
       vocab: result.vocab,
       vocabs: result.vocabs,
+      packs: [...result.packs],
       stack: [],
       panel: EMPTY_PANEL,
       starting: false,
@@ -418,6 +425,12 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       start();
       applyStack(await client.stack(action));
       await keepNow();
+    },
+
+    ask(query) {
+      start();
+      const { recipe, packs } = store.get();
+      return client.solver(query, consoleRunOptions(recipe.options, packs.enabled));
     },
 
     async setKeepStack(keep) {

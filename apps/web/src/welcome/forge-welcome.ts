@@ -16,6 +16,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { getPacksManager } from "../packs/service.js";
+import { turnOnPacks } from "../packs/turn-on.js";
 import { actions, store } from "../state/app.js";
 import { FORGE_EVENTS } from "../state/events.js";
 import type { FocusPaneDetail } from "../state/events.js";
@@ -120,16 +121,12 @@ export class ForgeWelcome extends LitElement {
   }
 
   private async openCalculator(): Promise<void> {
-    const manager = getPacksManager();
-    if (manager === null || this.opening) return;
+    if (this.opening) return;
     this.opening = true;
     this.problem = "";
     try {
       // Before the console opens, so that it loads them all at once.
-      for (const id of CALCULATOR_PACKS) {
-        if (!store.get().packs.enabled.includes(id)) await manager.setPackEnabled(id, true);
-      }
-      const off = CALCULATOR_PACKS.filter((id) => !store.get().packs.enabled.includes(id));
+      const off = await turnOnPacks(CALCULATOR_PACKS);
       if (off.length > 0) {
         this.problem = `These packs could not be turned on: ${off.join(", ")}. The Packs dialog says why.`;
         return;

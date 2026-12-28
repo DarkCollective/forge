@@ -20,8 +20,9 @@ import { baseStyles, paneStyles } from "../styles/shared.js";
 import { store } from "../state/app.js";
 import { StoreController } from "../state/store-controller.js";
 import type { ConsoleController, ConsoleViewState } from "./controller.js";
-import type { StackLevel } from "../fl/protocol.js";
-import { getConsoleController } from "./instance.js";
+import { MAX_LEVEL_CHARS, type StackLevel } from "../fl/protocol.js";
+import { getConsoleController, getSolverModel } from "./instance.js";
+import "./forge-solver.js";
 
 /**
  * Console pane (UI.md section 5): an FL read-eval-print loop over the console worker. Everything shown
@@ -58,6 +59,10 @@ export class ForgeConsole extends LitElement {
           flex: 0 0 45%;
           max-height: none;
         }
+      }
+      forge-solver {
+        flex: 1 1 60%;
+        min-height: 6rem;
       }
       .scrollback {
         flex: 1;
@@ -183,8 +188,12 @@ export class ForgeConsole extends LitElement {
         min-width: 0;
         font-family: var(--font-mono);
       }
+      .pane-head {
+        flex-wrap: wrap;
+      }
       .tools {
         display: flex;
+        flex-wrap: wrap;
         gap: var(--space-2);
         align-items: center;
       }
@@ -241,6 +250,8 @@ export class ForgeConsole extends LitElement {
 
   /** The chosen level of the stack, or 0: the buttons then act on level 1. */
   @state() private level = 0;
+  /** The solver form stands in the place of the log. */
+  @state() private solving = false;
 
   private readonly controller: ConsoleController = getConsoleController();
   private view: ConsoleViewState = this.controller.getState();
@@ -259,6 +270,7 @@ export class ForgeConsole extends LitElement {
       const before = this.view;
       this.view = this.controller.getState();
       const moved = this.view.panel !== before.panel;
+      if (this.view.packs !== before.packs) getSolverModel().forget(); // a new session
       if (moved) this.level = 0;
       this.requestUpdate();
       if (moved || this.view.entries.length !== before.entries.length) void this.scrollToEnd();
@@ -330,12 +342,50 @@ export class ForgeConsole extends LitElement {
     return c.status === "ready" ? c.catalogue.ops.map((o) => o.qname) : [];
   }
 
+  private async showSolver(on: boolean): Promise<void> {
+    this.solving = on;
+    await this.updateComplete;
+    if (on) return this.renderRoot.querySelector("forge-solver")?.focus();
+    return this.scrollToEnd();
+  }
+
+  private renderSolver() {
+    const { packs, starting, panel } = this.view;
+    const n = Math.max(1, this.level);
+    const level = panel.levels[n - 1];
+    return html`<forge-solver
+      role="region"
+      aria-label="Solver"
+      .packs=${packs}
+      .starting=${starting}
+      .level=${level === undefined || level.text.length >= MAX_LEVEL_CHARS ? null : { n, text: level.text }}
+    ></forge-solver>`;
+  }
+
   private renderEntry(entry: ConsoleViewState["entries"][number]) {
     // One line: the entry keeps its white space, so a line break in this template would show.
     const prompt =
       entry.prompt === undefined ? nothing : html`<span class="prompt">${entry.prompt} </span>`;
     // prettier-ignore
     return html`<p class="entry ${entry.kind}">${prompt}${entry.text}</p>`;
+  }
+
+  private renderLog() {
+    const v = this.view;
+    return html`<div
+      class="scrollback"
+      role="log"
+      aria-live="off"
+      aria-label="Console output"
+      tabindex="0"
+    >
+      ${v.starting && v.entries.length === 0 ? html`<p class="entry info">Starting the console...</p>` : nothing}
+      ${repeat(
+        v.entries,
+        (e) => e.id,
+        (e) => this.renderEntry(e),
+      )}
+    </div>`;
   }
 
   private actOnLevel(op: "pick" | "roll" | "drop"): void {
@@ -491,6 +541,13 @@ export class ForgeConsole extends LitElement {
                   )
             }
           </select>
+          <button
+            aria-pressed=${String(this.solving)}
+            title="Fill in an equation and solve it for one variable"
+            @click=${() => void this.showSolver(!this.solving)}
+          >
+            Solver
+          </button>
           <button ?hidden=${!v.busy} @click=${() => this.controller.stop()}>Stop</button>
           <button ?disabled=${v.busy} @click=${() => void this.controller.reset()}>
             Reset session
@@ -502,21 +559,7 @@ export class ForgeConsole extends LitElement {
       </header>
       <div class="pane-body">
         <div class="session">
-          <div
-            class="scrollback"
-            role="log"
-            aria-live="off"
-            aria-label="Console output"
-            tabindex="0"
-          >
-            ${v.starting && v.entries.length === 0 ? html`<p class="entry info">Starting the console...</p>` : nothing}
-            ${repeat(
-              v.entries,
-              (e) => e.id,
-              (e) => this.renderEntry(e),
-            )}
-          </div>
-          ${this.renderStack()}
+          ${this.solving ? this.renderSolver() : this.renderLog()} ${this.renderStack()}
         </div>
         <div class="line">
           <label for="cmd">${prompt}</label>

@@ -235,7 +235,10 @@ export const PACKS: readonly PackInfo[] = [
     channel: "stable",
     licence: "Apache-2.0",
     requires: ["math", "qty", "symbolic", "solving", "constants"],
-    vocabularies: [{ name: "eqlib", internal: false }],
+    vocabularies: [
+      { name: "eqlib", internal: false },
+      { name: "eqform", internal: true },
+    ],
     kinds: [],
     options: [],
     conversions: [],

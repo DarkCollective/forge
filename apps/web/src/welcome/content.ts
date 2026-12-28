@@ -85,13 +85,14 @@ export const WELCOME_MORE: readonly WelcomeLink[] = [
   { label: "Every operation", href: "/ops/" },
 ];
 
-/** The packs of the calculator button, without those they bring with them. */
+/** The packs of the calculator button, without those they bring with them. The solver form needs `eqlib`. */
 export const CALCULATOR_PACKS: readonly string[] = [
   "calculus",
   "solving",
   "linalg",
   "statistics",
   "constants",
+  "eqlib",
 ];
 
 /** The least height of the console as a calculator, in px: room for several levels of the stack. */
