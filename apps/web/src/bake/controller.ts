@@ -310,11 +310,8 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
   async function initBaker(source: string): Promise<void> {
     const b = baker;
     if (b === null) return;
-    // A running bake would be thrown away by the reload; end it now and let the next bake redo it.
-    seq += 1;
-    const s0 = store.get().bake.status;
+    // Only a bake from before the reload was asked for can still be in the baker: a later one waits for `ready`.
     await b.cancel();
-    if (s0 === "baking" || s0 === "paused") actions.setBake({ ...clearRun(), status: "cancelled" });
     const units = source === "" ? [] : [{ name: "user", source }];
     try {
       // A new init is a reset: the set starts from what the current recipe and user unit need.
@@ -347,10 +344,21 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
     }
   }
 
+  /**
+   * End the run in progress when a reload is asked for, and not when the reload gets its turn: by then a run that was asked
+   * for later may be waiting for it, and nothing would start that one again.
+   */
+  function endRun(): void {
+    seq += 1;
+    const { status } = store.get().bake;
+    if (status === "baking" || status === "paused")
+      actions.setBake({ ...clearRun(), status: "cancelled" });
+  }
+
   /** Dispose the baker and make a new one: the worker of a disabled pack must not outlive it. */
   function replaceBaker(): void {
     const old = baker;
-    seq += 1;
+    endRun();
     ready = ready
       .then(async () => {
         await old?.dispose();
@@ -364,6 +372,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
 
   function reinit(): void {
     const source = store.get().user.source;
+    endRun();
     ready = ready
       .then(() => initBaker(source))
       .catch((e) => warn(`run: init failed: ${errorMessage(e)}`));
@@ -452,14 +461,16 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
     actions.setBake({ ...clearRun(), status: "baking" });
     const flight = (async () => {
       await ready;
-      if (mySeq !== seq) return;
+      // The reload that this waited for may have made a new baker.
+      const loadedBaker = baker;
+      if (mySeq !== seq || loadedBaker === null) return;
       const input = snapshot.bytes ?? new Uint8Array(0);
       let result: BakeResult;
       try {
         const failure = await ensureLoaded();
         if (mySeq !== seq) return;
         if (failure !== null) throw new Error(failure);
-        result = await b.bake(s.recipe, input, {
+        result = await loadedBaker.bake(s.recipe, input, {
           trust: "untrusted",
           ...(snapshot.named.length === 0 ? {} : { inputs: snapshot.named }),
           onEvent: (e) => onEvent(mySeq, e),
