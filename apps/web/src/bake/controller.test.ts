@@ -28,6 +28,7 @@ import {
   debugOptionsFor,
   hasBreakpoints,
   namedInputsOf,
+  type BakeControllerDeps,
 } from "./controller.js";
 import { fakeTimers } from "./fake-timers.js";
 import { createBakeUiStore } from "./ui-state.js";
@@ -41,7 +42,14 @@ const HEX: Recipe = {
   steps: [{ kind: "op", op: "hex:encode", params: { case: "lower", delimiter: "none" } }],
 };
 
-function setup(options: { autoBake?: boolean } = {}) {
+interface SetupOptions {
+  readonly autoBake?: boolean;
+  /** Awaited before each init of a baker, as a slow network or device would have it. */
+  readonly beforeInit?: () => Promise<void>;
+  readonly packs?: BakeControllerDeps["packs"];
+}
+
+function setup(options: SetupOptions = {}) {
   const store = createAppStore({ layout: { ...DEFAULT_LAYOUT }, theme: "system" });
   const actions = createActions(store, false);
   const timers = fakeTimers();
@@ -53,9 +61,13 @@ function setup(options: { autoBake?: boolean } = {}) {
       get hardKill() {
         return inner.hardKill;
       },
-      init: (init) => {
+      init: async (init) => {
         inits.push(init ?? {});
-        return inner.init(init);
+        await options.beforeInit?.();
+        // The packs of these tests exist only as names.
+        const rest: { packs?: readonly string[] } & Omit<BakerInit, "packs"> = { ...init };
+        delete rest.packs;
+        return inner.init(rest);
       },
       bake: (r, i, o) => inner.bake(r, i, o),
       step: () => inner.step(),
@@ -72,6 +84,7 @@ function setup(options: { autoBake?: boolean } = {}) {
     ui,
     timers,
     warn: (m) => warnings.push(m),
+    ...(options.packs === undefined ? {} : { packs: options.packs }),
   });
   actions.setSetting("autoBake", options.autoBake ?? true);
   actions.setCatalogue(catalogue);
@@ -265,6 +278,71 @@ describe("debugging", () => {
     expect(debugOptionsFor(HEX, { debug: false, startPaused: false })).toBeUndefined();
     expect(debugOptionsFor(TWO, { debug: false, startPaused: false })).toEqual({});
     expect(debugOptionsFor(HEX, { debug: true, startPaused: true })).toEqual({ startPaused: true });
+  });
+});
+
+describe("a run that waits for the baker to load", () => {
+  /** A gate that holds every init until it is opened. */
+  function gate() {
+    let open = (): void => undefined;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    return { open, beforeInit: () => opened };
+  }
+
+  it("is not cancelled by a reload that was asked for before it", async () => {
+    const { open, beforeInit } = gate();
+    const { store, actions, timers, controller } = setup({ beforeInit });
+    actions.loadDocument({ recipe: HEX });
+    actions.setInputBytes(store.get().activeInputId, enc("Hi"));
+    const started = controller.start();
+    // The change queues a reload behind the first one; its run comes before either is over.
+    actions.setUserSource("IN: user\n");
+    timers.advance(10_000);
+    expect(store.get().bake.status).toBe("baking");
+    open();
+    await started;
+    await controller.idle();
+    timers.advance(10_000);
+    await controller.idle();
+    expect(store.get().bake.status).toBe("done");
+    expect(textOf(store.get().bake.result)).toBe("4869");
+    await controller.dispose();
+  });
+
+  it("runs on the new baker when a pack goes off meanwhile", async () => {
+    const { open, beforeInit } = gate();
+    let enabled = ["some-pack"];
+    const { store, actions, timers, controller } = setup({
+      beforeInit,
+      packs: () => ({ vocabs: new Map(), enabled }),
+    });
+    actions.loadDocument({ recipe: HEX });
+    actions.setInputBytes(store.get().activeInputId, enc("Hi"));
+    const started = controller.start();
+    enabled = [];
+    actions.setInputBytes(store.get().activeInputId, enc("Ho"));
+    timers.advance(10_000);
+    expect(store.get().bake.status).toBe("baking");
+    open();
+    await started;
+    await controller.idle();
+    timers.advance(10_000);
+    await controller.idle();
+    expect(store.get().bake.status).toBe("done");
+    expect(textOf(store.get().bake.result)).toBe("486f");
+    await controller.dispose();
+  });
+
+  it("with auto-run off, a run in progress ends when a reload is asked for", async () => {
+    const { store, actions, controller } = setup({ autoBake: false });
+    actions.loadDocument({ recipe: HEX });
+    await controller.start();
+    controller.bakeNow();
+    actions.setUserSource("IN: user\n");
+    expect(store.get().bake.status).toBe("cancelled");
+    await controller.idle();
+    expect(store.get().bake.status).toBe("cancelled");
+    await controller.dispose();
   });
 });
 
