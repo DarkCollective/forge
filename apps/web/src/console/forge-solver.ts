@@ -20,13 +20,14 @@ import {
   SOLVER_PACK,
   type EquationVariable,
   type LibraryEquation,
+  type SetSolution,
   type SolverAnswer,
 } from "../fl/solver-protocol.js";
 import { getPacksManager } from "../packs/service.js";
 import { turnOnPacks } from "../packs/turn-on.js";
 import { baseStyles } from "../styles/shared.js";
 import { getSolverModel } from "./instance.js";
-import { valueOf, type SolverModel, type SolverState } from "./solver.js";
+import { SET_PREFIX, valueOf, type SolverModel, type SolverState } from "./solver.js";
 
 /** The equations of the library by topic, in the order of the library. */
 function byTopic(
@@ -39,7 +40,7 @@ function byTopic(
 
 /**
  * The solver form (UI.md section 5.4): choose an equation or write one, fill in what is known and press Solve beside the
- * unknown. Everything shown is text.
+ * unknown; or do so with linked equations, which are solved for all that is not known. Everything shown is text.
  */
 @customElement("forge-solver")
 export class ForgeSolver extends LitElement {
@@ -67,15 +68,18 @@ export class ForgeSolver extends LitElement {
         font-size: var(--text-sm);
         font-weight: var(--weight-bold);
       }
-      .row > :is(input, select) {
+      .row > :is(input, select, textarea) {
         flex: 1 1 12rem;
         min-width: 0;
       }
-      input {
+      :is(input, textarea) {
         font-family: var(--font-mono);
       }
+      textarea::placeholder {
+        color: var(--text-muted);
+      }
       .equation {
-        margin: var(--space-2) 0 0;
+        margin: var(--space-1) 0 0;
         font-family: var(--font-mono);
         overflow-wrap: anywhere;
       }
@@ -111,6 +115,22 @@ export class ForgeSolver extends LitElement {
       .variable label b {
         font-family: var(--font-mono);
       }
+      .found {
+        color: var(--text-muted);
+      }
+      .solution + .solution {
+        margin-top: var(--space-2);
+        padding-top: var(--space-2);
+        border-top: var(--border-width) solid var(--border);
+      }
+      .solution h3 {
+        flex: 1 1 10rem;
+        margin: 0;
+        font-size: var(--text-sm);
+      }
+      .solution .row {
+        margin: 0;
+      }
       .variable input {
         min-width: 0;
         width: 100%;
@@ -133,6 +153,9 @@ export class ForgeSolver extends LitElement {
         flex-wrap: wrap;
         gap: var(--space-1) var(--space-2);
         align-items: center;
+      }
+      .solution .answer {
+        margin-top: var(--space-1);
       }
       .answer .value {
         flex: 1 1 10rem;
@@ -180,9 +203,10 @@ export class ForgeSolver extends LitElement {
       const before = this.view;
       this.view = this.model.getState();
       this.requestUpdate();
-      const { solution, error } = this.view;
+      const { solution, solutions, error } = this.view;
       if (
         (solution !== null && solution !== before.solution) ||
+        (solutions !== null && solutions !== before.solutions) ||
         (error !== "" && error !== before.error)
       )
         void this.showOutcome();
@@ -193,6 +217,11 @@ export class ForgeSolver extends LitElement {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     super.disconnectedCallback();
+  }
+
+  /** The form is for linked equations. */
+  private get linked(): boolean {
+    return this.view.chosen.startsWith(SET_PREFIX);
   }
 
   private get ready(): boolean {
@@ -253,6 +282,17 @@ export class ForgeSolver extends LitElement {
           @change=${(e: Event) => void this.model.choose((e.target as HTMLSelectElement).value)}
         >
           <option value="" ?selected=${v.chosen === ""}>My own equation</option>
+          <option value=${SET_PREFIX} ?selected=${v.chosen === SET_PREFIX}>
+            My own linked equations
+          </option>
+          <optgroup label="Linked equations">
+            ${v.sets.map(
+              ({ id, title }) =>
+                html`<option value=${SET_PREFIX + id} ?selected=${v.chosen === SET_PREFIX + id}>
+                  ${title}
+                </option>`,
+            )}
+          </optgroup>
           ${byTopic(v.library ?? []).map(
             ([topic, equations]) =>
               html`<optgroup label=${topic}>
@@ -283,11 +323,34 @@ export class ForgeSolver extends LitElement {
           : nothing
       }
       ${
-        v.details === null
-          ? nothing
-          : html`<p class="equation">${v.details.equation}</p>
-              <p class="note">Holds when: ${v.details.holds}.</p>`
-      }`;
+        v.chosen === SET_PREFIX
+          ? html`<div class="row">
+              <label for="written-set">Write them</label>
+              <textarea
+                id="written-set"
+                rows="3"
+                placeholder=${"x + y = 10\nx*y = 21"}
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                .value=${v.writtenSet}
+                @change=${(e: Event) =>
+                  void this.model.writeSet((e.target as HTMLTextAreaElement).value)}
+              ></textarea>
+            </div>`
+          : nothing
+      }
+      ${this.renderDetails()}`;
+  }
+
+  /** The chosen equations of the library and when they hold. */
+  private renderDetails() {
+    const { details, setDetails } = this.view;
+    const holds = setDetails?.holds ?? details?.holds;
+    if (holds === undefined) return nothing;
+    const equations = setDetails?.equations ?? [details?.equation ?? ""];
+    return html`${equations.map((e) => html`<p class="equation">${e}</p>`)}
+      <p class="note">Holds when: ${holds}.</p>`;
   }
 
   private placeholder(x: EquationVariable): string {
@@ -301,7 +364,9 @@ export class ForgeSolver extends LitElement {
     const { level } = this;
     return html`<li class="variable">
       <label for=${`v-${x.name}`}
-        ><b>${x.name}</b>${x.description === "" ? "" : `: ${x.description}`}${unit}</label
+        ><b>${x.name}</b>${x.description === "" ? "" : `: ${x.description}`}${unit}${
+          v.found.includes(x.name) ? html`<span class="found"> (found)</span>` : nothing
+        }</label
       >
       <input
         id=${`v-${x.name}`}
@@ -320,14 +385,40 @@ export class ForgeSolver extends LitElement {
       >
         Take
       </button>
-      <button
-        aria-label=${`Solve for ${x.name}`}
-        ?disabled=${v.busy}
-        @click=${() => void this.model.solve(x.name)}
-      >
-        Solve
-      </button>
+      ${
+        this.linked
+          ? nothing
+          : html`<button
+              aria-label=${`Solve for ${x.name}`}
+              ?disabled=${v.busy}
+              @click=${() => void this.model.solve(x.name)}
+            >
+              Solve
+            </button>`
+      }
     </li>`;
+  }
+
+  private renderGuesses() {
+    return html`<details class="extra">
+      <summary>Guesses</summary>
+      <div class="row">
+        <label for="guess">Guesses</label>
+        <input
+          id="guess"
+          placeholder="x=1, y=2"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          .value=${this.view.guess}
+          @input=${(e: Event) => this.model.setGuess((e.target as HTMLInputElement).value)}
+        />
+      </div>
+      <p class="note">
+        Where a search starts when the equations have no formula for an unknown. Another guess can
+        find another solution.
+      </p>
+    </details>`;
   }
 
   private renderExtra() {
@@ -395,7 +486,66 @@ export class ForgeSolver extends LitElement {
     </li>`;
   }
 
+  private renderSetSolution(s: SetSolution, i: number, count: number) {
+    const title = count === 1 ? "The solution" : `Solution ${i + 1} of ${count}`;
+    const { found, values } = this.view;
+    const used =
+      found.length > 0 && s.values.every(([name, a]) => valueOf(values, name) === a.text);
+    return html`<section class="solution" aria-label=${title}>
+      <div class="row">
+        <h3>${title}</h3>
+        ${
+          used
+            ? nothing
+            : html`<button
+                aria-label=${`Use solution ${i + 1}`}
+                @click=${() => this.model.useSolution(i)}
+              >
+                Use
+              </button>`
+        }
+      </div>
+      <ul>
+        ${s.values.map(
+          ([name, a], k) =>
+            html`<li class="answer">
+              <span class="value"
+                >${name} = ${a.text}${a.decimal === "" ? "" : ` ≈ ${a.decimal}`}</span
+              >
+              <button
+                aria-label=${`Put ${name} = ${a.text} on the stack`}
+                @click=${() => void this.model.push(i, k)}
+              >
+                To stack
+              </button>
+            </li>`,
+        )}
+      </ul>
+      ${
+        s.missing.length === 0
+          ? nothing
+          : html`<p class="note">
+              Not found from these values: ${s.missing.join(", ")}. Give one more.
+            </p>`
+      }
+      ${s.steps.map(
+        (step) =>
+          html`<p class="note">
+            ${step.names.join(", ")} from
+            ${step.equations}${
+              step.method === "search"
+                ? ", by a search: approximate, and there may be other solutions"
+                : ""
+            }.
+          </p>`,
+      )}
+    </section>`;
+  }
+
   private renderSolution() {
+    const { solutions } = this.view;
+    if (solutions !== null)
+      return solutions.map((s, i) => this.renderSetSolution(s, i, solutions.length));
     const s = this.view.solution;
     if (s === null) return nothing;
     return html`<ul>
@@ -412,6 +562,37 @@ export class ForgeSolver extends LitElement {
       ${s.notes.map((n) => html`<p class="note">${n}</p>`)}`;
   }
 
+  /** What stands under the fields: what to do, and the settings. */
+  private renderActions() {
+    const v = this.view;
+    if (this.linked)
+      return html`<p class="note">
+          Fill in what you know and leave the rest empty. A value that is marked as found is worked
+          out again.
+        </p>
+        <div class="row">
+          <button class="primary" ?disabled=${v.busy} @click=${() => void this.model.solveSet()}>
+            Solve for the rest
+          </button>
+        </div>
+        ${this.renderGuesses()}`;
+    return html`<p class="note">
+        Fill in what you know and press Solve beside what you
+        want.${v.chosen === "" ? " A field left empty stays a letter in the answer." : ""}
+      </p>
+      ${this.renderExtra()}`;
+  }
+
+  /** What to do when there are no variables yet. */
+  private get prompt(): string {
+    const { chosen } = this.view;
+    if (chosen === "")
+      return "Write an equation with * for products and press Enter, or choose one from the library.";
+    return chosen === SET_PREFIX
+      ? "Write one equation to a line, with * for products, and then leave the box."
+      : "";
+  }
+
   protected override render() {
     if (!this.ready) return this.renderOff();
     const v = this.view;
@@ -419,13 +600,7 @@ export class ForgeSolver extends LitElement {
     return html`${this.renderChoice()}
       ${
         names.length === 0
-          ? html`<p class="note">
-              ${
-                v.chosen === ""
-                  ? "Write an equation with * for products and press Enter, or choose one from the library."
-                  : ""
-              }
-            </p>`
+          ? html`<p class="note">${this.prompt}</p>`
           : html`<ul class="variables" aria-label="Variables">
                 ${repeat(
                   names,
@@ -433,11 +608,7 @@ export class ForgeSolver extends LitElement {
                   (x) => this.renderVariable(x),
                 )}
               </ul>
-              <p class="note">
-                Fill in what you know and press Solve beside what you
-                want.${v.chosen === "" ? " A field left empty stays a letter in the answer." : ""}
-              </p>
-              ${this.renderExtra()}`
+              ${this.renderActions()}`
       }
       ${v.error === "" ? nothing : html`<p class="error" role="alert">${v.error}</p>`}
       <div class="answers" role="group" aria-label="Answers" aria-live="polite">

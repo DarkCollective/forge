@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/DarkCollective/forge-packs",
-  "commit": "536d1e4926ce7f199ec85e109d1cbdc238036c20",
+  "commit": "2e9d3dbc7fcca4e3fae1475d6348cb98be78907f",
   "packs": [
     "legacy-text",
     "identifiers",

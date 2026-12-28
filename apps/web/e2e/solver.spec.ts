@@ -113,3 +113,59 @@ test("on a phone the head of the console fits, and the answer is in view", async
   const clear = page.locator("forge-console").getByRole("button", { name: "Clear", exact: true });
   await expect(clear).toBeInViewport({ ratio: 1 });
 });
+
+const solutions = (form: Locator): Locator =>
+  form.getByRole("group", { name: "Answers" }).getByRole("region");
+
+test("a ready set of linked equations is solved for all that is not given", async ({ page }) => {
+  const form = await openSolver(page);
+  await form.getByLabel("Equation", { exact: true }).selectOption("set:straight-line");
+  await expect(form).toContainText("s=v0*t+a*t^2/2");
+  await form.getByLabel(/^v0:/).fill("3");
+  await form.getByLabel(/^a:/).fill("2");
+  const solveAll = form.getByRole("button", { name: "Solve for the rest" });
+  await solveAll.click();
+  await expect(form.getByRole("alert")).toContainText("give one more of v, t, s");
+
+  // Two solutions: the user chooses one, and it fills the fields.
+  await form.getByLabel(/^s:/).fill("40");
+  await solveAll.click();
+  await expect(solutions(form)).toHaveCount(2);
+  await expect(solutions(form).nth(1)).toContainText("t = 5[s]");
+  await form.getByRole("button", { name: "Use solution 2" }).click();
+  await expect(form.getByLabel(/^t:/)).toHaveValue("5[s]");
+  await expect(form.getByLabel(/^v:.*found/)).toHaveValue("13[m/s]");
+  await audit(page, "the solver with linked equations");
+  await form.getByRole("button", { name: "Put t = 5[s] on the stack" }).click();
+  await expect(levels(page)).toHaveText([/1:\s*5\.0\[s\]/]);
+
+  // A new value clears what was found from the old ones.
+  await form.getByLabel(/^s:/).fill("");
+  await expect(form.getByLabel(/^t:/)).toHaveValue("");
+  await form.getByLabel(/^t:/).fill("4");
+  await solveAll.click();
+  await expect(solutions(form)).toHaveCount(1);
+  await expect(form.getByLabel(/^v:/)).toHaveValue("11[m/s]");
+  await expect(form.getByLabel(/^s:/)).toHaveValue("28[m]");
+});
+
+test("written equations are solved together", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const form = await openSolver(page);
+  await form.getByLabel("Equation", { exact: true }).selectOption("set:");
+  const written = form.getByLabel("Write them");
+  await written.fill("x + y = 10\nx*y = 21");
+  await written.blur();
+  await form.getByRole("button", { name: "Solve for the rest" }).click();
+  await expect(solutions(form)).toHaveCount(2);
+  await expect(solutions(form).first()).toContainText(/x = 7/);
+  await expect(solutions(form).first()).toContainText("x, y from x + y = 10 and x*y = 21");
+  await audit(page, "written linked equations on a phone");
+
+  await written.fill("V = I*R\nP = V*I");
+  await written.blur();
+  await form.getByLabel("R", { exact: true }).fill("24[ohm]");
+  await form.getByLabel("P", { exact: true }).fill("6[W]");
+  await form.getByRole("button", { name: "Solve for the rest" }).click();
+  await expect(solutions(form).nth(1)).toContainText("V = 12[V]");
+});
