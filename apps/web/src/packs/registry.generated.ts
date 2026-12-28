@@ -127,9 +127,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "calculus",
     name: "Calculus",
-    summary: "Derivatives, integrals, Taylor polynomials and sums.",
+    summary: "Derivatives, integrals, limits, sums and differential equations.",
     description:
-      "Differentiate an expression (x^3 gives 3*x^2), find its Taylor polynomial or add up a series. Integrate exactly, so x^2 from 0 to 1 gives 1/3. Where no exact method works, as with exp(-x^2), a numerical integral gives a decimal and an estimate of its error. Not every expression can be integrated exactly.",
+      "Differentiate an expression (x^3 gives 3*x^2), take a limit, find a Taylor polynomial or add up a series. Integrate exactly, so x^2 from 0 to 1 gives 1/3, also to infinity, or get a decimal with an estimate of its error. Solve a differential equation as a formula, or as a table of values. Not every expression has an exact answer.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
