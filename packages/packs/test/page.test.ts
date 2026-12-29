@@ -16,7 +16,8 @@
 
 // `@forge/packs/page`: the DOM helpers that the viewers share, with a stand-in for the document.
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { el, lazySheet, plural } from "../src/page/index.js";
+import { el, lazySheet, plural, workerCheck } from "../src/page/index.js";
+import type { ExtCheckAnswer, ExtCheckRequest } from "../src/page/index.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -72,4 +73,46 @@ test("plural", () => {
   expect(plural(1, "row", "rows")).toBe("1 row");
   expect(plural(0, "row", "rows")).toBe("0 rows");
   expect(plural(12408, "row", "rows")).toBe("12,408 rows");
+});
+
+describe("workerCheck", () => {
+  const signal = new AbortController().signal;
+  const ctx = (answer: ExtCheckAnswer, asked: ExtCheckRequest[] = []) => ({
+    op: "a:b",
+    param: "p",
+    extCheck: (request: ExtCheckRequest) => {
+      asked.push(request);
+      return Promise.resolve(answer);
+    },
+  });
+
+  test("asks about the text of this step's parameter and passes on the verdict", async () => {
+    const asked: ExtCheckRequest[] = [];
+    await expect(workerCheck("rat", "1/2", ctx({ status: "ok" }, asked), signal)).resolves.toEqual({
+      ok: true,
+    });
+    expect(asked).toEqual([{ kind: "rat", text: "1/2", op: "a:b", param: "p" }]);
+  });
+
+  test("a refusal keeps its position only when it has one", async () => {
+    const bad = { status: "invalid", message: "No." } as const;
+    await expect(workerCheck("rat", "x", ctx(bad), signal)).resolves.toStrictEqual({
+      ok: false,
+      message: "No.",
+    });
+    await expect(
+      workerCheck("rat", "x", ctx({ ...bad, line: 1, column: 2 }), signal),
+    ).resolves.toStrictEqual({ ok: false, message: "No.", line: 1, column: 2 });
+  });
+
+  test("rejects when the check cannot run", async () => {
+    const gone = ctx({ status: "unavailable", reason: "busy" });
+    await expect(workerCheck("rat", "x", gone, signal)).rejects.toThrow(/^busy$/);
+    await expect(workerCheck("rat", "x", gone, signal, (r) => `later: ${r}`)).rejects.toThrow(
+      /^later: busy$/,
+    );
+    await expect(workerCheck("rat", "x", { op: "a:b", param: "p" }, signal)).rejects.toThrow(
+      "no channel to the pipeline Worker",
+    );
+  });
 });

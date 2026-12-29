@@ -18,6 +18,7 @@
  * The parameter helpers of `rat`, `cplx` and `matrix` (MATH.md section 9, UI-TOOLKIT.md section 3.2): tier 1 is the
  * shared shape module; tier 2 asks the worker, where the kind's own `fromText` reads the text. No kernel is imported.
  */
+import { workerCheck } from "@forge/packs/page";
 import type { CheckResult, HelperContext } from "@forge/packs/page";
 import { checkCplx, checkMatrix, checkRat } from "../../kinds/shape.js";
 import type { Shape } from "../../kinds/shape.js";
@@ -27,19 +28,8 @@ function helper(kind: string, check: (text: string) => Shape) {
   return {
     kind,
     check: (text: string): CheckResult => check(text),
-    async checkAsync(text: string, ctx: HelperContext, signal: AbortSignal): Promise<CheckResult> {
-      if (ctx.extCheck === undefined) throw new Error("no channel to the pipeline Worker");
-      const a = await ctx.extCheck({ kind, text, op: ctx.op, param: ctx.param }, signal);
-      if (a.status === "ok") return { ok: true };
-      // A check that cannot run rejects, and the page shows nothing.
-      if (a.status === "unavailable") throw new Error(a.reason);
-      return {
-        ok: false,
-        message: a.message,
-        ...(a.line === undefined ? {} : { line: a.line }),
-        ...(a.column === undefined ? {} : { column: a.column }),
-      };
-    },
+    checkAsync: (text: string, ctx: HelperContext, signal: AbortSignal): Promise<CheckResult> =>
+      workerCheck(kind, text, ctx, signal),
   };
 }
 

@@ -18,6 +18,7 @@
  * The parameter helper of `ext{sym}` (UI-TOOLKIT.md section 3.2): tier 1 from the parser module, tier 2 asked of the bake
  * Worker, and completion.
  */
+import { workerCheck } from "@forge/packs/page";
 import type { ParamHelper } from "@forge/packs/page";
 import { checkShape } from "../kinds/sym/shape.js";
 import { completeSym } from "./complete.js";
@@ -27,23 +28,8 @@ export function createSymHelper(): ParamHelper {
     kind: "sym",
     completeLabel: "Functions and units",
     check: (text) => checkShape(text),
-    // A check that cannot run rejects, and the page then shows nothing.
-    async checkAsync(text, ctx, signal) {
-      if (ctx.extCheck === undefined) throw new Error("no channel to the pipeline Worker");
-      const answer = await ctx.extCheck(
-        { kind: "sym", text, op: ctx.op, param: ctx.param },
-        signal,
-      );
-      if (answer.status === "ok") return { ok: true };
-      if (answer.status === "unavailable")
-        throw new Error(`the check is unavailable: ${answer.reason}`);
-      return {
-        ok: false,
-        message: answer.message,
-        ...(answer.line !== undefined ? { line: answer.line } : {}),
-        ...(answer.column !== undefined ? { column: answer.column } : {}),
-      };
-    },
+    checkAsync: (text, ctx, signal) =>
+      workerCheck("sym", text, ctx, signal, (reason) => `the check is unavailable: ${reason}`),
     complete: (text, caret) => completeSym(text, caret),
   };
 }

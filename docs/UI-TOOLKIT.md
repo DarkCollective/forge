@@ -318,7 +318,7 @@ The math packs have helpers for `ext{rat}`, `ext{cplx}`, `ext{matrix}`, `ext{qty
 
 ```ts
 // apps/web/src/params/ext-widgets.ts (proposed; X3 owns the contract, a pack supplies a helper)
-interface CheckContext {
+interface HelperContext {
   readonly op: string; // the qualified name of the step's op
   readonly param: string; // the parameter's name
   readonly inputs: readonly { name: string; schema?: readonly SchemaColumn[]; truncated?: boolean }[]; // see §3.4
@@ -329,12 +329,12 @@ type CheckResult =
 
 interface ExtWidget {
   readonly kind: string;
-  check(text: string, ctx: CheckContext): CheckResult; // tier 1: sync, dependency-free
-  checkAsync?(text: string, ctx: CheckContext, signal: AbortSignal): Promise<CheckResult>; // tier 2: through the Worker
-  complete?(text: string, caret: number, ctx: CheckContext): readonly Completion[];
+  check(text: string, ctx: HelperContext): CheckResult; // tier 1: sync, dependency-free
+  checkAsync?(text: string, ctx: HelperContext, signal: AbortSignal): Promise<CheckResult>; // tier 2: through the Worker
+  complete?(text: string, caret: number, ctx: HelperContext): readonly Completion[];
   readonly completeLabel?: string; // the words on the button that opens the completions; with it, no columns line, Run offer or row count (§3.4)
-  tidy?(text: string, ctx: CheckContext): string;
-  grid?(ctx: CheckContext): GridFormat | undefined; // the text as a table of cells (§3.7)
+  tidy?(text: string, ctx: HelperContext): string;
+  grid?(ctx: HelperContext): GridFormat | undefined; // the text as a table of cells (§3.7)
 }
 interface Completion { readonly label: string; readonly insert: string; readonly detail?: string } // detail: the type or a short doc
 ```
@@ -393,7 +393,7 @@ One dialog, `forge-grid-dialog` (`apps/web/src/grid/`), edits every text that is
 
 **The text stays the value.** The grid is read from the text when the dialog opens and written to it by **Use the grid**, as one change (one undo step for a parameter). Nothing else is stored, so a saved pipeline and a share link are what they were. A grid that was not changed writes nothing. A text that cannot be read is shown as an empty grid with the reason, and stays until a new grid is used.
 
-A format is a `GridFormat` (`apps/web/src/packs/page-types.ts`): `read`, `write`, `issues` (an `error` disables Use, a `note` does not), an optional word per column (`columnTypes`), whether columns have names, and the limits. It is a plain object with no DOM, so a pack supplies one without knowing the dialog.
+A format is a `GridFormat` (`@forge/packs/page`): `read`, `write`, `issues` (an `error` disables Use, a `note` does not), an optional word per column (`columnTypes`), whether columns have names, and the limits. It is a plain object with no DOM, so a pack supplies one without knowing the dialog.
 
 | Format | Owner | Offered on | Names | Its own rules |
 |---|---|---|---|---|
