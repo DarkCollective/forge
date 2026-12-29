@@ -923,7 +923,7 @@
     }
   },
   {
-    "name": "run refuses an inline table that is not a table",
+    "name": "run reads one name as an inline table of one column and no rows",
     "ref": "worked by hand against relix-web 1.0.0-rc13+web.1 (the engine of R1a, JVM parity)",
     "op": "relix:run",
     "params": {},
@@ -932,8 +932,15 @@
         "kind": "op",
         "op": "relix:inline",
         "params": {
-          "table": "not a table"
+          "table": "a b"
         }
+      }
+    ],
+    "finish": [
+      {
+        "kind": "op",
+        "op": "table:to-csv",
+        "params": {}
       }
     ],
     "input": {
@@ -941,7 +948,8 @@
       "enc": "utf8"
     },
     "expect": {
-      "error": "E_COERCE"
+      "value": "a b\r\n",
+      "enc": "utf8"
     }
   },
   {

@@ -204,12 +204,17 @@ describe("the text the grid writes is the table the engine reads", () => {
     }
   }, 60_000);
 
-  test("one name on its own is written as Markdown, or refused", async () => {
-    const alone = format.write(grid(["a b"]));
-    expect(await engine(alone)).toMatchObject({ columns: [{ name: "a b" }], rows: [] });
-    expect(format.issues(grid(["c|d"]))).toMatchObject([{ severity: "error", row: -1 }]);
-    expect(await engine(format.write(grid(["c|d"])))).toMatch(/^E_/);
-    expect(format.issues(grid(["c|d"], ["1"]))).toEqual([]);
+  test("one name on its own is a table of one column and no rows", async () => {
+    for (const name of ["a", "a b", "c|d", "c:d", "x,y", "|z"]) {
+      const alone = grid([name]);
+      expect(format.issues(alone), name).toEqual([]);
+      const read = await engine(format.write(alone));
+      expect(read, name).toMatchObject({ columns: [{ name }], rows: [] });
+    }
+    // Typed by hand, in either form and with a line feed after it.
+    for (const text of ["a", "a\n", "| a |"])
+      expect(await engine(text), text).toMatchObject({ columns: [{ name: "a" }], rows: [] });
+    expect(await engine("a, b\n1"), "a row that is too short").toMatch(/^E_COERCE/);
   });
 
   test("a backslash right before a quote is refused, elsewhere it is not", () => {
