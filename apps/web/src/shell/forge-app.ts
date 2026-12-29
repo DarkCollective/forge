@@ -510,6 +510,7 @@ export class ForgeApp extends LitElement {
         <forge-shortcuts-dialog></forge-shortcuts-dialog>
         <forge-op-help></forge-op-help>
         <forge-magic-dialog></forge-magic-dialog>
+        <forge-grid-dialog></forge-grid-dialog>
       </div>
     `;
   }

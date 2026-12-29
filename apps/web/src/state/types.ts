@@ -35,7 +35,8 @@ export type DialogId =
   | "op-help"
   | "magic"
   | "packs"
-  | "pack-offer";
+  | "pack-offer"
+  | "grid";
 
 /** Line ending shown and produced by the text editor of an input tab. */
 export type EolName = "lf" | "crlf" | "cr";

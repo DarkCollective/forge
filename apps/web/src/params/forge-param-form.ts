@@ -18,6 +18,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { live } from "lit/directives/live.js";
 import type { ParamSpec } from "@forge/lang";
 import type { CatalogueOp } from "@forge/ops";
+import { RECIPE_LIMITS } from "@forge/recipe";
 import type { RecipeIssue } from "@forge/recipe";
 import type { BakeResult } from "@forge/worker";
 import {
@@ -27,7 +28,13 @@ import {
   onHelpersChanged,
   registerHelperLoader,
 } from "../packs/helpers.js";
-import type { HelperCompletion, HelperContext, ParamHelper } from "../packs/page-types.js";
+import { openGridEditor } from "../grid/open.js";
+import type {
+  GridFormat,
+  HelperCompletion,
+  HelperContext,
+  ParamHelper,
+} from "../packs/page-types.js";
 import { actions, store } from "../state/app.js";
 import { getStep } from "../state/recipe-ops.js";
 import { StoreController } from "../state/store-controller.js";
@@ -1041,6 +1048,7 @@ export class ForgeParamForm extends LitElement {
       status.phase === "invalid" && (status.line !== undefined || status.column !== undefined);
     const ctx = { op: String(this.node()?.op ?? ""), param: spec.name };
     const canTidy = helper?.tidy !== undefined && text !== "";
+    const grid = helper?.grid?.(ctx);
     const completion = completesWith(helper);
     const completes = completion.kind !== "none";
     const open = this.combo?.param === spec.name ? this.combo : undefined;
@@ -1057,7 +1065,8 @@ export class ForgeParamForm extends LitElement {
     const offer =
       groups === undefined ? null : countOffer(this.recipe.value, this.path, this.lastBake.value);
     // A helper with its own words has no columns line to describe the field, and its check line may hold nothing.
-    const statusSays = status.phase !== "none" || canTidy || countText(text) !== "";
+    const statusSays =
+      status.phase !== "none" || canTidy || grid !== undefined || countText(text) !== "";
     const described = [
       describedBy,
       completion.kind === "labelled" && !statusSays ? "" : statusId,
@@ -1153,6 +1162,18 @@ export class ForgeParamForm extends LitElement {
           canTidy
             ? html`<button type="button" class="ghost" @click=${() => this.tidy(spec, ctx)}>
                 Tidy
+              </button>`
+            : nothing
+        }
+        ${
+          grid !== undefined
+            ? html`<button
+                type="button"
+                class="ghost"
+                aria-haspopup="dialog"
+                @click=${() => this.editGrid(spec, grid)}
+              >
+                Edit as a grid
               </button>`
             : nothing
         }
@@ -1356,13 +1377,33 @@ export class ForgeParamForm extends LitElement {
   private tidy(spec: ParamSpec, ctx: { op: string; param: string }): void {
     const helper = spec.kind === undefined ? undefined : getHelper(spec.kind);
     if (helper?.tidy === undefined) return;
-    const tidied = helper.tidy(this.textOf(spec), ctx);
+    this.replaceText(spec, helper.tidy(this.textOf(spec), ctx));
+    actions.announce(`${spec.name} tidied`);
+  }
+
+  /** Writes a text that was not typed in the field, as one change. */
+  private replaceText(spec: ParamSpec, text: string): void {
     this.drafts.delete(spec.name);
     const timer = this.timers.get(spec.name);
     if (timer !== undefined) window.clearTimeout(timer);
     this.timers.delete(spec.name);
-    this.write(spec.name, textToValue(spec, tidied));
-    actions.announce(`${spec.name} tidied`);
+    this.write(spec.name, textToValue(spec, text));
+  }
+
+  /** Opens the grid editor on the text (UI-TOOLKIT.md section 3.7). Using the grid is one change (one undo step). */
+  private editGrid(spec: ParamSpec, format: GridFormat): void {
+    const word = String(this.node()?.op ?? "").replace(/^.*:/, "");
+    void openGridEditor({
+      subject: `${spec.name} of ${word}`,
+      text: this.textOf(spec),
+      formats: [format],
+      index: 0,
+      maxChars: RECIPE_LIMITS.maxExtChars,
+      apply: (text) => {
+        this.replaceText(spec, text);
+        actions.announce(`${spec.name} changed`);
+      },
+    });
   }
 
   /** A `str` gets a textarea unless its declared maximum length is short. */

@@ -24,6 +24,7 @@
 import type { CheckResult, PagePack, ParamHelper } from "./page-types.js";
 import { checkShape } from "./kinds/relix-expr/shape.js";
 import { fragmentShapeOf } from "./fragments/lookup.js";
+import { inlineTableFormat } from "./grid/inline-table.js";
 import { FL_FUNCTION_NAMES } from "./fl-bridge/names.generated.js";
 import { completeRelixExpr } from "./ui/complete.js";
 import { createRelationViewer } from "./viewer.js";
@@ -77,6 +78,10 @@ export function createExprHelper(): ParamHelper {
     },
     // Whitespace at the ends is not part of a clause.
     tidy: (text) => text.trim(),
+    // The rows of `inline` are a table; every other `relix-expr` is a clause. `inline` is a source, so the operator table of
+    // `fragmentShapeOf` does not have it.
+    grid: (ctx) =>
+      ctx.op === "relix:inline" && ctx.param === "table" ? inlineTableFormat : undefined,
   };
 }
 

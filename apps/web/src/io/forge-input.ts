@@ -36,6 +36,9 @@ import {
   textToBytes,
 } from "./codec.js";
 import type { EncodingName, EolName, InputView } from "./codec.js";
+import { inputFormats } from "../grid/delimited.js";
+import { openGridEditor } from "../grid/open.js";
+import { hasHelper, loadHelper } from "../packs/helpers.js";
 import "./forge-hex-view.js";
 
 const ENCODING_LABEL: Record<EncodingName, string> = {
@@ -302,8 +305,11 @@ export class ForgeInput extends LitElement {
   // ---- editing -----------------------------------------------------------------------------------
 
   private onText(e: Event): void {
+    this.setText((e.target as HTMLTextAreaElement).value);
+  }
+
+  private setText(text: string): void {
     const tab = this.active;
-    const text = (e.target as HTMLTextAreaElement).value;
     const r = textToBytes(text, tab.encoding, tab.eol);
     if (r.ok) {
       this.draft = { tabId: tab.id, text, bytes: r.bytes, error: null };
@@ -312,6 +318,25 @@ export class ForgeInput extends LitElement {
       // The previous bytes stay; the text the user typed stays in the box.
       this.draft = { tabId: tab.id, text, bytes: null, error: r.message };
     }
+  }
+
+  /**
+   * Opens the grid editor on the text of the tab (UI-TOOLKIT.md section 3.7): as CSV or TSV, and as a matrix when the math
+   * pack is on. Its helper knows the matrix text; the pane does not.
+   */
+  private async editGrid(text: string): Promise<void> {
+    const tab = this.active;
+    const helper = hasHelper("matrix") ? await loadHelper("matrix") : null;
+    if (this.active.id !== tab.id) return;
+    await openGridEditor({
+      subject: tab.name,
+      text,
+      ...inputFormats(text, helper?.grid?.({ op: "", param: "" })),
+      apply: (next) => {
+        this.setText(next);
+        actions.announce("Input changed");
+      },
+    });
   }
 
   private onEncoding(e: Event): void {
@@ -455,6 +480,22 @@ export class ForgeInput extends LitElement {
     />`;
   }
 
+  /** The text in the box: what was typed while it stands for the tab's bytes or is not valid, else the bytes' own text. */
+  private shownText(
+    tab: InputTab,
+    view: Extract<InputView, { kind: "text" }>,
+  ): { readonly text: string; readonly error: string | null } {
+    const draft = this.draft;
+    if (
+      draft !== null &&
+      draft.tabId === tab.id &&
+      (draft.error !== null || draft.bytes === tab.bytes)
+    ) {
+      return { text: draft.text, error: draft.error };
+    }
+    return { text: view.text, error: null };
+  }
+
   private renderEditor(tab: InputTab) {
     const view = this.viewOf(tab);
     if (view.kind === "readonly") {
@@ -479,13 +520,7 @@ export class ForgeInput extends LitElement {
         <forge-hex-view .bytes=${tab.bytes} label="Input bytes"></forge-hex-view>
       </div>`;
     }
-    const draft = this.draft;
-    const useDraft =
-      draft !== null &&
-      draft.tabId === tab.id &&
-      (draft.error !== null || draft.bytes === tab.bytes);
-    const text = useDraft ? draft.text : view.text;
-    const error = useDraft ? draft.error : null;
+    const { text, error } = this.shownText(tab, view);
     return html`<div
       class="editor"
       id="panel-${tab.id}"
@@ -516,7 +551,13 @@ export class ForgeInput extends LitElement {
   protected override render() {
     const tab = this.active;
     const stats = this.statsOf(tab.bytes);
-    const binary = this.viewOf(tab).kind === "readonly";
+    const view = this.viewOf(tab);
+    const binary = view.kind === "readonly";
+    // Hex and Base64 are spellings of bytes; a grid is of the text itself.
+    const gridText =
+      view.kind === "text" && (tab.encoding === "utf8" || tab.encoding === "latin1")
+        ? this.shownText(tab, view).text
+        : null;
     const renamingTab = this.inputs.value.find((t) => t.id === this.renaming);
     return html`<header class="pane-head">
         <h2 tabindex="-1">Input</h2>
@@ -594,6 +635,18 @@ export class ForgeInput extends LitElement {
               )}
             </select>
           </label>
+          ${
+            gridText === null
+              ? nothing
+              : html`<button
+                  type="button"
+                  aria-haspopup="dialog"
+                  title="Type or change a table or a matrix cell by cell"
+                  @click=${() => void this.editGrid(gridText)}
+                >
+                  Edit as a grid
+                </button>`
+          }
         </div>
         ${this.message === null ? nothing : html`<p class="error" role="alert">${this.message}</p>`}
         ${this.renderEditor(tab)}
