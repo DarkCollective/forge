@@ -11,18 +11,14 @@ IN: tar
 
 \ ---- fields ----
 
-\ The bytes of a field up to its first NUL.
-: _cstr ( field:bytes -- bytes )
-  field bytes>latin1 "\x00" split 0 nth latin1>bytes ;
-
 \ The checksum of a header block: the sum of its bytes with the 8 checksum bytes counted as spaces.
 : _header-sum ( h:bytes -- int )
   h _sum h 148 156 slice _sum - 256 + ;
 
 : _full-name ( h:bytes -- str )
-  h 0 100 slice _cstr util:text-lossless
-  h 257 262 slice #[ 75 73 74 61 72 ] = h 345 500 slice _cstr len 0 > and
-  [ h 345 500 slice _cstr util:text-lossless "/" cat swap cat ] when ;
+  h 0 100 slice util:cstring util:text-lossless
+  h 257 262 slice #[ 75 73 74 61 72 ] = h 345 500 slice util:cstring len 0 > and
+  [ h 345 500 slice util:cstring util:text-lossless "/" cat swap cat ] when ;
 
 \ ---- walking the headers ----
 
@@ -71,7 +67,7 @@ IN: tar
 
 \ A long name (GNU type L): the data of the entry, up to its NUL.
 : _long-name ( data:bytes m:record -- str )
-  data m "start" get dup m "size" get + slice _cstr util:text-lossless ;
+  data m "start" get dup m "size" get + slice util:cstring util:text-lossless ;
 
 \ type 0, a NUL (v7) and 7 (contiguous) are files, 5 is a directory; links, devices and the extended
 \ headers (L, K, x, g) are not entries.

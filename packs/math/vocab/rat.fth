@@ -8,6 +8,7 @@
 \   rat:num   ( x:any -- int )         the numerator of an int or a rat
 \   rat:den   ( x:any -- int )         the denominator of an int or a rat
 \   rat:norm  ( x:any -- any )         a rat with a denominator of 1 as an int; anything else as it is
+\   rat:number? ( x:any -- bool )      whether x is an exact number (int or rat)
 IN: rat
 
 : make ( n:int d:int -- any )
@@ -36,3 +37,8 @@ IN: rat
   "Demote a fraction explicitly: a fraction whose denominator is 1 (a literal such as rat\"4/2\" keeps its kind) becomes an int, so that = works against an int. Any other value, including a fraction with a denominator above 1, is returned unchanged." doc
   "Fractions" category
   x rat:_norm ;
+
+: number? ( x:any -- bool )
+  "Whether the value is an exact number: true for an int or a fraction, false for anything else (a num, a complex number, a text)." doc
+  "Fractions" category
+  [ x rat:_num drop true ] [ drop false ] try ;

@@ -12,6 +12,12 @@
 \   math:mode    ( -- str )          the option math.mode: exact or approx
 \   math:angle   ( -- str )          the option math.angle: rad or deg
 \   math:complex? ( -- bool )        the option math.complex
+\
+\ Shared helpers for the packs, in FL:
+\
+\   math:show         ( x:any -- str )    the text of a result (an ext value prints itself)
+\   math:atanh-series ( v:num -- num )    atanh(v) by its series, for |v| below 1/2
+\   math:expm1        ( y:num -- num )    e^y - 1, accurate also near 0
 IN: math
 
 : >num ( x:any -- any )
@@ -58,3 +64,34 @@ IN: math
   "The option math.complex of the run: true (the default) if a function of a real number may give a complex result, as sqrt of a negative fraction does." doc
   "Math" category
   math:_complex ;
+
+: show ( x:any -- str )
+  "The text of a result: an ext value prints itself (the text form of its kind), a plain int or num is written by value:to-text." doc
+  "Math" category
+  x type "ext" = [ x ext>text ] [ x value:to-text ] if ;
+
+\ ---- logarithms and powers near 1 ----
+
+\ { term sum k done } of the series of atanh(v) and of e^y - 1.
+: _atanh-step ( st:list v2:num -- list )
+  st 0 nth v2 * :> t
+  st 2 nth 2 + :> k
+  st 1 nth t k int>num / + :> s
+  { t s k st 1 nth s = } ;
+
+: _expm1-step ( st:list y:num -- list )
+  st 2 nth 1 + :> k
+  st 0 nth y * k int>num / :> t
+  st 1 nth t + :> s
+  { t s k st 1 nth s = } ;
+
+: atanh-series ( v:num -- num )
+  "atanh(v) by its series, for |v| below 1/2 (outside it the series converges slowly or not at all). ln((1 + v) / (1 - v)) is twice this, which keeps the accuracy that ln loses near 1." doc
+  "Math" category
+  v v * :> v2
+  { v v 1 false } [ dup 3 nth not ] [ v2 _atanh-step ] while 1 nth ;
+
+: expm1 ( y:num -- num )
+  "e to the power y, less 1, accurate also when y is near 0 (by the series below 1/2 in size, else exp y less 1)." doc
+  "Math" category
+  y abs 0.5 < [ { y y 1 false } [ dup 3 nth not ] [ y _expm1-step ] while 1 nth ] [ y exp 1.0 - ] if ;

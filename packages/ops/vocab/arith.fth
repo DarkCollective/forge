@@ -12,24 +12,12 @@ IN: arith
 : _p10 ( n:int -- int )
   10 n pow ;
 
-: _short ( t:str -- str )
-  t len 40 > [ t 0 40 slice "..." cat ] [ t ] if ;
-
 \ True for text of decimal digits only. str>int does the check (it also takes a leading -, which is excluded).
 : _digits? ( s:str -- bool )
   s len 0 > [ [ s str>int drop s 0 1 slice "-" <> ] [ drop false ] try ] [ false ] if ;
 
-\ The sign of a number in text: ( s -- negative? rest ). A leading + or - is taken off.
-: _unsign ( s:str -- bool str )
-  s len 0 > [ s 0 1 slice ] [ "" ] if :> c
-  {
-    [ c "-" = ] [ true s 1 s len slice ]
-    [ c "+" = ] [ false s 1 s len slice ]
-    [ false s ]
-  } cond ;
-
 : _bad ( t:str -- )
-  "not a number: " t _short cat fail-coerce ;
+  "not a number: " t util:shorten cat fail-coerce ;
 
 \ The value of an exponent in a number such as 1.5e-3 (at most 5000 either way).
 : _exp-val ( minus:bool rest:str t:str -- int )
@@ -56,7 +44,7 @@ IN: arith
   _norm ;
 
 : _parse2 ( mant:str exp:int t:str -- list )
-  mant _unsign "." split :> parts
+  mant util:unsign "." split :> parts
   {
     [ parts len 1 = ] [ parts 0 nth "" ]
     [ parts len 2 = ] [ parts 0 nth parts 1 nth ]
@@ -69,7 +57,7 @@ IN: arith
   t lower "e" split :> parts
   {
     [ parts len 1 = ] [ parts 0 nth 0 ]
-    [ parts len 2 = ] [ parts 0 nth parts 1 nth _unsign t _exp-val ]
+    [ parts len 2 = ] [ parts 0 nth parts 1 nth util:unsign t _exp-val ]
     [ t _bad ]
   } cond
   t _parse2 ;
@@ -77,7 +65,7 @@ IN: arith
 \ A piece of the input as a number; a whole number (the common case) takes the quick way through str>int. A piece
 \ of white space only gives the empty list, which _numbers drops.
 : _parse ( t:str -- list )
-  [ { t str>int 0 } ] [ drop t [ space? ] trim-start [ space? ] trim-end dup len 0 = [ drop { } ] [ _parse-slow ] if ] try ;
+  [ { t str>int 0 } ] [ drop t util:trim-space dup len 0 = [ drop { } ] [ _parse-slow ] if ] try ;
 
 \ ---- exact decimal arithmetic on { m s } ----
 
@@ -135,20 +123,13 @@ IN: arith
   d 0 nth abs int>str d 1 nth _pad d 1 nth _point
   d 0 nth 0 < [ "-" swap cat ] when ;
 
-\ The integer square root (the largest r with r * r <= n) by Newton's method; n is not negative.
-: _isqrt ( n:int -- int )
-  n 0 = [ 0 ] [
-    1 n 2 int>str-radix len 1 + 2 div shl
-    [ dup n over div + 2 div over < ] [ dup n swap div + 2 div ] while
-  ] if ;
-
 \ The square root of x, rounded half up, given r = its integer part (x > r * r + r means the root is past r + 1/2).
 : _round-root ( x:int r:int -- int )
   x r r * r + > [ r 1 + ] [ r ] if ;
 
 \ The square root of a non-negative { m s } (s up to 40) to 20 decimal places, half up.
 : _sqrt ( d:list -- list )
-  d 0 nth 40 d 1 nth - _p10 * dup _isqrt _round-root 20 _norm ;
+  d 0 nth 40 d 1 nth - _p10 * dup util:isqrt _round-root 20 _norm ;
 
 \ ---- lists of numbers ----
 
@@ -303,11 +284,11 @@ META: standard-deviation
 
 \ The integer in text (surrounding white space and a sign allowed; digits only), or E_COERCE naming what.
 : _int2 ( minus:bool rest:str what:str -- int )
-  rest _digits? not [ what " is not an integer: " cat rest _short cat fail-coerce ] when
+  rest _digits? not [ what " is not an integer: " cat rest util:shorten cat fail-coerce ] when
   rest str>int minus [ neg ] when ;
 
 : _int ( s:str what:str -- int )
-  s [ space? ] trim-start [ space? ] trim-end _unsign what _int2 ;
+  s util:trim-space util:unsign what _int2 ;
 
 : _egcd-next ( r0:int r1:int s0:int s1:int t0:int t1:int q:int -- list )
   { r1 r0 q r1 * - s1 s0 q s1 * - t1 t0 q t1 * - } ;

@@ -10,49 +10,25 @@ IN: prime
 
 USING: random ;
 
-\ The primes below 200, used for trial division and for exact answers on small numbers.
-: _small ( -- list )
-  { 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 101 103 107 109 113 127 131
-    137 139 149 151 157 163 167 173 179 181 191 193 197 199 } ;
-
-\ n - 1 = d * 2^s with d odd: d and s.
-: _factor2 ( m:int s:int -- int int )
-  m 2 mod 0 = [ m 2 div s 1 + recurse ] [ m s ] if ;
-
-\ True when n - 1 is reached by squaring x at most k times.
-: _squarings ( x:int n:int k:int -- bool )
-  x x * n mod :> y
-  {
-    [ k 0 <= ] [ false ]
-    [ y n 1 - = ] [ true ]
-    [ y n k 1 - recurse ]
-  } cond ;
-
-\ One Miller-Rabin round of n = d * 2^s + 1 with the base a: false means n is certainly composite.
-: _round ( n:int d:int s:int a:int -- bool )
-  a d n powmod
-  dup 1 = over n 1 - = or
-  [ drop true ] [ n s 1 - _squarings ] if ;
-
 \ k Miller-Rabin rounds with random bases in [2, n - 2], stopping at the first that proves n composite.
 : _rounds ( d:int s:int n:int k:int -- bool )
   {
     [ k 0 = ] [ true ]
-    [ n d s 2 n 2 - random:between _round ] [ d s n k 1 - recurse ]
+    [ n d s 2 n 2 - random:between util:miller-rabin-round ] [ d s n k 1 - recurse ]
     [ false ]
   } cond ;
 
 \ True when the odd number n above 3 passes k rounds of the Miller-Rabin test.
 : _mr ( n:int k:int -- bool )
-  n 1 - 0 _factor2 n k _rounds ;
+  n 1 - 0 util:split-twos n k _rounds ;
 
 \ True when n is prime: exact below 40,000 (every composite there has a factor below 200), then trial division by
 \ the primes below 200 (their product has a common factor with n), then Miller-Rabin.
 : _prime? ( n:int -- bool )
   {
     [ n 2 < ] [ false ]
-    [ n 200 < ] [ _small n contains? ]
-    [ n _small 1 [ * ] reduce gcd 1 <> ] [ false ]
+    [ n 200 < ] [ util:small-primes n contains? ]
+    [ n util:small-primes 1 [ * ] reduce gcd 1 <> ] [ false ]
     [ n 40000 < ] [ true ]
     [ n 1 256 shl < ] [ n 40 _mr ]
     [ n 8 _mr ]

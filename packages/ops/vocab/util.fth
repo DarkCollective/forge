@@ -492,3 +492,131 @@ CHOICE: sha3-size
 : md5-hex ( s:str -- str )
   "The MD5 digest of the characters of s (as UTF-8) as 32 lower-case hex digits." doc
   s str>bytes md5:digest bytes>hex lower ;
+
+\ ---- shared text, list and number words ----
+
+: trim-space ( s:str -- str )
+  "s without the white space (see space?) at its start and end." doc
+  s [ space? ] trim-start [ space? ] trim-end ;
+
+: shorten ( t:str -- str )
+  "t for an error message: the first 40 characters and ... when t is longer than 40, else t as it is." doc
+  t len 40 > [ t 0 40 slice "..." cat ] [ t ] if ;
+
+: unsign ( s:str -- bool str )
+  "The sign of a number in text: a leading + or - is taken off. Gives whether it was - (true) and the rest." doc
+  s len 0 > [ s 0 1 slice ] [ "" ] if :> c
+  {
+    [ c "-" = ] [ true s 1 s len slice ]
+    [ c "+" = ] [ false s 1 s len slice ]
+    [ false s ]
+  } cond ;
+
+: words ( t:str -- list )
+  "The non-empty pieces of t between spaces (only the space character; see tokens for the other separators)." doc
+  t " " split [ len 0 > ] filter ;
+
+: tokens ( text:str -- list )
+  "The words of a text separated by white space (space, tab, carriage return and line feed) and commas." doc
+  text "," split " " join "\t" split " " join "\r" split " " join "\n" split " " join words ;
+
+: distinct ( items:list -- list )
+  "The items with repeats dropped, each kept at its first position; items of any type. The time grows with the square of the number of different items: for strings only, list:unique is linear." doc
+  items { } [ :> x :> acc acc x contains? [ acc ] [ acc x append ] if ] reduce ;
+
+: cstring ( field:bytes -- bytes )
+  "The bytes of a field up to its first NUL; the whole field when it has none." doc
+  field bytes>latin1 "\x00" split 0 nth latin1>bytes ;
+
+\ ---- integers ----
+
+: isqrt ( n:int -- int )
+  "The integer square root: the largest r with r * r <= n, by Newton's method from a power of two. n must not be negative." doc
+  n 0 = [ 0 ] [
+    1 n 2 int>str-radix len 1 + 2 div shl
+    [ dup n over div + 2 div over < ] [ dup n swap div + 2 div ] while
+  ] if ;
+
+: lcm ( a:int b:int -- int )
+  "The least common multiple of a and b. a and b must not both be 0 (that is E_DIV_ZERO)." doc
+  a b gcd :> g
+  a g div b * ;
+
+\ ---- primes ----
+
+: split-twos ( m:int s:int -- int int )
+  "m written as d times 2 to the power k with d odd: gives d and s + k. m must not be 0." doc
+  m 2 mod 0 = [ m 2 div s 1 + recurse ] [ m s ] if ;
+
+: small-primes ( -- list )
+  "The 46 primes below 200, in order." doc
+  { 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 101 103 107 109 113 127 131
+    137 139 149 151 157 163 167 173 179 181 191 193 197 199 } ;
+
+\ True when n - 1 is reached by squaring x at most k times.
+: _squarings ( x:int n:int k:int -- bool )
+  x x * n mod :> y
+  {
+    [ k 0 <= ] [ false ]
+    [ y n 1 - = ] [ true ]
+    [ y n k 1 - recurse ]
+  } cond ;
+
+: miller-rabin-round ( n:int d:int s:int a:int -- bool )
+  "One Miller-Rabin round with the base a for an odd n = d * 2^s + 1 (see split-twos): false means that n is certainly composite." doc
+  a d n powmod
+  dup 1 = over n 1 - = or
+  [ drop true ] [ n s 1 - _squarings ] if ;
+
+\ True when n passes a round with every one of the first 40 primes as its base.
+: _passes-fixed-bases ( n:int d:int s:int -- bool )
+  small-primes 0 40 slice [ :> a n d s a miller-rabin-round ] all? ;
+
+: prime? ( n:int -- bool )
+  "True when n is prime, the same answer every time: exact below 40,000 (trial division by the primes below 200), then the same trial division and Miller-Rabin rounds with the first 40 primes (2 to 173) as bases. It is proven exact below 3317044064679887385961981; above that a composite could pass." doc
+  {
+    [ n 2 < ] [ false ]
+    [ n 200 < ] [ small-primes n contains? ]
+    [ n small-primes 1 [ * ] reduce gcd 1 <> ] [ false ]
+    [ n 40000 < ] [ true ]
+    [ n n 1 - 0 split-twos _passes-fixed-bases ]
+  } cond ;
+
+\ ---- decimal numbers ----
+
+\ The value of the digits of an exponent with its sign, E_RANGE past 1000. Leading zeros are dropped first, so that a
+\ long run of digits is never turned into an integer.
+: _exponent-value ( digits:str minus:bool -- int )
+  digits str>codes [ 48 = ] count-leading :> z
+  "0" digits z digits len slice cat :> d
+  d len 5 > [ 1001 ] [ d str>int ] if :> e
+  e 1000 > [ "the exponent of a number must be between -1000 and 1000" fail-range ] when
+  minus [ e neg ] [ e ] if ;
+
+\ The text after the e as { exponent }, or { } when it is not a signed integer.
+: _exponent ( t:str -- list )
+  t unsign :> digits :> minus
+  digits digits? [ { digits minus _exponent-value } ] [ { } ] if ;
+
+\ n * 10^e as { numerator denominator } in lowest terms, for a negative e.
+: _over-ten ( n:int e:int -- list )
+  10 e neg pow :> d
+  n d gcd :> g
+  { n g div d g div } ;
+
+: _decimal-parts ( parts:list -- list )
+  parts 0 nth unsign "." split :> pieces :> minus
+  pieces len 2 > [ { } exit ] when
+  pieces 0 nth pieces len 2 = [ pieces 1 nth ] [ "" ] if :> fp
+  fp cat :> ds
+  ds digits? not [ { } exit ] when
+  parts len 1 = [ { 0 } ] [ parts 1 nth _exponent ] if :> found
+  found len 0 = [ { } exit ] when
+  ds str>int minus [ neg ] when :> n
+  found 0 nth fp len - :> e
+  e 0 < [ n e _over-ten ] [ { n 10 e pow * 1 } ] if ;
+
+: decimal-ratio ( s:str -- list )
+  "The exact value of a decimal number in text as { numerator denominator } in lowest terms, the denominator at least 1: an optional sign (+ or -), digits with at most one point and at least one digit (.5 and 5. are fine), and an optional exponent e or E with an optional sign. The empty list when s is not such a number (no white space, no underscore, no second sign). An exponent outside -1000 to 1000 is E_RANGE." doc
+  s lower "e" split :> parts
+  parts len 2 > [ { } ] [ parts _decimal-parts ] if ;
