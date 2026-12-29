@@ -1,1 +1,19 @@
-{}
+{
+  "arith:divide": ["e92b33a7df116926e978ae630c67ab9879331b68bf58abac34c57b7305784c9c"],
+  "arith:ext-gcd": ["6ebb6029113f878aaf25aa51e1c3f312e21125c00dfaab9bcee3f46247ec0320"],
+  "arith:mean": ["5baf337e979f1b027087ef14c7180b38e79021f84cdb457c6aaa07b0c0fd427e"],
+  "arith:median": ["9c1d732b641be4814b1bd5807f01a0950c93e88bd7cdb90e43fea6dd85f35864"],
+  "arith:mod": ["cb41f2b851d6fdd3c1c2632d49af3d36cca639a64414906d9159c1017e14e106"],
+  "arith:mod-inverse": ["9d065572d7c1656b7200f62075e336f5d70c8645b3dc63ebe01a34ec9321bd13"],
+  "arith:mod-pow": ["8e37a45f6a1d7879ca302580d9e8246208472f81cf0ba46506c495ca5a551a44"],
+  "arith:multiply": ["6ec910539583309cc45e7982055028d3f37ebd055a12d5a7a570ac394cf37e50"],
+  "arith:standard-deviation": ["19515fec37815180555efead6490adc0f21905c808016e4d1a4ac94826f2eab5"],
+  "arith:subtract": ["ead16e1f8c6caa9a9787524662309dcbad446fcb080c8ba524ffe2f1951a9b12"],
+  "arith:sum": ["8e922dd670a705754ccf7e3417acb9048e75304e2bba094ce35edc53b67f9af4"],
+  "jwt:decode": ["464e078cb1177fcb4bee9a2f592c72e1a3ad6264e80615cf92d17cec6010124c"],
+  "jwt:sign": ["5916ca34a2bffce8d71ec6daf6e04730a9dac620d99ed037da48272a6c203a15"],
+  "jwt:verify": ["31769cccefdfaa9747becc1a3a50c14af018ae988902e4bab6ac5a2e6364b186"],
+  "prime:generate": ["454308936a429176820d26fd4e836f8a8268a97affbf8d26b08ca6417d0ffc86"],
+  "tar:entry": ["5a3fa77000ac2ee8cd50d2e0541f9d544e8b03389da85216c369f2b84543989d"],
+  "tar:untar": ["bcef47aef620a9bf9a64db577eef78bfb4a5cdedb8ea856de29ee70f00443579"]
+}
