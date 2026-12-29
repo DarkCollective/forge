@@ -1849,5 +1849,859 @@
       "value": "",
       "enc": "utf8"
     }
+  },
+  {
+    "name": "difference: days to the new year",
+    "ref": "by hand",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2027-01-01"
+    },
+    "input": {
+      "value": "2026-12-29",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Count the days between two dates",
+      "note": "The first day is not counted: from the 29th to the 1st is three nights."
+    }
+  },
+  {
+    "name": "difference: the hour does not matter for days",
+    "ref": "by hand",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2026-12-29 00:01:00"
+    },
+    "input": {
+      "value": "2026-12-28 23:59:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "difference: an age in words",
+    "ref": "computed with an independent implementation (Python datetime and zoneinfo, NumPy busday)",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2026-12-29",
+      "as": "calendar"
+    },
+    "input": {
+      "value": "1990-06-09",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "36 years, 6 months, 20 days",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Someone's age",
+      "note": "Whole years first, then the months and days since the last birthday."
+    }
+  },
+  {
+    "name": "difference: as an ISO 8601 duration",
+    "ref": "computed with an independent implementation (Python datetime and zoneinfo, NumPy busday)",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2026-03-04 05:06:07",
+      "as": "iso"
+    },
+    "input": {
+      "value": "2025-01-01 00:00:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "P1Y2M3DT5H6M7S",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "difference: hours that go past 24",
+    "ref": "by hand",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2026-12-30 12:30:00",
+      "as": "clock"
+    },
+    "input": {
+      "value": "2026-12-29 10:00:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "26:30:00",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "How long something took",
+      "note": "Hours, minutes and seconds go on past 24, ready for the hms operations of the qty pack."
+    }
+  },
+  {
+    "name": "difference: the day the clocks go forward has 23 hours",
+    "ref": "by hand",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2026-03-08 12:00:00",
+      "as": "clock",
+      "zone": "America/New_York"
+    },
+    "input": {
+      "value": "2026-03-07 12:00:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "23:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "difference: fractions of a second",
+    "ref": "by hand",
+    "op": "datetime:difference",
+    "params": {
+      "b": "10:00:01.250",
+      "as": "seconds",
+      "preset": "Custom",
+      "format": "HH:mm:ss.SSS"
+    },
+    "input": {
+      "value": "10:00:00.500",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.75",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "difference: an earlier second date",
+    "ref": "by hand",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2026-12-25"
+    },
+    "input": {
+      "value": "2026-12-29",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-4",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "difference: the same date",
+    "ref": "by hand",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2026-12-29",
+      "as": "calendar"
+    },
+    "input": {
+      "value": "2026-12-29",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0 days",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "difference: a word",
+    "ref": "no date",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2026-12-29"
+    },
+    "input": {
+      "value": "soon",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "difference: an unknown zone",
+    "ref": "no such zone",
+    "op": "datetime:difference",
+    "params": {
+      "b": "2026-12-29",
+      "zone": "Mars/Olympus"
+    },
+    "input": {
+      "value": "2026-12-28",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "add-months: the end of January",
+    "ref": "by hand",
+    "op": "datetime:add-months",
+    "params": {
+      "preset": "International date"
+    },
+    "input": {
+      "value": "2026-01-31",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-02-28",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "One month after 31 January",
+      "note": "February has no 31st, so the day becomes the last one."
+    }
+  },
+  {
+    "name": "add-months: from a leap day",
+    "ref": "by hand",
+    "op": "datetime:add-months",
+    "params": {
+      "months": 0,
+      "years": 1
+    },
+    "input": {
+      "value": "2024-02-29 08:00:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2025-02-28 08:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "add-months: back over the year",
+    "ref": "by hand",
+    "op": "datetime:add-months",
+    "params": {
+      "months": -2
+    },
+    "input": {
+      "value": "2026-01-15 08:00:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2025-11-15 08:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "add-months: a word",
+    "ref": "no date",
+    "op": "datetime:add-months",
+    "params": {},
+    "input": {
+      "value": "soon",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "start-of: the first of the month",
+    "ref": "by hand",
+    "op": "datetime:start-of",
+    "params": {},
+    "input": {
+      "value": "2026-12-29 14:05:33",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-01 00:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "start-of: the last day of the quarter",
+    "ref": "by hand",
+    "op": "datetime:start-of",
+    "params": {
+      "unit": "quarter",
+      "edge": "end",
+      "preset": "International date"
+    },
+    "input": {
+      "value": "2026-11-11",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-31",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "The last day of the quarter",
+      "note": "The fourth quarter is October to December."
+    }
+  },
+  {
+    "name": "start-of: the week starts on Monday",
+    "ref": "by hand",
+    "op": "datetime:start-of",
+    "params": {
+      "unit": "week",
+      "preset": "International date"
+    },
+    "input": {
+      "value": "2027-01-03",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-28",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "The Monday of a week",
+      "note": "3 January 2027 is a Sunday, so its week began in the year before."
+    }
+  },
+  {
+    "name": "start-of: or on Sunday",
+    "ref": "by hand",
+    "op": "datetime:start-of",
+    "params": {
+      "unit": "week",
+      "week-from": "Sunday",
+      "preset": "International date"
+    },
+    "input": {
+      "value": "2027-01-03",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2027-01-03",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "start-of: the end of an hour",
+    "ref": "by hand",
+    "op": "datetime:start-of",
+    "params": {
+      "unit": "hour",
+      "edge": "end"
+    },
+    "input": {
+      "value": "2026-12-29 14:05:33",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-29 14:59:59",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "start-of: a word",
+    "ref": "no date",
+    "op": "datetime:start-of",
+    "params": {},
+    "input": {
+      "value": "soon",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "workdays: Monday to Friday",
+    "ref": "by hand",
+    "op": "datetime:workdays",
+    "params": {
+      "b": "2026-12-25"
+    },
+    "input": {
+      "value": "2026-12-21",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "5",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "workdays: with a holiday",
+    "ref": "by hand",
+    "op": "datetime:workdays",
+    "params": {
+      "b": "2027-01-01",
+      "holidays": "2026-12-25\n2027-01-01"
+    },
+    "input": {
+      "value": "2026-12-21",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "8",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Working days over the holidays",
+      "note": "Two weeks of five days, less Christmas Day and New Year's Day, both Fridays here."
+    }
+  },
+  {
+    "name": "workdays: a weekend on Friday and Saturday",
+    "ref": "by hand",
+    "op": "datetime:workdays",
+    "params": {
+      "b": "2026-12-26",
+      "weekend": "Friday and Saturday"
+    },
+    "input": {
+      "value": "2026-12-20",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "5",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "workdays: an earlier second date",
+    "ref": "by hand",
+    "op": "datetime:workdays",
+    "params": {
+      "b": "2026-12-21"
+    },
+    "input": {
+      "value": "2026-12-25",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-5",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "workdays: a word",
+    "ref": "no date",
+    "op": "datetime:workdays",
+    "params": {
+      "b": "2026-12-21"
+    },
+    "input": {
+      "value": "soon",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "add-workdays: over a weekend",
+    "ref": "by hand",
+    "op": "datetime:add-workdays",
+    "params": {},
+    "input": {
+      "value": "2026-12-25",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-28",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "add-workdays: over a holiday and a weekend",
+    "ref": "by hand",
+    "op": "datetime:add-workdays",
+    "params": {
+      "days": 3,
+      "holidays": "2026-12-25"
+    },
+    "input": {
+      "value": "2026-12-23",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-29",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Delivery in three working days",
+      "note": "From Wednesday the 23rd: Thursday, then past Christmas Day and the weekend to Monday and Tuesday."
+    }
+  },
+  {
+    "name": "add-workdays: back",
+    "ref": "by hand",
+    "op": "datetime:add-workdays",
+    "params": {
+      "days": -1
+    },
+    "input": {
+      "value": "2026-12-28",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-25",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "add-workdays: no days",
+    "ref": "by hand",
+    "op": "datetime:add-workdays",
+    "params": {
+      "days": 0
+    },
+    "input": {
+      "value": "2026-12-27",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-27",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "add-workdays: a word",
+    "ref": "no date",
+    "op": "datetime:add-workdays",
+    "params": {},
+    "input": {
+      "value": "soon",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "from-timestamp: a Julian day",
+    "ref": "the Julian day of the epoch J2000.0 is 2451545.0",
+    "op": "datetime:from-timestamp",
+    "params": {},
+    "input": {
+      "value": "2451545",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2000-01-01 12:00:00",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Read a Julian day",
+      "note": "Julian days start at noon. This one is the reference moment J2000.0 of astronomy."
+    }
+  },
+  {
+    "name": "from-timestamp: a modified Julian day",
+    "ref": "the modified Julian day starts on 17 November 1858",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "modified-julian-day"
+    },
+    "input": {
+      "value": "0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1858-11-17 00:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from-timestamp: a spreadsheet day",
+    "ref": "computed with an independent implementation (Python datetime and zoneinfo, NumPy busday)",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "excel"
+    },
+    "input": {
+      "value": "46385.75",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-29 18:00:00",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Read a date from a spreadsheet",
+      "note": "A spreadsheet stores a date as a count of days, and the time as the share of a day after the point."
+    }
+  },
+  {
+    "name": "from-timestamp: the spreadsheet day that did not exist",
+    "ref": "Excel takes 1900 for a leap year",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "excel"
+    },
+    "input": {
+      "value": "60",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "from-timestamp: GPS time",
+    "ref": "computed with an independent implementation (Python datetime and zoneinfo, NumPy busday)",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "gps"
+    },
+    "input": {
+      "value": "1000000000",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2011-09-14 01:46:25",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from-timestamp: NTP: the start of Unix time",
+    "ref": "RFC 5905: 2208988800 seconds",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "ntp"
+    },
+    "input": {
+      "value": "2208988800",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1970-01-01 00:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from-timestamp: Apple: the start of Unix time",
+    "ref": "978307200 seconds before the Cocoa epoch",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "cocoa"
+    },
+    "input": {
+      "value": "-978307200",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1970-01-01 00:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from-timestamp: Chrome: the start of Unix time",
+    "ref": "11644473600 seconds after 1601",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "webkit"
+    },
+    "input": {
+      "value": "11644473600000000",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1970-01-01 00:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from-timestamp: .NET: the start of Unix time",
+    "ref": "the documented value of DateTime.UnixEpoch.Ticks",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "dotnet"
+    },
+    "input": {
+      "value": "621355968000000000",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1970-01-01 00:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from-timestamp: a ZIP file time",
+    "ref": "computed with an independent implementation (Python datetime and zoneinfo, NumPy busday)",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "dos"
+    },
+    "input": {
+      "value": "0x5d9d70b3",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2026-12-29 14:05:38",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "from-timestamp: a DOS date with month 0",
+    "ref": "months count from 1",
+    "op": "datetime:from-timestamp",
+    "params": {
+      "kind": "dos"
+    },
+    "input": {
+      "value": "0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "from-timestamp: a word",
+    "ref": "no number",
+    "op": "datetime:from-timestamp",
+    "params": {},
+    "input": {
+      "value": "soon",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "to-timestamp: a Julian day",
+    "ref": "the Julian day of the epoch J2000.0 is 2451545.0",
+    "op": "datetime:to-timestamp",
+    "params": {},
+    "input": {
+      "value": "2000-01-01 12:00:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2451545",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-timestamp: a spreadsheet day",
+    "ref": "computed with an independent implementation (Python datetime and zoneinfo, NumPy busday)",
+    "op": "datetime:to-timestamp",
+    "params": {
+      "kind": "excel"
+    },
+    "input": {
+      "value": "2026-12-29 18:00:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "46385.75",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A date for a spreadsheet",
+      "note": "The number shows as this date and time once the cell has a date format."
+    }
+  },
+  {
+    "name": "to-timestamp: GPS time counts the leap seconds",
+    "ref": "computed with an independent implementation (Python datetime and zoneinfo, NumPy busday)",
+    "op": "datetime:to-timestamp",
+    "params": {
+      "kind": "gps"
+    },
+    "input": {
+      "value": "2017-01-01 00:00:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1167264018",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "GPS time runs ahead of UTC",
+      "note": "GPS time has no leap seconds, so by 2017 it was 18 seconds ahead."
+    }
+  },
+  {
+    "name": "to-timestamp: a Chrome timestamp",
+    "ref": "11644473600 seconds after 1601",
+    "op": "datetime:to-timestamp",
+    "params": {
+      "kind": "webkit"
+    },
+    "input": {
+      "value": "1970-01-01 00:00:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "11644473600000000",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-timestamp: a ZIP file time",
+    "ref": "computed with an independent implementation (Python datetime and zoneinfo, NumPy busday)",
+    "op": "datetime:to-timestamp",
+    "params": {
+      "kind": "dos"
+    },
+    "input": {
+      "value": "2026-12-29 14:05:39",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0x5d9d70b3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "to-timestamp: too early for DOS",
+    "ref": "DOS dates start in 1980",
+    "op": "datetime:to-timestamp",
+    "params": {
+      "kind": "dos"
+    },
+    "input": {
+      "value": "1979-12-31",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "to-timestamp: too early for a spreadsheet",
+    "ref": "spreadsheets start in 1900",
+    "op": "datetime:to-timestamp",
+    "params": {
+      "kind": "excel"
+    },
+    "input": {
+      "value": "1850-01-01",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "to-timestamp: a word",
+    "ref": "no date",
+    "op": "datetime:to-timestamp",
+    "params": {},
+    "input": {
+      "value": "soon",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
   }
 ]

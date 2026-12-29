@@ -1,9 +1,9 @@
 {
-  "catalogueVersion": "9055af7680d56342",
+  "catalogueVersion": "92cd64ff0e1c4acc",
   "symbolic": false,
   "counts": {
-    "ops": 528,
-    "exposed": 377,
+    "ops": 535,
+    "exposed": 384,
     "excluded": 151,
     "byReason": {
       "effect-random": 15,
@@ -2827,6 +2827,20 @@
       "returns": "STRING"
     },
     {
+      "name": "fl.datetime.add_months",
+      "op": "datetime:add-months",
+      "args": ["STRING", "NUMBER", "NUMBER", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.add_workdays",
+      "op": "datetime:add-workdays",
+      "args": ["STRING", "NUMBER", "STRING", "STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
       "name": "fl.datetime.delta",
       "op": "datetime:delta",
       "args": [
@@ -2845,6 +2859,13 @@
       "returns": "STRING"
     },
     {
+      "name": "fl.datetime.difference",
+      "op": "datetime:difference",
+      "args": ["STRING", "STRING", "STRING", "STRING", "STRING", "STRING"],
+      "required": 2,
+      "returns": "STRING"
+    },
+    {
       "name": "fl.datetime.extract_dates",
       "op": "datetime:extract-dates",
       "args": ["STRING", "BOOLEAN", "BOOLEAN", "BOOLEAN"],
@@ -2859,6 +2880,13 @@
       "returns": "STRING"
     },
     {
+      "name": "fl.datetime.from_timestamp",
+      "op": "datetime:from-timestamp",
+      "args": ["STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
       "name": "fl.datetime.from_unix",
       "op": "datetime:from-unix",
       "args": ["STRING", "STRING", "STRING", "STRING"],
@@ -2869,6 +2897,20 @@
       "name": "fl.datetime.parse",
       "op": "datetime:parse",
       "args": ["STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.start_of",
+      "op": "datetime:start-of",
+      "args": ["STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING"],
+      "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.to_timestamp",
+      "op": "datetime:to-timestamp",
+      "args": ["STRING", "STRING", "STRING", "STRING", "STRING"],
       "required": 1,
       "returns": "STRING"
     },
@@ -2891,6 +2933,13 @@
       "op": "datetime:unix-to-filetime",
       "args": ["STRING", "STRING", "STRING"],
       "required": 1,
+      "returns": "STRING"
+    },
+    {
+      "name": "fl.datetime.workdays",
+      "op": "datetime:workdays",
+      "args": ["STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING"],
+      "required": 2,
       "returns": "STRING"
     },
     {
