@@ -239,7 +239,7 @@ Rules:
   `table` to `relation` by `relix:from`, and `relation` to `table` by `relix:run` with `atEnd`. The list is **not** part of
   `version` (which hashes `ops` only), and `@forge/recipe` reads it as `CatalogueView.conversions`.
 - `version` is the first 16 hex digits of `sha256(JSON.stringify(ops))` (the `sha256` exported by `@forge/lang`, UTF-8).
-  Changing any op's name, doc, signature or hash changes it, and so does adding `slot` or `previousHashes` to an op. Pipelines
+  Changing any op's name, doc, signature or hash changes it, and so does adding `slot` to an op. An op's `previousHashes` is left out of the hashed text, so adding or changing it does not change `version`: the list comes from `vocab/pins-compat.json`, which only the build of `catalogue.json` reads (§3.10), while the help and checks documents and the baker's skew check build a catalogue without it and must arrive at the same `version`. Pipelines
   record it as `catalogue` (§3.1). With packs, the merged catalogue has a different `version` for each set of enabled packs, so a
   pipeline's stamp is the **core** version, never the merged one (§3.1, §7.3).
 - The catalogue does **not** contain source text or `source`. It is a projection of `WordMeta`, not a copy. In particular it carries no `discovery` metadata (`use-when`, `link`, `inverse`, option help): those, and the examples, are in the separate help document (§2.7), so that the catalogue, which every page loads and whose `version` every pipeline records, does not grow and its `version` does not change when help text does. A shared `choice<…>` type (LANGUAGE §5.12) is expanded in `effect` and `params`, which are therefore identical to those of a word with the same inline `choice{…}` list.
