@@ -20,14 +20,10 @@
  * written here; a test holds them against the real grammar and unit library.
  */
 
-export interface Completion {
-  readonly label: string;
-  readonly insert: string;
-  readonly detail?: string;
-  /** The UTF-16 offsets of the text the completion replaces. */
-  readonly from: number;
-  readonly to: number;
-}
+import type { HelperCompletion } from "@forge/packs/page";
+
+/** A completion that says which text it replaces. */
+export type Completion = HelperCompletion & { readonly from: number; readonly to: number };
 
 export const FUNCTIONS: readonly (readonly [name: string, detail: string])[] = [
   ["sqrt", "square root"],

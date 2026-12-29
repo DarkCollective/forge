@@ -30,7 +30,7 @@ import {
 } from "@forge/lang";
 import { describe, expect, test } from "vitest";
 import { createRng, forAll } from "../../../test/helpers/rng.js";
-import { RANK } from "../../rank.js";
+import { RANK } from "@forge/packs/kernel";
 import { ratKind } from "../rat/kind.js";
 import { ratPayloadOf } from "../rat/payload.js";
 import { cplxKind, cplxTag } from "./kind.js";

@@ -19,15 +19,9 @@
  * text under it (M4.6, M6.1), and the parameter helper of `ext{sym}` (M6.3); `symlib` has neither and shows its text form.
  */
 
+import type { PagePack } from "@forge/packs/page";
 import { createSymViewer } from "./kinds/sym/view.js";
 import { createSymHelper } from "./ui/helper.js";
-
-/** What a pack's page entry default-exports; the factories' types are the viewer's and the helper's own. */
-export interface PagePack {
-  readonly packApi: number;
-  readonly viewers: Readonly<Record<string, () => { readonly kind: string }>>;
-  readonly helpers: Readonly<Record<string, () => { readonly kind: string }>>;
-}
 
 const pack: PagePack = {
   packApi: 1,

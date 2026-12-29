@@ -14,35 +14,7 @@
  * limitations under the License.
  */
 
-// Messages and op docs name an option as the app labels it: every quoted `"Label" (math.key)` in the pack's sources and
-// vocabularies has the label that the math pack's manifest declares for the key.
-import { readFileSync, readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { expect, test } from "vitest";
+// The options of the math pack as this pack's messages and docs name them.
+import { describeMathOptionLabels } from "../../../packages/packs/test/harness/option-labels.js";
 
-const read = (path: string): string =>
-  readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-
-const manifest = JSON.parse(read("../../math/manifest.json")) as {
-  options: readonly { key: string; label: string }[];
-};
-const LABELS = new Map(manifest.options.map((o) => [o.key, o.label]));
-
-const files = ["../src/", "../vocab/"].flatMap((dir) =>
-  readdirSync(fileURLToPath(new URL(dir, import.meta.url)), { recursive: true, encoding: "utf8" })
-    .filter((name) => /\.(ts|fth)$/.test(name))
-    .map((name) => `${dir}${name}`),
-);
-
-test("every option named with a label uses the manifest's label", () => {
-  const named = files.flatMap((file) =>
-    // a quotation mark is escaped inside an FL string
-    [
-      ...read(file)
-        .replaceAll('\\"', '"')
-        .matchAll(/"([^"\n]*)" \((math\.[a-z]+)\)/g),
-    ].map(([, label, key]) => ({ file, key, label })),
-  );
-  expect(named.length).toBeGreaterThan(0);
-  expect(named).toEqual(named.map((n) => ({ ...n, label: LABELS.get(n.key as string) })));
-});
+describeMathOptionLabels(import.meta.url);

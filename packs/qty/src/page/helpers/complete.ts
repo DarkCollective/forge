@@ -17,16 +17,10 @@
 /*
  * Completion of unit names inside the open bracket of a quantity (UI-TOOLKIT.md section 3.4). Pure; no kernel.
  */
+import type { HelperCompletion } from "@forge/packs/page";
 import { UNITS } from "./units.js";
 
-export interface Completion {
-  readonly label: string;
-  readonly insert: string;
-  readonly detail: string;
-  /** The UTF-16 offsets of the text the completion replaces. */
-  readonly from: number;
-  readonly to: number;
-}
+export type Completion = Required<HelperCompletion>;
 
 const PART = /^[\p{L}0-9_]*/u;
 const TAIL = /[\p{L}0-9_]*$/u;

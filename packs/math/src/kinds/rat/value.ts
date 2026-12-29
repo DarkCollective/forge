@@ -22,7 +22,7 @@ import { ext, int } from "@forge/lang";
 import type { PrimitiveContext, Value } from "@forge/lang";
 import { bitLength, fractionToNumber, normalise } from "../../kernel/bigint.js";
 import type { Fraction } from "../../kernel/bigint.js";
-import { RANK, declineAbove } from "../../rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import { checkPart, ratPayload } from "./payload.js";
 import type { RatPayload } from "./payload.js";
 

@@ -15,33 +15,13 @@
  */
 
 /*
- * Tier 2 of the check of a parameter (UI-TOOLKIT.md section 3.5), in the bake Worker: the kind's own `fromText` reads the
- * text under the normal limits, and its error becomes the answer, with the offset it carries as a line and a column.
+ * `checkText` of `@forge/packs/kernel` (tier 2 of the check of a parameter) with the positions of this pack's parser.
  */
-import { ForgeError } from "@forge/lang";
 import type { ExtKind } from "@forge/lang";
 import type { ExtCheckAnswer } from "@forge/ops";
+import { checkText as checkWith } from "@forge/packs/kernel";
 import { positionOf } from "../kinds/qty/shape.js";
 
-/** The kind's error as a sentence: a capital and a full stop. */
-const sentence = (s: string): string =>
-  `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.?!]$/.test(s) ? "" : "."}`;
-
 /** It never throws: anything but a refusal of the text is `unavailable`. */
-export function checkText(kind: ExtKind<unknown>, text: string): ExtCheckAnswer {
-  try {
-    if (kind.fromText === undefined) return { status: "unavailable", reason: "no-text-form" };
-    kind.fromText(text);
-    return { status: "ok" };
-  } catch (e) {
-    if (!(e instanceof ForgeError) || e.code === "E_INTERNAL") {
-      return { status: "unavailable", reason: "error" };
-    }
-    const offset = (e.detail as { offset?: unknown } | undefined)?.offset;
-    return {
-      status: "invalid",
-      message: sentence(e.message),
-      ...(typeof offset === "number" ? positionOf(text, offset) : {}),
-    };
-  }
-}
+export const checkText = (kind: ExtKind<unknown>, text: string): ExtCheckAnswer =>
+  checkWith(kind, text, positionOf);

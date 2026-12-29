@@ -100,6 +100,7 @@ export const PACKS: readonly PackInfo[] = [
     requires: [],
     vocabularies: [
       { name: "ar", internal: false },
+      { name: "binutil", internal: true },
       { name: "bson", internal: false },
       { name: "cpio", internal: false },
       { name: "elf", internal: false },
@@ -374,6 +375,7 @@ export const PACKS: readonly PackInfo[] = [
     licence: "Apache-2.0",
     requires: [],
     vocabularies: [
+      { name: "legacyutil", internal: true },
       { name: "uuencode", internal: false },
       { name: "xxencode", internal: false },
       { name: "yenc", internal: false },

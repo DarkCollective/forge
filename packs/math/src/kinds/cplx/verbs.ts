@@ -33,7 +33,7 @@
 import { bool, int, num } from "@forge/lang";
 import type { ExtVerbs, PrimitiveContext, Value } from "@forge/lang";
 import { readMathOptions } from "../../kernel/options.js";
-import { RANK, declineAbove } from "../../rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import { pointDegrees, toUnit } from "../rat/angle.js";
 import { noExactArg } from "../rat/verbs.js";
 import { cplxText } from "./payload.js";

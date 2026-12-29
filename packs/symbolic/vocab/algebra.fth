@@ -29,11 +29,8 @@ IN: algebra
 \ ---- private: text in, text out ----
 
 \ Pipeline text often ends with a line break, so the text is trimmed of white space before it is read.
-: _trim ( t:str -- str )
-  t [ space? ] trim-start [ space? ] trim-end ;
-
 : _in ( t:str -- any )
-  t _trim sym:parse ;
+  t util:trim-space sym:parse ;
 
 \ ---- bindings ----
 
@@ -42,7 +39,7 @@ IN: algebra
 : _add-piece ( acc:list p:str -- list )
   acc len 1 - :> last
   {
-    [ p _trim len 0 = ] [ acc ]
+    [ p util:trim-space len 0 = ] [ acc ]
     [ p "=" index-of 0 < acc len 0 = and ] [ "a binding is written name=value" fail-range ]
     [ p "=" index-of 0 < ] [ acc last acc last nth "," cat p cat set-nth ]
     [ acc { p } cat ]
@@ -54,8 +51,8 @@ IN: algebra
 \ One binding put into the environment: the name must be a variable name, the value an expression that is not an equation.
 : _put-binding ( env:record p:str -- record )
   p "=" index-of :> at
-  p 0 at slice _trim sym:var sym:>str :> name
-  p at 1 + p len slice _trim :> text
+  p 0 at slice util:trim-space sym:var sym:>str :> name
+  p at 1 + p len slice util:trim-space :> text
   text "=" index-of 0 < [ ] [ "the value of a binding cannot be an equation" fail-range ] if
   env name text sym:parse put ;
 
@@ -135,7 +132,7 @@ META: approximate
 : rewrite ( x:str rules:str section:str="simplify" mode:choice{fixed|down|up}=fixed with-base:bool=false -- str )
   "Rewrite an expression with rules written as text: sections in brackets, then rules lhs -> rhs or lhs -> rhs if condition, with ?x for a pattern variable, as in [simplify] then ?a+0 -> ?a. The named section is applied until nothing changes (fixed), or once top-down (down) or bottom-up (up). With with-base the rules go in front of the base library, so they win and its rules still apply. The same text and expression always give the same result; a rule loop is E_RANGE with the cycle in the detail, a section the rules lack is E_RANGE, a bad rule text is E_COERCE with its offset and line, and a pass count over 1000 is E_LIMIT_STEPS." doc
   "Algebra" category
-  rules _trim symlib:parse :> lib
+  rules util:trim-space symlib:parse :> lib
   with-base [ symlib:base lib symlib:merge ] [ lib ] if :> all
   x _in :> e
   mode {

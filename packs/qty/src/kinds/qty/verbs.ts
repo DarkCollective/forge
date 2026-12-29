@@ -27,7 +27,7 @@
  */
 import { ForgeError, bool, int, num } from "@forge/lang";
 import type { ExtVerbs, PrimitiveContext, Value } from "@forge/lang";
-import { RANK, declineAbove } from "../../rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import { affineError, isAffine, makeResult, toNumValue } from "./value.js";
 import type { QtyPayload } from "./payload.js";
 import { withValue } from "./payload.js";

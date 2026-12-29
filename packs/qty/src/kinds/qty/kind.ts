@@ -25,7 +25,7 @@
  * quantity); every result of a method does.
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
-import { RANK } from "../../rank.js";
+import { RANK } from "@forge/packs/kernel";
 import { qtyMethods } from "./methods.js";
 import { readOuter } from "./outer.js";
 import { parseQty, qtyEquals, qtyText } from "./payload.js";

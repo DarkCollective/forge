@@ -15,57 +15,15 @@
  */
 
 /*
- * Shared bigint helpers of the math kernel (MATH.md sections 5.1 and 5.5): gcd, fractions in lowest terms, and the
- * correctly rounded conversion of a fraction to a `num`. No dependency on the language except `ForgeError`.
+ * Shared bigint helpers of the math kernel (MATH.md sections 5.1 and 5.5): gcd, fractions in lowest terms (both from
+ * `@forge/packs/kernel`, which the other kernel packs use too), and the correctly rounded conversion of a fraction to a
+ * `num`.
  */
 import { ForgeError } from "@forge/lang";
+import { bitLength } from "@forge/packs/kernel";
 
-/** The greatest common divisor, always non-negative; `gcd(0, 0)` is 0. */
-export function gcd(a: bigint, b: bigint): bigint {
-  let x = a < 0n ? -a : a;
-  let y = b < 0n ? -b : b;
-  while (y !== 0n) {
-    const t = x % y;
-    x = y;
-    y = t;
-  }
-  return x;
-}
-
-/** The number of bits of `|x|`; 0 for 0. */
-export function bitLength(x: bigint): number {
-  const a = x < 0n ? -x : x;
-  if (a === 0n) return 0;
-  // Hex digits give four bits each and avoid a loop of shifts over a long number.
-  const hex = a.toString(16);
-  return (hex.length - 1) * 4 + (32 - Math.clz32(Number.parseInt(hex[0] as string, 16)));
-}
-
-/** A fraction in lowest terms: `d >= 1` and `gcd(n, d) = 1` (`0/1` for zero). */
-export interface Fraction {
-  readonly n: bigint;
-  readonly d: bigint;
-}
-
-/** `n/d` in lowest terms with a positive denominator. A zero `d` is `E_DIV_ZERO`. */
-export function normalise(n: bigint, d: bigint): Fraction {
-  if (d === 0n) {
-    throw new ForgeError({
-      code: "E_DIV_ZERO",
-      message: "the denominator of a fraction is zero",
-      detail: { reason: "zero denominator" },
-    });
-  }
-  if (n === 0n) return { n: 0n, d: 1n };
-  const g = gcd(n, d);
-  let nn = n / g;
-  let dd = d / g;
-  if (dd < 0n) {
-    nn = -nn;
-    dd = -dd;
-  }
-  return { n: nn, d: dd };
-}
+export { bitLength, gcd, normalise } from "@forge/packs/kernel";
+export type { Fraction } from "@forge/packs/kernel";
 
 const MANTISSA_BITS = 53; // significand bits of a double, hidden bit included
 const MIN_QUANTUM = -1074; // the exponent of the smallest subnormal double (2^-1074)

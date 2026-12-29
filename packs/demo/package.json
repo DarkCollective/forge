@@ -28,10 +28,10 @@
   },
   "dependencies": {
     "@forge/lang": "*",
-    "@forge/ops": "*"
+    "@forge/ops": "*",
+    "@forge/packs": "*"
   },
   "devDependencies": {
-    "@forge/packs": "*",
     "@forge/recipe": "*",
     "@forge/worker": "*"
   }

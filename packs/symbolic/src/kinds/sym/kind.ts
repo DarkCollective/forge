@@ -25,7 +25,7 @@
  * `exact?`, `re`, `im`, `conj`, `arg`) are in `methods.ts` and `verbs.ts` (M4.2).
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
-import { RANK } from "../../rank.js";
+import { RANK } from "@forge/packs/kernel";
 import type { SymPayload } from "../../kernel/types.js";
 import { symMethods } from "./methods.js";
 import { parsePayload, symEquals, symText } from "./payload.js";

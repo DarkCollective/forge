@@ -20,7 +20,7 @@
 import { DEFAULT_LIMITS, ForgeError, kindConformance } from "@forge/lang";
 import { describe, expect, test } from "vitest";
 import { createRng, forAll } from "../../../test/helpers/rng.js";
-import { RANK } from "../../rank.js";
+import { RANK } from "@forge/packs/kernel";
 import { ratKind, ratTag } from "./kind.js";
 import { parseRat, ratPayload, ratPayloadOf } from "./payload.js";
 import type { RatPayload } from "./payload.js";

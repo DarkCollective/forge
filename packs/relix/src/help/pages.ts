@@ -23,7 +23,7 @@
  * The page chunk and the pack's budget (manifest `budget.page`) do not count it.
  */
 import { fetchReference } from "../files.js";
-import type { HelpPage, HelpPageSource, HelpPages } from "../page-types.js";
+import type { HelpPage, HelpPageSource, HelpPages } from "@forge/packs/page";
 
 /** The parts of `relix-reference.json` the dialog reads. */
 export interface ReferenceFile {

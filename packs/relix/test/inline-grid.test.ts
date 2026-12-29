@@ -28,7 +28,7 @@ import type { Recipe } from "@forge/recipe";
 import { readColumn, trimCell } from "../src/grid/column-type.js";
 import { inlineTableFormat as format } from "../src/grid/inline-table.js";
 import { createExprHelper } from "../src/page.js";
-import type { GridData } from "../src/page-types.js";
+import type { GridData } from "@forge/packs/page";
 
 const core = fileURLToPath(new URL("../../../packages/ops", import.meta.url)).replace(/\/$/, "");
 const manifest = JSON.parse(

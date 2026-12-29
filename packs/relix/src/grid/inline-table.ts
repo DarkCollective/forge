@@ -19,7 +19,7 @@
  * `|` is Markdown, anything else is CSV, as `fragments/templates.ts` wraps it. A Markdown table stays one while its cells
  * allow it; a cell with a `|`, a line break or an open quote needs CSV, which can quote it.
  */
-import type { GridData, GridFormat, GridIssue, GridRead } from "../page-types.js";
+import type { GridData, GridFormat, GridIssue, GridRead } from "@forge/packs/page";
 import { MAX_EXPR_CHARS, checkShape } from "../kinds/relix-expr/shape.js";
 import { readColumn, trimCell } from "./column-type.js";
 

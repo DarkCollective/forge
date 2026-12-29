@@ -24,6 +24,9 @@
  * and must not pull in the kernel. The worker side is `view-data.ts`.
  */
 
+import { el, lazySheet } from "@forge/packs/page";
+import type { ExtOutput } from "@forge/packs/page";
+
 /** What `view` of the kind sends. */
 export interface SymView {
   readonly lines: readonly string[];
@@ -32,15 +35,6 @@ export interface SymView {
   /** True when the lines were cut: to the rows the host asked for, or a line or the picture over the layout's limits. */
   readonly cut: boolean;
   readonly note?: string;
-}
-
-/** The output of an `ext` value as the page gets it (the part this viewer reads). */
-interface Output {
-  readonly kind: "ext";
-  readonly extKind: string;
-  readonly text: string;
-  readonly truncated: boolean;
-  readonly view?: unknown;
 }
 
 // The most the page draws, whatever a view holds (the layout's own limits are MAX_LINES and MAX_LAYOUT_WIDTH).
@@ -101,29 +95,7 @@ const SHEET = `
 }
 `;
 
-let sheet: CSSStyleSheet | null | undefined;
-
-function sharedSheet(): CSSStyleSheet | null {
-  if (sheet !== undefined) return sheet;
-  try {
-    sheet = new CSSStyleSheet();
-    sheet.replaceSync(SHEET);
-  } catch {
-    sheet = null;
-  }
-  return sheet;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className !== undefined) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+const sharedSheet = lazySheet(SHEET);
 
 /** A region a keyboard can reach and scroll, with a name. */
 function scrollRegion(node: HTMLElement, label: string): void {
@@ -144,7 +116,7 @@ function drawn(v: SymView): { readonly text: string; readonly cut: boolean } {
 }
 
 /** What is not all there, in at most two short sentences; "" when everything is shown. */
-function hint(o: Output, v: SymView | null, pictureCut: boolean): string {
+function hint(o: ExtOutput, v: SymView | null, pictureCut: boolean): string {
   const parts: string[] = [];
   if (v !== null && v.lines.length === 0 && typeof v.note === "string" && v.note !== "") {
     const note = v.note.slice(0, MAX_NOTE);
@@ -160,13 +132,13 @@ function hint(o: Output, v: SymView | null, pictureCut: boolean): string {
 }
 
 /** The shape in a few words, as the host puts it after the noun: how big the expression is. */
-export function summaryLine(o: Output): string | null {
+export function summaryLine(o: ExtOutput): string | null {
   if (!isSymView(o.view)) return null;
   const n = o.view.nodes;
   return `${n.toLocaleString("en-US")} ${n === 1 ? "node" : "nodes"}`;
 }
 
-export function renderSym(o: Output): HTMLElement {
+export function renderSym(o: ExtOutput): HTMLElement {
   const host = el("div");
   const root = host.attachShadow({ mode: "open" });
   const s = sharedSheet();
@@ -193,11 +165,11 @@ export function createSymViewer() {
   return {
     kind: "sym",
     noun: "algebraic expression",
-    render: (output: Output): HTMLElement => renderSym(output),
-    summary: (output: Output): string | null => summaryLine(output),
+    render: (output: ExtOutput): HTMLElement => renderSym(output),
+    summary: (output: ExtOutput): string | null => summaryLine(output),
     // Copy as infix text: the canonical text, which reads back to the same expression
-    copyText: (output: Output): string => output.text,
-    download: (output: Output) => ({
+    copyText: (output: ExtOutput): string => output.text,
+    download: (output: ExtOutput) => ({
       filename: "expression.txt",
       mime: "text/plain;charset=utf-8",
       bytes: new TextEncoder().encode(output.text),

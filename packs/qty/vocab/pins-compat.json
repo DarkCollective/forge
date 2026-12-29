@@ -1,0 +1,9 @@
+{
+  "quantity:arith": ["e85d26eac6494f2c711e942585c535c0a36a391ca4496926544c194edfb584d4"],
+  "quantity:base": ["5b7ace91786832e78545b53e0f73daf281b7becae6be9e1b769ef66b0dc77964"],
+  "quantity:constant": ["d4211111301f0d7fffb0a5284ace2e7ae2469a18a664cffc861ccf7924902668"],
+  "quantity:convert": ["c24cd9a57262fb5d8f24cb4d40bcec3df6db06d21107968b84a8c87e7cebf38f"],
+  "quantity:dimension": ["6933c2523479a1e6c047aeaab3b85e9dacb195db4155c2d5c2e266c268c9b3a6"],
+  "quantity:unit": ["86048c70e1ba21606686dd15dc36bd16a3f77ae011056ba0167b860b3b42a1fe"],
+  "quantity:value": ["75e6f44cc075f8f57c6a3b8e394912a2eb715fe6c21a53517ded283023664d78"]
+}

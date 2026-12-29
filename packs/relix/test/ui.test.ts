@@ -23,7 +23,7 @@ import type { ExtCheckRequest } from "@forge/ops";
 import { loadEngine, resetEngineForTests } from "../src/engine.js";
 import type { RelixWeb } from "../engine/relix-web.mjs";
 import { createExprHelper } from "../src/page.js";
-import type { CheckContext, ExtCheckAnswer } from "../src/page-types.js";
+import type { HelperContext, ExtCheckAnswer } from "@forge/packs/page";
 import { checkRelixExpr, engineTypeOfSchema } from "../src/ui/check.js";
 import { columnInsert, completeRelixExpr, MAX_COMPLETIONS } from "../src/ui/complete.js";
 import { ENGINE_FUNCTIONS } from "../src/ui/functions.js";
@@ -265,7 +265,7 @@ describe("completion", () => {
 
 describe("the page helper", () => {
   const helper = createExprHelper();
-  const ctx = (answer: ExtCheckAnswer | Error): CheckContext => ({
+  const ctx = (answer: ExtCheckAnswer | Error): HelperContext => ({
     op: "relix:select",
     param: "cond",
     inputs: [{ name: "/steps/0", schema: SCHEMA }, { name: "none" }],

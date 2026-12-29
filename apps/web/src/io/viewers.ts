@@ -20,60 +20,20 @@
 // textContent: UI.md section 4 rule 6). A kind with no viewer, a viewer that is still loading, and a viewer
 // that throws are all shown by the text fallback, so that the value is never hidden. This module holds no
 // DOM of its own: the document is passed in, so that it is tested in node with a stand-in.
+import type {
+  BytesOp,
+  KindRepair,
+  Viewer,
+  ViewerContext,
+  ViewerFile,
+  ViewerPlace,
+} from "@forge/packs/page";
 import type { OutputValue } from "@forge/worker";
 
 export type ExtOutput = Extract<OutputValue, { readonly kind: "ext" }>;
 
-/** Where a value is shown (UI-TOOLKIT.md section 1.1). */
-export type ViewerPlace = "output" | "partial" | "paused" | "register";
-
-export interface ViewerContext {
-  readonly place: ViewerPlace;
-  /** `ui.compact`. */
-  readonly compact: boolean;
-  /** Aborted when the node is removed: revoke object URLs, stop timers. */
-  readonly signal: AbortSignal;
-}
-
-/** An op that turns the kind into bytes; it is offered by the "Convert to bytes" menu (section 1.5). */
-export interface BytesOp {
-  readonly op: string;
-  readonly label: string;
-}
-
-/** What `download` returns: a file made from the value. */
-export interface ViewerFile {
-  readonly filename: string;
-  readonly mime: string;
-  readonly bytes: Uint8Array;
-}
-
-/** An op that makes a kind out of data the kind does not take, offered in the hint of a red row (section 2.2). */
-export interface KindRepair {
-  /** The type of the data the repair starts from: a tag (`bytes`) or `ext{kind}`. */
-  readonly from: string;
-  readonly op: string;
-  readonly label: string;
-}
-
-export interface Viewer {
-  /** The extension kind this viewer draws. */
-  readonly kind: string;
-  /** What people call it: "table", "relation", "rational number". */
-  readonly noun: string;
-  /** May throw: the host shows the text form. Must return an element, built by script. */
-  render(output: ExtOutput, ctx: ViewerContext): HTMLElement;
-  /** The shape in a few words ("4 columns, 12,408 rows"), for the "Data here" line and the badge. */
-  summary?(output: ExtOutput): string | null;
-  /** Default: `output.text`. */
-  copyText?(output: ExtOutput): string;
-  /** Default: `output.text` as UTF-8 in `forge-output.txt`. */
-  download?(output: ExtOutput): ViewerFile | null;
-  /** Ops that turn this kind into bytes (the "Convert to bytes" menu). */
-  readonly bytesOps?: readonly BytesOp[];
-  /** Ops that make this kind from other data (the hint of a red row). */
-  readonly repairs?: readonly KindRepair[];
-}
+/** The viewer contract is part of the page side of the pack contract, defined once in `@forge/packs/page`. */
+export type { BytesOp, KindRepair, Viewer, ViewerContext, ViewerFile, ViewerPlace };
 
 /**
  * Kinds the language owns (LANGUAGE-0.3.md section 4.2). They are drawn by the text fallback with its normal

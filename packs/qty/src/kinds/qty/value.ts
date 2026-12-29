@@ -28,7 +28,7 @@ import { ForgeError, ext, num } from "@forge/lang";
 import type { PrimitiveContext, Value } from "@forge/lang";
 import { div, isOne, sub } from "../../kernel/rational.js";
 import type { Rat } from "../../kernel/rational.js";
-import { RANK, declineAbove } from "../../rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import { dimText } from "../unitlib/api.js";
 import { UNIT_AGG, isDimensionlessUnit, makePayload, ratKind, ratValue } from "./payload.js";
 import type { Agg, QTerm, QtyPayload } from "./payload.js";

@@ -20,7 +20,7 @@
  * is a text that the bake accepts.
  */
 import { formatTally, parseTally } from "./kinds/demo-tally/parse.js";
-import type { ParamHelper } from "./page-types.js";
+import type { ParamHelper } from "@forge/packs/page";
 
 /** The 1-based column, in code points, of a UTF-16 offset. A lone surrogate counts as one. */
 export function columnOf(text: string, offset: number): number {

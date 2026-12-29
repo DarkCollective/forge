@@ -21,9 +21,13 @@
  * matrix has at most 4096 cells, under the 5,000 that the table viewer draws whole (UI-TOOLKIT.md section 1.7). The
  * canonical text is not printed: Copy and Download give it. DOM from `createElement` and `textContent` only; the one
  * style is an adopted stylesheet in a shadow root (the CSP forbids `<style>` and `style` attributes, docs/UI.md
- * section 4). No import but types: this module is in the page chunk and must not pull in the kernel. The worker side is
+ * section 4). It imports only the page helpers of
+ * `@forge/packs/page`: this module is in the page chunk and must not pull in the kernel. The worker side is
  * `../kinds/matrix/view-data.ts`.
  */
+
+import { el, lazySheet } from "@forge/packs/page";
+import type { ExtOutput } from "@forge/packs/page";
 
 /** What `view` of the kind sends. */
 export interface MatrixView {
@@ -37,15 +41,6 @@ export interface MatrixView {
   readonly cells: readonly (readonly string[])[];
   /** True when the text of some cell was cut (it then ends in "…"). */
   readonly cut: boolean;
-}
-
-/** The output of an `ext` value as the page gets it (the part this viewer reads). */
-interface Output {
-  readonly kind: "ext";
-  readonly extKind: string;
-  readonly text: string;
-  readonly truncated: boolean;
-  readonly view?: unknown;
 }
 
 const MAX_SIDE = 256;
@@ -136,30 +131,10 @@ thead td { left: 0; z-index: 3; }
 }
 `;
 
-let sheet: CSSStyleSheet | null | undefined;
-
-function sharedSheet(): CSSStyleSheet | null {
-  if (sheet !== undefined) return sheet;
-  try {
-    sheet = new CSSStyleSheet();
-    sheet.replaceSync(SHEET);
-  } catch {
-    sheet = null;
-  }
-  return sheet;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+const sharedSheet = lazySheet(SHEET);
 
 function header(scope: "col" | "row", n: number): HTMLElement {
-  const th = el("th", String(n));
+  const th = el("th", undefined, String(n));
   th.setAttribute("scope", scope);
   return th;
 }
@@ -177,7 +152,7 @@ function table(v: MatrixView): HTMLElement {
   v.cells.forEach((row, i) => {
     const tr = el("tr");
     if (!v.vector) tr.append(header("row", i + 1));
-    for (const c of row) tr.append(el("td", c));
+    for (const c of row) tr.append(el("td", undefined, c));
     body.append(tr);
   });
   t.append(head, body);
@@ -185,14 +160,14 @@ function table(v: MatrixView): HTMLElement {
 }
 
 /** Throws for a missing or damaged view: the host then shows the text form. */
-export function renderMatrix(o: Output): HTMLElement {
+export function renderMatrix(o: ExtOutput): HTMLElement {
   const v = o.view;
   if (!isMatrixView(v) || v.cells.length === 0) throw new TypeError("the matrix has no view data");
   const host = el("div");
   const root = host.attachShadow({ mode: "open" });
   const s = sharedSheet();
   if (s !== null) root.adoptedStyleSheets = [s];
-  const summary = el("p", summaryLine(v));
+  const summary = el("p", undefined, summaryLine(v));
   summary.className = "summary";
   summary.id = "summary";
   const region = el("div");
@@ -210,11 +185,11 @@ export function createMatrixViewer() {
   return {
     kind: "matrix",
     noun: "matrix",
-    render: (output: Output): HTMLElement => renderMatrix(output),
-    summary: (output: Output): string | null =>
+    render: (output: ExtOutput): HTMLElement => renderMatrix(output),
+    summary: (output: ExtOutput): string | null =>
       isMatrixView(output.view) ? shapeText(output.view) : null,
-    copyText: (output: Output): string => output.text,
-    download: (output: Output) => ({
+    copyText: (output: ExtOutput): string => output.text,
+    download: (output: ExtOutput) => ({
       filename: "matrix.txt",
       mime: "text/plain;charset=utf-8",
       bytes: new TextEncoder().encode(output.text),

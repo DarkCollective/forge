@@ -32,7 +32,7 @@ import type { WorkerPack } from "@forge/ops";
 import { createNodePackProvider, createNodeProvider } from "@forge/ops/node";
 import { createBakerCore } from "@forge/worker";
 import { beforeAll, describe, expect, test } from "vitest";
-import { RANK } from "../src/rank.js";
+import { RANK } from "@forge/packs/kernel";
 
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const manifestJson = JSON.parse(readFileSync(`${root}/manifest.json`, "utf8")) as PackManifest;

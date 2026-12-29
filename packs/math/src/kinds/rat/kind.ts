@@ -22,7 +22,7 @@
  * and the `int` 2 is false; `rat:norm` demotes it. Every result of a method does demote.
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
-import { RANK } from "../../rank.js";
+import { RANK } from "@forge/packs/kernel";
 import { readOuter } from "../outer.js";
 import { ratMethods } from "./methods.js";
 import { ratVerbs } from "./verbs.js";
