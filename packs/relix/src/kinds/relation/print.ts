@@ -427,8 +427,8 @@ function leafText(w: Walk, node: RelationNode, forScript: boolean): string {
       if (forScript && !w.declarations.some((d) => d.startsWith(`${name} :=`))) {
         const body = (p["table"] as { expr: string }).expr;
         // The body is CSV rows unless it is Markdown flavour (first line starts with `|`), as the fragment wrapper reads it.
-        // A single bare word is neither (no comma, no second line): it keeps the bracket form, which the engine refuses.
-        const csv = !body.trimStart().startsWith("|") && /[,\n]/.test(body.trim());
+        // One name on its own is CSV too: a table of one column and no rows.
+        const csv = !body.trimStart().startsWith("|");
         w.declarations.push(csv ? `${name} := csv[\n${body}\n];` : `${name} := [ ${body}\n];`);
       }
       return name;

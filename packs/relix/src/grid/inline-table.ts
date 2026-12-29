@@ -155,9 +155,9 @@ function write(grid: GridData): string {
   const names = (grid.names ?? []).map(trimCell);
   if (names.length === 0) return "";
   const rows = grid.rows.map((r) => r.map(trimCell));
-  // The engine does not take one name on its own for a CSV table; as Markdown it does.
-  const markdown = grid.style === MARKDOWN || (names.length === 1 && rows.length === 0);
-  return (markdown ? writeMarkdown(names, rows) : undefined) ?? writeCsv(names, rows);
+  return (
+    (grid.style === MARKDOWN ? writeMarkdown(names, rows) : undefined) ?? writeCsv(names, rows)
+  );
 }
 
 /** At most this many notes of one kind per column: the first few say it. */
@@ -167,12 +167,6 @@ function issues(grid: GridData): readonly GridIssue[] {
   const out: GridIssue[] = [];
   const names = (grid.names ?? []).map(trimCell);
   const seen = new Map<string, number>();
-  if (names.length === 1 && names[0] !== "" && grid.rows.length === 0) {
-    if (writeMarkdown(names, []) === undefined) {
-      const message = "Relix cannot read this name without a row under it. Add a row.";
-      out.push({ severity: "error", message, row: -1, column: 0 });
-    }
-  }
   names.forEach((name, column) => {
     [name, ...grid.rows.map((r) => trimCell(r[column] ?? ""))].forEach((cell, i) => {
       if (!cell.includes('\\"') || checkShape(quote(cell)).ok) return;
