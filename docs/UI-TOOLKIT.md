@@ -334,6 +334,7 @@ interface ExtWidget {
   complete?(text: string, caret: number, ctx: CheckContext): readonly Completion[];
   readonly completeLabel?: string; // the words on the button that opens the completions; with it, no columns line, Run offer or row count (§3.4)
   tidy?(text: string, ctx: CheckContext): string;
+  grid?(ctx: CheckContext): GridFormat | undefined; // the text as a table of cells (§3.7)
 }
 interface Completion { readonly label: string; readonly insert: string; readonly detail?: string } // detail: the type or a short doc
 ```
@@ -385,6 +386,28 @@ Q5 in §11 records this choice.
 ### 3.6 A step whose pack is off
 
 A step whose op is `pack-not-enabled` has no `ParamSpec`, so the form shows no fields. The card shows the issue text of §6.6 and a **Turn on the Relix pack** button. This is also the case for an op that is `unknown-op`: the form shows no fields and the existing message.
+
+### 3.7 The grid editor
+
+One dialog, `forge-grid-dialog` (`apps/web/src/grid/`), edits every text that is a table of cells. **Edit as a grid** opens it from an ext parameter whose helper has `grid`, and from the Input pane while its encoding is UTF-8 or Latin-1. It loads when it is first opened.
+
+**The text stays the value.** The grid is read from the text when the dialog opens and written to it by **Use the grid**, as one change (one undo step for a parameter). Nothing else is stored, so a saved pipeline and a share link are what they were. A grid that was not changed writes nothing. A text that cannot be read is shown as an empty grid with the reason, and stays until a new grid is used.
+
+A format is a `GridFormat` (`apps/web/src/packs/page-types.ts`): `read`, `write`, `issues` (an `error` disables Use, a `note` does not), an optional word per column (`columnTypes`), whether columns have names, and the limits. It is a plain object with no DOM, so a pack supplies one without knowing the dialog.
+
+| Format | Owner | Offered on | Names | Its own rules |
+|---|---|---|---|---|
+| CSV, Tab-separated | the page (`grid/delimited.ts`) | the Input pane | optional: "First row is names" | `;` and a last line end are kept; JSON is refused |
+| Matrix | the math pack (MATH.md §9) | the Input pane when the pack is on, and `ext{matrix}` | none | a cell is a number; an empty one is written as 0 |
+| Relix table | the relix pack (RELIX.md §4.2) | `table` of `relix:inline` | required | the type of each column, and what the engine changes or cannot read |
+
+The Input pane offers a **Write as** list. Changing from CSV to Matrix turns the names into the first row, where they can be seen and deleted. An ext parameter has its one format and the limit of 4,096 code points.
+
+**Keys.** Moving to a cell selects its text, so typing replaces it. The arrow keys move, Left and Right only at the ends of a text that is being typed. Enter moves down, and below the last row it makes a new one; Shift+Enter or Alt+Enter is a line break in the cell. F2 puts the caret at the end. Ctrl+Home and Ctrl+End go to the corners, Ctrl+Z and Ctrl+Shift+Z undo and redo (typing in one cell is one step), Ctrl+Enter uses the grid. Tab is the browser's. Every action is also a button, for touch.
+
+**Paste.** A text with tabs or several lines fills cells from the current one on and grows the grid. Into an empty table with names, a first row that looks like names becomes the names.
+
+**Closing** with changes (Escape, the close button, Cancel) asks once. The cells are `textarea` elements in a native table, each named "Row 2, price". Blank rows and columns at the end that nobody added on purpose are left out.
 
 ---
 ## 4. The lanes and slots UI

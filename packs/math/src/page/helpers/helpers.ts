@@ -20,6 +20,7 @@
  */
 import { checkCplx, checkMatrix, checkRat } from "../../kinds/shape.js";
 import type { Shape } from "../../kinds/shape.js";
+import { matrixFormat } from "./matrix-grid.js";
 
 /** The part of the page's helper contract that these helpers use (the page owns the types; these agree with them). */
 export interface HelperContext {
@@ -71,4 +72,7 @@ function helper(kind: string, check: (text: string) => Shape) {
 
 export const createRatHelper = () => helper("rat", checkRat);
 export const createCplxHelper = () => helper("cplx", checkCplx);
-export const createMatrixHelper = () => helper("matrix", checkMatrix);
+export const createMatrixHelper = () => ({
+  ...helper("matrix", checkMatrix),
+  grid: () => matrixFormat,
+});

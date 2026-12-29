@@ -158,6 +158,7 @@ Each WP directory has an entry module `src/<dir>/index.ts` that **imports its cu
 | `src/recipe/forge-fl-dialog.ts` | `forge-fl-dialog` | 3.3 |
 | `src/params/forge-param-form.ts` | `forge-param-form` | 3.4 |
 | `src/io/forge-input.ts`, `src/io/forge-output.ts` | `forge-input`, `forge-output` | 3.5 |
+| `src/grid/**` | `forge-grid-dialog` (UI-TOOLKIT.md §3.7) | grid editor |
 | `src/bake/forge-bake-controls.ts` | `forge-bake-controls` | 3.6 |
 | `src/bake/forge-share-dialog.ts` | `forge-share-dialog` | 3.6 |
 | `src/persist/forge-save-dialog.ts`, `src/persist/forge-open-dialog.ts` | `forge-save-dialog`, `forge-open-dialog` | 3.7 |

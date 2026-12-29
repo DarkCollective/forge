@@ -103,6 +103,11 @@ export abstract class ForgeDialog extends LitElement {
 
   private appCloses = 0;
 
+  /** False keeps the dialog open: it has something to ask first. Asked for Escape and the close button. */
+  protected mayClose(): boolean {
+    return true;
+  }
+
   /** `close`: the dialog is closed. Ours (see updated) leave the state alone; any other means the state must follow. */
   private readonly onClose = (e: Event): void => {
     if (this.appCloses > 0) {
@@ -115,7 +120,11 @@ export abstract class ForgeDialog extends LitElement {
   };
 
   /** `cancel` (Escape) fires while the dialog is still open, before the browser closes it, so it is never stale. */
-  private readonly onCancel = (): void => {
+  private readonly onCancel = (e: Event): void => {
+    if (!this.mayClose()) {
+      e.preventDefault();
+      return;
+    }
     if (store.get().ui.dialog === this.dialogId) actions.closeDialog();
   };
 
@@ -128,7 +137,9 @@ export abstract class ForgeDialog extends LitElement {
           type="button"
           class="ghost icon"
           aria-label=${this.closeLabel}
-          @click=${() => actions.closeDialog()}
+          @click=${() => {
+            if (this.mayClose()) actions.closeDialog();
+          }}
         >
           ${icons.close}
         </button>

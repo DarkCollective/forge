@@ -122,6 +122,54 @@ export type CheckResult =
       readonly column?: number;
     };
 
+/** What the grid editor holds: text cells, with or without names over the columns. Every row has as many cells. */
+export interface GridData {
+  /** One name per column. Absent: the columns are numbered. */
+  readonly names?: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+  /** The format's own note of how the text was spelled, handed back to `write` (such as "markdown"). */
+  readonly style?: string;
+}
+
+/** Something to say about the grid. An `error` keeps the grid from being used; a `note` does not. */
+export interface GridIssue {
+  readonly severity: "error" | "note";
+  readonly message: string;
+  /** 0-based; -1 is the row of names. */
+  readonly row?: number;
+  readonly column?: number;
+}
+
+export type GridRead =
+  | { readonly ok: true; readonly grid: GridData; readonly note?: string }
+  | { readonly ok: false; readonly message: string };
+
+/**
+ * A text form that the grid editor can read and write (UI-TOOLKIT.md section 3.7). The text stays the value: the grid
+ * is read from it when the editor opens and written to it when the person says so. No method throws.
+ */
+export interface GridFormat {
+  /** What the text is, for the dialog: "Relix table". */
+  readonly label: string;
+  /** Whether the columns have names. `optional`: the first row may be taken as names, and is a row of the text. */
+  readonly names: "required" | "optional" | "none";
+  readonly limits: {
+    readonly rows: number;
+    readonly columns: number;
+    readonly cells: number;
+    /** The longest text, in code points. */
+    readonly chars?: number;
+  };
+  /** One sentence shown above the grid. */
+  readonly hint?: string;
+  /** Reads a text that is not blank. */
+  read(text: string): GridRead;
+  write(grid: GridData): string;
+  issues(grid: GridData): readonly GridIssue[];
+  /** A word per column for how its cells are read, such as "int"; "" shows nothing. */
+  columnTypes?(grid: GridData): readonly string[];
+}
+
 /** The tier-1 helper of an ext parameter. */
 export interface ParamHelper {
   readonly kind: string;
@@ -130,6 +178,8 @@ export interface ParamHelper {
   checkAsync?(text: string, ctx: CheckContext, signal: AbortSignal): Promise<CheckResult>;
   complete?(text: string, caret: number, ctx: CheckContext): readonly HelperCompletion[];
   tidy?(text: string, ctx: CheckContext): string;
+  /** The grid form of the text, when the parameter has one. */
+  grid?(ctx: CheckContext): GridFormat | undefined;
 }
 
 export type ParamHelperFactory = () => ParamHelper;
