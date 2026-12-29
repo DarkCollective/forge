@@ -63,6 +63,27 @@ test("an equation of the library is solved for one variable, then for another", 
   await expect(form.getByRole("alert")).toContainText("dimensions");
 });
 
+test("the list of equations is narrowed by words", async ({ page }) => {
+  const form = await openSolver(page);
+  const list = form.getByLabel("Equation", { exact: true });
+  await list.selectOption("kin-velocity");
+  await form.getByLabel("Find", { exact: true }).fill("cantilever load END");
+  await expect(form.getByRole("status")).toContainText("in the list");
+  await expect(list.locator("option[value=bm-cantilever-end]")).toBeAttached();
+  await expect(list.locator("option[value=bm-column]")).toHaveCount(0);
+  await expect(list).toHaveValue("kin-velocity");
+  await list.selectOption("bm-cantilever-end");
+  await form.getByLabel(/^P:/).fill("500");
+  await form.getByLabel(/^L:/).fill("2");
+  await form.getByLabel(/^Ey:/).fill("11[GPa]");
+  await form.getByLabel(/^Ia:/).fill("4e-6");
+  await solve(form, "dfl");
+  await expect(form.getByRole("group", { name: "Answers" })).toContainText("dfl = 0.0303");
+  await audit(page, "the solver with a narrowed list");
+  await form.getByLabel("Find", { exact: true }).fill("");
+  await expect(list.locator("option[value=bm-column]")).toBeAttached();
+});
+
 test("a written equation gives exact answers, letters, and a search from the guess", async ({
   page,
 }) => {

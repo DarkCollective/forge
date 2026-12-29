@@ -227,9 +227,9 @@ export const PACKS: readonly PackInfo[] = [
   {
     id: "eqlib",
     name: "Equation library",
-    summary: "100 textbook equations, with units: find one, rearrange it or work out a value.",
+    summary: "417 textbook equations, with units: find one, rearrange it or work out a value.",
     description:
-      "Find equations for motion, forces, energy, fluids, circuits, optics, waves, gases and geometry. Each one explains its letters, their units and when it applies. Rearrange it for another letter, or work out a value: with v0=3[m/s], a=2[m/s^2] and t=4[s], the final velocity is 11[m/s].",
+      "Find equations for motion, beams, stress, fluids, heat, gases, circuits, magnetism, semiconductors, optics, waves, modern physics, chemistry and geometry. Each one explains its letters, their units and when it applies. Rearrange it for another letter, or work out a value: with v0=3[m/s], a=2[m/s^2] and t=4[s], the final velocity is 11[m/s].",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
