@@ -93,7 +93,12 @@ export interface SolverModelOptions {
   readonly act: (action: StackAction) => Promise<void>;
 }
 
-const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const messageOf = (e: unknown): string => {
+  const text = e instanceof Error ? e.message : String(e);
+  return /\bstep limit of \d+ exceeded/.test(text)
+    ? "It takes too long to solve this from these values. Give a value of another variable, or a guess."
+    : text;
+};
 
 /** The text to send for a value: a number of a variable of the library has the unit that stands beside its field. */
 export function withUnit(text: string, unit: string): string {

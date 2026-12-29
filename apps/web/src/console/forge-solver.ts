@@ -38,6 +38,15 @@ function byTopic(
   return [...topics];
 }
 
+/** Whether a text holds every word that the user looks for, whatever its case. */
+function holdsWords(text: string, find: string): boolean {
+  const lower = text.toLowerCase();
+  return find
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => lower.includes(word));
+}
+
 /**
  * The solver form (UI.md section 5.4): choose an equation or write one, fill in what is known and press Solve beside the
  * unknown; or do so with linked equations, which are solved for all that is not known. Everything shown is text.
@@ -191,6 +200,8 @@ export class ForgeSolver extends LitElement {
 
   @state() private turningOn = false;
   @state() private problem = "";
+  /** The words that the list of equations is narrowed to. */
+  @state() private find = "";
 
   private readonly model: SolverModel = getSolverModel();
   private view: SolverState = this.model.getState();
@@ -275,7 +286,32 @@ export class ForgeSolver extends LitElement {
 
   private renderChoice() {
     const v = this.view;
+    // the chosen one stays in the list, which would show another one otherwise
+    const sets = v.sets.filter(
+      ({ id, title }) => v.chosen === SET_PREFIX + id || holdsWords(title, this.find),
+    );
+    const library = (v.library ?? []).filter(
+      (e) => v.chosen === e.id || holdsWords(`${e.title} ${e.equation} ${e.topic}`, this.find),
+    );
     return html`<div class="row">
+        <label for="find">Find</label>
+        <input
+          id="find"
+          type="search"
+          placeholder="beam, pressure, half-life"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          .value=${this.find}
+          @input=${(e: Event) => {
+            this.find = (e.target as HTMLInputElement).value;
+          }}
+        />
+        <span class="note" role="status">
+          ${this.find.trim() === "" ? nothing : `${library.length + sets.length} in the list`}
+        </span>
+      </div>
+      <div class="row">
         <label for="choice">Equation</label>
         <select
           id="choice"
@@ -286,14 +322,14 @@ export class ForgeSolver extends LitElement {
             My own linked equations
           </option>
           <optgroup label="Linked equations">
-            ${v.sets.map(
+            ${sets.map(
               ({ id, title }) =>
                 html`<option value=${SET_PREFIX + id} ?selected=${v.chosen === SET_PREFIX + id}>
                   ${title}
                 </option>`,
             )}
           </optgroup>
-          ${byTopic(v.library ?? []).map(
+          ${byTopic(library).map(
             ([topic, equations]) =>
               html`<optgroup label=${topic}>
                 ${equations.map(

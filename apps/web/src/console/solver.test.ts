@@ -136,6 +136,16 @@ describe("the solver model", () => {
     expect(valueOf(model.getState().values, "a")).toBe("");
   });
 
+  it("says in plain words that an equation takes too many steps", async () => {
+    const { model } = setup((q) => {
+      if (q.known.length === 0) throw new Error("step limit of 10000000 exceeded (10000001)");
+      return one("5");
+    });
+    await model.write("x+a");
+    await model.solve("x");
+    expect(model.getState().error).toMatch(/^It takes too long to solve this/);
+  });
+
   it("shows an error, and drops an answer when a value changes", async () => {
     const { model } = setup((q) => {
       if (q.known.length === 0) throw new Error("give a value for a");
