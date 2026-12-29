@@ -103,7 +103,7 @@ The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The rese
 | `numtheory` | `numtheory`; internal `ntio`, `ntprime`, `ntmod`, `ntcf` | none | none | none | stable | MATH.md §8 |
 | `fields` | `fields`; internal `fieldnum`, `fieldpoly`, `fieldexpr`, `fieldcurve` | none | none | none | stable | MATH.md §8 |
 | `constants` | `constants` | none | none | none | stable | MATH.md §8 |
-| `eqlib` | `eqlib`; internal `eqform` | none | none | none | stable | MATH.md §8 |
+| `eqlib` | `eqlib`; internal `eqdata`, `eqform` | none | none | none | stable | MATH.md §8 |
 | `linalg` | `linalg`; internal `la` | none | none | none | stable | MATH.md §8 |
 | `finance` | `finance` | none | none | none | stable | MATH.md §8 |
 | `media` | planned: `image`, `audio`, `qr`, `chart` and others | `image`, `audio` | `+async`, `+media`; CSP `media-src blob:` | none | stable | WPs M1 to M7 |

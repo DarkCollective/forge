@@ -238,6 +238,7 @@ export const PACKS: readonly PackInfo[] = [
     requires: ["math", "qty", "symbolic", "solving", "constants"],
     vocabularies: [
       { name: "eqlib", internal: false },
+      { name: "eqdata", internal: true },
       { name: "eqform", internal: true },
     ],
     kinds: [],
