@@ -97,6 +97,25 @@ describe("util:words, util:tokens and util:distinct", () => {
   });
 });
 
+describe("util:not-a-number and util:lines", () => {
+  test.each([
+    ["x", "not a number: x"],
+    ["a".repeat(41), `not a number: ${"a".repeat(40)}...`],
+  ])("not-a-number %j is E_COERCE naming the text", async (t, message) => {
+    const r = await runtime.call("util:not-a-number", [str(t)]);
+    expect(r.ok ? "ok" : r.error.code).toBe("E_COERCE");
+    expect(r.ok ? "" : r.error.message).toContain(message);
+  });
+
+  test.each([
+    ["", []],
+    [" \n\t\n", []],
+    [" a b \r\n\nc\n", ["a b", "c"]],
+  ])("lines %j", async (t, expected) => {
+    expect(await value("util:lines", [str(t)])).toEqual(expected);
+  });
+});
+
 describe("util:cstring", () => {
   test.each([
     ["", ""],

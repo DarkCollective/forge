@@ -16,12 +16,9 @@ IN: arith
 : _digits? ( s:str -- bool )
   s len 0 > [ [ s str>int drop s 0 1 slice "-" <> ] [ drop false ] try ] [ false ] if ;
 
-: _bad ( t:str -- )
-  "not a number: " t util:shorten cat fail-coerce ;
-
 \ The value of an exponent in a number such as 1.5e-3 (at most 5000 either way).
 : _exp-val ( minus:bool rest:str t:str -- int )
-  rest _digits? not [ t _bad ] when
+  rest _digits? not [ t util:not-a-number ] when
   rest str>int minus [ neg ] when
   dup abs 5000 > [ "the exponent of a number must be between -5000 and 5000" fail-range ] when ;
 
@@ -37,7 +34,7 @@ IN: arith
   } cond ;
 
 : _build ( ip:str fp:str minus:bool exp:int t:str -- list )
-  ip fp cat _digits? not [ t _bad ] when
+  ip fp cat _digits? not [ t util:not-a-number ] when
   ip fp cat str>int minus [ neg ] when
   fp len exp -
   dup 0 < [ neg _p10 * 0 ] when
@@ -48,7 +45,7 @@ IN: arith
   {
     [ parts len 1 = ] [ parts 0 nth "" ]
     [ parts len 2 = ] [ parts 0 nth parts 1 nth ]
-    [ t _bad "" "" ]
+    [ t util:not-a-number "" "" ]
   } cond
   rot exp t _build ;
 
@@ -58,7 +55,7 @@ IN: arith
   {
     [ parts len 1 = ] [ parts 0 nth 0 ]
     [ parts len 2 = ] [ parts 0 nth parts 1 nth util:unsign t _exp-val ]
-    [ t _bad ]
+    [ t util:not-a-number ]
   } cond
   t _parse2 ;
 

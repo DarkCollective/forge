@@ -503,6 +503,14 @@ CHOICE: sha3-size
   "t for an error message: the first 40 characters and ... when t is longer than 40, else t as it is." doc
   t len 40 > [ t 0 40 slice "..." cat ] [ t ] if ;
 
+: not-a-number ( t:str -- )
+  "Raises E_COERCE for text that was to be a number: the message is not a number: and the text (see shorten)." doc
+  "not a number: " t shorten cat fail-coerce ;
+
+: lines ( text:str -- list )
+  "The lines of the text that are not blank, each without the white space at its start and end." doc
+  text "\n" split [ trim-space ] map [ len 0 > ] filter ;
+
 : unsign ( s:str -- bool str )
   "The sign of a number in text: a leading + or - is taken off. Gives whether it was - (true) and the rest." doc
   s len 0 > [ s 0 1 slice ] [ "" ] if :> c

@@ -922,7 +922,7 @@ interface PagePack {
 
 | Subpath | What it holds | Who imports it |
 |---|---|---|
-| `@forge/packs/page` | The one definition of the page contract (`PagePack`, `Viewer`, `ViewerFactory`, `ParamHelper`, `ParamHelperFactory`, `HelperContext`, `CheckResult`, the grid, text view, import and help page types), and the DOM helpers of the viewers: `el`, `lazySheet`, `plural`. | Page code of packs; the app (`apps/web/src/packs/page-types.ts` re-exports it and adds `readPagePack`). |
+| `@forge/packs/page` | The one definition of the page contract (`PagePack`, `Viewer`, `ViewerFactory`, `ParamHelper`, `ParamHelperFactory`, `HelperContext`, `CheckResult`, the grid, text view, import and help page types), and the DOM helpers of the viewers: `el`, `lazySheet`, `plural`, and `workerCheck`, the Worker check of the parameter helpers. | Page code of packs; the app (`apps/web/src/packs/page-types.ts` re-exports it and adds `readPagePack`). |
 | `@forge/packs/kernel` | What the kernel packs share: `RANK`, `declineAbove`, `gcd`, `bitLength`, `Fraction`, `normalise`, and `readOuter` and `checkText`, which take the pack parser's `trimBounds` or `positionOf`. | Worker code of `math`, `qty`, `symbolic`. |
 
 Neither imports `@forge/worker` or the app: where a type of the page contract is also a Worker type that `@forge/ops` does not export (`ExtOutput`), the page subpath states its shape and a type test in the app holds the two equal. A **parser module** uses neither (`parser-imports`, section 2.4): it imports only its own directory.
