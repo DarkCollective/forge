@@ -363,6 +363,12 @@ const PACKS_DIR = `${OPS}/../../packs`;
  * names of the group as `groupNames` writes them. An entry that no longer matches a real group fails.
  */
 const JUSTIFIED_PACK_DUPES: Readonly<Record<string, string>> = {
+  "polyalphabetic:_pa-index, running-key:_rk-index":
+    "A one-line body about the letters of different ciphers: a call to a shared word would be as long.",
+  "transposition:_rank-of, myszkowski:_below":
+    "A one-line body about the key ranks of different ciphers: a call to a shared word would be as long.",
+  "calculus:_sum-list, stat:total":
+    "A one-line sum about different things: a call to a shared word would be as long as the body.",
   "calculus:_pair, eqform:_two, la:_two":
     "A two-element list constructor, { a b }: a call to a shared word would be as long as the body.",
   "calculus:_triple, eqform:_three, la:_three":

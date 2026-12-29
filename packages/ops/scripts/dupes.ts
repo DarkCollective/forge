@@ -16,8 +16,8 @@
 
 /*
  * `npm run dupes -w @forge/ops`: prints the exact and near duplicate helpers across the
- * vocabularies of core and of every pack under packs/ (see src/dupes.ts for the rules). Always exits 0; `src/dupes.test.ts` is what fails
- * on an exact duplicate. Runs against the compiled package (`../dist`).
+ * vocabularies of core and of every pack under packs/ (see src/dupes.ts for the rules). Always exits 0;
+ * `src/dupes.test.ts` is what fails on an exact duplicate. Runs against the compiled package (`../dist`).
  */
 import { fileURLToPath } from "node:url";
 import { fthFilesOf, packSources } from "../dist/dupes-sources.js";
