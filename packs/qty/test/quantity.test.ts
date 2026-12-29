@@ -169,11 +169,11 @@ describe("the vectors of the pack and the catalogue", () => {
   test("every vector passes and every op has one; the internal vocabularies have no vector file", async () => {
     const bundle = await loader.loadBundle("all", ["math", "qty"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
-      onlyVocabs: ["quantity"],
+      onlyVocabs: ["quantity", "hms"],
       warn: () => undefined,
     });
     const files = vectorFiles();
-    expect(Object.keys(files)).toEqual(["quantity.test.json"]);
+    expect(Object.keys(files)).toEqual(["hms.test.json", "quantity.test.json"]);
     const report = await runOpVectors({ baker, catalogue, files });
     expect(report.failures).toEqual([]);
     expect(report.total).toBeGreaterThanOrEqual(75);

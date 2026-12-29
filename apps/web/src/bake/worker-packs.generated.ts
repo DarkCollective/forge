@@ -293,7 +293,7 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
   qty: {
     id: "qty",
     requires: ["math"],
-    vocabularies: ["qty", "unitlib", "quantity"],
+    vocabularies: ["qty", "unitlib", "quantity", "hms"],
     internalVocabularies: ["qty", "unitlib"],
     kinds: ["qty", "unitlib"],
     tags: [

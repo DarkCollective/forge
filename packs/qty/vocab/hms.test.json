@@ -1,0 +1,395 @@
+[
+  {
+    "name": "hours for a time sheet",
+    "ref": "hand: 45/60 = 0.75",
+    "op": "hms:to-decimal",
+    "params": {},
+    "input": {
+      "value": "7:45",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "7.75",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Hours and minutes as a decimal",
+      "note": "7 hours 45 minutes is 7.75 hours, ready to multiply by an hourly rate."
+    }
+  },
+  {
+    "name": "an angle, exactly",
+    "ref": "hand: 12 + 30/60 + 15/3600",
+    "op": "hms:to-decimal",
+    "params": {
+      "as": "exact"
+    },
+    "input": {
+      "value": "12° 30' 15\"",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3001/240",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Degrees, minutes and seconds as a fraction",
+      "note": "The fraction is exact, where the decimal 12.504166666666666 is rounded."
+    }
+  },
+  {
+    "name": "in words",
+    "ref": "hand: 2 + 5/60",
+    "op": "hms:to-decimal",
+    "params": {
+      "as": "exact"
+    },
+    "input": {
+      "value": "2 hours 5 minutes",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "25/12",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the first part can be any size",
+    "ref": "hand: 90/60",
+    "op": "hms:to-decimal",
+    "params": {},
+    "input": {
+      "value": "90 min",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.5",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a sign counts for every part",
+    "ref": "hand: -(20/60)",
+    "op": "hms:to-decimal",
+    "params": {
+      "as": "exact"
+    },
+    "input": {
+      "value": "-0:20",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-1/3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a quantity in seconds",
+    "ref": "hand: 9015/3600",
+    "op": "hms:to-decimal",
+    "params": {
+      "as": "exact"
+    },
+    "input": {
+      "value": "9015[s]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "601/240",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "75 minutes after the hours",
+    "ref": "minutes stop at 59",
+    "op": "hms:to-decimal",
+    "params": {},
+    "input": {
+      "value": "1:75",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "a length",
+    "ref": "a metre is no time",
+    "op": "hms:to-decimal",
+    "params": {},
+    "input": {
+      "value": "3[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "empty input",
+    "ref": "no time",
+    "op": "hms:to-decimal",
+    "params": {},
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "decimal hours",
+    "ref": "hand: 0.5041 * 60 = 30.246, 0.246 * 60 = 14.76",
+    "op": "hms:from-decimal",
+    "params": {},
+    "input": {
+      "value": "2.5041",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2:30:14.76",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Decimal hours as a clock reads them",
+      "note": "The part after the point is a share of an hour: 0.5041 of 60 minutes is 30 minutes and 14.76 seconds."
+    }
+  },
+  {
+    "name": "a rounded decimal, to whole seconds",
+    "ref": "hand: 601/240 is 2.5041666...",
+    "op": "hms:from-decimal",
+    "params": {
+      "places": 0
+    },
+    "input": {
+      "value": "2.504166666666667",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2:30:15",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "degrees",
+    "ref": "hand: 0.504 * 60 = 30.24, 0.24 * 60 = 14.4",
+    "op": "hms:from-decimal",
+    "params": {
+      "style": "degrees"
+    },
+    "input": {
+      "value": "12.504",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "12° 30' 14.4\"",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Decimal degrees as minutes and seconds",
+      "note": "The same sum as for hours: 60 minutes to a degree and 60 seconds to a minute."
+    }
+  },
+  {
+    "name": "letters",
+    "ref": "hand",
+    "op": "hms:from-decimal",
+    "params": {
+      "style": "letters"
+    },
+    "input": {
+      "value": "5/2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2h 30m 0s",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "rounding carries over to the hour",
+    "ref": "hand: 3599.99999964 seconds",
+    "op": "hms:from-decimal",
+    "params": {
+      "places": 2
+    },
+    "input": {
+      "value": "0.9999999999",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1:00:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a negative time",
+    "ref": "hand",
+    "op": "hms:from-decimal",
+    "params": {},
+    "input": {
+      "value": "-1.5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-1:30:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a word",
+    "ref": "no number",
+    "op": "hms:from-decimal",
+    "params": {},
+    "input": {
+      "value": "noon",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "two working days",
+    "ref": "hand: 45 + 30 minutes carry an hour",
+    "op": "hms:arith",
+    "params": {
+      "b": "1:30"
+    },
+    "input": {
+      "value": "7:45",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "9:15:00",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Add two times",
+      "note": "45 and 30 minutes make 75, so one hour is carried over."
+    }
+  },
+  {
+    "name": "below zero",
+    "ref": "hand",
+    "op": "hms:arith",
+    "params": {
+      "b": "2:30",
+      "op": "sub"
+    },
+    "input": {
+      "value": "1:00",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-1:30:00",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "five days of the same length",
+    "ref": "hand: 7.75 * 5 = 38.75",
+    "op": "hms:arith",
+    "params": {
+      "b": "5",
+      "op": "mul"
+    },
+    "input": {
+      "value": "7:45",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "38:45:00",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Five days of 7 hours 45 minutes",
+      "note": "Hours go on past 24: this is a length of time, not a time of day."
+    }
+  },
+  {
+    "name": "a fair share",
+    "ref": "hand: 450 / 4 = 112.5 minutes",
+    "op": "hms:arith",
+    "params": {
+      "b": "4",
+      "op": "div"
+    },
+    "input": {
+      "value": "7:30",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1:52:30",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "how many times one goes into the other",
+    "ref": "hand: 450 / 150",
+    "op": "hms:arith",
+    "params": {
+      "b": "2:30",
+      "op": "div"
+    },
+    "input": {
+      "value": "7:30",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the difference of two bearings",
+    "ref": "hand: 359 deg 59 min 60 s",
+    "op": "hms:arith",
+    "params": {
+      "b": "12° 30' 15\"",
+      "op": "sub"
+    },
+    "input": {
+      "value": "360°",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "347° 29' 45\"",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a time by a time",
+    "ref": "a square hour is no time",
+    "op": "hms:arith",
+    "params": {
+      "b": "2:00",
+      "op": "mul"
+    },
+    "input": {
+      "value": "7:45",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "division by zero",
+    "ref": "undefined",
+    "op": "hms:arith",
+    "params": {
+      "b": "0",
+      "op": "div"
+    },
+    "input": {
+      "value": "7:30",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_DIV_ZERO"
+    }
+  }
+]

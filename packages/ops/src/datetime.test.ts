@@ -20,6 +20,8 @@
  * parse of every token, the round trip between them, time zones (daylight saving changes, gaps and overlaps,
  * fixed offsets), the limits, and the catalogue. The fixed-answer vectors are in vocab/datetime.test.json.
  */
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { valueHelpers } from "@forge/lang";
 import { describe, expect, test } from "vitest";
 import { assembleRuntime } from "./bundle.js";
@@ -134,14 +136,21 @@ describe("catalogue", () => {
 
   test("the operations, all in the Date/Time category, and the helpers are not operations", () => {
     expect(mine.map((o) => o.qname).sort()).toEqual([
+      "datetime:add-months",
+      "datetime:add-workdays",
       "datetime:delta",
+      "datetime:difference",
       "datetime:extract-dates",
       "datetime:filetime-to-unix",
+      "datetime:from-timestamp",
       "datetime:from-unix",
       "datetime:parse",
+      "datetime:start-of",
+      "datetime:to-timestamp",
       "datetime:to-unix",
       "datetime:translate",
       "datetime:unix-to-filetime",
+      "datetime:workdays",
     ]);
     expect(mine.every((o) => o.category === "Date/Time")).toBe(true);
     expect(cat.ops.some((o) => o.name.startsWith("_") || o.name === "zones")).toBe(false);
@@ -690,4 +699,85 @@ describe("from-unix and to-unix are not a declared inverse: only some formats ro
       );
     }
   });
+});
+
+/** What an FL text leaves on top, as text, or the error code. */
+async function fl(source: string): Promise<string> {
+  const r = await runtime.run(`${source} .`);
+  return r.ok ? r.output.replace(/\n$/, "") : r.error.code;
+}
+
+describe("differences, months, periods, working days and other timestamps", () => {
+  test("420 random cases agree with Python and NumPy", async () => {
+    const reference = JSON.parse(
+      readFileSync(fileURLToPath(new URL("datetime-reference.json", import.meta.url).href), "utf8"),
+    ) as { readonly values: readonly (readonly [string, string])[] };
+    expect(reference.values.length).toBe(420);
+    for (const [source, want] of reference.values) expect(await fl(source), source).toBe(want);
+  }, 60_000);
+
+  const difference = (a: string, b: string, as: string, zone = "UTC") =>
+    fl(`"${a}" "${b}" "${as}" "${INTL}" "" "${zone}" datetime:difference`);
+  const addMonths = (a: string, n: number) =>
+    fl(`"${a}" ${n} 0 "${INTL}" "" "UTC" datetime:add-months`);
+
+  test("the months of a difference are the ones that add-months adds", async () => {
+    // From the 31st, a shorter month ends the count on its last day.
+    expect(await difference("2026-01-31", "2026-02-28", "calendar")).toBe("1 month");
+    expect(await addMonths("2026-01-31", 1)).toBe("2026-02-28 00:00:00");
+    expect(await difference("2026-01-31", "2026-02-27", "calendar")).toBe("27 days");
+  });
+  test("the hour that comes twice: elapsed time goes on while the wall clock goes back", async () => {
+    const go = (as: string) =>
+      fl(
+        `"2026-11-01T01:50:00-04:00" "2026-11-01T01:10:00-05:00" "${as}" "ISO 8601 date and time" "" "America/New_York" datetime:difference`,
+      );
+    expect(await go("clock")).toBe("0:20:00");
+    expect(await go("calendar")).toBe("40 minutes");
+  });
+  test("the start and end of the second of two equal hours stay in it", async () => {
+    const edge = (e: string) =>
+      fl(
+        `"2026-11-01T01:20:30-05:00" "hour" "${e}" "Monday" "ISO 8601 date and time" "" "America/New_York" datetime:start-of`,
+      );
+    expect(await edge("start")).toBe("2026-11-01T01:00:00-05:00");
+    expect(await edge("end")).toBe("2026-11-01T01:59:59-05:00");
+  });
+  test("the last moment of a period has all its nines", async () => {
+    expect(
+      await fl(
+        `"2026-12-29" "year" "end" "Monday" "Custom" "YYYY-MM-DD HH:mm:ss.SSSSSSSSS" "UTC" datetime:start-of`,
+      ),
+    ).toBe("2026-12-31 23:59:59.999999999");
+  });
+  test("a leap second: GPS time counts it, and the text of the next second is the same", async () => {
+    const gps = (n: string) =>
+      fl(`"${n}" "gps" "UTC" "YYYY-MM-DD HH:mm:ss" datetime:from-timestamp`);
+    expect(await gps("1167264016")).toBe("2016-12-31 23:59:59");
+    expect(await gps("1167264017")).toBe("2017-01-01 00:00:00");
+    expect(await gps("1167264018")).toBe("2017-01-01 00:00:00");
+    expect(await gps("1167264019")).toBe("2017-01-01 00:00:01");
+  });
+  test("a spreadsheet and a ZIP file hold the wall clock of the zone", async () => {
+    for (const kind of ["excel", "dos"]) {
+      const n = await fl(
+        `"2026-07-01 12:00:00" "${kind}" "${INTL}" "" "Asia/Tokyo" datetime:to-timestamp`,
+      );
+      expect(
+        await fl(`"${n}" "${kind}" "Asia/Tokyo" "YYYY-MM-DD HH:mm:ss Z" datetime:from-timestamp`),
+      ).toBe("2026-07-01 12:00:00 +09:00");
+    }
+  });
+  test("a hundred thousand working days, and a list of 500 holidays, stay far below the limits", async () => {
+    const days = Array.from({ length: 500 }, (_, i) =>
+      new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10),
+    ).join("\\n");
+    const go = (n: number, holidays: string) =>
+      fl(
+        `"2026-12-29" ${n} "${holidays}" "Saturday and Sunday" "International date" "" "UTC" datetime:add-workdays`,
+      );
+    expect(await go(100_000, "")).toBe("2410-04-20");
+    // Wednesday and Thursday are left of 2026; then every day of the list is off (to 14 May 2028, a Sunday).
+    expect(await go(3, days)).toBe("2028-05-15");
+  }, 30_000);
 });

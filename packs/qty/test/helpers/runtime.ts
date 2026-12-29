@@ -43,7 +43,7 @@ export async function loadRuntime(): Promise<ForgeRuntime> {
       },
       qty: {
         requires: ["math"],
-        vocabularies: ["qty", "unitlib", "quantity"],
+        vocabularies: ["qty", "unitlib", "quantity", "hms"],
         kinds: ["qty", "unitlib"],
         effects: [],
         load: () => import("../../src/worker.js"),

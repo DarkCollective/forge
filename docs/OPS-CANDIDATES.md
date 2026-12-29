@@ -104,7 +104,6 @@ None of the candidates requires a base language change.
 | CIDR calculator and splitter | FL | |
 | Email `Received:` chain; SPF and DMARC record parsing | FL | |
 | OpenSSH key parse and fingerprints | FL + Existing dep | Encrypted keys need bcrypt-pbkdf, built from `@noble/hashes` parts. |
-| Julian, GPS, WebKit, Cocoa and DOS date and time formats | FL | In `datetime`, where `datetime:translate` lacks them. |
 | Cron expression explainer with next run times | FL | Uses `clock`. |
 
 ## 7. Forge's own model

@@ -612,7 +612,7 @@ export const PACKS: readonly PackInfo[] = [
     name: "Quantities",
     summary: "Calculate with units: convert between them and check that they match.",
     description:
-      "Convert between units exactly, for example 100[degC] to 212[degF] or 5280[ft] to 1[mi]. Add, subtract, multiply and divide quantities: 6[m] divided by 2[s] gives 3[m/s]. Adding a length to a time is reported as an error. You can also look up common physical constants, such as the speed of light.",
+      "Convert between units exactly, for example 100[degC] to 212[degF] or 5280[ft] to 1[mi]. Add, subtract, multiply and divide quantities: 6[m] divided by 2[s] gives 3[m/s]. Adding a length to a time is reported as an error. Read, write and add times such as 2:30:15 and angles such as 12° 30' 15\". You can also look up common physical constants, such as the speed of light.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -623,6 +623,7 @@ export const PACKS: readonly PackInfo[] = [
       { name: "qty", internal: true },
       { name: "unitlib", internal: true },
       { name: "quantity", internal: false },
+      { name: "hms", internal: false },
     ],
     kinds: [
       { name: "qty", label: "quantity", viewer: false, paramHelper: true, tag: "qty" },

@@ -43,6 +43,38 @@ CHOICE: _file-time-form
   option hex-le "Hex bytes in little-endian order, as the 8 bytes sit in memory." ;
 ;
 
+\ What datetime:difference gives.
+CHOICE: _difference-form
+  option days "Calendar days from the first date to the second, whatever the times." ;
+  option calendar "Years, months, days, hours, minutes and seconds in words." ;
+  option iso "The same as an ISO 8601 duration, such as P1Y2M3DT4H." ;
+  option clock "Elapsed hours, minutes and seconds, such as 26:30:00." ;
+  option seconds "Elapsed seconds." ;
+;
+
+\ The timestamps of datetime:from-timestamp and datetime:to-timestamp.
+CHOICE: _stamp
+  option julian-day "Days since noon on 24 November 4714 BC (astronomy)." ;
+  option modified-julian-day "Days since 17 November 1858, the Julian day less 2400000.5." ;
+  option excel "Days in a spreadsheet, where 1 is 1 January 1900." ;
+  option gps "Seconds since 6 January 1980, with the leap seconds counted." ;
+  option ntp "Seconds since 1 January 1900 (Network Time Protocol)." ;
+  option cocoa "Seconds since 1 January 2001 (Apple)." ;
+  option webkit "Microseconds since 1 January 1601 (Chrome and WebKit)." ;
+  option dotnet "Ticks of 100 nanoseconds since 1 January of year 1 (.NET)." ;
+  option dos "The 32 bits of a date and time in a ZIP file or on a FAT disk." ;
+;
+
+\ The days of the week that are not worked.
+CHOICE: _weekend
+  option "Saturday and Sunday" ;
+  option "Friday and Saturday" ;
+  option "Thursday and Friday" ;
+  option "Sunday" ;
+  option "Friday" ;
+  option "None" ;
+;
+
 \ ---- calendar maths (days since 1970-01-01, proleptic Gregorian) ----
 
 \ { year month day } of a day count (days since 1970-01-01).
@@ -832,7 +864,386 @@ META: delta
   param minutes "Minutes of elapsed time." ;
   param seconds "Seconds of elapsed time." ;
   param milliseconds "Milliseconds of elapsed time." ;
-  see-also datetime:translate datetime:parse ;
+  see-also datetime:add-months datetime:difference datetime:add-workdays datetime:translate ;
+;
+
+\ ---- the difference of two dates ----
+
+86400000000000 CONSTANT _day-ns
+
+\ The wall clock of an instant in a zone, in ns as if it were UTC.
+: _local ( ns:int zone:str -- int )
+  ns zone ns 1000000 div _offset 1000000000 * + ;
+
+\ A wall clock moved by whole months; a day that the month does not have becomes its last day.
+: _add-months ( local:int months:int -- int )
+  local _day-ns div _civil :> ymd
+  ymd 0 nth 12 * ymd 1 nth 1 - + months + :> index
+  index 12 div :> y
+  index 12 mod 1 + :> m
+  y m ymd 2 nth y m _dim min util:days-from-civil _day-ns * local _day-ns mod + ;
+
+: _month-index ( local:int -- int )
+  local _day-ns div _civil :> ymd
+  ymd 0 nth 12 * ymd 1 nth + ;
+
+\ { months ns } from the wall clock a to b, not before a: the most whole months that do not pass b, and the rest.
+: _apart ( a:int b:int -- list )
+  b _month-index a _month-index - :> guess
+  a guess _add-months b > [ guess 1 - ] [ guess ] if :> months
+  { months b a months _add-months - } ;
+
+\ { years months days hours minutes ns } of a pair from _apart.
+: _parts ( apart:list -- list )
+  apart 0 nth :> months
+  apart 1 nth :> ns
+  { months 12 div months 12 mod ns _day-ns div ns _day-ns mod 3600000000000 div ns 3600000000000 mod 60000000000 div ns 60000000000 mod } ;
+
+\ The same for two wall clocks. The later instant can have the earlier wall clock, when the clocks went back between them.
+: _wall-parts ( a:int b:int -- list )
+  a b min a b max _apart _parts ;
+
+: _worded ( parts:list -- str )
+  parts [
+    :> i :> v
+    i 5 = [ v 9 _fixed ] [ v int>str ] if :> n
+    { "year" "month" "day" "hour" "minute" "second" } i nth :> unit
+    v 0 = [ "" ] [ n " " cat unit cat n "1" = [ "" ] [ "s" ] if cat ] if
+  ] mapi [ "" <> ] filter :> said
+  said len 0 = [ "0 days" ] [ said ", " join ] if ;
+
+\ The parts from i to j that are not 0, each with its letter.
+: _iso-run ( parts:list i:int j:int -- str )
+  i j range [
+    :> k
+    parts k nth :> v
+    v 0 = [ "" ] [ k 5 = [ v 9 _fixed ] [ v int>str ] if { "Y" "M" "D" "H" "M" "S" } k nth cat ] if
+  ] map "" join ;
+
+: _iso-duration ( parts:list -- str )
+  parts 0 3 _iso-run :> date
+  parts 3 6 _iso-run :> time
+  {
+    [ date "" = time "" = and ] [ "P0D" ]
+    [ time "" = ] [ "P" date cat ]
+    [ { "P" date "T" time } "" join ]
+  } cond ;
+
+: _clock-text ( ns:int -- str )
+  ns 3600000000000 div int>str ":" cat
+  ns 3600000000000 mod 60000000000 div 2 util:zero-pad cat ":" cat
+  ns 60000000000 mod :> rest
+  rest 10000000000 < [ "0" cat ] when rest 9 _fixed cat ;
+
+: difference ( data:str b:str as:choice<_difference-form>="days" preset:choice<_date-preset>="International date and time" format:str="YYYY-MM-DD HH:mm:ss" zone:str="UTC" -- str )
+  "The time from one date to another: from the data input to b, with a minus sign when b is the earlier one. as says how to give it. days counts the calendar days, so from Friday to Monday is 3 at any hour, and both days are not counted as one more. calendar gives years, months, days, hours, minutes and seconds in words, and iso the same as an ISO 8601 duration such as P1Y2M3DT4H: these are what datetime:add-months and datetime:delta would add to the earlier wall clock to reach the later one. clock (26:30:00) and seconds are elapsed time, so a day on which the clocks change has 23 or 25 hours. Both dates are read with one preset or custom moment.js-style format (forgiving, as in datetime:parse, so 2026-12-29 alone is midnight) in the given zone. Text that does not fit the format is E_COERCE; an unknown zone is E_RANGE." doc
+  "Date/Time" category
+  preset format _preset :> fmt
+  data fmt zone _parse :> from
+  b fmt zone _parse :> to
+  from to min :> first-ns
+  from to max :> last-ns
+  as {
+    "days" [ to zone _local _day-ns div from zone _local _day-ns div - abs int>str ]
+    "seconds" [ last-ns first-ns - 9 _fixed ]
+    "clock" [ last-ns first-ns - _clock-text ]
+    "iso" [ first-ns zone _local last-ns zone _local _wall-parts _iso-duration ]
+    [ first-ns zone _local last-ns zone _local _wall-parts _worded ]
+  } case :> size
+  to from < size "0" <> and [ "-" size cat ] [ size ] if ;
+
+META: difference
+  use-when "You want the number of days between two dates, someone's age, how long is left to a deadline, or how long something took." ;
+  link "https://en.wikipedia.org/wiki/ISO_8601#Durations" "ISO 8601 durations on Wikipedia" ;
+  param b "The second date, in the same format as the data input." ;
+  param as "How to give the difference: days, calendar, iso, clock or seconds." ;
+  param preset "A known format to read both dates with, or Custom to use the format string." ;
+  param format "The format string for the preset Custom, in moment.js-style tokens." ;
+  param zone "The time zone of both dates: UTC, a fixed offset like +09:00, or an IANA time zone." ;
+  see-also datetime:add-months datetime:delta datetime:workdays ;
+  alias days-between ddays age ;
+;
+
+: add-months ( data:str months:int=1 years:int=0 preset:choice<_date-preset>="International date and time" format:str="YYYY-MM-DD HH:mm:ss" zone:str="UTC" -- str )
+  "Move a date and time by calendar months and years, forward or, with a negative number, back, and write the result in the same format. The day of the month and the time stay the same; where the month is too short the day becomes its last one, so 31 January and one month is 28 February, or the 29th in a leap year. For days, hours and shorter times use datetime:delta. The date is read with a preset or a custom moment.js-style format (forgiving, as in datetime:parse) in the given zone, and written back in that zone. Text that does not fit the format is E_COERCE; an unknown zone is E_RANGE." doc
+  "Date/Time" category
+  preset format _preset :> fmt
+  fmt data fmt zone _parse zone _local years 12 * months + _add-months zone _local>instant zone _format ;
+
+META: add-months
+  use-when "You want the same day some months or years later or earlier, such as a renewal, an instalment or an anniversary." ;
+  param months "Months to add; negative goes back." ;
+  param years "Years to add; negative goes back." ;
+  param preset "A known format to read and write the date with, or Custom to use the format string." ;
+  param format "The format string for the preset Custom, in moment.js-style tokens." ;
+  param zone "The time zone of the date and time: UTC, a fixed offset like +09:00, or an IANA time zone." ;
+  see-also datetime:delta datetime:difference ;
+;
+
+\ ---- the start and end of a period ----
+
+\ The first day of the period of a day count, moved on by n periods.
+: _period-day ( z:int unit:str sunday:bool n:int -- int )
+  z _civil :> ymd
+  ymd 0 nth 12 * ymd 1 nth 1 - + :> index
+  unit {
+    "day" [ z n + ]
+    "week" [ z z sunday [ 4 ] [ 3 ] if + 7 mod - n 7 * + ]
+    "month" [ index n + ]
+    "quarter" [ index index 3 mod - n 3 * + ]
+    [ index index 12 mod - n 12 * + ]
+  } case :> r
+  unit "day" = unit "week" = or [ r ] [ r 12 div r 12 mod 1 + 1 util:days-from-civil ] if ;
+
+: _period-start ( ns:int zone:str unit:str sunday:bool n:int -- int )
+  ns zone _local _day-ns div unit sunday n _period-day _day-ns * zone _local>instant ;
+
+\ Hours and minutes are cut from the instant, so that the hour that comes twice when the clocks go back stays itself.
+: _short-start ( ns:int zone:str size:int -- int )
+  ns ns zone _local size mod - ;
+
+: start-of ( data:str unit:choice{minute|hour|day|week|month|quarter|year}="month" edge:choice{start|end}="start" week-from:choice{Monday|Sunday}="Monday" preset:choice<_date-preset>="International date and time" format:str="YYYY-MM-DD HH:mm:ss" zone:str="UTC" -- str )
+  "The start or the end of the minute, hour, day, week, month, quarter or year that a date and time falls in, written in the same format: the month of 2026-12-29 14:05:00 starts at 2026-12-01 00:00:00 and ends at 2026-12-31 23:59:59. The end is the last moment before the next period starts. Days and longer periods follow the wall clock of the zone. The date is read with a preset or a custom moment.js-style format (forgiving, as in datetime:parse). Text that does not fit the format is E_COERCE; an unknown zone is E_RANGE." doc
+  "Date/Time" category
+  preset format _preset :> fmt
+  data fmt zone _parse :> ns
+  week-from "Sunday" = :> sunday
+  edge "end" = [ 1 ] [ 0 ] if :> n
+  unit {
+    "minute" [ ns zone 60000000000 _short-start n 60000000000 * + ]
+    "hour" [ ns zone 3600000000000 _short-start n 3600000000000 * + ]
+    [ ns zone unit sunday n _period-start ]
+  } case n - :> at
+  fmt at zone _format ;
+
+META: start-of
+  use-when "You want the first or last day of a month, quarter or week, or to round a time down to its hour or day, for example to group log entries." ;
+  param unit "The period: minute, hour, day, week, month, quarter or year." ;
+  param edge "start, or end for the last moment of the period." ;
+  param week-from "The day a week starts on." ;
+  param preset "A known format to read and write the date with, or Custom to use the format string." ;
+  param format "The format string for the preset Custom, in moment.js-style tokens." ;
+  param zone "The time zone whose clock the period follows: UTC, a fixed offset like +09:00, or an IANA time zone." ;
+  see-also datetime:add-months datetime:delta datetime:parse ;
+;
+
+\ ---- working days ----
+
+\ The numbers of the days of a weekend, 0 for Sunday.
+: _weekend-days ( weekend:str -- list )
+  weekend {
+    "Saturday and Sunday" [ { 0 6 } ]
+    "Friday and Saturday" [ { 5 6 } ]
+    "Thursday and Friday" [ { 4 5 } ]
+    "Sunday" [ { 0 } ]
+    "Friday" [ { 5 } ]
+    [ { } ]
+  } case ;
+
+: _day-of ( text:str fmt:str zone:str -- int )
+  text fmt zone _parse zone _local _day-ns div ;
+
+: _worked? ( z:int off:list -- bool )
+  off z _dow-days contains? not ;
+
+\ The holidays that would be working days, each once, as day counts.
+: _holidays ( text:str fmt:str zone:str off:list -- list )
+  text util:lines
+  [ fmt zone _day-of ] map [ off _worked? ] filter
+  { } [ :> z :> all all z contains? [ all ] [ all z append ] if ] reduce ;
+
+\ The working days of the weeks alone from day a to day b, both counted.
+: _worked-days ( a:int b:int off:list -- int )
+  b a - 1 + :> n
+  n 7 div 7 off len - *
+  0 n 7 mod range [ a + off _worked? ] filter len + ;
+
+: _workdays ( a:int b:int off:list holidays:list -- int )
+  a b off _worked-days
+  holidays [ :> h h a >= h b <= and ] filter len - ;
+
+: workdays ( data:str b:str holidays:str="" weekend:choice<_weekend>="Saturday and Sunday" preset:choice<_date-preset>="International date" format:str="YYYY-MM-DD" zone:str="UTC" -- str )
+  "The number of working days from one date to another, both counted: the days that are not in the weekend and not among the holidays. From Monday to Friday of one week is 5. When b is the earlier date the number has a minus sign. holidays is a list of dates, one to a line, in the same format as the other two; one that falls in a weekend changes nothing. The time of day is not looked at. The dates are read with a preset or a custom moment.js-style format (forgiving, as in datetime:parse). Text that does not fit the format is E_COERCE." doc
+  "Date/Time" category
+  preset format _preset :> fmt
+  weekend _weekend-days :> off
+  data fmt zone _day-of :> from
+  b fmt zone _day-of :> to
+  from to min from to max off holidays fmt zone off _holidays _workdays :> n
+  to from < [ n neg ] [ n ] if int>str ;
+
+META: workdays
+  use-when "You want to know how many days of work lie between two dates, without weekends and holidays." ;
+  param b "The second date, in the same format as the data input." ;
+  param holidays "Days off besides the weekend, one date to a line, in the same format." ;
+  param weekend "The days of the week that are not worked." ;
+  param preset "A known format to read the dates with, or Custom to use the format string." ;
+  param format "The format string for the preset Custom, in moment.js-style tokens." ;
+  param zone "The time zone of the dates; it matters only for dates written with an offset or as a timestamp." ;
+  see-also datetime:add-workdays datetime:difference ;
+  alias networkdays ;
+;
+
+\ The day n working days after day z (before it for a negative n). Whole weeks are taken in one step; each holiday that this
+\ passes adds a day, and so on until no more are passed.
+: _after-weeks ( z:int n:int off:list -- int )
+  7 off len - :> per
+  n abs 1 - per div 7 * :> jump
+  n 0 < [ -1 ] [ 1 ] if :> dir
+  { z jump dir * + n abs 1 - per mod 1 + } [ dup 1 nth 0 > ] [
+    :> st
+    st 0 nth dir + :> next
+    { next st 1 nth next off _worked? [ 1 - ] when }
+  ] while 0 nth ;
+
+: _passed ( z:int to:int holidays:list -- int )
+  holidays [ :> h z to < [ h z > h to <= and ] [ h z < h to >= and ] if ] filter len ;
+
+: _add-workdays ( z:int n:int off:list holidays:list -- int )
+  n 0 < [ -1 ] [ 1 ] if :> dir
+  { z n off _after-weeks -1 0 } [ dup 1 nth over 2 nth <> ] [
+    :> st
+    z st 0 nth holidays _passed :> passed
+    { z n passed dir * + off _after-weeks st 2 nth passed }
+  ] while 0 nth ;
+
+: add-workdays ( data:str days:int=1 holidays:str="" weekend:choice<_weekend>="Saturday and Sunday" preset:choice<_date-preset>="International date" format:str="YYYY-MM-DD" zone:str="UTC" -- str )
+  "The date a number of working days after a date, or before it with a negative number, written in the same format. The first date is not counted: one working day after a Friday is the Monday. Weekends and the holidays are passed over; holidays is a list of dates, one to a line, in the same format. 0 days gives the date itself. A time of day is kept when the format has one. The date is read with a preset or a custom moment.js-style format (forgiving, as in datetime:parse). Text that does not fit the format is E_COERCE; an unknown zone is E_RANGE." doc
+  "Date/Time" category
+  preset format _preset :> fmt
+  weekend _weekend-days :> off
+  data fmt zone _parse zone _local :> local
+  local _day-ns div :> z
+  days 0 = [ z ] [ z days off holidays fmt zone off _holidays _add-workdays ] if :> to
+  fmt to _day-ns * local _day-ns mod + zone _local>instant zone _format ;
+
+META: add-workdays
+  use-when "You have a date and a number of working days, such as a delivery or notice period, and want the day it ends." ;
+  param days "Working days to add; negative goes back." ;
+  param holidays "Days off besides the weekend, one date to a line, in the same format." ;
+  param weekend "The days of the week that are not worked." ;
+  param preset "A known format to read and write the date with, or Custom to use the format string." ;
+  param format "The format string for the preset Custom, in moment.js-style tokens." ;
+  param zone "The time zone of the date and time: UTC, a fixed offset like +09:00, or an IANA time zone." ;
+  see-also datetime:workdays datetime:delta ;
+;
+
+\ ---- other timestamps ----
+
+\ UTC days (since 1970-01-01) that start just after a leap second, from the start of GPS time on (IERS Bulletin C).
+MEMO: _leap-days ( -- list )
+  { { 1981 7 } { 1982 7 } { 1983 7 } { 1985 7 } { 1988 1 } { 1990 1 } { 1991 1 } { 1992 7 } { 1993 7 }
+    { 1994 7 } { 1996 1 } { 1997 7 } { 1999 1 } { 2006 1 } { 2009 1 } { 2012 7 } { 2015 7 } { 2017 1 } }
+  [ :> ym ym 0 nth ym 1 nth 1 util:days-from-civil ] map ;
+
+\ 1980-01-06.
+3657 CONSTANT _gps-day
+
+: _gps-write ( ns:int -- int )
+  ns _gps-day _day-ns * - _leap-days [ _day-ns * ns <= ] filter len 1000000000 * + ;
+
+\ The k-th leap second (from 0) is over when GPS time has passed the UTC day after it by k + 1 seconds.
+: _gps-read ( gps:int -- int )
+  _leap-days [ :> k :> day day _gps-day - _day-ns * k 1 + 1000000000 * + gps <= ] mapi [ ] filter len :> leaps
+  gps _gps-day _day-ns * + leaps 1000000000 * - ;
+
+\ { epoch digits } of a stamp that counts units of 10^digits ns from a day.
+: _counted ( kind:str -- list )
+  kind {
+    "ntp" [ { -25567 9 } ]
+    "cocoa" [ { 11323 9 } ]
+    "webkit" [ { -134774 3 } ]
+    [ { -719162 2 } ]
+  } case ;
+
+: _counted-read ( data:str c:list -- int )
+  data 10 c 1 nth pow _amount-ns c 0 nth _day-ns * + ;
+
+: _counted-write ( ns:int c:list -- str )
+  ns c 0 nth _day-ns * - c 1 nth _fixed ;
+
+\ Twice the days from the start of a count of days to 1970-01-01 (the Julian day starts at noon).
+: _twice-days ( kind:str -- int )
+  kind { "julian-day" [ 4881175 ] "modified-julian-day" [ 81174 ] [ 51138 ] } case ;
+
+\ A decimal number of days as ns, to the nearest millisecond: nine decimals of a day are finer than that.
+: _days-ns ( txt:str -- int )
+  txt "^\\s*([+-]?)(\\d+)(?:\\.(\\d+))?\\s*$" "" regex:find-all dup len 0 = [ "not a number" fail-coerce ] when
+  0 nth "groups" get :> g
+  g 2 nth :> frac
+  g 1 nth frac cat str>int g 0 nth "-" = [ neg ] when 86400000 * 10 frac len pow util:round-div 1000000 * ;
+
+: _excel-read ( ns:int -- int )
+  ns 0 < [ "a spreadsheet date starts at 0" fail-range ] when
+  ns _day-ns div 60 = [ "day 60 is 29 February 1900 in a spreadsheet, a day that did not exist" fail-range ] when
+  ns _day-ns 60 * < [ ns _day-ns + ] [ ns ] if ;
+
+: _excel-write ( ns:int -- int )
+  ns _day-ns < [ "a spreadsheet has no dates before 31 December 1899" fail-range ] when
+  ns _day-ns 61 * < [ ns _day-ns - ] [ ns ] if ;
+
+: _dos-read ( txt:str -- int )
+  txt util:trim-space lower :> t
+  t "^(?:0x[0-9a-f]{1,8}|\\d{1,10})$" "" regex:test not [ "not a 32-bit number in decimal, or in hex after 0x" fail-coerce ] when
+  t "0x" starts-with? [ t 2 t len slice 16 str>int-radix ] [ t str>int ] if :> v
+  v 4294967295 > [ "a DOS date and time has 32 bits" fail-range ] when
+  v 65536 div :> date
+  v 65536 mod :> time
+  date 512 div 1980 + date 32 div 16 mod date 32 mod _ymd _day-ns *
+  time 2048 div time 32 div 64 mod time 32 mod 2 * 0 _tod2 + ;
+
+: _dos-write ( local:int -- str )
+  local _day-ns div _civil :> ymd
+  ymd 0 nth 1980 - :> y
+  y 0 127 between? not [ "a DOS date is from 1980 to 2107" fail-range ] when
+  local _day-ns mod 1000000000 div :> s
+  y 512 * ymd 1 nth 32 * + ymd 2 nth + 65536 *
+  s 3600 div 2048 * + s 3600 mod 60 div 32 * + s 60 mod 2 div +
+  8 pad-hex "0x" swap cat ;
+
+: from-timestamp ( data:str kind:choice<_stamp>="julian-day" zone:str="UTC" format:str="YYYY-MM-DD HH:mm:ss" -- str )
+  "Write a timestamp of astronomy, a spreadsheet, GPS, NTP, Apple, Chrome, .NET or a ZIP file as a date and time. kind says what the number counts and from when. The numbers can have decimals; a number of days (julian-day, modified-julian-day, excel) is taken to the nearest millisecond. gps takes off the 18 leap seconds from 1981 to 2017. dos is a decimal number, or hex after 0x. excel and dos hold a wall clock and no zone, so theirs is taken to be the clock of the zone given here; the others count from a moment in UTC. The format is a moment.js-style string (see the datetime vocabulary). For Unix timestamps and Windows file times use datetime:from-unix and datetime:filetime-to-unix. Text that is no such number is E_COERCE; one with no date (day 60 of a spreadsheet) or an unknown zone is E_RANGE." doc
+  "Date/Time" category
+  kind {
+    "gps" [ data 1000000000 _amount-ns _gps-read ]
+    "excel" [ data _days-ns _excel-read kind _twice-days _day-ns 2 div * - zone _local>instant ]
+    "dos" [ data _dos-read zone _local>instant ]
+    "julian-day" [ data _days-ns kind _twice-days _day-ns 2 div * - ]
+    "modified-julian-day" [ data _days-ns kind _twice-days _day-ns 2 div * - ]
+    [ data kind _counted _counted-read ]
+  } case :> ns
+  format ns zone _format ;
+
+META: from-timestamp
+  use-when "You have a number that stands for a date in some program, such as 46385.5 in a spreadsheet or 13443489600000000 in a Chrome history file, and want the date." ;
+  link "https://en.wikipedia.org/wiki/Epoch_(computing)" "Epochs in computing on Wikipedia" ;
+  param kind "What the number counts." ;
+  param zone "The time zone to write the time in; for excel and dos, the zone whose clock the number holds." ;
+  param format "The output format string, in moment.js-style tokens." ;
+  see-also datetime:to-timestamp datetime:from-unix datetime:filetime-to-unix ;
+;
+
+: to-timestamp ( data:str kind:choice<_stamp>="julian-day" preset:choice<_date-preset>="International date and time" format:str="YYYY-MM-DD HH:mm:ss" zone:str="UTC" -- str )
+  "Give a date and time as a timestamp of astronomy, a spreadsheet, GPS, NTP, Apple, Chrome, .NET or a ZIP file. kind says what to count and from when. A number of days (julian-day, modified-julian-day, excel) has at most nine decimals, which is finer than a millisecond; the other counts are exact, with decimals only where they are needed. gps counts the 18 leap seconds from 1981 to 2017. dos is hex after 0x, with the seconds rounded down to an even number. excel and dos hold the wall clock of the zone and not the zone itself. The date is read with a preset or a custom moment.js-style format (forgiving, as in datetime:parse) in the given zone. Text that does not fit the format is E_COERCE; a date that the timestamp cannot hold (dos has 1980 to 2107, excel starts in 1900) or an unknown zone is E_RANGE." doc
+  "Date/Time" category
+  data preset format _preset zone _parse :> ns
+  kind {
+    "gps" [ ns _gps-write 9 _fixed ]
+    "dos" [ ns zone _local _dos-write ]
+    "excel" [ ns zone _local kind _twice-days _day-ns 2 div * + _excel-write 1000000000 * _day-ns util:round-div 9 _fixed ]
+    "julian-day" [ ns kind _twice-days _day-ns 2 div * + 1000000000 * _day-ns util:round-div 9 _fixed ]
+    "modified-julian-day" [ ns kind _twice-days _day-ns 2 div * + 1000000000 * _day-ns util:round-div 9 _fixed ]
+    [ ns kind _counted _counted-write ]
+  } case ;
+
+META: to-timestamp
+  use-when "You have a date and time and need it as a Julian day, a spreadsheet day number, GPS time or another program's timestamp." ;
+  link "https://en.wikipedia.org/wiki/Epoch_(computing)" "Epochs in computing on Wikipedia" ;
+  param kind "What to count." ;
+  param preset "A known format to read the date and time with, or Custom to use the format string." ;
+  param format "The format string for the preset Custom, in moment.js-style tokens." ;
+  param zone "Where the time was read: UTC, a fixed offset like +09:00, or an IANA time zone like Asia/Tokyo." ;
+  see-also datetime:from-timestamp datetime:to-unix datetime:unix-to-filetime ;
 ;
 
 : _date-pattern ( -- str )
