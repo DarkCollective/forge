@@ -25,6 +25,7 @@ import {
   primitiveSet,
   similarity,
 } from "./dupes.js";
+import { fthFilesOf, packSources, primitiveNamesInSource } from "./dupes-sources.js";
 import { createNodeProvider } from "./sources-node.js";
 import type { SourceFile } from "./types.js";
 
@@ -346,5 +347,73 @@ describe("the real vocabularies", () => {
       )
       .join("\n");
     expect(message).toBe("");
+  });
+});
+
+/** `packages/ops`, two levels up from this file. */
+const OPS = fileURLToPath(import.meta.url)
+  .replaceAll("\\", "/")
+  .split("/")
+  .slice(0, -2)
+  .join("/");
+const PACKS_DIR = `${OPS}/../../packs`;
+
+/**
+ * The exact duplicates between core and packs, or between packs, that stay, each with the reason. The key is the
+ * names of the group as `groupNames` writes them. An entry that no longer matches a real group fails.
+ */
+const JUSTIFIED_PACK_DUPES: Readonly<Record<string, string>> = {
+  "calculus:_pair, eqform:_two, la:_two":
+    "A two-element list constructor, { a b }: a call to a shared word would be as long as the body.",
+  "calculus:_triple, eqform:_three, la:_three":
+    "A three-element list constructor, { a b c }: a call to a shared word would be as long as the body.",
+};
+
+describe("pack sources", () => {
+  test("the primitives of a pack are the private names its prims files write", () => {
+    const source =
+      'definePrimitive("v", "_one", "( x:str -- str )", f); def("_two?", "_", g); "x_y";';
+    expect(primitiveNamesInSource("v", source)).toEqual(["v:_one", "v:_two?", "v:_"]);
+  });
+
+  test("generated data files are left out", () => {
+    const dir = `${PACKS_DIR}/unicode-data/vocab`;
+    const names = fthFilesOf(dir).map((f) => f.name);
+    expect(names).not.toContain("ucd.fth");
+    expect(names).not.toContain("ucdconf.fth");
+  });
+});
+
+describe("core and every pack in packs/", () => {
+  const packs = packSources(PACKS_DIR);
+  const files = [...fthFilesOf(`${OPS}/vocab`), ...packs.files];
+  const prims = new Set([...PRIMS, ...packs.primitives]);
+  const result = findDuplicates(extractDefinitions(files, prims));
+  const groups = [...result.exact, ...result.pending];
+
+  test("reads the packs that are part of this repository, with their primitives", () => {
+    const names = files.map((f) => f.name);
+    expect(names).toEqual(expect.arrayContaining(["calc.fth", "quantity.fth", "algebra.fth"]));
+    expect(packs.primitives).toContain("rat:_make");
+    expect(packs.primitives).toContain("qty:_convert");
+  });
+
+  test("no helper is copied between vocabularies", () => {
+    const message = groups
+      .filter((g) => !Object.hasOwn(JUSTIFIED_PACK_DUPES, groupNames(g)))
+      .map((g) => `${groupNames(g)} have identical bodies.`)
+      .join("\n");
+    expect(message).toBe("");
+  });
+
+  test("every justified group is still there", () => {
+    const vocabs = new Set(files.map((f) => f.name.slice(0, -".fth".length)));
+    const found = new Set(groups.map(groupNames));
+    // an entry whose packs are not all present cannot be judged
+    const stale = Object.keys(JUSTIFIED_PACK_DUPES).filter(
+      (key) =>
+        !found.has(key) && key.split(", ").every((q) => vocabs.has(q.slice(0, q.indexOf(":")))),
+    );
+    expect(stale).toEqual([]);
   });
 });
