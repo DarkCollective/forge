@@ -18,6 +18,16 @@
 \   math:show         ( x:any -- str )    the text of a result (an ext value prints itself)
 \   math:atanh-series ( v:num -- num )    atanh(v) by its series, for |v| below 1/2
 \   math:expm1        ( y:num -- num )    e^y - 1, accurate also near 0
+\
+\ Everyday functions of one real number (an int, a num or a fraction) for the console and the packs; the ops are in calc:
+\
+\   math:trunc        ( x:any -- int )             the whole part
+\   math:frac         ( x:any -- any )             the part after the point
+\   math:sign         ( x:any -- int )             -1, 0 or 1
+\   math:exponent     ( x:any -- int )             the power of ten of its first digit
+\   math:remainder    ( x:any y:any -- any )       what is left of x after whole times y
+\   math:round-to     ( x:any places:int -- any )  rounded to that many decimal places
+\   math:root         ( x:any k:int -- any )       the real k-th root
 IN: math
 
 : >num ( x:any -- any )
@@ -95,3 +105,92 @@ IN: math
   "e to the power y, less 1, accurate also when y is near 0 (by the series below 1/2 in size, else exp y less 1)." doc
   "Math" category
   y abs 0.5 < [ { y y 1 false } [ dup 3 nth not ] [ y _expm1-step ] while 1 nth ] [ y exp 1.0 - ] if ;
+
+\ ---- everyday functions of a real number ----
+
+\ A num is read as the decimal it is written as (0.3 is 3/10), so 0.3 0.1 math:remainder is 0 as on paper.
+: _decimal-value ( x:num -- any )
+  x value:to-text util:decimal-ratio :> r
+  r 0 nth r 1 nth rat:make rat:norm ;
+
+: exact ( x:any -- any )
+  "The exact value of a real number: an int or a fraction itself, and a num as the decimal it is written as, so 0.1 gives 1/10. A complex number or a matrix is E_TYPE." doc
+  "Math" category
+  {
+    [ x type "num" = ] [ x _decimal-value ]
+    [ x rat:number? ] [ x ]
+    [ "a real number is needed" fail-coerce 0 ]
+  } cond ;
+
+\ The result r in the kind of the argument: a num where x is one.
+: _like ( r:any x:any -- any ) x type "num" = [ r math:>num ] [ r ] if ;
+
+: trunc ( x:any -- int )
+  "The whole part of a real number, the digits before the point: 3.7 gives 3 and -3.7 gives -3." doc
+  "Math" category
+  x exact :> r
+  r rat:num r rat:den tdiv ;
+
+: frac ( x:any -- any )
+  "The fractional part of a real number, with its sign: 3.7 gives 0.7 and -7/2 gives -1/2. It and math:trunc add up to the number." doc
+  "Math" category
+  x exact x trunc - x _like ;
+
+: sign ( x:any -- int )
+  "The sign of a real number: -1, 0 or 1." doc
+  "Math" category
+  x exact rat:num :> n
+  { [ n 0 < ] [ -1 ] [ n 0 > ] [ 1 ] [ 0 ] } cond ;
+
+: exponent ( x:any -- int )
+  "The power of ten of the first digit of a real number: 1234 gives 3, 0.05 gives -2, and 0 gives 0." doc
+  "Math" category
+  x exact abs :> r
+  r 0 = [ 0 exit ] when
+  \ the numbers of digits give it or one more
+  r rat:num int>str len r rat:den int>str len - :> e
+  r e 0 < [ 1 10 e neg pow rat:make ] [ 10 e pow ] if < [ e 1 - ] [ e ] if ;
+
+: remainder ( x:any y:any -- any )
+  "What is left of x after taking away y a whole number of times, with the sign of y: 7.5 and 2 give 1.5. Decimals and fractions are taken exactly. y must not be 0 (E_DIV_ZERO)." doc
+  "Math" category
+  x exact :> a
+  y exact :> b
+  a a b rat:ratio floor b * - x _like y _like ;
+
+: round-to ( x:any places:int -- any )
+  "A real number rounded to a number of decimal places, a half away from zero: 2.675 to 2 places is 2.68. Negative places round to tens, hundreds and so on. A num is rounded as the decimal it is written as." doc
+  "Math" category
+  places -1000 1000 "places" check-int-range
+  10 places abs pow :> unit
+  x exact :> r
+  places 0 < [ r unit rat:ratio round unit * ] [ r unit * round unit rat:ratio ] if x _like ;
+
+\ The whole k-th root of n (0 or more), rounded down, by Newton's method from a power of two above it.
+: _whole-root ( n:int k:int -- int )
+  n 2 < [ n exit ] when
+  1 n 2 int>str-radix len k ceil-div shl
+  [ :> r r k 1 - * n r k 1 - pow div + k div r < r swap ] [ :> r r k 1 - * n r k 1 - pow div + k div ] while ;
+
+\ The exact root of a fraction of 0 or more as { root }, or { } where it is not a fraction.
+: _exact-root ( r:any k:int -- list )
+  r rat:num k _whole-root :> p
+  r rat:den k _whole-root :> q
+  p k pow r rat:num = q k pow r rat:den = and [ { p q rat:ratio } ] [ { } ] if ;
+
+: root ( x:any k:int -- any )
+  "The real k-th root of a real number, k from 1 to 1000: -8 and 3 give -2. It is exact where it can be (27/8 gives 3/2). Another root of an exact number is E_RANGE in exact mode and a num in approx mode; a num gives a num. An even root of a negative number is not real: E_RANGE." doc
+  "Math" category
+  k 1 1000 "the order of a root" check-int-range
+  x exact :> r
+  r 0 < k 2 mod 0 = and [ "an even root of a negative number is not real" fail-range ] when
+  r 0 < [ -1 ] [ 1 ] if :> s
+  r abs k _exact-root :> found
+  found len 1 = [ found 0 nth s * x _like exit ] when
+  x type "num" = math:mode "approx" = or not [
+    "this root has no exact result: set the option \"Exact or approximate\" (math.mode) to approx for a decimal" fail-range
+  ] when
+  r abs math:>num :> a
+  a 1 k int>num / fpow :> g
+  \ one step of Newton's method takes the last digits
+  g g a g k 1 - int>num fpow / - k int>num / - s int>num * ;

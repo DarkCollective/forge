@@ -106,7 +106,7 @@ describe("the vectors of the pack and the catalogue", () => {
     return files;
   };
 
-  test("calc is the one public vocabulary and holds the thirteen ops, each with a category and a use-when", async () => {
+  test("calc is the one public vocabulary and holds the nineteen ops, each with a category and a use-when", async () => {
     const bundle = await loader.loadBundle("all", ["math"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["calc"],
@@ -121,8 +121,14 @@ describe("the vectors of the pack and the catalogue", () => {
         "inverse",
         "matrix-text",
         "multiply",
+        "number-part",
+        "percent",
+        "percent-share",
         "polar",
         "rect",
+        "remainder",
+        "root",
+        "round",
         "show-matrix",
         "solve",
         "trace",
@@ -150,7 +156,7 @@ describe("the vectors of the pack and the catalogue", () => {
   test("every op has an exact success vector and an error vector", () => {
     const vectors = vectorFiles()["calc.test.json"] as OpTestVector[];
     const ops = new Set(vectors.map((v) => v.op));
-    expect(ops.size).toBe(13);
+    expect(ops.size).toBe(19);
     for (const op of ops) {
       const mine = vectors.filter((v) => v.op === op);
       expect(

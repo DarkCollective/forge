@@ -94,6 +94,10 @@ const PIECES = [
   "f(",
   "e",
   "[V]",
+  "<",
+  ">=",
+  "<>",
+  "!",
 ];
 
 const soup = (rng: Rng): string =>
@@ -102,7 +106,9 @@ const soup = (rng: Rng): string =>
 function expression(rng: Rng, depth: number): string {
   if (depth === 0 || rng.int(0, 3) === 0) return rng.pick(ATOMS);
   const a = expression(rng, depth - 1);
-  switch (rng.int(0, 5)) {
+  switch (rng.int(0, 6)) {
+    case 6:
+      return `(${a})!`;
     case 0:
       return `(${a})`;
     case 1:
@@ -112,7 +118,7 @@ function expression(rng: Rng, depth: number): string {
     case 3:
       return `f(${a}, ${expression(rng, depth - 1)})`;
     default:
-      return `${a} ${rng.pick([..."+-*/^"])} ${expression(rng, depth - 1)}`;
+      return `${a} ${rng.pick([..."+-*/^", "<", "=="])} ${expression(rng, depth - 1)}`;
   }
 }
 
@@ -181,7 +187,12 @@ describe("what tier 1 refuses, and where", () => {
       ["*2", "Add a number or a name before *.", 1, 1],
       ["(x+)", "Add a number or a name before ).", 1, 4],
       ["1,5", "Use , only between the arguments of a function: atan2(1, 2).", 1, 2],
-      ["(x=1)", "Write = only once, and outside all brackets.", 1, 3],
+      [
+        "(x=1)",
+        "Write = only once, and outside all brackets. Two numbers are compared with ==.",
+        1,
+        3,
+      ],
       ["x=1=2", "Write = only once, and outside all brackets.", 1, 4],
       ["x | x=1", "Take out the | and what follows it.", 1, 3],
       ["1.", "Write a digit on both sides of the point, such as 0.5.", 1, 2],

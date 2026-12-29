@@ -23,6 +23,7 @@ import { getExtKind, registerExtKind } from "@forge/lang";
 import type { WorkerPackHost } from "@forge/ops";
 import { beforeAll, describe, expect, test } from "vitest";
 import { EVAL_FNS } from "../src/kernel/eval.js";
+import { COMPARISON_TEXT, VALUE_FNS } from "../src/kernel/valuefns.js";
 import { BUILTIN_FNS, CONST_NAMES, UNEVALUATED_FNS } from "../src/kernel/types.js";
 import { symKind } from "../src/kinds/sym/kind.js";
 import page from "../src/page.js";
@@ -64,7 +65,9 @@ describe("completion", () => {
     const derived = [...table.matchAll(/^fn (\w+)\(/gm)].map((m) => m[1] as string);
     expect(derived.length).toBeGreaterThan(5);
     const offered = FUNCTIONS.map(([name]) => name);
-    const wanted = [...BUILTIN_FNS, ...EVAL_FNS, ...UNEVALUATED_FNS, ...derived];
+    // the comparisons are written with an operator, so they are not offered
+    const words = Object.keys(VALUE_FNS).filter((name) => !Object.hasOwn(COMPARISON_TEXT, name));
+    const wanted = [...words, ...BUILTIN_FNS, ...EVAL_FNS, ...UNEVALUATED_FNS, ...derived];
     expect(offered.sort()).toEqual([...new Set(wanted)].sort());
     expect(CONSTANTS.map(([name]) => name)).toEqual([...CONST_NAMES]);
   });
@@ -73,7 +76,7 @@ describe("completion", () => {
     expect(at("1+sq|")).toEqual([
       { label: "sqrt", insert: "sqrt(", detail: "square root", from: 2, to: 4 },
     ]);
-    expect(labels("si|")).toEqual(["sin", "sinh"]);
+    expect(labels("si|")).toEqual(["sign", "sin", "sinh"]);
     expect(at("sq|(x)")[0]?.insert).toBe("sqrt");
     expect(at("𝑥+pi|")).toEqual([]); // typed in full
   });

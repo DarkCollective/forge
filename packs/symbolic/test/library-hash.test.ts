@@ -26,7 +26,7 @@
 import { expect, test } from "vitest";
 import { makeRunner } from "./helpers/runtime.js";
 
-const BASE_HASH = "a6cf719a0d76ffefe01bb14695acb1ce85208c8d7fd6d9e6f5088563496b148b";
+const BASE_HASH = "3862a3d79a0afc36719963be535b5d8c89e9e01953db7b8604dbbe81fdc8ebe4";
 
 test("symlib:base", async () => {
   const r = await makeRunner();

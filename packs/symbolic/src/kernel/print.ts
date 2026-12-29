@@ -28,6 +28,7 @@
  *  - a `num` leaf is written by the language's float rule (`4.0`, `1e+21`, `-0.0`), an `int` in decimal, a fraction as
  *    `1/2`, and a quantity as `2[m]`, with `(1/2)[m]` for a fractional value (the qty text `1/2[m]` would read back as
  *    `1/(2[m])` in this grammar);
+ *  - a comparison is `a<b`, parenthesised inside anything but a call or an equation;
  *  - a call is `name(a,b)`, an equation `lhs=rhs`, a pattern variable `?x`.
  *
  * Iterative: an explicit work stack of text pieces and nodes. With `max` it stops as soon as the text is longer than that,
@@ -35,9 +36,10 @@
  */
 import type { NumOps } from "./canon.js";
 import type { SymNode } from "./types.js";
+import { COMPARISON_TEXT } from "./valuefns.js";
 
 /** Where a node stands, which decides whether it needs parentheses. */
-type Ctx = "top" | "term" | "factor" | "base" | "exp" | "arg";
+type Ctx = "top" | "term" | "factor" | "base" | "exp" | "arg" | "side";
 
 type Work = string | { readonly n: SymNode; readonly c: Ctx };
 
@@ -50,6 +52,10 @@ function leafText(ops: NumOps, v: Parameters<NumOps["text"]>[0]): string {
   const value = t.slice(0, open);
   return value.includes("/") && !value.startsWith("(") ? `(${value})${t.slice(open)}` : t;
 }
+
+/** The operator of a comparison node, by its function name. */
+export const comparisonText = (name: string): string | undefined =>
+  Object.hasOwn(COMPARISON_TEXT, name) ? COMPARISON_TEXT[name] : undefined;
 
 /** True when the leaf text begins with a minus sign (it cannot be a power base or follow an operator unparenthesised). */
 const isNegText = (t: string): boolean => t.charCodeAt(0) === 45;
@@ -99,6 +105,18 @@ export function printNode(ops: NumOps, root: SymNode, max = Infinity): string {
         break;
       }
       case "fn": {
+        const op = n.args.length === 2 ? comparisonText(n.name) : undefined;
+        if (op !== undefined) {
+          const wrap = c !== "top" && c !== "arg";
+          push([
+            wrap ? "(" : "",
+            { n: n.args[0] as SymNode, c: "side" },
+            op,
+            { n: n.args[1] as SymNode, c: "side" },
+            wrap ? ")" : "",
+          ]);
+          break;
+        }
         const items: Work[] = [`${n.name}(`];
         n.args.forEach((a, i) => {
           if (i > 0) items.push(",");
@@ -132,7 +150,7 @@ export function printNode(ops: NumOps, root: SymNode, max = Infinity): string {
         const items: Work[] = wrap ? ["("] : [];
         n.args.forEach((a, i) => {
           if (i === 0) {
-            items.push({ n: a, c: "top" });
+            items.push({ n: a, c: "term" });
             return;
           }
           const neg = negatedTerm(ops, a);

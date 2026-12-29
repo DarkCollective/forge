@@ -76,4 +76,8 @@ export const UNITS: readonly (readonly [symbol: string, name: string])[] = [
   ["lb", "pound"],
   ["mph", "mile per hour"],
   ["kn", "knot"],
+  ["yd", "yard"],
+  ["oz", "ounce"],
+  ["gal", "US gallon"],
+  ["pt", "US pint"],
 ];

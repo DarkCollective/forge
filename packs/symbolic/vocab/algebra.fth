@@ -34,14 +34,18 @@ IN: algebra
 
 \ ---- bindings ----
 
+\ Where the = of a binding is, or -1: the = of a comparison (==, <= or >=) is not one.
+: _equals ( p:str -- int )
+  { "==" "<=" ">=" } p [ :> op :> t t op split "  " join ] reduce "=" index-of ;
+
 \ The pieces of a binding list: one binding to a line or one after a comma or a semicolon. A piece with no = continues the
 \ one before it (a comma inside a call), a blank piece is dropped, and a first piece with no = is not a binding.
 : _add-piece ( acc:list p:str -- list )
   acc len 1 - :> last
   {
     [ p util:trim-space len 0 = ] [ acc ]
-    [ p "=" index-of 0 < acc len 0 = and ] [ "a binding is written name=value" fail-range ]
-    [ p "=" index-of 0 < ] [ acc last acc last nth "," cat p cat set-nth ]
+    [ p _equals 0 < acc len 0 = and ] [ "a binding is written name=value" fail-range ]
+    [ p _equals 0 < ] [ acc last acc last nth "," cat p cat set-nth ]
     [ acc { p } cat ]
   } cond ;
 
@@ -50,10 +54,10 @@ IN: algebra
 
 \ One binding put into the environment: the name must be a variable name, the value an expression that is not an equation.
 : _put-binding ( env:record p:str -- record )
-  p "=" index-of :> at
+  p _equals :> at
   p 0 at slice util:trim-space sym:var sym:>str :> name
   p at 1 + p len slice util:trim-space :> text
-  text "=" index-of 0 < [ ] [ "the value of a binding cannot be an equation" fail-range ] if
+  text _equals 0 < [ ] [ "the value of a binding cannot be an equation" fail-range ] if
   env name text sym:parse put ;
 
 : _env ( b:str -- record )

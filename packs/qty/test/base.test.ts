@@ -186,6 +186,74 @@ const SPEC: Readonly<Record<string, Spec>> = {
   // speed
   kn: { dim: dmul(L, dinv(T)), factor: div(int(1852), HOUR) },
   mph: { dim: dmul(L, dinv(T)), factor: div(mul(int(5280), FT), HOUR) },
+  // the names other tables use for the same units
+  lyr: { dim: L, factor: mul(int(299792458), JULIAN_YEAR) },
+  fermi: { dim: L, factor: ten(-15) },
+  grain: { dim: M, factor: GRAIN },
+  tonUK: { dim: M, factor: mul(int(2240), LB) },
+  acre: { dim: dpow(L, 2), factor: mul(int(10), pow(mul(int(66), FT), 2)) },
+  ozfl: { dim: dpow(L, 3), factor: div(GAL, int(128)) },
+  galC: { dim: dpow(L, 3), factor: mul(dec("4.54609"), LITRE) },
+  knot: { dim: dmul(L, dinv(T)), factor: div(int(1852), HOUR) },
+  Btu: { dim: J_DIM, factor: mul(mul(KCALORIE_PER_KG_K, mul(LB, int(1000))), q(5n, 9n)) },
+  mho: { dim: dinv(OHM_DIM), factor: int(1) },
+  arcs: { dim: NONE, factor: q(1n, 180n * 3600n), pi: 1 },
+  yr: { dim: T, factor: JULIAN_YEAR },
+  kph: { dim: dmul(L, dinv(T)), factor: div(int(1000), HOUR) },
+  // length: 320 rods, 80 chains and 880 fathoms to the mile; the survey foot of 1893
+  rod: { dim: L, factor: div(mul(int(5280), FT), int(320)) },
+  chain: { dim: L, factor: div(mul(int(5280), FT), int(80)) },
+  fath: { dim: L, factor: div(mul(int(5280), FT), int(880)) },
+  ftUS: { dim: L, factor: q(1200n, 3937n) },
+  miUS: { dim: L, factor: mul(int(5280), q(1200n, 3937n)) },
+  // mass: a pound-force gives a slug 1 ft/s^2; 12 troy ounces to the troy pound
+  slug: { dim: M, factor: div(LBF, FT) },
+  lbt: { dim: M, factor: mul(int(12), mul(int(480), GRAIN)) },
+  // area
+  a: { dim: dpow(L, 2), factor: pow(int(10), 2) },
+  b: { dim: dpow(L, 2), factor: pow(ten(-14), 2) },
+  // US measures: 2 cups to the pint, 16 tablespoons to the cup, 3 teaspoons to the tablespoon, 4 pecks to the bushel
+  qt: { dim: dpow(L, 3), factor: div(GAL, int(4)) },
+  pt: { dim: dpow(L, 3), factor: div(GAL, int(8)) },
+  cup: { dim: dpow(L, 3), factor: div(GAL, int(16)) },
+  tbsp: { dim: dpow(L, 3), factor: div(GAL, int(16 * 16)) },
+  tsp: { dim: dpow(L, 3), factor: div(GAL, int(16 * 16 * 3)) },
+  bbl: { dim: dpow(L, 3), factor: mul(int(42), GAL) },
+  bu: { dim: dpow(L, 3), factor: mul(dec("2150.42"), pow(INCH, 3)) },
+  pk: { dim: dpow(L, 3), factor: mul(dec("537.605"), pow(INCH, 3)) },
+  fbm: { dim: dpow(L, 3), factor: mul(mul(FT, FT), INCH) },
+  // British measures
+  qtUK: { dim: dpow(L, 3), factor: mul(dec("1.1365225"), LITRE) },
+  ptUK: { dim: dpow(L, 3), factor: mul(dec("0.56826125"), LITRE) },
+  ozUK: { dim: dpow(L, 3), factor: mul(dec("0.0284130625"), LITRE) },
+  // force
+  gf: { dim: N_DIM, factor: mul(dec("0.001"), GN) },
+  kip: { dim: N_DIM, factor: mul(int(1000), LBF) },
+  pdl: { dim: N_DIM, factor: mul(LB, FT) },
+  // pressure: a column one inch high of mercury at 13595.1 kg/m^3 and of water at 1000 kg/m^3
+  inHg: { dim: PA_DIM, factor: mul(mul(dec("13595.1"), GN), INCH) },
+  inH2O: { dim: PA_DIM, factor: mul(mul(int(1000), GN), INCH) },
+  // energy
+  eV: { dim: J_DIM, factor: mul(dec("1.602176634"), ten(-19)) },
+  therm: { dim: J_DIM, factor: dec("105505585.262") },
+  // electricity: e times N_A
+  Fdy: {
+    dim: C_DIM,
+    factor: mul(mul(dec("1.602176634"), ten(-19)), mul(dec("6.02214076"), ten(23))),
+  },
+  // radiation
+  rd: { dim: dmul(J_DIM, dinv(M)), factor: ten(-2) },
+  rem: { dim: dmul(J_DIM, dinv(M)), factor: ten(-2) },
+  R: { dim: dmul(C_DIM, dinv(M)), factor: mul(dec("2.58"), ten(-4)) },
+  // viscosity: 1 dyn s/cm^2 and 1 cm^2/s
+  P: { dim: dmul(PA_DIM, T), factor: div(ten(-5), ten(-4)) },
+  St: { dim: dmul(dpow(L, 2), dinv(T)), factor: ten(-4) },
+  // light: the lambert is 1/pi cd/cm^2, the foot-lambert 1/pi cd/ft^2
+  fc: { dim: dmul(J, dinv(dpow(L, 2))), factor: div(int(1), mul(FT, FT)) },
+  ph: { dim: dmul(J, dinv(dpow(L, 2))), factor: ten(4) },
+  sb: { dim: dmul(J, dinv(dpow(L, 2))), factor: ten(4) },
+  lam: { dim: dmul(J, dinv(dpow(L, 2))), factor: ten(4), pi: -1 },
+  flam: { dim: dmul(J, dinv(dpow(L, 2))), factor: div(int(1), mul(FT, FT)), pi: -1 },
   // force, pressure, energy, power
   dyn: { dim: N_DIM, factor: ten(-5) },
   kgf: { dim: N_DIM, factor: GN },
@@ -239,8 +307,8 @@ const PREFIX_EXP: Readonly<Record<string, number>> = {
   q: -30,
 };
 
-/** 88 units: 7 base, the 22 special names and 3 more spellings of the ohm, and 56 accepted and common non-SI units. */
-const UNIT_COUNT = 88;
+/** 140 units: 7 base, the 22 special names and 3 more spellings of the ohm, and 108 accepted and common non-SI units. */
+const UNIT_COUNT = 140;
 
 const asQ = (r: { n: bigint; d: bigint }): Q => [r.n, r.d];
 
@@ -471,8 +539,8 @@ describe("the base library against its definitions (exact arithmetic)", () => {
       }
     }
     expect(combos).toBeGreaterThan(500);
-    // the only prefix readings an exact unit shadows: femto-tonne is not the foot, centi-tonne is not the carat
-    expect(shadowed.sort()).toEqual(["ct", "ft"]);
+    // the only prefix readings an exact unit shadows, all of the tonne: the carat, the foot, the pint and the quart
+    expect(shadowed.sort()).toEqual(["ct", "ft", "pt", "qt"]);
   });
 
   test("the kilogram is the prefix k on the gram, and there are no double prefixes", () => {
@@ -533,14 +601,14 @@ describe("the base library against its definitions (exact arithmetic)", () => {
     }
     expect(base.consts).toHaveLength(0);
     expect(() => lookupConst(base, "c")).toThrowError(/unknown constant/);
-    // measured values are not in this table (the dalton and the electronvolt are for the constants table, M3.4)
-    for (const s of ["Da", "u0", "eV", "amu"]) expect(base.unitIndex.has(s)).toBe(false);
+    // measured values are not in this table (the dalton is for the constants table, M3.4)
+    for (const s of ["Da", "u0", "amu"]) expect(base.unitIndex.has(s)).toBe(false);
   });
 
   test("the sizes of the table: units, prefixes", () => {
     expect(base.units).toHaveLength(Object.keys(SPEC).length);
     expect(base.units).toHaveLength(UNIT_COUNT);
-    expect(base.units.filter((u) => u.prefix)).toHaveLength(34);
+    expect(base.units.filter((u) => u.prefix)).toHaveLength(41);
     expect(base.prefixes).toHaveLength(26);
   });
 

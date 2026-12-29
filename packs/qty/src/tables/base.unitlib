@@ -25,10 +25,22 @@
 #        parsec (IAU 2012 Resolution B2: au = 149 597 870 700 m, pc = 648000/pi au, ly = c x 365.25 days), and the
 #        curie (exactly 3.7e10 Bq, a definition).
 #
-# Not here, on purpose: the dalton (Da) and the electronvolt (eV) are in the SI table of accepted units, but their
-# values are measured (CODATA), not exact, so they belong with the measured constants of the constants table
-# (M3.4), not in this exact table. Nor are the logarithmic units (neper, bel, decibel: not multiplicative), the
-# data units (bit and byte, with binary prefixes: the core `units` vocabulary has them) or any year or month.
+#   USS  The US survey foot, 1200/3937 m (Mendenhall Order, 1893); the survey mile is 5280 of them. The rod, the chain and
+#        the fathom are on the international foot, as NIST has it since the survey foot was withdrawn at the end of 2022
+#        (Federal Register 85 FR 62698), so they differ by 2 parts in a million from tables that use the survey foot.
+#   SP   NIST SP 811 (2008), appendix B.8, also for the US dry and liquid measures (the bushel is 2150.42 in^3, the barrel of
+#        oil 42 gal), the board foot, the slug, the poundal, the kip, the therm (EC, on the International Table BTU), the
+#        conventional inches of mercury and of water (at 9.80665 m/s^2, water at 1000 kg/m^3), the roentgen, the rem and
+#        the rad, the poise, the stokes and the units of light. The British pint, quart and fluid ounce are 1/8, 1/4 and
+#        1/160 of the gallon of 4.54609 L (Weights and Measures Act 1985).
+#   The electronvolt and the faraday are exact since the elementary charge and the Avogadro constant are (SI Brochure 2019).
+#
+# Full names win over prefixes: pt is the pint and qt the quart, not a pico-tonne and a quecto-tonne.
+#
+# Not here, on purpose: the dalton (Da) is in the SI table of accepted units, but its value is measured (CODATA), not
+# exact, so it belongs with the measured constants of the constants table (M3.4), not in this exact table. Nor are the
+# logarithmic units (neper, bel, decibel: not multiplicative), the data units (bit and byte, with binary prefixes: the
+# core `units` vocabulary has them), or a month.
 #
 # Angles: the radian is the coherent unit and is dimensionless. The other angle units are rational multiples of
 # pi, written with the atom @pi, so a conversion between degrees, gradians, turns and arc units is exact and a
@@ -79,10 +91,13 @@ ohm = 1[V/A] {prefix}
 min = 60[s]
 h = 3600[s]
 d = 86400[s]
+# the Julian year of 365.25 days, the one in the light year; a calendar year has no fixed length
+yr = 31557600[s]
 au = 149597870700[m]
 deg = 1/180[@pi]
 arcmin = 1/60[deg]
 arcsec = 1/60[arcmin]
+arcs = 1[arcsec]
 ha = 10000[m^2]
 L = 1/1000[m^3] {prefix}
 l = 1/1000[m^3] {prefix}
@@ -104,7 +119,14 @@ angstrom = 1e-10[m]
 Å = 1e-10[m]
 Å = 1e-10[m]
 ly = 9460730472580800[m]
-pc = 648000[au/@pi]
+lyr = 1[ly]
+pc = 648000[au/@pi] {prefix}
+fermi = 1e-15[m]
+rod = 16.5[ft]
+chain = 66[ft]
+fath = 6[ft]
+ftUS = 1200/3937[m]
+miUS = 5280[ftUS]
 
 # ---- mass: the international pound and what is defined from it (IYP), the carat
 lb = 0.45359237[kg]
@@ -115,35 +137,84 @@ ton = 2000[lb]
 lton = 2240[lb]
 ozt = 480[gr]
 ct = 0.0002[kg]
+slug = 1[lbf*s^2/ft]
+lbt = 5760[gr]
+grain = 1[gr]
+tonUK = 1[lton]
 
 # ---- area and volume (IYP)
 ac = 43560[ft^2]
+acre = 1[ac]
+a = 100[m^2]
+b = 1e-28[m^2]
 gal = 231[in^3]
 galUK = 4.54609[L]
 floz = 1/128[gal]
+ozfl = 1[floz]
+qt = 1/4[gal]
+pt = 1/8[gal]
+cup = 1/16[gal]
+tbsp = 1/256[gal]
+tsp = 1/768[gal]
+bbl = 42[gal]
+bu = 2150.42[in^3]
+pk = 1/4[bu]
+fbm = 144[in^3]
+galC = 1[galUK]
+qtUK = 1/4[galUK]
+ptUK = 1/8[galUK]
+ozUK = 1/160[galUK]
 
 # ---- speed
 kn = 1852/3600[m/s]
 mph = 1[mi/h]
+kph = 1[km/h]
+knot = 1[kn]
 
 # ---- force, pressure, energy, power
 dyn = 0.00001[N]
 kgf = 9.80665[N]
 lbf = 4.4482216152605[N]
+gf = 1/1000[kgf]
+kip = 1000[lbf]
+pdl = 1[lb*ft/s^2]
 bar = 100000[Pa]
 atm = 101325[Pa]
 torr = 101325/760[Pa]
 mmHg = 133.322387415[Pa]
 psi = 1[lbf/in^2]
+inHg = 25.4[mmHg]
+inH2O = 249.08891[Pa]
 erg = 0.0000001[J]
 Wh = 3600[J]
-cal = 4.184[J]
+cal = 4.184[J] {prefix}
+eV = 1.602176634e-19[J] {prefix}
 calIT = 4.1868[J]
 BTU = 1055.05585262[J]
+Btu = 1[BTU]
+therm = 100000[BTU]
 hp = 550[ft*lbf/s]
 
-# ---- radioactivity
+# ---- radioactivity and radiation dose (the rad has the symbol rd here, as SP 811 allows: rad is the radian)
 Ci = 3.7e10[Bq]
+rd = 0.01[Gy]
+rem = 0.01[Sv] {prefix}
+R = 2.58e-4[C/kg] {prefix}
+
+# ---- electricity: the charge of one mole of elementary charges (exact since 2019), and the older name of the siemens
+Fdy = 96485.3321233100184[C]
+mho = 1[S]
+
+# ---- viscosity (the CGS units; cP and cSt are the usual sizes)
+P = 0.1[Pa*s] {prefix}
+St = 0.0001[m^2/s] {prefix}
+
+# ---- light: the foot-candle, the phot and the stilb, and the lambert units, which hold a 1/pi
+fc = 1[lm/ft^2]
+ph = 10000[lx]
+sb = 10000[cd/m^2]
+lam = 10000[cd/(m^2*@pi)]
+flam = 1[cd/(ft^2*@pi)]
 
 # ---- temperature scales other than the kelvin and the degree Celsius (offset units; no prefix)
 degF = 5/9[K] + 45967/180

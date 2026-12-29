@@ -65,7 +65,7 @@ export function spaceEnds(text: string): string {
   return blank(text.slice(0, from)) + text.slice(from, to) + blank(text.slice(to));
 }
 
-/** `v` is a number or a quantity, `n` a name; any other token is its own character. */
+/** `v` is a number or a quantity, `n` a name; a comparison is its first character, `==` itself, and any other token its character. */
 interface Tok {
   readonly t: string;
   readonly at: number;
@@ -146,6 +146,9 @@ function split(text: string): Tok[] | Fail {
       t = "n";
       do i += charAt(text, i).length;
       while (NAME_PART.test(charAt(text, i)));
+    } else if (text.startsWith("==", i)) {
+      t = "==";
+      i += 2;
     } else if ("()+-*/^,=|".includes(t)) {
       i++;
       if (t === "(") open.push(toks.length);
@@ -162,6 +165,11 @@ function split(text: string): Tok[] | Fail {
           continue;
         }
       }
+    } else if (t === "<" || t === ">" || t === "!") {
+      const two = text.slice(i, i + 2);
+      if (two === "!=")
+        return { message: "Write <> for not equal, or a space between ! and =.", at };
+      i += ["<=", ">=", "<>"].includes(two) ? 2 : 1;
     } else return badCharacter(text, at);
     toks.push({ t, at, end: i });
   }
@@ -175,6 +183,11 @@ function read(text: string, toks: readonly Tok[]): Fail | undefined {
   const open: { readonly call: boolean; readonly at: number }[] = [];
   let operand = true;
   let equals = false;
+  /** The number of brackets open at each comparison not yet ended by a bracket, a comma or an equals sign. */
+  const compared: number[] = [];
+  const ended = (): void => {
+    while ((compared[compared.length - 1] ?? -1) >= open.length) compared.pop();
+  };
   for (let i = 0; i < toks.length; i++) {
     const tok = toks[i] as Tok;
     const { t, at } = tok;
@@ -200,15 +213,28 @@ function read(text: string, toks: readonly Tok[]): Fail | undefined {
         message: spaced ? `${PRODUCT} A function takes ( right after its name: sin(x).` : PRODUCT,
         at,
       };
+    } else if (t === "!") {
+      // a factorial ends the number before it
+    } else if (t === "<" || t === ">" || t === "==") {
+      if (compared[compared.length - 1] === open.length)
+        return { message: "Compare two numbers at a time.", at };
+      compared.push(open.length);
+      operand = true;
     } else if (t === ")") {
+      ended();
       if (open.pop() === undefined) return { message: "This ) has no ( before it.", at };
     } else if (t === ",") {
       if (open[open.length - 1]?.call !== true)
         return { message: "Use , only between the arguments of a function: atan2(1, 2).", at };
+      ended();
       operand = true;
     } else if (t === "=") {
       if (equals || open.length > 0)
-        return { message: "Write = only once, and outside all brackets.", at };
+        return {
+          message: `Write = only once, and outside all brackets.${equals ? "" : " Two numbers are compared with ==."}`,
+          at,
+        };
+      ended();
       equals = true;
       operand = true;
     } else if (t === "|") {

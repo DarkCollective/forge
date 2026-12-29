@@ -41,6 +41,7 @@
  * built (`E_LIMIT_VALUE`, what `layout cells`), so a deep tree of fractions cannot make a huge picture.
  */
 import { ForgeError } from "@forge/lang";
+import { comparisonText } from "./print.js";
 import type { NumOps } from "./canon.js";
 import { MAX_LAYOUT_WIDTH, MIN_LAYOUT_WIDTH } from "./types.js";
 import type { SymNode } from "./types.js";
@@ -239,6 +240,10 @@ export function layoutLines(
   };
   const isRatText = (t: string): boolean => RAT.test(t);
 
+  /** Whether the node is drawn as `a < b`. */
+  const isComparison = (n: SymNode): boolean =>
+    n.t === "fn" && n.args.length === 2 && comparisonText(n.name) !== undefined;
+
   /** Whether a node needs parentheses as the base of a power. */
   const needsBaseParen = (n: SymNode): boolean => {
     switch (n.t) {
@@ -247,6 +252,8 @@ export function layoutLines(
       case "pow":
       case "eq":
         return true;
+      case "fn":
+        return isComparison(n);
       case "val":
         return (
           isNeg(n.v) || (n.v.tag === "ext" && n.v.kind === "rat") || ops.text(n.v).startsWith("-")
@@ -257,7 +264,8 @@ export function layoutLines(
   };
 
   /** Whether the node, as a factor beside others, needs parentheses. */
-  const needsFactorParen = (n: SymNode): boolean => n.t === "add" || n.t === "eq";
+  const needsFactorParen = (n: SymNode): boolean =>
+    n.t === "add" || n.t === "eq" || isComparison(n);
 
   /** The exponent magnitude text of a power drawn with `flip`, else the text of the exponent value. */
   const expValue = (n: SymNode & { t: "pow" }, flip: boolean): { node: SymNode; text?: string } => {
@@ -360,12 +368,14 @@ export function layoutLines(
             }
             case "add": {
               const parts: (string | null)[] = [null];
-              const list: Item[] = [{ n: n.args[0] as SymNode }];
+              const item = (a: SymNode): Item =>
+                isComparison(a) ? { n: a, paren: true } : { n: a };
+              const list: Item[] = [item(n.args[0] as SymNode)];
               for (let i = 1; i < n.args.length; i++) {
                 const a = n.args[i] as SymNode;
                 const neg = negTerm(a);
                 parts.push(neg ? " - " : " + ", null);
-                list.push(neg ? { n: a, abs: true } : { n: a });
+                list.push(neg ? { n: a, abs: true } : item(a));
               }
               stack.push({ k: "seq", parts });
               pushItems(list);
@@ -386,6 +396,12 @@ export function layoutLines(
               } else if (n.name === "abs" && n.args.length === 1) {
                 stack.push({ k: "abs" });
                 pushItems([{ n: n.args[0] as SymNode }]);
+              } else if (isComparison(n)) {
+                stack.push({
+                  k: "seq",
+                  parts: [null, ` ${comparisonText(n.name) as string} `, null],
+                });
+                pushItems(n.args.map((a) => (isComparison(a) ? { n: a, paren: true } : { n: a })));
               } else {
                 stack.push({ k: "call", name: n.name, argc: n.args.length });
                 pushItems(n.args.map((a) => ({ n: a })));
