@@ -18,8 +18,8 @@
  * The page side of the pack contract (PACKS.md section 4.5), the one definition: what a pack's page entry default-exports,
  * with the viewer contract (UI-TOOLKIT.md section 1.2), the parameter helper (section 3.2), the grid editor's format
  * (section 3.7), the text views and importers and the help pages. Both the app and the packs import these types from
- * here. The few DOM helpers that the viewers share are in `dom.ts`, and the helpers' call of the Worker in `check.ts`. No import but types, and nothing from `@forge/worker`
- * or the app: this module is in the page chunk.
+ * here. The few DOM helpers that the viewers share are in `dom.ts`, and the helpers' call of the Worker in `check.ts`.
+ * No import but types, and nothing from `@forge/worker` or the app: this module is in the page chunk.
  */
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
