@@ -112,6 +112,7 @@
     ["asinh", "asinh(0)", "0"],
     ["acosh", "acosh(1)", "0"],
     ["atanh", "atanh(0)", "0"],
+    ["log2", "log2(x)", "ln(2)^-1*ln(x)"],
     ["log10", "log10(x)", "ln(10)^-1*ln(x)"]
   ]
 }

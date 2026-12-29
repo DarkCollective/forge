@@ -14,6 +14,12 @@
 \   calc:rect        ( r:str theta:ext{cplx} -- str )   the complex number of modulus r and argument theta (per math.angle)
 \   calc:det         ( m:str -- str )                  the determinant of a square matrix
 \   calc:inverse     ( m:str -- str )                  the inverse of a square matrix
+\   calc:round       ( x:str places:int by:choice direction:choice -- str )  a number rounded
+\   calc:number-part ( x:str part:choice -- str )     the whole or fractional part, the sign, the first digits or the power of ten
+\   calc:remainder   ( x:str divisor:str -- str )     what is left after a division
+\   calc:root        ( x:str order:int -- str )       a real root
+\   calc:percent     ( x:str percent:str what:choice -- str )     a percentage of a number, added to it or taken off it
+\   calc:percent-share ( total:str part:str places:int -- str )   what percentage of the total a part is
 \   calc:transpose   ( m:str -- str )                  the transpose
 \   calc:trace       ( m:str -- str )                  the sum of the diagonal
 \   calc:multiply    ( a:str b:ext{matrix} -- str )    the product of two matrices (or a vector and a matrix)
@@ -61,6 +67,148 @@ META: approximate
   use-when "You have an exact result such as 1/3 or a matrix of fractions and want decimal numbers to read or to feed to a numeric step." ;
   expects "A fraction, a complex number (1/2+3i) or a matrix" ;
   see-also fraction ;
+;
+
+\ ---- everyday numbers ----
+
+\ A real number from text, exactly: a whole number, a decimal or a fraction n/d of two of them.
+: _real ( t:str -- any )
+  t util:trim-space :> u
+  u len 10000 > [ "a number may have at most 10000 characters" fail-range ] when
+  u "/" split [ util:decimal-ratio ] map :> parts
+  parts len 2 > parts [ len 0 = ] any? or [ u util:not-a-number ] when
+  parts [ :> r r 0 nth r 1 nth rat:make ] map :> xs
+  xs len 1 = [ xs 0 nth ] [
+    xs 1 nth 0 = [ u util:not-a-number ] when
+    xs 0 nth xs 1 nth rat:ratio
+  ] if rat:norm ;
+
+\ n / 10^p as a decimal with p digits after the point.
+: _pointed ( n:int p:int -- str )
+  n abs p 1 + zero-pad :> ds
+  ds len p - :> cut
+  ds 0 cut slice p 0 > [ "." cat ds cut ds len slice cat ] when
+  n 0 < [ "-" swap cat ] when ;
+
+\ A number as a decimal where it has a last digit, else as a fraction.
+: _written ( x:any -- str )
+  x rat:den 2 int>str-radix len :> p
+  10 p pow :> unit
+  unit x rat:den mod 0 <> [ x math:show exit ] when
+  x unit * rat:num p _pointed [ 48 = ] trim-end [ 46 = ] trim-end ;
+
+\ x as a whole number, a half going to the even one.
+: _half-even ( x:any -- int )
+  x floor :> low
+  x low - 1 2 rat:make - :> past
+  { [ past 0 < ] [ low ] [ past 0 > ] [ low 1 + ] [ low 2 mod low + ] } cond ;
+
+\ x as a whole number, in a direction.
+: _whole ( x:any direction:str -- int )
+  direction {
+    "down" [ x floor ]
+    "up" [ x ceil ]
+    "to-zero" [ x math:trunc ]
+    "half-even" [ x _half-even ]
+    [ x round ]
+  } case ;
+
+: round ( x:str places:int[-1000..1000]=2 by:choice{places|digits}=places direction:choice{nearest|half-even|down|up|to-zero}=nearest -- str )
+  "Round a number, exactly: 2.675 to 2 places gives 2.68, which arithmetic in binary gets wrong. The input is a whole number, a decimal or a fraction. by set to places counts the digits after the point, all of them written (2.5 gives 2.50), and negative places round to tens, hundreds and so on; digits counts significant digits (1234.5 to 3 gives 1230) and needs at least 1. direction is nearest (a half goes away from zero), half-even (a half goes to the even digit, as banks and IEEE 754 do), down, up or to-zero, which cuts the digits off." doc
+  "Math" category
+  x _real :> r
+  by "digits" = places 1 < and [ "at least 1 significant digit is needed" fail-range ] when
+  by "digits" = [ places 1 - r math:exponent - ] [ places ] if :> p
+  10 p abs pow :> unit
+  p 0 < [ r unit rat:ratio direction _whole unit * ] [ r unit * direction _whole unit rat:ratio ] if :> v
+  \ 9.99 to 2 digits is 10: a carry to a new digit leaves one place fewer
+  by "digits" = v math:exponent r math:exponent > and [ p 1 - ] [ p ] if :> shown
+  shown 0 < [ v math:show ] [ v 10 shown pow * rat:num shown _pointed ] if ;
+
+META: round
+  use-when "You want a number with a set number of decimal places or significant digits, such as an amount to 2 places, rounded the way it is done on paper." ;
+  param places "How many digits: after the point, or significant ones. Negative places round to tens, hundreds and so on." ;
+  param by "places counts the digits after the point; digits counts significant digits from the first." ;
+  param direction "nearest sends a half away from zero; half-even sends it to the even digit; down, up and to-zero always go one way." ;
+  expects "A number such as 2.675, 1234 or 22/7" ;
+  see-also number-part approximate ;
+;
+
+\ The digits of a number with one before the point.
+: _leading ( r:any -- any )
+  r math:exponent :> e
+  e 0 < [ r 10 e neg pow * ] [ r 10 e pow rat:ratio ] if ;
+
+: number-part ( x:str part:choice{whole|fraction|sign|leading|exponent}=whole -- str )
+  "One part of a number: whole is what stands before the point (-3.7 gives -3), fraction what stands after it (-0.7; the two add up to the number), sign is -1, 0 or 1, and leading and exponent take the number apart as in scientific notation (1234 is 1.234 times 10 to the power 3, so 1.234 and 3). Exact for whole numbers, decimals and fractions." doc
+  "Math" category
+  x _real :> r
+  part {
+    "whole" [ r math:trunc int>str ]
+    "fraction" [ r math:frac _written ]
+    "sign" [ r math:sign int>str ]
+    "leading" [ r _leading _written ]
+    [ r math:exponent int>str ]
+  } case ;
+
+META: number-part
+  use-when "You want the whole part, the part after the point, the sign or the power of ten of a number." ;
+  param part "whole, fraction, sign, leading (the digits with one before the point) or exponent (the power of ten)." ;
+  expects "A number such as -3.7, 1234 or 22/7" ;
+  see-also round remainder ;
+;
+
+: remainder ( x:str divisor:str="1" -- str )
+  "What is left of a number after taking away the divisor a whole number of times, exactly: 7.5 and 2 give 1.5, and 0.3 and 0.1 give 0. The result has the sign of the divisor (-7 and 3 give 2). Both are whole numbers, decimals or fractions; a divisor of 0 is E_DIV_ZERO." doc
+  "Math" category
+  x _real divisor _real math:remainder _written ;
+
+META: remainder
+  use-when "You want the remainder of a division of decimals or fractions, such as how much of a 7.5 metre length is left after cutting 2 metre pieces." ;
+  param divisor "The number to divide by." ;
+  expects "A number such as 7.5 or 22/7" ;
+  see-also number-part ;
+;
+
+: root ( x:str order:int[1..1000]=3 -- str )
+  "The real root of a number: order 2 is the square root, 3 the cube root, and so on. -8 with order 3 gives -2, where a power of 1/3 would give a complex number. It is exact where it can be: 27/8 gives 3/2 and 0.001 gives 0.1. Any other root is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. An even root of a negative number is not real, so E_RANGE." doc
+  "Math" category
+  x _real order math:root :> r
+  r type "num" = [ r math:show ] [ r _written ] if ;
+
+META: root
+  use-when "You want the cube root, fourth root or another root of a number, of a negative one too when the order is odd." ;
+  param order "Which root: 2 for the square root, 3 for the cube root, and so on." ;
+  expects "A number such as -8, 0.001 or 27/8" ;
+;
+
+: percent ( x:str percent:str="10" what:choice{of|add|take-off}=of -- str )
+  "A percentage of a number, exactly: 15 percent of 80 is 12. add gives the number with it added, as for a tax or a tip (92), and take-off the number less it, as for a discount (68). The percentage is written with or without its % sign; both are whole numbers, decimals or fractions." doc
+  "Math" category
+  x _real :> r
+  percent util:trim-space :> p
+  r p "%" ends-with? [ p 0 p len 1 - slice ] [ p ] if _real 100 rat:ratio * :> part
+  what { "of" [ part ] "add" [ r part + ] [ r part - ] } case _written ;
+
+META: percent
+  use-when "You want a percentage of an amount, or the amount with a tax added or a discount taken off." ;
+  param percent "The percentage, such as 15 or 7.5%." ;
+  param what "of gives the percentage alone, add the number with it added, take-off the number less it." ;
+  expects "A number such as 80 or 19.99" ;
+  see-also percent-share ;
+;
+
+: percent-share ( total:str part:str places:int[0..100]=2 -- str )
+  "What percentage of the total another number is: 20 is 25% of 80. It is rounded to at most the given number of decimal places, a half away from zero, with no zeros at the end: 1 of 3 is 33.33%. A total of 0 is E_DIV_ZERO." doc
+  "Math" category
+  part _real 100 * total _real rat:ratio places math:round-to _written "%" cat ;
+
+META: percent-share
+  use-when "You want to know what percentage of a total a part of it is, such as how much of a budget has been spent." ;
+  param part "The number whose share of the total you want." ;
+  param places "The most digits after the point." ;
+  expects "The total, such as 80 or 19.99" ;
+  see-also percent ;
 ;
 
 \ ---- complex numbers ----

@@ -67,5 +67,5 @@
   "conversions": [{ "from": "matrix", "to": "str", "op": "calc:matrix-text" }],
   "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
   "capabilities": { "effects": [] },
-  "budget": { "total": 65000, "worker": 65000, "page": 4500 }
+  "budget": { "total": 74000, "worker": 70000, "page": 4500 }
 }

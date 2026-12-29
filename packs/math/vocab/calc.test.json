@@ -1403,5 +1403,559 @@
     "expect": {
       "error": "E_TYPE"
     }
+  },
+  {
+    "name": "round 2.675 to 2 places",
+    "ref": "2.675 is exactly half way between 2.67 and 2.68, and a half goes away from zero",
+    "op": "calc:round",
+    "params": {
+      "places": 2
+    },
+    "input": {
+      "value": "2.675",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2.68",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Round an amount to 2 places",
+      "note": "2.675 is half way, so it goes up to 2.68. In binary arithmetic it often comes out as 2.67."
+    }
+  },
+  {
+    "name": "round writes every place",
+    "ref": "2.5 = 2.50",
+    "op": "calc:round",
+    "params": {
+      "places": 2
+    },
+    "input": {
+      "value": "2.5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2.50",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "round a half to even",
+    "ref": "2.5 lies between 2 and 3, and 2 is even",
+    "op": "calc:round",
+    "params": {
+      "places": 0,
+      "direction": "half-even"
+    },
+    "input": {
+      "value": "2.5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "round to 3 significant digits",
+    "ref": "1234.5 = 1.2345e3, so 1.23e3",
+    "op": "calc:round",
+    "params": {
+      "places": 3,
+      "by": "digits"
+    },
+    "input": {
+      "value": "1234.5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1230",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Keep 3 significant digits",
+      "note": "Set by to digits to count from the first digit instead of from the point."
+    }
+  },
+  {
+    "name": "round 9.99 to 2 digits carries",
+    "ref": "9.99 is nearer to 10 than to 9.9",
+    "op": "calc:round",
+    "params": {
+      "places": 2,
+      "by": "digits"
+    },
+    "input": {
+      "value": "9.99",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "10",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "round 22/7 down to 4 places",
+    "ref": "22/7 = 3.142857...",
+    "op": "calc:round",
+    "params": {
+      "places": 4,
+      "direction": "down"
+    },
+    "input": {
+      "value": "22/7",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "3.1428",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "round to hundreds",
+    "ref": "1250 is half way between 1200 and 1300",
+    "op": "calc:round",
+    "params": {
+      "places": -2
+    },
+    "input": {
+      "value": "1250",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1300",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "round a negative number to zero",
+    "ref": "-1.29 cut after one place",
+    "op": "calc:round",
+    "params": {
+      "places": 1,
+      "direction": "to-zero"
+    },
+    "input": {
+      "value": "-1.29",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-1.2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "round to no significant digits is refused",
+    "ref": "at least one digit is needed",
+    "op": "calc:round",
+    "params": {
+      "places": 0,
+      "by": "digits"
+    },
+    "input": {
+      "value": "5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "round text is refused",
+    "ref": "abc is not a number",
+    "op": "calc:round",
+    "params": {},
+    "input": {
+      "value": "abc",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "number-part whole",
+    "ref": "-3.7 = -3 - 0.7",
+    "op": "calc:number-part",
+    "params": {
+      "part": "whole"
+    },
+    "input": {
+      "value": "-3.7",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-3",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "The whole part of a number",
+      "note": "The digits before the point, with the sign."
+    }
+  },
+  {
+    "name": "number-part fraction",
+    "ref": "-3.7 = -3 - 0.7",
+    "op": "calc:number-part",
+    "params": {
+      "part": "fraction"
+    },
+    "input": {
+      "value": "-3.7",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-0.7",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "number-part sign",
+    "ref": "-3.7 < 0",
+    "op": "calc:number-part",
+    "params": {
+      "part": "sign"
+    },
+    "input": {
+      "value": "-3.7",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "number-part leading",
+    "ref": "0.05 = 5e-2",
+    "op": "calc:number-part",
+    "params": {
+      "part": "leading"
+    },
+    "input": {
+      "value": "0.05",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "5",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "number-part exponent",
+    "ref": "0.05 = 5e-2",
+    "op": "calc:number-part",
+    "params": {
+      "part": "exponent"
+    },
+    "input": {
+      "value": "0.05",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "number-part fraction of 22/7",
+    "ref": "22/7 = 3 + 1/7, which has no last decimal",
+    "op": "calc:number-part",
+    "params": {
+      "part": "fraction"
+    },
+    "input": {
+      "value": "22/7",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1/7",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "remainder of 7.5 by 2",
+    "ref": "7.5 = 3 * 2 + 1.5",
+    "op": "calc:remainder",
+    "params": {
+      "divisor": "2"
+    },
+    "input": {
+      "value": "7.5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.5",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "What is left over",
+      "note": "Three 2 metre pieces from 7.5 metres leave 1.5 metres."
+    }
+  },
+  {
+    "name": "remainder of 0.3 by 0.1",
+    "ref": "0.3 = 3 * 0.1",
+    "op": "calc:remainder",
+    "params": {
+      "divisor": "0.1"
+    },
+    "input": {
+      "value": "0.3",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "remainder takes the sign of the divisor",
+    "ref": "-7 = -3 * 3 + 2",
+    "op": "calc:remainder",
+    "params": {
+      "divisor": "3"
+    },
+    "input": {
+      "value": "-7",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "remainder by 0",
+    "ref": "no division by 0",
+    "op": "calc:remainder",
+    "params": {
+      "divisor": "0"
+    },
+    "input": {
+      "value": "5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_DIV_ZERO"
+    }
+  },
+  {
+    "name": "cube root of -8",
+    "ref": "(-2)^3 = -8",
+    "op": "calc:root",
+    "params": {
+      "order": 3
+    },
+    "input": {
+      "value": "-8",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-2",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "The cube root of a negative number",
+      "note": "An odd root of a negative number is a real number."
+    }
+  },
+  {
+    "name": "cube root of 0.001",
+    "ref": "0.1^3 = 0.001",
+    "op": "calc:root",
+    "params": {
+      "order": 3
+    },
+    "input": {
+      "value": "0.001",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.1",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "cube root of 27/8",
+    "ref": "(3/2)^3 = 27/8",
+    "op": "calc:root",
+    "params": {
+      "order": 3
+    },
+    "input": {
+      "value": "27/8",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.5",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "even root of a negative number",
+    "ref": "x^4 is never negative",
+    "op": "calc:root",
+    "params": {
+      "order": 4
+    },
+    "input": {
+      "value": "-16",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "an irrational root in exact mode",
+    "ref": "2 is not the cube of a fraction",
+    "op": "calc:root",
+    "params": {
+      "order": 3
+    },
+    "input": {
+      "value": "2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "15 percent of 80",
+    "ref": "80 * 15/100 = 12",
+    "op": "calc:percent",
+    "params": {
+      "percent": "15"
+    },
+    "input": {
+      "value": "80",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "12",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A percentage of an amount",
+      "note": "15% of 80 is 12. Set what to add for a tip or a tax, or to take-off for a discount."
+    }
+  },
+  {
+    "name": "7.5% added to 19.99",
+    "ref": "19.99 * 1.075 = 21.48925",
+    "op": "calc:percent",
+    "params": {
+      "percent": "7.5%",
+      "what": "add"
+    },
+    "input": {
+      "value": "19.99",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "21.48925",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "15 percent taken off 80",
+    "ref": "80 * 85/100 = 68",
+    "op": "calc:percent",
+    "params": {
+      "percent": "15",
+      "what": "take-off"
+    },
+    "input": {
+      "value": "80",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "68",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "20 as a share of 80",
+    "ref": "20/80 = 25/100",
+    "op": "calc:percent-share",
+    "params": {
+      "part": "20"
+    },
+    "input": {
+      "value": "80",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "25%",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "What percentage one number is of another",
+      "note": "20 is 25% of 80."
+    }
+  },
+  {
+    "name": "1 as a share of 3",
+    "ref": "1/3 = 33.333...%",
+    "op": "calc:percent-share",
+    "params": {
+      "part": "1"
+    },
+    "input": {
+      "value": "3",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "33.33%",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a share of 0",
+    "ref": "no division by 0",
+    "op": "calc:percent-share",
+    "params": {
+      "part": "1"
+    },
+    "input": {
+      "value": "0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_DIV_ZERO"
+    }
+  },
+  {
+    "name": "number-part of text is refused",
+    "ref": "it is not a number",
+    "op": "calc:number-part",
+    "params": {
+      "part": "sign"
+    },
+    "input": {
+      "value": "abc",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "percent of text is refused",
+    "ref": "it is not a number",
+    "op": "calc:percent",
+    "params": {
+      "percent": "ten"
+    },
+    "input": {
+      "value": "80",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
   }
 ]

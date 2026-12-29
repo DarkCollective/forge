@@ -52,6 +52,7 @@ import {
   mkVal,
   mkVar,
 } from "./canon.js";
+import { COMPARISONS } from "./valuefns.js";
 import type { Env } from "./canon.js";
 import { CONST_NAMES, MAX_BINDINGS, MAX_DEPTH, MAX_TEXT } from "./types.js";
 import type { SymNode } from "./types.js";
@@ -75,6 +76,8 @@ const T = {
   Caret: "^",
   Eq: "=",
   Bar: "|",
+  Bang: "!",
+  Cmp: "compare",
 } as const;
 type TokType = (typeof T)[keyof typeof T];
 
@@ -200,7 +203,28 @@ function tokenize(text: string, env: Env): Tok[] {
         t = T.Caret;
         break;
       case 61:
-        t = T.Eq;
+      case 60 /* < */:
+      case 62 /* > */: {
+        const two = text.slice(i, i + 2);
+        const op = Object.hasOwn(COMPARISONS, two) ? two : (text[i] as string);
+        if (op === "=") {
+          t = T.Eq;
+          break;
+        }
+        toks.push({ t: T.Cmp, start, end: i + op.length, s: COMPARISONS[op] as string });
+        i += op.length;
+        env.meter.add(1);
+        continue;
+      }
+      case 33 /* ! */:
+        if (text.charCodeAt(i + 1) === 61) {
+          throw coerceError(
+            "!= can be read two ways: write <> for not equal, or a space between ! and = after a factorial",
+            i,
+            { reason: "character" },
+          );
+        }
+        t = T.Bang;
         break;
       case 124:
         t = T.Bar;
@@ -270,11 +294,11 @@ class Open {
 }
 type Item = SymNode | Open;
 
-type OpName = "+" | "-" | "*" | "/" | "^" | "neg";
-const PREC: Record<OpName, number> = { "+": 1, "-": 1, "*": 2, "/": 2, neg: 3, "^": 4 };
+type OpName = "+" | "-" | "*" | "/" | "^" | "neg" | "compare";
+const PREC: Record<OpName, number> = { compare: 0, "+": 1, "-": 1, "*": 2, "/": 2, neg: 3, "^": 4 };
 
 type Frame =
-  | { readonly k: "op"; readonly op: OpName; readonly off: number }
+  | { readonly k: "op"; readonly op: OpName; readonly off: number; readonly name?: string }
   | { readonly k: "paren"; readonly off: number }
   | { readonly k: "call"; readonly name: string; readonly off: number; readonly args: SymNode[] };
 
@@ -294,7 +318,12 @@ function parseRange(
   const close = (v: Item): SymNode =>
     v instanceof Open ? (v.t === "add" ? mkAdd(env, v.items) : mkMul(env, v.items)) : v;
   const pop = (): Item => values.pop() as Item;
-  const apply = (op: OpName): void => {
+  const apply = (op: OpName, name?: string): void => {
+    if (op === "compare") {
+      const right = close(pop());
+      values.push(mkFn(env, name as string, [close(pop()), right]));
+      return;
+    }
     if (op === "neg") {
       values.push(mkNeg(env, close(pop())));
       return;
@@ -329,7 +358,7 @@ function parseRange(
       const top = frames[frames.length - 1];
       if (top === undefined || top.k !== "op" || !pred(top.op)) return;
       frames.pop();
-      apply(top.op);
+      apply(top.op, top.name);
     }
   };
   const reduceAll = (): void => reduceWhile(() => true);
@@ -416,6 +445,21 @@ function parseRange(
         frames.push({ k: "op", op: "^", off: tok.start }); // right associative: nothing is reduced
         expectOperand = true;
         break;
+      case T.Bang:
+        // the factorial of what stands just before it: 2^3! is 2^(3!)
+        values.push(mkFn(env, "factorial", [close(pop())]));
+        break;
+      case T.Cmp: {
+        reduceWhile((o) => o !== "compare");
+        if (frames[frames.length - 1]?.k === "op") {
+          throw coerceError("two comparisons in a row: compare two numbers at a time", tok.start, {
+            reason: "comparison",
+          });
+        }
+        frames.push({ k: "op", op: "compare", off: tok.start, name: tok.s as string });
+        expectOperand = true;
+        break;
+      }
       case T.RP: {
         reduceAll();
         const top = frames.pop();
@@ -438,7 +482,12 @@ function parseRange(
       }
       case T.Eq: {
         if (!allowEq || eqLeft !== undefined || frames.some((f) => f.k !== "op")) {
-          throw coerceError("unexpected =", tok.start, { reason: "equals" });
+          const inside = allowEq && eqLeft === undefined;
+          throw coerceError(
+            inside ? "unexpected =: write == to compare two numbers" : "unexpected =",
+            tok.start,
+            { reason: "equals" },
+          );
         }
         reduceAll();
         eqLeft = close(pop());

@@ -83,7 +83,7 @@ describe("the rule files", () => {
     expect(BASE_TEXT).toBe(`${source("functions")}\n${source("simplify")}`);
     expect(baseLibrary().sections.map((s) => [s.name, s.entries.length])).toEqual([
       ["expand", 4],
-      ["fn", 10],
+      ["fn", 11],
       ["simplify", 122],
     ]);
   });
@@ -104,7 +104,7 @@ describe("the rule files", () => {
         n++;
       }
     }
-    expect(n).toBe(10 + 122 + 4);
+    expect(n).toBe(11 + 122 + 4);
   });
 
   test("the entries of the files are the entries of the library, in order", () => {

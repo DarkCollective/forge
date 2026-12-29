@@ -28,7 +28,7 @@
  *    expression (`pi`, `2*e`, `sin(1)`) has `re` and `conj` itself, `im` 0 and `arg` 0 when it is positive; `arg` of a
  *    negative one is the symbol `pi` (in `deg` mode, 180), exactly. An exact complex number is delegated to the `cplx`
  *    kind (so the argument of `3+4i` follows its rules: `E_RANGE` in exact mode, a `num` in approx mode, as for the kind);
- *    an expression that mixes `i` with a constant that has no exact form is `E_RANGE` ("no exact result") in exact mode
+ *    an expression that mixes `i` with a constant that has no exact form, or that is complex without it (`sqrt(-2)`), is `E_RANGE` ("no exact result") in exact mode
  *    and is approximated first in approx mode.
  *  - A function (a lambda) is returned unchanged by `>num`; the other verbs refuse it.
  */
@@ -81,6 +81,18 @@ function unknownsError(word: string): ForgeError {
     message: `${word}: the expression has an unknown, and a variable is not assumed real`,
     detail: { reason: "free variable", word },
   });
+}
+
+/** Whether a constant expression without `i` is complex all the same, as `sqrt(-2)`, `ln(-1)` and `(-2)^(1/3)` are. */
+function isComplexNumber(env: EnvT, svc: EvalServices, n: SymNode): boolean {
+  try {
+    const x = numericOf(env, svc, n);
+    return x.k === "v" && svc.isComplex(x.v);
+  } catch (e) {
+    // a decimal that cannot be written, such as exp(1000)
+    if (e instanceof ForgeError && e.code === "E_RANGE") return false;
+    throw e;
+  }
 }
 
 /** The verb on a value (a result of an exact evaluation): the rules of a plain number, else the kind's own verb. */
@@ -148,7 +160,7 @@ function verb(name: VerbName): ExtVerbs[string] {
       if (r.k === "v") return onValue(name, r.v, ctx);
       const n = r.n;
       if (hasVariable(n)) throw unknownsError(word);
-      if (hasImaginary(n)) {
+      if (hasImaginary(n) || isComplexNumber(env, svc, n)) {
         if (ctx.option("math.mode") !== "approx") throw noExact(word);
         const approx = numericOf(env, svc, n);
         return onValue(name, (approx as { v: Value }).v, ctx);

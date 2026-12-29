@@ -533,7 +533,10 @@ describe("sym:eval: the functions of the base library (MATH.md section 7.2, sect
   test("a library function is expanded through another, within the depth cap", async () => {
     expect(await ev("log10(1)")).toBe("int:0");
     expect(await ev("cot(x)+sec(y)")).toBe("sym:cos(y)^-1+sin(x)^-1*cos(x)");
-    expect(await ev("log10(100)")).toBe("sym:ln(10)^-1*ln(100)");
+    expect(await ev("log10(x)")).toBe("sym:ln(10)^-1*ln(x)");
+    // a power of ten has an exact logarithm; any other number waits for its decimal
+    expect(await ev("log10(100)")).toBe("int:2");
+    expect(await ev("log10(5)")).toBe("sym:log10(5)");
   });
 
   test("a built-in name is never taken from the library, and a wrong arity is an error", async () => {

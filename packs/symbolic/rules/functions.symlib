@@ -29,4 +29,5 @@ fn coth(?u) = cosh(?u)/sinh(?u)                     # coth u = cosh u/sinh u; [D
 fn asinh(?u) = ln(?u + sqrt(?u^2 + 1))              # asinh u = ln(u + sqrt(u^2 + 1)), principal branches; [DLMF 4.37, A&S 4.6]
 fn acosh(?u) = ln(?u + sqrt(?u + 1)*sqrt(?u - 1))   # acosh u = ln(u + sqrt(u + 1) sqrt(u - 1)), principal branches; [DLMF 4.37, A&S 4.6]
 fn atanh(?u) = (ln(1 + ?u) - ln(1 - ?u))/2          # atanh u = (ln(1 + u) - ln(1 - u))/2, principal branches; [DLMF 4.37, A&S 4.6]
+fn log2(?u) = ln(?u)/ln(2)                          # log2 u = ln u / ln 2; [DLMF 4.2, A&S 4.1]
 fn log10(?u) = ln(?u)/ln(10)                        # log10 u = ln u / ln 10; [DLMF 4.2, A&S 4.1]

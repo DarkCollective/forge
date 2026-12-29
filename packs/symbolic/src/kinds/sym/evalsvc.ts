@@ -120,7 +120,7 @@ export function makeServices(ctx: PrimitiveContext, ops: NumOps): EvalServices {
       if (
         e instanceof ForgeError &&
         e.code === "E_RANGE" &&
-        ["sqrt", "ln", "asin", "acos"].includes(name)
+        ["sqrt", "ln", "log10", "log2", "asin", "acos"].includes(name)
       ) {
         return ctx.generic(word, [complexOf(arg.v)]);
       }
@@ -177,7 +177,26 @@ export function makeServices(ctx: PrimitiveContext, ops: NumOps): EvalServices {
       }
       return isFloatQty(base) ? qtyPow(ctx, base, k) : ops.pow(base, k);
     },
-    fpowValue: (a, b) => ctx.generic("fpow", [a, b]),
+    complexPart(name, v) {
+      try {
+        return demote(ctx.verb(name, [exactIn(v)]));
+      } catch (e) {
+        if (noExact(e)) return undefined;
+        throw e;
+      }
+    },
+    fpowValue(a, b) {
+      if (a.tag === "num" && a.v < 0 && b.tag === "num" && !Number.isInteger(b.v)) {
+        if (ctx.option("math.complex") !== false) return ctx.generic("fpow", [complexOf(a.v), b]);
+        throw new ForgeError({
+          code: "E_RANGE",
+          message:
+            'a fractional power of a negative number is not real: use root(x, 3) for the real cube root, or turn on the option "Complex results" (math.complex)',
+          detail: { reason: "domain", word: "fpow" },
+        });
+      }
+      return ctx.generic("fpow", [a, b]);
+    },
     applyFn(name, arg, numeric, radians) {
       const word = name as Parameters<PrimitiveContext["generic"]>[0];
       // an `int` in the numeric pass (`x^0`) reaches a core word too

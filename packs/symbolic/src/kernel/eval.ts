@@ -83,6 +83,7 @@ import {
   bigOpCost,
 } from "./types.js";
 import type { LambdaNode, SymNode } from "./types.js";
+import { COMPARISON_TEXT, VALUE_FNS, applyValueFn, isValueFn } from "./valuefns.js";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Services
@@ -112,7 +113,12 @@ export interface EvalServices {
   positiveZeros(v: Value): Value;
   /** `base ^ k` of a value for a non-zero integer `k`, or `undefined` when it does not fold. */
   powValue(base: Value, k: bigint): Value | undefined;
-  /** The float power `a ^ b` of two values (core's `fpow`). */
+  /** The real part, the imaginary part, the conjugate or the argument of a number, or `undefined` for "no exact result". */
+  complexPart(name: "re" | "im" | "conj" | "arg", v: Value): Value | undefined;
+  /**
+   * The float power `a ^ b` of two values. A fractional power of a negative number is its principal complex value, as
+   * the square root of one is, unless `math.complex` is off (`E_RANGE`).
+   */
   fpowValue(a: Value, b: Value): Value;
   /**
    * The function `name` of a number value: an exact result, or `undefined` for "no exact result" (exact pass); a `num`
@@ -131,7 +137,7 @@ export const EVAL_FNS: ReadonlySet<string> = new Set<string>([...BUILTIN_FNS, "a
 
 /** True for a name a lambda or an environment function cannot take (MATH.md section 6.3). */
 export function isReservedFn(name: string): boolean {
-  return RESERVED_NAMES.has(name) || name === "atan2";
+  return RESERVED_NAMES.has(name) || name === "atan2" || Object.hasOwn(COMPARISON_TEXT, name);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -283,9 +289,11 @@ class Evaluator {
         case "add":
         case "mul":
         case "pow":
-        case "fn":
         case "eq":
           return n.args;
+        case "fn":
+          // only the condition of an `if`: the branch that is not taken must not be evaluated (`if(x>0,ln(x),0)`)
+          return this.isIf(n) ? n.args.slice(0, 1) : n.args;
         default:
           return [];
       }
@@ -408,12 +416,55 @@ class Evaluator {
       case "pow":
         return this.power(kids[0] as R, kids[1] as R);
       case "fn":
+        if (this.isIf(n)) return this.choose(n, kids[0] as R, locals, depth);
         return this.call(n, kids, depth);
       case "eq":
         return tree(mkEq(env, toNode(env, kids[0] as R), toNode(env, kids[1] as R)));
       case "lambda":
         return tree(n);
     }
+  }
+
+  /** Whether the node is the conditional `if(condition, a, b)`, and not a function the environment calls `if`. */
+  private isIf(n: SymNode & { t: "fn" }): boolean {
+    return n.name === "if" && n.args.length === 3 && !this.scope.fns.has("if");
+  }
+
+  /** `if(condition, a, b)`: `a` where the condition is a number other than 0, `b` where it is 0, else the node. */
+  private choose(
+    n: SymNode & { t: "fn" },
+    condition: R,
+    locals: ReadonlyMap<string, R> | undefined,
+    depth: number,
+  ): R {
+    const { env, svc } = this;
+    if (depth >= MAX_EXPAND_DEPTH) {
+      throw new ForgeError({
+        code: "E_LIMIT_STEPS",
+        message: `if is nested more than ${MAX_EXPAND_DEPTH} deep`,
+        detail: { where: WHERE, limit: MAX_EXPAND_DEPTH, what: "expansion depth", name: "if" },
+      });
+    }
+    const [, yes, no] = n.args as readonly [SymNode, SymNode, SymNode];
+    if (condition.k === "v") {
+      const zero =
+        svc.ops.intValue(condition.v) === 0n || (condition.v.tag === "num" && condition.v.v === 0);
+      return this.run(zero ? no : yes, locals, depth + 1);
+    }
+    // not decided yet: both branches are kept, and one that has no value here may be the one that is not taken
+    const branch = (kid: SymNode): SymNode => {
+      try {
+        return toNode(env, this.run(kid, locals, depth + 1));
+      } catch (e) {
+        if (!(e instanceof ForgeError) || !["E_RANGE", "E_DIV_ZERO"].includes(e.code)) throw e;
+        const bound = new Map<string, SymNode>();
+        for (const [name, r] of [...this.scope.vars, ...(locals ?? [])]) {
+          bound.set(name, toNode(env, r));
+        }
+        return substitute(env, kid, bound);
+      }
+    };
+    return tree(mkFn(env, "if", [toNode(env, condition), branch(yes), branch(no)]));
   }
 
   /** A sum or a product: the values are folded into one value first, then the trees are built around it. */
@@ -457,7 +508,26 @@ class Evaluator {
   private call(node: SymNode & { t: "fn" }, kids: readonly R[], depth: number): R {
     const { env } = this;
     const name = node.name;
-    const lambda = this.scope.fns.get(name) ?? this.scope.baseFn?.(name);
+    let keep = false;
+    if (isValueFn(name) && !this.scope.fns.has(name)) {
+      const [min, max] = VALUE_FNS[name] as readonly [number, number];
+      if (kids.length < min || kids.length > max) {
+        const takes = max === Infinity ? `at least ${min}` : min === max ? min : `${min} or ${max}`;
+        throw coerceError(
+          `${name} takes ${takes} argument${max === 1 || takes === "at least 1" ? "" : "s"}, got ${kids.length}`,
+          0,
+          { reason: "arity", name },
+        );
+      }
+      if (kids.every((k) => k.k === "v")) {
+        const values = kids.map((k) => (k as R & { k: "v" }).v);
+        const r = applyValueFn(this.svc, (c) => env.meter.add(c), name, values, this.numeric);
+        if (r !== undefined) return val(r);
+        // log10(5) stays for the numeric pass, whose decimal is nearer than that of ln(5)/ln(10)
+        keep = isReal(this.svc, values[0] as Value);
+      }
+    }
+    const lambda = this.scope.fns.get(name) ?? (keep ? undefined : this.scope.baseFn?.(name));
     if (lambda !== undefined && !isReservedFn(name)) {
       if (lambda.params.length !== kids.length) {
         throw coerceError(
@@ -533,6 +603,10 @@ class Evaluator {
     return undefined;
   }
 }
+
+/** Whether a value is a real number (a quantity is not one here). */
+const isReal = (svc: EvalServices, v: Value): boolean =>
+  v.tag === "num" || svc.fraction(v) !== undefined;
 
 /** `c` when the tree is `c*pi` for an exact fraction `c` (or `pi` alone), else `undefined`. */
 function piMultiple(

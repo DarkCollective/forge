@@ -25,7 +25,7 @@
 import { describe, expect, test } from "vitest";
 import { baseLibrary, constantsLibrary } from "../src/prims/unitlib.js";
 
-const BASE_HASH = "1d94a8703922859f27c896605f662394ea1fa23d26e5c401a7b44022b390b8d5";
+const BASE_HASH = "7b337f28794f0c7b568ede8471604bb589b5ed50460025ac28493cfefbf7c5cf";
 const CONSTANTS_HASH = "b94d32e6df4fbbb1b95606031c8e0db8cbf162ad2bccf3fa4d370cd07af05c79";
 
 describe("the unit libraries", () => {
