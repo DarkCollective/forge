@@ -41,6 +41,7 @@ import {
   windowRange,
 } from "./table-model.js";
 import type { GridPos, TableViewData } from "./table-model.js";
+import { el, lazySheet } from "@forge/packs/page";
 import "../shell/forge-menu.js";
 import type { MenuItem } from "../shell/forge-menu.js";
 import type { MenuSelectDetail } from "../state/events.js";
@@ -165,30 +166,7 @@ const SHEET_TEXT = `
 }
 `;
 
-let sheet: CSSStyleSheet | null | undefined;
-
-/** The shared sheet, or null where constructable stylesheets are missing: the grid is then unstyled. */
-function sharedSheet(): CSSStyleSheet | null {
-  if (sheet !== undefined) return sheet;
-  try {
-    sheet = new CSSStyleSheet();
-    sheet.replaceSync(SHEET_TEXT);
-  } catch {
-    sheet = null;
-  }
-  return sheet;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className !== undefined) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+const sharedSheet = lazySheet(SHEET_TEXT);
 
 /** The grid of one table output. */
 class TableGrid {

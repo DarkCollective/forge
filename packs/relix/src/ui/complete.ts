@@ -28,31 +28,18 @@
  * It offers nothing inside a string literal or a comment. The completion says what it replaces (`from`, `to`, UTF-16
  * offsets), because the text before the caret is the prefix being typed.
  */
+import type { HelperCompletion, HelperContext } from "@forge/packs/page";
 import { OPERATORS } from "../operators.generated.js";
 import { ENGINE_FUNCTIONS } from "./functions.js";
 
-export interface CompletionInput {
-  readonly name: string;
-  readonly schema?: readonly { readonly name: string; readonly type: string }[];
-}
+/** What completion reads of the page's context. */
+export type CompletionContext = Pick<HelperContext, "op" | "param" | "inputs" | "flFunctions">;
 
-export interface CompletionContext {
-  readonly op: string;
-  readonly param: string;
-  readonly inputs?: readonly CompletionInput[];
-  /** The `fl.*` function names (`fl.base64.decode`), when the page has them (R9a). */
-  readonly flFunctions?: readonly string[];
-}
-
-export interface Completion {
-  readonly label: string;
-  readonly insert: string;
-  readonly detail?: string;
-  /** The UTF-16 offset where the replaced text starts (the prefix typed so far). */
-  readonly from: number;
-  /** The UTF-16 offset where it ends (the caret, or after a closing backtick that is already there). */
-  readonly to: number;
-}
+/**
+ * A completion that says which text it replaces: `from` is where the prefix typed so far starts, `to` is the caret, or
+ * after a closing backtick that is already there.
+ */
+export type Completion = HelperCompletion & { readonly from: number; readonly to: number };
 
 /** The most items one list holds. */
 export const MAX_COMPLETIONS = 100;

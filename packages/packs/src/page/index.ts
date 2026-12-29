@@ -15,12 +15,20 @@
  */
 
 /*
- * The page-side contracts a pack's page entry meets (PACKS.md section 4.5), written out here as types. A pack never
- * imports the app (`apps/web`), so these are the shapes of the viewer contract (UI-TOOLKIT.md section 1.2) and of the
- * parameter helper (UI-TOOLKIT.md section 3.2) as the relix pack needs them. They are structural: the app's `Viewer` and
- * helper types accept them as they are. PACKS.md names `ViewerFactory` and `ParamHelperFactory` without defining them; the
- * demo reads them as functions that make the viewer or helper on first use.
+ * The page side of the pack contract (PACKS.md section 4.5), the one definition: what a pack's page entry default-exports,
+ * with the viewer contract (UI-TOOLKIT.md section 1.2), the parameter helper (section 3.2), the grid editor's format
+ * (section 3.7), the text views and importers and the help pages. Both the app and the packs import these types from
+ * here. The few DOM helpers that the viewers share are in `dom.ts`. No import but types, and nothing from `@forge/worker`
+ * or the app: this module is in the page chunk.
  */
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
+import type { ExtCheckAnswer, ExtCheckRequest } from "@forge/ops";
+
+export type { ExtCheckAnswer, ExtCheckRequest };
+
+/** The page API a pack must have been built for (`PACK_API` of `@forge/packs`). */
+export const PAGE_PACK_API = 1;
 
 /** An `ext` output as the page receives it (`OutputValue` of `@forge/worker`, the `ext` variant). */
 export interface ExtOutput {
@@ -33,81 +41,94 @@ export interface ExtOutput {
   readonly view?: unknown;
 }
 
+/** Where a value is shown (UI-TOOLKIT.md section 1.1). */
+export type ViewerPlace = "output" | "partial" | "paused" | "register";
+
 export interface ViewerContext {
-  readonly place: "output" | "partial" | "paused" | "register";
+  readonly place: ViewerPlace;
+  /** `ui.compact`. */
   readonly compact: boolean;
-  /** Aborted when the node is removed. */
+  /** Aborted when the node is removed: revoke object URLs, stop timers. */
   readonly signal: AbortSignal;
 }
 
-/** An op that makes a kind out of data the kind does not take, offered in the hint of a red row. */
+/** An op that turns the kind into bytes; it is offered by the "Convert to bytes" menu (section 1.5). */
+export interface BytesOp {
+  readonly op: string;
+  readonly label: string;
+}
+
+/** What `download` returns: a file made from the value. */
+export interface ViewerFile {
+  readonly filename: string;
+  readonly mime: string;
+  readonly bytes: Uint8Array;
+}
+
+/** An op that makes a kind out of data the kind does not take, offered in the hint of a red row (section 2.2). */
 export interface KindRepair {
+  /** The type of the data the repair starts from: a tag (`bytes`) or `ext{kind}`. */
   readonly from: string;
   readonly op: string;
   readonly label: string;
 }
 
 export interface Viewer {
+  /** The extension kind this viewer draws. */
   readonly kind: string;
+  /** What people call it: "table", "relation", "rational number". */
   readonly noun: string;
-  /** May throw: the host shows the text form. Builds its nodes by script only. */
+  /** May throw: the host shows the text form. Must return an element, built by script. */
   render(output: ExtOutput, ctx: ViewerContext): HTMLElement;
+  /** The shape in a few words ("4 columns, 12,408 rows"), for the "Data here" line and the badge. */
   summary?(output: ExtOutput): string | null;
+  /** Default: `output.text`. */
   copyText?(output: ExtOutput): string;
+  /** Default: `output.text` as UTF-8 in `forge-output.txt`. */
+  download?(output: ExtOutput): ViewerFile | null;
+  /** Ops that turn this kind into bytes (the "Convert to bytes" menu). */
+  readonly bytesOps?: readonly BytesOp[];
+  /** Ops that make this kind from other data (the hint of a red row). */
   readonly repairs?: readonly KindRepair[];
 }
 
+/** Makes the viewer of a kind, on first use. */
 export type ViewerFactory = () => Viewer;
 
-/** One column of the data entering a step. */
+/** One column of the data entering a step (`StepReport.out.schema`, RECIPES-1.2.md section 7.5). */
 export interface HelperColumn {
   readonly name: string;
   readonly type: string;
 }
 
-/** One input of the step that holds the parameter. */
+/** One input of the step that holds the parameter (UI-TOOLKIT.md section 3.2). */
 export interface HelperInput {
   readonly name: string;
+  /** Absent when the schema is not known (no bake yet, or the step failed). */
   readonly schema?: readonly HelperColumn[];
   readonly truncated?: boolean;
 }
 
-/** An answer of the bake Worker's `ext.check` (`ExtCheckAnswer` of `@forge/ops`). */
-export type ExtCheckAnswer =
-  | { readonly status: "ok" }
-  | {
-      readonly status: "invalid";
-      readonly message: string;
-      readonly line?: number;
-      readonly column?: number;
-    }
-  | { readonly status: "unavailable"; readonly reason: string };
-
-/** The request of `ext.check` (`ExtCheckRequest` of `@forge/ops`). */
-export interface ExtCheckRequest {
-  readonly kind: string;
-  readonly text: string;
+export interface HelperContext {
   readonly op: string;
   readonly param: string;
-  readonly inputs?: readonly { readonly name: string; readonly schema?: readonly HelperColumn[] }[];
-}
-
-export interface CheckContext {
-  readonly op: string;
-  readonly param: string;
-  /** The schemas of the data entering the step, from the last bake. */
+  /** The schemas of the data entering the step. Absent when the page has none to give. */
   readonly inputs?: readonly HelperInput[];
-  /** Asks the bake Worker (`ext.check`). Absent when the page has no worker to ask. */
+  /**
+   * Asks the bake Worker (`ext.check`, UI-TOOLKIT.md section 3.5). Absent when there is no worker to ask. It never rejects:
+   * an answer that cannot be had is `unavailable`. It does not run while a bake does.
+   */
   readonly extCheck?: (request: ExtCheckRequest, signal: AbortSignal) => Promise<ExtCheckAnswer>;
-  /** The `fl.*` function names, when the page has them (R9a). */
+  /** The `fl.*` function names a completion may offer, when the page has them (R9a). */
   readonly flFunctions?: readonly string[];
 }
 
-/** A completion offered at the caret; `from` and `to` are the UTF-16 offsets of the text it replaces. */
+/** A completion offered at the caret (UI-TOOLKIT.md section 3.2). */
 export interface HelperCompletion {
   readonly label: string;
   readonly insert: string;
   readonly detail?: string;
+  /** The UTF-16 offsets of the text the completion replaces. Absent: the identifier before the caret. */
   readonly from?: number;
   readonly to?: number;
 }
@@ -170,38 +191,48 @@ export interface GridFormat {
   columnTypes?(grid: GridData): readonly string[];
 }
 
-/** The tier-1 helper of an ext parameter. */
+/**
+ * The helper of an ext parameter. `check` is tier 1: synchronous, dependency-free, run on every change. `checkAsync` is
+ * tier 2 (the engine's own parser, reached through the Worker): the page calls it after tier 1 passed and the person
+ * stopped typing, discards the answer of a request that was superseded, and aborts `signal` for it. A rejected promise
+ * means the check could not run, and the page then shows nothing. A failure carries its position (`line`, `column`) in
+ * the same form as tier 1.
+ */
 export interface ParamHelper {
   readonly kind: string;
-  check(text: string, ctx: CheckContext): CheckResult;
-  /** Tier 2, through the bake Worker. A rejected promise means the check could not run. */
-  checkAsync?(text: string, ctx: CheckContext, signal: AbortSignal): Promise<CheckResult>;
-  complete?(text: string, caret: number, ctx: CheckContext): readonly HelperCompletion[];
-  tidy?(text: string, ctx: CheckContext): string;
-  /** The grid form of the text, when the parameter has one. */
-  grid?(ctx: CheckContext): GridFormat | undefined;
+  check(text: string, ctx: HelperContext): CheckResult;
+  checkAsync?(text: string, ctx: HelperContext, signal: AbortSignal): Promise<CheckResult>;
+  complete?(text: string, caret: number, ctx: HelperContext): readonly HelperCompletion[];
+  /**
+   * The words on the button that opens the completions; when present, the field shows no columns line, no Run offer and
+   * no row count. For completions that are not columns (functions, units). 1 to 40 characters, else it counts as absent.
+   */
+  readonly completeLabel?: string;
+  tidy?(text: string, ctx: HelperContext): string;
+  /**
+   * The grid form of the parameter's text, when it has one; the field then offers the grid editor. The Input pane asks the
+   * `matrix` helper with an empty `op` and `param`.
+   */
+  grid?(ctx: HelperContext): GridFormat | undefined;
 }
 
 export type ParamHelperFactory = () => ParamHelper;
 
-/** What a pack's page entry default-exports (PACKS.md section 4.5). */
-/** One option of a text view, drawn by the dialog (a choice, or a switch). */
+/** One option of a text view: a choice or a switch, drawn by the dialog. */
 export interface TextViewOption {
   readonly id: string;
   readonly label: string;
   readonly kind: "choice" | "bool";
-  /** The values of a choice, with the text the person reads. */
   readonly choices?: readonly { readonly value: string; readonly label: string }[];
   readonly default: string | boolean;
-  /** One line under the option. */
   readonly hint?: string;
 }
 
-/** What the dialog gives a text view: the recipe, the input tabs and the options as the person set them. */
+/** What the dialog gives a text view. */
 export interface TextViewRequest {
   readonly recipe: unknown;
   readonly tabs: readonly { readonly name: string; readonly bytes: Uint8Array }[];
-  /** The name of the tab the recipe reads when it names none. */
+  /** The name of the tab that the recipe reads when it names none. */
   readonly activeTab?: string;
   readonly options: Readonly<Record<string, string | boolean>>;
   /**
@@ -221,10 +252,9 @@ export type TextViewAnswer =
   | { readonly status: "failed"; readonly message: string; readonly notes: readonly TextViewNote[] }
   | { readonly status: "unavailable"; readonly reason: string };
 
-/** What the text does not hold, as the dialog lists it. */
+/** What a text form leaves out, with the steps it is about. */
 export interface TextViewNote {
   readonly message: string;
-  /** Recipe step paths, `/steps/3`. */
   readonly paths: readonly string[];
 }
 
@@ -232,15 +262,13 @@ export type TextViewResult =
   | { readonly ok: true; readonly text: string; readonly notes: readonly TextViewNote[] }
   | { readonly ok: false; readonly message: string; readonly notes: readonly TextViewNote[] };
 
-/** A text form of the recipe that the pack prints: a tab of the "View as text" dialog (RELIX-LANES section 5.3). */
+/** A text form of the recipe that a pack prints: one tab of the "View as text" dialog. */
 export interface TextView {
   readonly id: string;
-  /** The tab's name. */
   readonly label: string;
-  /** The label of the button that opens it, and the heading of the notes list. */
+  /** The button that opens it. */
   readonly title: string;
   readonly notesHeading: string;
-  /** True when the recipe has something this view can print. Pure and cheap: it runs on every recipe change. */
   applies(recipe: unknown): boolean;
   readonly options: readonly TextViewOption[];
   render(request: TextViewRequest, signal: AbortSignal): Promise<TextViewResult>;
@@ -341,40 +369,42 @@ export interface TextImporter {
 
 export type TextImporterFactory = () => TextImporter;
 
-/** One section of a help page: the reference's own heading and its text, as plain text. */
+/** One section of a help page: the reference's own heading and its text, shown as plain text. */
 export interface HelpPageSection {
   readonly name: string;
   readonly text: string;
 }
 
-/** The page of the reference that an op cites, as plain text in sections. */
+/** The page of a pack's reference that an op cites. */
 export interface HelpPage {
   readonly key: string;
   readonly sections: readonly HelpPageSection[];
 }
 
 export interface HelpPages {
-  /** Where the text is from, for the line under the page. */
+  /** Where the text is from and under what licence, for the line under the pages. */
   readonly attribution: string;
-  /** The pages of the op, in order; none for an op the reference has no page for. */
   readonly pages: readonly HelpPage[];
 }
 
-/** The reference pages of the ops of one vocabulary (RELIX.md section 10.2). May reject: the dialog then says the text is unavailable. */
+/** The reference pages of the ops of one vocabulary (RELIX.md section 10.2). May reject. */
 export interface HelpPageSource {
   pages(qname: string): Promise<HelpPages>;
 }
 
 export type HelpPageSourceFactory = () => HelpPageSource;
 
+/** What a pack's page entry default-exports. */
 export interface PagePack {
   readonly packApi: number;
   readonly viewers: Readonly<Record<string, ViewerFactory>>;
   readonly helpers: Readonly<Record<string, ParamHelperFactory>>;
-  /** The pack's text forms of a recipe, by id. Optional: a pack without any leaves it out. */
+  /** The text forms of a recipe that the pack prints, by id (optional). */
   readonly textViews?: Readonly<Record<string, TextViewFactory>>;
   /** The text forms the pack reads into recipe steps, by id (optional). */
   readonly textImporters?: Readonly<Record<string, TextImporterFactory>>;
-  /** The reference pages shown by the help dialog, by vocabulary name (optional). */
+  /** The reference pages that the help dialog shows for the pack's ops, by vocabulary name (optional). */
   readonly helpPages?: Readonly<Record<string, HelpPageSourceFactory>>;
 }
+
+export { el, lazySheet, plural } from "./dom.js";

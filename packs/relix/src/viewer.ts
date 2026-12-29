@@ -19,7 +19,8 @@
  * not run the query. Nodes are built with `createElement` and `textContent` only; the one style is an adopted stylesheet in
  * a shadow root, as the CSP forbids `<style>` and `style` attributes (docs/UI.md section 4).
  */
-import type { ExtOutput, Viewer } from "./page-types.js";
+import { el, lazySheet, plural } from "@forge/packs/page";
+import type { ExtOutput, Viewer } from "@forge/packs/page";
 
 /** What `view` of the kind sends: `RelationView` in `kinds/relation/kind.ts`, checked here because it crossed a worker. */
 export interface View {
@@ -77,36 +78,11 @@ const SHEET_TEXT = `
 }
 `;
 
-let sheet: CSSStyleSheet | null | undefined;
-
-function sharedSheet(): CSSStyleSheet | null {
-  if (sheet !== undefined) return sheet;
-  try {
-    sheet = new CSSStyleSheet();
-    sheet.replaceSync(SHEET_TEXT);
-  } catch {
-    sheet = null;
-  }
-  return sheet;
-}
-
-const plural = (n: number, one: string, many: string): string =>
-  `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+const sharedSheet = lazySheet(SHEET_TEXT);
 
 /** The first line: how big the query is. */
 export function summaryLine(view: View): string {
   return `A query of ${plural(view.nodes, "step", "steps")} over ${plural(view.tables.length, "table", "tables")}. It has not run.`;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className !== undefined) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 export function renderRelation(output: ExtOutput): HTMLElement {

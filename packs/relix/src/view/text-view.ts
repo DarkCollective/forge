@@ -20,7 +20,7 @@
  * Worker, which has the engine, through the dialog's `ext.view` channel (`TextViewRequest.extView`). The Worker's side is
  * `worker-view.ts`; both read `ViewPayload`.
  */
-import type { TextView, TextViewResult } from "../page-types.js";
+import type { TextView, TextViewResult } from "@forge/packs/page";
 import { hasRelixSteps } from "./applies.js";
 import type { ViewRecipe } from "./build.js";
 import { MAX_DATA_ROWS } from "./data.js";

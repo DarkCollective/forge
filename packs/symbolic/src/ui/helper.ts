@@ -16,48 +16,11 @@
 
 /*
  * The parameter helper of `ext{sym}` (UI-TOOLKIT.md section 3.2): tier 1 from the parser module, tier 2 asked of the bake
- * Worker, and completion. A pack never imports the app, so the types below are its own copy of the ones the page declares
- * (`apps/web/src/packs/page-types.ts`); they agree structurally.
+ * Worker, and completion.
  */
+import type { ParamHelper } from "@forge/packs/page";
 import { checkShape } from "../kinds/sym/shape.js";
 import { completeSym } from "./complete.js";
-import type { Completion } from "./complete.js";
-
-export type CheckResult =
-  | { readonly ok: true }
-  | {
-      readonly ok: false;
-      readonly message: string;
-      readonly line?: number;
-      readonly column?: number;
-    };
-
-export interface HelperContext {
-  readonly op: string;
-  readonly param: string;
-  readonly extCheck?: (
-    request: { kind: string; text: string; op: string; param: string },
-    signal: AbortSignal,
-  ) => Promise<
-    | { readonly status: "ok" }
-    | {
-        readonly status: "invalid";
-        readonly message: string;
-        readonly line?: number;
-        readonly column?: number;
-      }
-    | { readonly status: "unavailable"; readonly reason: string }
-  >;
-}
-
-export interface ParamHelper {
-  readonly kind: string;
-  /** The name of the button that opens the completion list. */
-  readonly completeLabel?: string;
-  check(text: string, ctx: HelperContext): CheckResult;
-  checkAsync?(text: string, ctx: HelperContext, signal: AbortSignal): Promise<CheckResult>;
-  complete?(text: string, caret: number, ctx: HelperContext): readonly Completion[];
-}
 
 export function createSymHelper(): ParamHelper {
   return {
