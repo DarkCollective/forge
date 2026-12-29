@@ -25,33 +25,26 @@ IN: calc
 \ ---- private: text in, text out ----
 
 \ Pipeline text often ends with a line break, so the text is trimmed of white space before the kind reads it.
-: _trim ( t:str -- str )
-  t [ space? ] trim-start [ space? ] trim-end ;
-
 \ A typed slot coerces the text to the kind at the call, so these three are the parsers.
 : _rat-in ( x:ext{rat} -- ext{rat} ) x ;
 : _cplx-in ( z:ext{cplx} -- ext{cplx} ) z ;
 : _mat-in ( m:ext{matrix} -- ext{matrix} ) m ;
-: _rat ( t:str -- ext{rat} ) t _trim _rat-in ;
-: _cplx ( t:str -- ext{cplx} ) t _trim _cplx-in ;
-: _mat ( t:str -- ext{matrix} ) t _trim _mat-in ;
+: _rat ( t:str -- ext{rat} ) t util:trim-space _rat-in ;
+: _cplx ( t:str -- ext{cplx} ) t util:trim-space _cplx-in ;
+: _mat ( t:str -- ext{matrix} ) t util:trim-space _mat-in ;
 
 \ A number, a complex number or a matrix from text: a matrix starts with a bracket, anything else is read as a complex
 \ number (a plain real is one with a zero imaginary part) and demoted.
 : _value ( t:str -- any )
-  t _trim :> u
+  t util:trim-space :> u
   u "[" starts-with? [ u _mat ] [ u _cplx cplx:norm ] if ;
-
-\ The text of a result: an ext value prints itself (the text form of its kind), a plain int or num is written by value:to-text.
-: _text ( x:any -- str )
-  x type "ext" = [ x ext>text ] [ x value:to-text ] if ;
 
 \ ---- fractions and approximation ----
 
 : fraction ( x:str -- str )
   "Write a fraction in lowest terms, as its text: 6/4 gives 3/2, -2/6 gives -1/3, and 6/3 gives the integer 2. An integer is its own text. Text that is not a fraction, including a denominator of 0, is E_COERCE with the offset of the first wrong character." doc
   "Math" category
-  x _rat rat:norm _text ;
+  x _rat rat:norm math:show ;
 
 META: fraction
   use-when "You have a fraction such as 6/4 and want it in lowest terms, or a sum of ratios written out and want the exact reduced value." ;
@@ -62,7 +55,7 @@ META: fraction
 : approximate ( x:str -- str )
   "Convert an exact value to decimals: a fraction or an integer gives a decimal number (1/3 gives 0.3333333333333333), a complex number gives both parts as decimals, and a matrix gives every cell as a decimal. The result is the nearest double. The option \"Exact or approximate\" (math.mode) does not matter here: this is the explicit way to leave exact arithmetic. A text that is not a number or a matrix is E_COERCE with the offset of the first wrong character." doc
   "Math" category
-  x _value math:>num _text ;
+  x _value math:>num math:show ;
 
 META: approximate
   use-when "You have an exact result such as 1/3 or a matrix of fractions and want decimal numbers to read or to feed to a numeric step." ;
@@ -82,7 +75,7 @@ META: approximate
     "mul" [ x b * ]
     [ x b / ]
   } case
-  cplx:norm _text ;
+  cplx:norm math:show ;
 
 META: complex
   use-when "You want to add, subtract, multiply or divide two complex numbers written as text, such as 3+4i and 1-2i, and keep the result exact." ;
@@ -96,7 +89,7 @@ META: complex
   "The modulus and the argument of a complex number, one on each line. The modulus is exact where it is (3+4i gives 5); the argument is in radians, or in degrees when the option \"Angle unit\" (math.angle) is deg, where a point on an axis or a diagonal has an exact argument (-1 gives 180; in radians a negative integer gives the decimal pi). Where there is no exact modulus or argument the result is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. The argument of 0 is 0." doc
   "Math" category
   z _cplx cplx:norm :> w
-  w abs _text "\n" cat w math:arg _text cat ;
+  w abs math:show "\n" cat w math:arg math:show cat ;
 
 META: polar
   use-when "You have a complex number such as 3+4i and want its distance from the origin and its angle, for example to read it as a vector or a phasor." ;
@@ -107,7 +100,7 @@ META: polar
 : rect ( r:str theta:ext{cplx} -- str )
   "The complex number of modulus r and argument theta, written as its real and imaginary parts. The argument is read in radians, or in degrees when the option \"Angle unit\" (math.angle) is deg. The result is exact only for an exact modulus and an argument of 0 or, in degrees, a multiple of 90 (r 0 gives r, 5 and 90 give 5i); any other exact pair is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. r and theta must be real; a complex one is E_TYPE." doc
   "Math" category
-  r _cplx cplx:norm theta cplx:norm cplx:polar cplx:norm _text ;
+  r _cplx cplx:norm theta cplx:norm cplx:polar cplx:norm math:show ;
 
 META: rect
   use-when "You have a length and an angle, such as 5 at 90 degrees, and want the real and imaginary parts of the complex number." ;
@@ -121,7 +114,7 @@ META: rect
 : det ( m:str -- str )
   "The determinant of a square matrix. It is exact for whole-number, fraction and complex cells, and the whole number when the cells are whole numbers: [[1, 2], [3, 4]] gives -2. A singular matrix has the determinant 0. A matrix that is not square, or a vector, is E_RANGE; text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
   "Math" category
-  m _mat matrix:det _text ;
+  m _mat matrix:det math:show ;
 
 META: det
   use-when "You have a square matrix and want to know whether it can be inverted (a determinant of 0 means it cannot) or the factor by which it scales area." ;
@@ -132,7 +125,7 @@ META: det
 : inverse ( m:str -- str )
   "The inverse of a square matrix, exact for whole-number, fraction and complex cells: [[1, 2], [3, 4]] gives [[-2, 1], [3/2, -1/2]]. A singular matrix is E_RANGE with the reason singular; a matrix that is not square is E_RANGE; text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
   "Math" category
-  m _mat matrix:inv _text ;
+  m _mat matrix:inv math:show ;
 
 META: inverse
   use-when "You have a square matrix and want the matrix that undoes it, as exact fractions." ;
@@ -143,7 +136,7 @@ META: inverse
 : transpose ( m:str -- str )
   "The transpose of a matrix: rows become columns, so [[1, 2, 3], [4, 5, 6]] gives [[1, 4], [2, 5], [3, 6]]. A vector such as [1 2 3] is one row and gives the column [[1], [2], [3]]. Text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
   "Math" category
-  m _mat matrix:transpose _text ;
+  m _mat matrix:transpose math:show ;
 
 META: transpose
   use-when "You have a matrix or a vector and want its rows and columns swapped, for example to turn a row into a column." ;
@@ -154,7 +147,7 @@ META: transpose
 : trace ( m:str -- str )
   "The sum of the diagonal of a square matrix: [[1, 2], [3, 4]] gives 5, and a 1 by 1 matrix gives its one cell. A matrix that is not square, or a vector, is E_RANGE. Text that is not a matrix is E_COERCE with the offset of the first wrong character." doc
   "Math" category
-  m _mat matrix:trace _text ;
+  m _mat matrix:trace math:show ;
 
 META: trace
   use-when "You have a square matrix and want the sum of its diagonal." ;
@@ -165,7 +158,7 @@ META: trace
 : multiply ( a:str b:ext{matrix} -- str )
   "The product of two matrices, a on the left: the columns of a must equal the rows of b, so [[1, 2], [3, 4]] times [[0, 1], [1, 0]] gives [[2, 1], [4, 3]]. A vector on the left is read as a row, and a vector on the right as a column, and the result is a vector. Two vectors are E_TYPE: take the dot product instead. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character. The second matrix is at most 4,096 characters here; a longer matrix can come from a register." doc
   "Math" category
-  a _mat b * _text ;
+  a _mat b * math:show ;
 
 META: multiply
   use-when "You have two matrices, or a matrix and a vector, and want their product, for example to apply a transformation or to check an inverse." ;
@@ -177,7 +170,7 @@ META: multiply
 : solve ( a:str b:ext{matrix} -- str )
   "Solve a x = b for x. a is an m by n matrix with m at least n, and b is a vector of length m (x is a vector of length n) or an m by p matrix (x is n by p). The answer is exact for whole-number, fraction and complex cells. A system with no unique solution is E_RANGE with the reason singular, and one whose equations contradict each other is E_RANGE with the reason inconsistent. A shape that does not fit is E_RANGE, and text that is not a matrix is E_COERCE with the offset of the first wrong character. The right-hand side is at most 4,096 characters here; a longer matrix can come from a register." doc
   "Math" category
-  a _mat b matrix:solve _text ;
+  a _mat b matrix:solve math:show ;
 
 META: solve
   use-when "You have a system of linear equations, as a matrix of coefficients and a vector of right-hand sides, and want the exact solution." ;
@@ -202,7 +195,7 @@ META: show-matrix
 : matrix-text ( m:ext{matrix} -- str )
   "The text of a matrix value, [[1, 2], [3, 4]], or [1 2 3] for a vector: the form that every calc operation reads. The pipeline calls this operation by itself where an operation that takes text follows show-matrix. Data that is not a matrix value or its text is an error." doc
   "Math" category
-  m _text ;
+  m math:show ;
 
 META: matrix-text
   use-when "You have a matrix shown as a grid and want its text again, to move it to the input or give it to a text operation." ;

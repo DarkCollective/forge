@@ -21,20 +21,13 @@ IN: quantity
 \ ---- private: text in, text out ----
 
 \ Pipeline text often ends with a line break, so the text is trimmed of white space before the kind reads it.
-: _trim ( t:str -- str )
-  t [ space? ] trim-start [ space? ] trim-end ;
-
 \ A typed slot coerces the text to the kind at the call, so this is the parser.
 : _qty-in ( x:ext{qty} -- ext{qty} ) x ;
-: _q ( t:str -- ext{qty} ) t _trim _qty-in ;
-
-\ The text of a result: an ext value prints itself (the text form of its kind), a plain int or num is written by value:to-text.
-: _text ( x:any -- str )
-  x type "ext" = [ x ext>text ] [ x value:to-text ] if ;
+: _q ( t:str -- ext{qty} ) t util:trim-space _qty-in ;
 
 \ The result as text: exact (the kind's own text, fractions as n/d) or decimal (the value as the nearest double).
 : _show ( x:any as:str -- str )
-  as "decimal" = [ x math:>num _text ] [ x _text ] if ;
+  as "decimal" = [ x math:>num math:show ] [ x math:show ] if ;
 
 \ The base library with the constants, the one a constant is read in.
 MEMO: _lib ( -- ext{unitlib} )
@@ -57,7 +50,7 @@ MEMO: _lib ( -- ext{unitlib} )
 : convert ( q:str to:str as:choice{exact|decimal}=exact -- str )
   "Write a quantity in another unit. The dimensions must agree, else E_UNITS with both in the detail. The conversion is exact: 5280[ft] to mi gives 1[mi], and 100[degC] to degF gives 212[degF] (an offset unit is allowed here and nowhere else). A value that is not whole prints as a fraction, 1[mi] to km gives 25146/15625[km]; as decimal it is the nearest double, 1.609344[km]. A conversion between an angle unit with pi in its factor (degree) and one without (radian) is always a decimal. Units are read in the base library; an unknown one is E_COERCE." doc
   "Units" category
-  q _q to _trim qty:convert as _show ;
+  q _q to util:trim-space qty:convert as _show ;
 
 META: convert
   use-when "You have a quantity such as 5280[ft] or 100[degC] and want it in another unit of the same kind, exactly." ;
@@ -127,7 +120,7 @@ META: unit
 : value ( q:str -- str )
   "The number of a quantity, in its own unit: 9.81 for 9.81[m/s^2], the complex number 3+4i for (3+4i)[ohm]. It is not converted." doc
   "Units" category
-  q _q qty:value _text ;
+  q _q qty:value math:show ;
 
 META: value
   use-when "You have a quantity and want only its number, to use in a calculation." ;
@@ -139,9 +132,9 @@ META: value
 : constant ( name:str -- str )
   "A physical constant of the base and constants libraries as a quantity: c0 gives 299792458[m/s]. The value is whole when it is, else the nearest decimal. A constant that is measured has a second line with its year and its standard uncertainty in the same unit, for example year=2022, u=1.5e-15[m^3/kg/s^2] for G_N. The names are the ones of unitlib:constants: c0, h_P, e_c, k_B, N_A, g_n, m_e, G_N and so on; an unknown name is E_RANGE." doc
   "Units" category
-  name _trim :> n
+  name util:trim-space :> n
   n _lib qty:const :> q
-  q qty:value type "int" = [ q ] [ q math:>num ] if _text :> shown
+  q qty:value type "int" = [ q ] [ q math:>num ] if math:show :> shown
   n _attrs :> attrs
   attrs "year" _attr :> year
   attrs "u" _attr :> u
