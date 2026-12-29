@@ -498,12 +498,15 @@ test.describe("Gate M6: maths together", () => {
     }
   });
 
-  test("counts, an F test, least squares and a Fourier transform give their known results", async ({
+  test("counts, an F test, least squares, a Fourier transform and hours and minutes give their known results", async ({
     page,
   }) => {
     await openApp(page);
-    await packsOn(page, ["statistics", "linalg"]);
+    await packsOn(page, ["statistics", "linalg", "qty"]);
     const runs: [Step, string, string][] = [
+      // 45 and 30 minutes carry an hour; 0.504 of a degree is 30' 14.4"
+      [op("hms:arith", { b: "1:30" }), "7:45", "9:15:00"],
+      [op("hms:from-decimal", { style: "degrees" }), "12.504", `12° 30' 14.4"`],
       // the hands of 5 cards of 52
       [op("statistics:combinations", { chosen: 5 }), "52", "2598960"],
       [op("statistics:factorial"), "20", "2432902008176640000"],

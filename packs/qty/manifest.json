@@ -4,7 +4,7 @@
   "id": "qty",
   "name": "Quantities",
   "summary": "Calculate with units: convert between them and check that they match.",
-  "description": "Convert between units exactly, for example 100[degC] to 212[degF] or 5280[ft] to 1[mi]. Add, subtract, multiply and divide quantities: 6[m] divided by 2[s] gives 3[m/s]. Adding a length to a time is reported as an error. You can also look up common physical constants, such as the speed of light.",
+  "description": "Convert between units exactly, for example 100[degC] to 212[degF] or 5280[ft] to 1[mi]. Add, subtract, multiply and divide quantities: 6[m] divided by 2[s] gives 3[m/s]. Adding a length to a time is reported as an error. Read, write and add times such as 2:30:15 and angles such as 12° 30' 15\". You can also look up common physical constants, such as the speed of light.",
   "version": "0.1.0",
   "channel": "stable",
   "licence": "Apache-2.0",
@@ -12,7 +12,8 @@
   "vocabularies": [
     { "name": "qty", "internal": true },
     { "name": "unitlib", "internal": true },
-    { "name": "quantity" }
+    { "name": "quantity" },
+    { "name": "hms" }
   ],
   "kinds": [
     {
@@ -33,5 +34,5 @@
   ],
   "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
   "capabilities": { "effects": [] },
-  "budget": { "total": 57000, "worker": 57000, "page": 2000 }
+  "budget": { "total": 69000, "worker": 68000, "page": 2000 }
 }

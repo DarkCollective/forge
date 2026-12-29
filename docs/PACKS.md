@@ -95,7 +95,7 @@ The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The rese
 | `relix` | `relix` | `relation`, `relix-expr` | none (T3) | `relix-web`, at most 3 MB gzip (T12) | stable | RELIX.md (SP6), WPs R1 to R14 |
 | `demo` | `demo` | `demo-tally` | none | none | internal | this document, P8 |
 | `math` | `calc`; internal `rat`, `cplx`, `matrix`, `math` | `rat`, `cplx`, `matrix`; `dec` reserved, not built (MD6) | none | none (a TypeScript kernel in primitives) | stable | MATH.md §4.5, §5.1, §6.1 |
-| `qty` | `quantity`; internal `qty`, `unitlib` | `qty`, `unitlib` | none | none | stable | MATH.md §4.5, §5.1, §6.2, §7 |
+| `qty` | `quantity`, `hms`; internal `qty`, `unitlib` | `qty`, `unitlib` | none | none | stable | MATH.md §4.5, §5.1, §6.2, §7 |
 | `symbolic` | `algebra`; internal `sym`, `symlib`, `symlayout` | `sym`, `symlib` | none | none (a TypeScript kernel in primitives) | stable | MATH.md §4.5, §5.1, §6.3, §7 |
 | `calculus` | `calculus` | none | none | none | stable | MATH.md §8 |
 | `statistics` | `statistics`; internal `statspecial`, `statdata`, `stat`, `statdist`, `statfit`, `statcount` | none | none | none | stable | MATH.md §8 |

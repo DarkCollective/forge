@@ -123,11 +123,12 @@ describe("the manifest (PACKS.md section 2.4)", () => {
     expect(result.problems.some((p) => p.code === "requires-unknown")).toBe(true);
   });
 
-  test("vocabularies: two internal ones and the public quantity", () => {
+  test("vocabularies: two internal ones, and the public quantity and hms", () => {
     expect(manifestJson.vocabularies).toEqual([
       { name: "qty", internal: true },
       { name: "unitlib", internal: true },
       { name: "quantity" },
+      { name: "hms" },
     ]);
   });
 
@@ -171,7 +172,7 @@ describe("the manifest (PACKS.md section 2.4)", () => {
       readdirSync(`${root}/vocab`)
         .filter((f) => f.endsWith(".fth"))
         .sort(),
-    ).toEqual(["qty", "quantity", "unitlib"].map((v) => `${v}.fth`));
+    ).toEqual(["hms", "qty", "quantity", "unitlib"].map((v) => `${v}.fth`));
   });
 
   test("the rank table is the one of the math pack", () => {
@@ -199,7 +200,7 @@ describe("the pack through the real loader and baker core, in node", () => {
       const info = await baker.init({ packs: ["math", "qty"] });
       // the pack comes after what it requires
       expect(info.packs).toEqual(["math", "qty"]);
-      for (const v of ["rat", "calc", "qty", "unitlib", "quantity"]) {
+      for (const v of ["rat", "calc", "qty", "unitlib", "quantity", "hms"]) {
         expect(info.vocabs).toContain(v);
       }
       for (const k of ["rat", "cplx", "matrix", "qty", "unitlib"]) {
@@ -225,7 +226,7 @@ describe("the pack through the real loader and baker core, in node", () => {
       const baker = createBakerCore({ packLoader: loaderOver(entry()) });
       const info = await baker.init(init);
       expect(info.packs).toEqual([]);
-      for (const v of ["qty", "unitlib", "quantity"]) expect(info.vocabs).not.toContain(v);
+      for (const v of ["qty", "unitlib", "quantity", "hms"]) expect(info.vocabs).not.toContain(v);
       await baker.dispose();
     }
   });
