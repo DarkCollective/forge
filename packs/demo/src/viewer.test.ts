@@ -17,7 +17,7 @@
 // The demo-tally viewer, in node: the document is a stand-in that records what the viewer builds, so that the tests can
 // see that text goes in through textContent only and that the bar lengths go through the CSSOM.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { ExtOutput } from "./page-types.js";
+import type { ExtOutput } from "@forge/packs/page";
 import { byteLabel, createTallyViewer, renderTally, summaryLine } from "./viewer.js";
 
 class FakeEl {

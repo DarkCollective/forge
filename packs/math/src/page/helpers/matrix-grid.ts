@@ -18,21 +18,8 @@
  * The grid form of a matrix (MATH.md section 9, UI-TOOLKIT.md section 3.7): `[[1, 2], [3, 4]]`, or `[1 2 3]` for a vector,
  * which stays one while it has one row. An empty cell is written as 0. No kernel is imported.
  */
+import type { GridData, GridFormat, GridIssue } from "@forge/packs/page";
 import { checkMatrix } from "../../kinds/shape.js";
-
-/** The part of the page's grid contract that a matrix uses (the page owns the types; these agree with them). */
-export interface GridData {
-  readonly names?: readonly string[];
-  readonly rows: readonly (readonly string[])[];
-  readonly style?: string;
-}
-
-export interface GridIssue {
-  readonly severity: "error" | "note";
-  readonly message: string;
-  readonly row?: number;
-  readonly column?: number;
-}
 
 const VECTOR = "vector";
 const REAL = String.raw`\d+(?:\/\d+|(?:\.\d+)?(?:[eE][+-]?\d+)?)`;
@@ -101,4 +88,4 @@ export const matrixFormat = {
   read,
   write,
   issues,
-} as const;
+} as const satisfies GridFormat;

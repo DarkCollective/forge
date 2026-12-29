@@ -23,7 +23,7 @@
 import { ForgeError, ext, getExtKind, kindConformance, registerExtKind } from "@forge/lang";
 import type { ExtKind, Value } from "@forge/lang";
 import { beforeAll, describe, expect, test } from "vitest";
-import { RANK, declineAbove } from "../src/rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import { qtyKind } from "../src/kinds/qty/kind.js";
 import { UNIT_AGG, parseQty } from "../src/kinds/qty/payload.js";
 import { unitsError } from "../src/kinds/qty/value.js";

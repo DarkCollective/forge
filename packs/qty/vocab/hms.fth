@@ -15,9 +15,6 @@ IN: hms
 
 \ ---- reading ----
 
-: _trim ( t:str -- str )
-  t [ space? ] trim-start [ space? ] trim-end ;
-
 : _bad ( t:str -- )
   "not a time or an angle: " t len 40 > [ t 0 40 slice "..." cat ] [ t ] if cat
   ". Write 2:30:15, 2h 30m 15s, 12° 30' 15\" or a number of hours or degrees" cat fail-coerce ;
@@ -60,7 +57,7 @@ IN: hms
 
 \ One part of a time: digits with at most one point, and no sign.
 : _part ( n:str t:str -- any )
-  n _trim t _decimal ;
+  n util:trim-space t _decimal ;
 
 \ The parts, the largest first, as a number of the first: the first can be any size, only the last can have decimals.
 \ sizes says how many of each part make one hour.
@@ -102,7 +99,7 @@ IN: hms
 
 : _letters ( body:str t:str -- any )
   { body { } { } } "h" 1 t _take "m" 60 t _take "s" 3600 t _take :> st
-  st first _trim len 0 > st second len 0 = or [ t _bad ] when
+  st first util:trim-space len 0 > st second len 0 = or [ t _bad ] when
   st second st 2 nth t _sum ;
 
 \ The number of a quantity: a decimal one is read back from its text, so that 12.1[deg] is 121/10.
@@ -119,14 +116,6 @@ IN: hms
     "1" [ { [ q "deg" qty:convert qty:value ] [ drop t _bad 0 ] try t _exact "degrees" } ]
     [ "not a time or an angle: " t cat fail-coerce { } ]
   } case ;
-
-: _unsign ( t:str -- bool str )
-  t len 0 > [ t 0 1 slice ] [ "" ] if :> c
-  {
-    [ c "-" = c "−" = or ] [ true t 1 t len slice _trim ]
-    [ c "+" = ] [ false t 1 t len slice _trim ]
-    [ false t ]
-  } cond ;
 
 : _degrees? ( t:str -- bool )
   { "deg" "°" "º" } [ :> mark t lower mark index-of 0 >= ] any? ;
@@ -150,9 +139,9 @@ IN: hms
 
 \ { value style }: an exact number of hours or degrees, and how it was written.
 : _read ( text:str -- list )
-  text _trim :> t
+  text util:trim-space "−" split "-" join :> t
   t "[" index-of 0 >= [ t _quantity ] [
-    t _unsign :> body :> minus
+    t util:unsign util:trim-space :> body :> minus
     body t _marked :> got
     minus [ { got first neg got second } ] [ got ] if
   ] if ;

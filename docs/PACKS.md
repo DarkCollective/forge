@@ -918,6 +918,15 @@ interface PagePack {
 
 **One parser module, both sides.** A kind that is a parameter has one `parser` module (X0 R6, T20). The worker entry imports it for `fromText`. The page entry imports it for `check`. Rollup puts it in a chunk both entries share. The module has no imports except files in its own directory and `import type` (`parser-imports`). It exports the pure functions that both need, such as `parseTier1(text)`.
 
+**Shared code.** A pack imports no other pack's source and never the app. What several packs need is in two subpaths of `@forge/packs`; a pack that imports one at run time lists `@forge/packs` under `dependencies`.
+
+| Subpath | What it holds | Who imports it |
+|---|---|---|
+| `@forge/packs/page` | The one definition of the page contract (`PagePack`, `Viewer`, `ViewerFactory`, `ParamHelper`, `ParamHelperFactory`, `HelperContext`, `CheckResult`, the grid, text view, import and help page types), and the DOM helpers of the viewers: `el`, `lazySheet`, `plural`, and `workerCheck`, the Worker check of the parameter helpers. | Page code of packs; the app (`apps/web/src/packs/page-types.ts` re-exports it and adds `readPagePack`). |
+| `@forge/packs/kernel` | What the kernel packs share: `RANK`, `declineAbove`, `gcd`, `bitLength`, `Fraction`, `normalise`, and `readOuter` and `checkText`, which take the pack parser's `trimBounds` or `positionOf`. | Worker code of `math`, `qty`, `symbolic`. |
+
+Neither imports `@forge/worker` or the app: where a type of the page contract is also a Worker type that `@forge/ops` does not export (`ExtOutput`), the page subpath states its shape and a type test in the app holds the two equal. A **parser module** uses neither (`parser-imports`, section 2.4): it imports only its own directory.
+
 ### 4.6 The console worker
 
 `apps/web/src/fl/protocol.ts` today has `init { units }`. It gains `packs`, with the same meaning and the same guard as the runner's `init`, and `ready` gains `packs`. The console worker builds the runtime from `loadBundle("all", packs)` and publishes the catalogue it built, which already includes the enabled packs' ops. Under the ordering rule of UI.md §3.4 that catalogue wins over the page's merged one. They are equal (section 5.2).
@@ -1280,6 +1289,7 @@ Cases for the other codes (`vocab-clash` with a vocabulary named `base64`, `kind
 - **The store**: against the in-memory `Database` of `persist/db.ts` (no fake-indexeddb package is installed, and P4 added none): round trip, drop of an invalid record, `needs-review` when the build requests more, `unavailable`, the closure on write, `pending` handling, the in-memory fallback.
 - **Kind conformance**: each kind passes X1's conformance (`sizeOf` stable and at least the payload, `equals`, text round trip, a module evaluated twice).
 - **Lint guard rails**: a fixture file for each banned API fails the pack lint config.
+- **Shared tests**: `packages/packs/test/harness/` holds what several packs' tests share, imported by relative path. `describeTopicPack(import.meta.url)` of `topic-pack.ts` is the whole `test/pack.test.ts` of a topic pack: the manifest checks, the topic profile and every vector. It takes the required packs from the manifests (`requires.packs`, transitively), from the sibling folders `packs/<id>`, built. A pack whose tests import the harness sets `"rootDir": "../.."` in its `tsconfig.json`, because TypeScript refuses a source file outside `rootDir` even with `noEmit`.
 
 ### 10.3 Vectors per pack
 

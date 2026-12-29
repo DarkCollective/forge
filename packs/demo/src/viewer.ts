@@ -19,7 +19,8 @@
  * `createElement` and `textContent` only. The only style is one adopted stylesheet over the app's tokens, in a shadow
  * root (the CSP forbids `<style>` and `style` attributes); a bar's length is set through the CSSOM.
  */
-import type { ExtOutput, Viewer } from "./page-types.js";
+import { el, lazySheet, plural } from "@forge/packs/page";
+import type { ExtOutput, Viewer } from "@forge/packs/page";
 
 /** What `view` of the kind sends: `TallyView` in `kinds/demo-tally/kind.ts`, checked here because it crossed a worker. */
 interface View {
@@ -80,22 +81,7 @@ const SHEET_TEXT = `
 }
 `;
 
-let sheet: CSSStyleSheet | null | undefined;
-
-/** One sheet for every viewer; `null` where the browser has no constructable stylesheets (the tokens still apply by inheritance). */
-function sharedSheet(): CSSStyleSheet | null {
-  if (sheet !== undefined) return sheet;
-  try {
-    sheet = new CSSStyleSheet();
-    sheet.replaceSync(SHEET_TEXT);
-  } catch {
-    sheet = null;
-  }
-  return sheet;
-}
-
-const plural = (n: number, one: string, many: string): string =>
-  `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+const sharedSheet = lazySheet(SHEET_TEXT);
 
 /** The first line: how many byte values and how many bytes. */
 export function summaryLine(view: View): string {
@@ -107,17 +93,6 @@ export function summaryLine(view: View): string {
 export function byteLabel(byte: number): string {
   const hex = (byte < 16 ? "0" : "") + byte.toString(16);
   return byte >= 0x20 && byte <= 0x7e ? `${hex} (${String.fromCharCode(byte)})` : hex;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className !== undefined) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 export function renderTally(output: ExtOutput): HTMLElement {

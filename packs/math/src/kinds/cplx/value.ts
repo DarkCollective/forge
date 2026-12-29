@@ -27,7 +27,7 @@
 import { ext, int, num } from "@forge/lang";
 import type { PrimitiveContext, Value } from "@forge/lang";
 import type { Fraction } from "../../kernel/bigint.js";
-import { RANK, declineAbove } from "../../rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import type { RatPayload } from "../rat/payload.js";
 import { fractionBits, fractionValue, toNum } from "../rat/value.js";
 import { cplxPayload, isPlusZero } from "./payload.js";

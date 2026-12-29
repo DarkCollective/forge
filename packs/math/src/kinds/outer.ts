@@ -15,28 +15,12 @@
  */
 
 /*
- * The outer `fromText` of a kind ignores white space before and after the text (code points 9 to 13 and 32), as the text
- * ops' `_trim` does, so that a typed parameter accepts what a `str` one did. Only `fromText` does: the literal tags, the
- * cells of a matrix and the parts of a number read with the strict parsers.
+ * `readOuter` of `@forge/packs/kernel` with the white space of this pack's parser: the outer `fromText` of its kinds
+ * ignores white space before and after the text.
  */
-import { ForgeError } from "@forge/lang";
+import { readOuter as readTrimmed } from "@forge/packs/kernel";
 import { trimBounds } from "./shape.js";
 
 /** `read` over the trimmed text, with the offset of its error counted from the start of the text as given. */
-export function readOuter<T>(text: string, read: (trimmed: string) => T): T {
-  const [start, end] = trimBounds(text);
-  // Nothing but white space is refused as it stands.
-  if (start === end) return read(text);
-  try {
-    return read(text.slice(start, end));
-  } catch (e) {
-    if (!(e instanceof ForgeError)) throw e;
-    const offset = (e.detail as { offset?: unknown } | undefined)?.offset;
-    if (start === 0 || typeof offset !== "number") throw e;
-    throw new ForgeError({
-      code: e.code,
-      message: e.message,
-      detail: { ...e.detail, offset: start + offset },
-    });
-  }
-}
+export const readOuter = <T>(text: string, read: (trimmed: string) => T): T =>
+  readTrimmed(text, trimBounds, read);

@@ -1,0 +1,15 @@
+{
+  "calc:approximate": ["e030630761f050d781c32d3cec507dd330836185f737ae77bc1f5635ddc0ee0c"],
+  "calc:complex": ["6fc54c46b01f59daca6296b1c9d75d6dfc135fb61dadd3e7b1f48edff8af3ae9"],
+  "calc:det": ["cd138f8080edfe4673a74273d3cb475389d51ddf9407ede02d4eec421b82c97e"],
+  "calc:fraction": ["daf2d4ceaa630c2e8598ce9a9205b73601bd25b05b8a56c1a9382372dc6c38ca"],
+  "calc:inverse": ["cec68b33fdcf5f1512deff823ec1586d7b18339d5bb1d49e2b201757d0f983a8"],
+  "calc:matrix-text": ["16205b7f1175c9800062f1a1c749ff4bcc2feb822bb18474149e7e4c20ac1d4b"],
+  "calc:multiply": ["a1c563d4dbc5e44f851f311eacafb183c3506d4125896643624aed7ac836038f"],
+  "calc:polar": ["b191a2b3e94b4860ffc81c4324c7351493367d3c8d28c44d33fa0b54bea0aabe"],
+  "calc:rect": ["8946e747113fe423043d7e267764bb0327792f980b6c8ac5728abcb760068014"],
+  "calc:show-matrix": ["6ab6db935949f9402fd485c1dea371314c76dfbf6fed17175a3cad0403dc56f3"],
+  "calc:solve": ["d1df7aa028c2e245a8b2156b7448334d4de663caf0902d9571d1ff4172f36b48"],
+  "calc:trace": ["8205691ad3bf6d21a39d0ced027c30ae7f428de9255ebe67dfb94296fc79ea40"],
+  "calc:transpose": ["c566c82ca49b2287e38cb4cc72a6c44375c8521f1037c61fcf35503b15cc33ec"]
+}

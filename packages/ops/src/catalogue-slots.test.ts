@@ -24,7 +24,12 @@ import type { ExtKind } from "@forge/lang";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, test } from "vitest";
 import { assembleRuntime } from "./bundle.js";
-import { buildCatalogue, catalogueIssues, parsePinsCompat } from "./catalogue.js";
+import {
+  buildCatalogue,
+  catalogueIssues,
+  catalogueVersionOf,
+  parsePinsCompat,
+} from "./catalogue.js";
 import schema from "./catalogue.schema.json" with { type: "json" };
 import { loadBundleNode, loadPinsCompatNode } from "./sources-node.js";
 import { SLOT_FAMILIES, SLOT_KINDS } from "./types.js";
@@ -158,14 +163,14 @@ describe("previousHashes (RECIPES-1.2.md section 9.2)", () => {
     expect(plain.ops.some((o) => "previousHashes" in o)).toBe(false);
   });
 
-  test("pinsCompat adds the list after hash, ignores an op that is absent, and changes the version", () => {
+  test("pinsCompat adds the list after hash, ignores an op that is absent, and keeps the version", () => {
     const cat = fixture({ pinsCompat: { "t:upper": [H("a"), H("b")], "t:gone": [H("c")] } });
     const upper = op(cat, "t:upper");
     expect(upper.previousHashes).toEqual([H("a"), H("b")]);
     const keys = Object.keys(upper);
     expect(keys.indexOf("previousHashes")).toBe(keys.indexOf("hash") + 1);
     expect(cat.ops).toHaveLength(plain.ops.length);
-    expect(cat.version).not.toBe(plain.version);
+    expect(cat.version).toBe(plain.version);
     expect(validateCatalogue?.(cat), ajv.errorsText(validateCatalogue?.errors)).toBe(true);
     expect(catalogueIssues(cat)).toEqual([]);
   });
@@ -224,8 +229,24 @@ describe("previousHashes (RECIPES-1.2.md section 9.2)", () => {
     }
   });
 
-  test("the shipped vocab/pins-compat.json loads, and an absent file is an empty object", () => {
-    expect(loadPinsCompatNode()).toEqual({});
+  test("the version leaves previousHashes out and follows everything else", () => {
+    const cat = fixture({ pinsCompat: { "t:upper": [H("a")] } });
+    expect(catalogueVersionOf(cat.ops)).toBe(catalogueVersionOf(plain.ops));
+    for (const change of [{ doc: "other" }, { hash: H("d") }, { slot: "right" as const }]) {
+      const ops = cat.ops.map((o) => (o.qname === "t:upper" ? { ...o, ...change } : o));
+      expect(catalogueVersionOf(ops), Object.keys(change)[0]).not.toBe(plain.version);
+    }
+    expect(catalogueVersionOf(cat.ops.slice(1))).not.toBe(plain.version);
+  });
+
+  test("the shipped vocab/pins-compat.json names ops of the catalogue and only earlier hashes", async () => {
+    const shipped = loadPinsCompatNode();
+    const real = buildCatalogue(assembleRuntime(await loadBundleNode("all")));
+    const current = new Map(real.ops.map((o) => [o.qname, o.hash]));
+    for (const [qname, hashes] of Object.entries(shipped)) {
+      expect(current.has(qname), qname).toBe(true);
+      expect(hashes, qname).not.toContain(current.get(qname));
+    }
     expect(loadPinsCompatNode("/no/such/dir")).toEqual({});
   });
 });

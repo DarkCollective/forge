@@ -229,8 +229,18 @@ test("2. enable through the manager by keyboard: no extra capabilities, the ops 
       `a ${role} chunk of the demo pack`,
     ).toBe(true);
   }
-  // the other pack stays off, and so does its code
-  for (const file of RELIX_CHUNKS) expect(seen.paths).not.toContain(file);
+  // the other pack stays off, and so does its code. A chunk that the report lists for both packs is shared code (the DOM
+  // helpers of `@forge/packs/page`), which the demo pack loads for itself, so only the chunks that are relix's alone count
+  const relixOnly = RELIX_CHUNKS.filter((f) => !DEMO_CHUNKS.includes(f));
+  expect(relixOnly.length).toBeGreaterThan(0);
+  for (const role of ["worker", "page"]) {
+    const entry = new RegExp(`^/assets/${role}-`);
+    expect(
+      chunksOf("relix", role).some((f) => entry.test(f) && relixOnly.includes(f)),
+      `the ${role} entry chunk of the relix pack is among its own`,
+    ).toBe(true);
+  }
+  for (const file of relixOnly) expect(seen.paths).not.toContain(file);
 });
 
 // 3. Run --------------------------------------------------------------------------------------------------------------

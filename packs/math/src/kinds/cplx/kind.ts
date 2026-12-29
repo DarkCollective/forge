@@ -25,7 +25,7 @@
  * (MATH.md section 5.4): `cplx"3+0i"` is a `cplx`, and `cplx:norm` demotes it. Every result of a method does demote.
  */
 import type { ExtKind, LiteralTag, Value } from "@forge/lang";
-import { RANK } from "../../rank.js";
+import { RANK } from "@forge/packs/kernel";
 import { readOuter } from "../outer.js";
 import { cplxMethods } from "./methods.js";
 import { cplxVerbs } from "./verbs.js";

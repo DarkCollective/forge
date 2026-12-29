@@ -26,7 +26,7 @@
  */
 import { ForgeError, ext } from "@forge/lang";
 import type { GenericWord, PrimitiveContext, Value } from "@forge/lang";
-import { RANK, declineAbove } from "../../rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import { checkShape, isScalar, matrixPayload, maxCellsOf } from "./payload.js";
 import type { MatrixPayload } from "./payload.js";
 

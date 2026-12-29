@@ -19,7 +19,7 @@
  * the kind's name. The page loads this module the first time it needs either (the lazy stubs of section 4.5).
  */
 import { createTallyHelper } from "./helper.js";
-import type { PagePack } from "./page-types.js";
+import type { PagePack } from "@forge/packs/page";
 import { createTallyViewer } from "./viewer.js";
 
 const pack: PagePack = {

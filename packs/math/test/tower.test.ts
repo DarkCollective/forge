@@ -44,7 +44,7 @@ import { matrixKind } from "../src/kinds/matrix/kind.js";
 import type { MatrixPayload } from "../src/kinds/matrix/kind.js";
 import { parseMatrix } from "../src/kinds/matrix/payload.js";
 import { ratKind } from "../src/kinds/rat/kind.js";
-import { declineAbove } from "../src/rank.js";
+import { declineAbove } from "@forge/packs/kernel";
 import { bareRuntime, classOf, loadMathRuntime, stackText, textOf } from "./helpers/runtime.js";
 import type { Options, RunOpts } from "./helpers/runtime.js";
 import { createRng } from "./helpers/rng.js";

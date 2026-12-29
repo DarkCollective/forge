@@ -20,7 +20,7 @@
  * The Worker's side is `worker-import.ts`; both read `wire.ts`. This file imports nothing but the wire types, so the page
  * entry stays small.
  */
-import type { ImportAnalysis, ImportExtView, ImportResult, TextImporter } from "../page-types.js";
+import type { ImportAnalysis, ImportExtView, ImportResult, TextImporter } from "@forge/packs/page";
 import { IMPORT_KIND } from "./wire.js";
 import type { AnalyseAnswer, BuildAnswer, ImportPayload } from "./wire.js";
 

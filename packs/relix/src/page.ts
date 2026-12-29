@@ -21,7 +21,7 @@
  * page imports no engine. The reference pages of the help dialog are a file that the page fetches when help is first asked
  * for (`help/pages.ts`), not a chunk of the page.
  */
-import type { CheckResult, PagePack, ParamHelper } from "./page-types.js";
+import type { CheckResult, PagePack, ParamHelper } from "@forge/packs/page";
 import { checkShape } from "./kinds/relix-expr/shape.js";
 import { fragmentShapeOf } from "./fragments/lookup.js";
 import { inlineTableFormat } from "./grid/inline-table.js";

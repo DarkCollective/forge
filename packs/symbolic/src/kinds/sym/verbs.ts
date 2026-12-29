@@ -34,7 +34,7 @@
  */
 import { ForgeError, bool, int, num } from "@forge/lang";
 import type { ExtVerbs, PrimitiveContext, Value } from "@forge/lang";
-import { RANK, declineAbove } from "../../rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import { mkConst } from "../../kernel/canon.js";
 import type { Env as EnvT } from "../../kernel/canon.js";
 import {

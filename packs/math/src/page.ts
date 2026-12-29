@@ -18,15 +18,9 @@
  * The page entry of the math pack (PACKS.md section 4.5): the factory of the `matrix` grid viewer. The other kinds have no
  * viewer: the page shows their text form.
  */
+import type { PagePack } from "@forge/packs/page";
 import { createCplxHelper, createMatrixHelper, createRatHelper } from "./page/helpers/helpers.js";
 import { createMatrixViewer } from "./page/matrix-view.js";
-
-/** What a pack's page entry default-exports (the page owns the types; this agrees with them structurally). */
-export interface PagePack {
-  readonly packApi: number;
-  readonly viewers: Readonly<Record<string, () => { readonly kind: string }>>;
-  readonly helpers: Readonly<Record<string, () => { readonly kind: string }>>;
-}
 
 const pack: PagePack = {
   packApi: 1,

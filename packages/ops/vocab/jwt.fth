@@ -10,10 +10,6 @@ IN: jwt
 
 USING: hmac base64 ;
 
-\ The text without its leading and trailing ASCII white space.
-: _trim ( s:str -- str )
-  s [ space? ] trim-start [ space? ] trim-end ;
-
 \ The HMAC hash for an algorithm name. Anything else is E_RANGE, with a reason for the usual suspects.
 : _hash ( alg:str -- str )
   alg {
@@ -29,7 +25,7 @@ USING: hmac base64 ;
 
 \ E_COERCE unless the text is a JSON object by its first and last characters. what names the part.
 : _check-object ( text:str what:str -- )
-  text _trim "{" starts-with? text _trim "}" ends-with? and not
+  text util:trim-space "{" starts-with? text util:trim-space "}" ends-with? and not
   [ "the JWT " what cat " is not a JSON object" cat fail-coerce ] when ;
 
 \ The key must not be empty.
@@ -76,9 +72,9 @@ USING: hmac base64 ;
 
 \ The extra header members: the text between the braces of a JSON object, or empty.
 : _extra ( extra:str -- str )
-  extra _trim dup len 0 =
+  extra util:trim-space dup len 0 =
   [ drop "" ]
-  [ dup "header" _check-object dup 1 swap len 1 - slice _trim ] if ;
+  [ dup "header" _check-object dup 1 swap len 1 - slice util:trim-space ] if ;
 
 \ The header JSON: alg first, typ JWT unless the extra members set it, then the extra members.
 : _compose ( alg:str inner:str -- str )

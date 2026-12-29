@@ -180,10 +180,14 @@ export function catalogueIssues(catalogue: Catalogue): string[] {
 /**
  * The version of a list of catalogue ops: the first 16 hex digits of SHA-256 over the canonical JSON text of the list
  * (RECIPES-1.2.md section 14.4, PACKS.md section 5.2). `buildCatalogue` and `mergeCatalogues` both use it, and so does the
- * baker's skew check, which applies it to a filtered list. Conversions are not part of it.
+ * baker's skew check, which applies it to a filtered list. Conversions are not part of it, and neither is the
+ * `previousHashes` of an op: only the build of `catalogue.json` reads `vocab/pins-compat.json`, while the help and checks
+ * documents and the baker build a catalogue without it, and all of them must arrive at the same version.
  */
 export function catalogueVersionOf(ops: readonly CatalogueOp[]): string {
-  return sha256(JSON.stringify(ops)).slice(0, 16);
+  // JSON.stringify leaves out an undefined value, and the other keys keep their order
+  const hashed = ops.map((op) => ({ ...op, previousHashes: undefined }));
+  return sha256(JSON.stringify(hashed)).slice(0, 16);
 }
 
 export const buildCatalogue: BuildCatalogueFn = (runtime, options = {}) => {

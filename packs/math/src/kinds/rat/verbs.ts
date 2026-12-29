@@ -30,7 +30,7 @@
 import { ForgeError, bool, int, num } from "@forge/lang";
 import type { ExtVerbs, PrimitiveContext, Value } from "@forge/lang";
 import { MATH_OPTION_KEYS, readMathOptions } from "../../kernel/options.js";
-import { RANK, declineAbove } from "../../rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import type { RatPayload } from "./payload.js";
 import { toNum } from "./value.js";
 

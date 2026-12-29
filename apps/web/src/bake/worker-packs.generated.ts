@@ -56,8 +56,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
   binfmt: {
     id: "binfmt",
     requires: [],
-    vocabularies: ["ar", "bson", "cpio", "elf", "ion", "macho", "pe", "thrift"],
-    internalVocabularies: [],
+    vocabularies: ["ar", "binutil", "bson", "cpio", "elf", "ion", "macho", "pe", "thrift"],
+    internalVocabularies: ["binutil"],
     kinds: [],
     tags: [],
     options: [],
@@ -177,8 +177,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
   "legacy-text": {
     id: "legacy-text",
     requires: [],
-    vocabularies: ["uuencode", "xxencode", "yenc"],
-    internalVocabularies: [],
+    vocabularies: ["legacyutil", "uuencode", "xxencode", "yenc"],
+    internalVocabularies: ["legacyutil"],
     kinds: [],
     tags: [],
     options: [],

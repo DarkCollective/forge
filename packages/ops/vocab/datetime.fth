@@ -1029,10 +1029,6 @@ META: start-of
 
 \ ---- working days ----
 
-\ Without the white space at its ends.
-: _trimmed ( t:str -- str )
-  t "^\\s+|\\s+$" "" "" regex:replace ;
-
 \ The numbers of the days of a weekend, 0 for Sunday.
 : _weekend-days ( weekend:str -- list )
   weekend {
@@ -1052,7 +1048,7 @@ META: start-of
 
 \ The holidays that would be working days, each once, as day counts.
 : _holidays ( text:str fmt:str zone:str off:list -- list )
-  text "\r\n" "\n" "" regex:replace "\n" split [ _trimmed ] map [ "" <> ] filter
+  text util:lines
   [ fmt zone _day-of ] map [ off _worked? ] filter
   { } [ :> z :> all all z contains? [ all ] [ all z append ] if ] reduce ;
 
@@ -1187,7 +1183,7 @@ MEMO: _leap-days ( -- list )
   ns _day-ns 61 * < [ ns _day-ns - ] [ ns ] if ;
 
 : _dos-read ( txt:str -- int )
-  txt _trimmed lower :> t
+  txt util:trim-space lower :> t
   t "^(?:0x[0-9a-f]{1,8}|\\d{1,10})$" "" regex:test not [ "not a 32-bit number in decimal, or in hex after 0x" fail-coerce ] when
   t "0x" starts-with? [ t 2 t len slice 16 str>int-radix ] [ t str>int ] if :> v
   v 4294967295 > [ "a DOS date and time has 32 bits" fail-range ] when
