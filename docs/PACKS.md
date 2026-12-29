@@ -98,7 +98,7 @@ The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The rese
 | `qty` | `quantity`; internal `qty`, `unitlib` | `qty`, `unitlib` | none | none | stable | MATH.md §4.5, §5.1, §6.2, §7 |
 | `symbolic` | `algebra`; internal `sym`, `symlib`, `symlayout` | `sym`, `symlib` | none | none (a TypeScript kernel in primitives) | stable | MATH.md §4.5, §5.1, §6.3, §7 |
 | `calculus` | `calculus` | none | none | none | stable | MATH.md §8 |
-| `statistics` | `statistics`; internal `statspecial`, `statdata`, `stat`, `statdist` | none | none | none | stable | MATH.md §8 |
+| `statistics` | `statistics`; internal `statspecial`, `statdata`, `stat`, `statdist`, `statfit`, `statcount` | none | none | none | stable | MATH.md §8 |
 | `solving` | `solving`; internal `solve` | none | none | none | stable | MATH.md §8 |
 | `numtheory` | `numtheory`; internal `ntio`, `ntprime`, `ntmod`, `ntcf` | none | none | none | stable | MATH.md §8 |
 | `fields` | `fields`; internal `fieldnum`, `fieldpoly`, `fieldexpr`, `fieldcurve` | none | none | none | stable | MATH.md §8 |

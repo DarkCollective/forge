@@ -498,6 +498,29 @@ test.describe("Gate M6: maths together", () => {
     }
   });
 
+  test("counts, an F test, least squares and a Fourier transform give their known results", async ({
+    page,
+  }) => {
+    await openApp(page);
+    await packsOn(page, ["statistics", "linalg"]);
+    const runs: [Step, string, string][] = [
+      // the hands of 5 cards of 52
+      [op("statistics:combinations", { chosen: 5 }), "52", "2598960"],
+      [op("statistics:factorial"), "20", "2432902008176640000"],
+      [op("statistics:f-distribution", { what: "sf", df1: "3", df2: "10" }), "0", "1"],
+      // the normal equations 3a + 6b = 5, 6a + 14b = 11
+      [op("linalg:least-squares", { b: "[1 2 2]" }), "[[1, 1], [1, 2], [1, 3]]", "[2/3 1/2]"],
+      [op("linalg:singular-values"), "[[2.0, 0], [0, -3]]", "3.0\n2.0"],
+      [op("linalg:condition-number"), "[[1, 2], [3, 4]]", "21"],
+      [op("linalg:fourier"), "[0 1 0 -1]", "[0 -2i 0 2i]"],
+    ];
+    for (const [step, data, expected] of runs) {
+      await openLink(page, [step], data);
+      await expect(page.locator("forge-output .pill.stale")).toHaveCount(0);
+      await expect(outputText(page)).toHaveText(expected);
+    }
+  });
+
   test("hostile links end in a shown error, make no element, and leave the app usable", async ({
     page,
   }) => {
