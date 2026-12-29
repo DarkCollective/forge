@@ -82,6 +82,8 @@ test("the table of relix:inline: names, types, notes, quotes, one undo step", as
   await addOp(page, "inline", "relix", 1);
   const edit = page.locator("forge-param-form").getByRole("button", { name: "Edit as a grid" });
   await edit.click();
+  // The editor loads on its first use: keys typed before it has the focus go elsewhere.
+  await expect(cell(page, "Name of column 1")).toBeFocused();
   await page.keyboard.type("zip");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.type("Zip");

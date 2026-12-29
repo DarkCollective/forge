@@ -28,7 +28,8 @@ const button = (page: Page, name: string) =>
 async function open(page: Page, text: string): Promise<void> {
   await input(page).fill(text);
   await page.locator("forge-input").getByRole("button", { name: "Edit as a grid" }).click();
-  await expect(dialog(page)).toBeVisible();
+  // The editor loads on its first use and then takes the focus: keys typed before that go elsewhere.
+  await expect(dialog(page).locator("textarea:focus")).toHaveCount(1);
 }
 
 async function paste(page: Page, text: string): Promise<void> {
