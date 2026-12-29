@@ -21,7 +21,7 @@
  */
 import { ext, extText, getExtKind, int, registerExtKind } from "@forge/lang";
 import type { ExtKind, Value } from "@forge/lang";
-import { declineAbove } from "../../src/rank.js";
+import { declineAbove } from "@forge/packs/kernel";
 
 const text = (p: unknown, max: number): string => String(p).slice(0, max);
 const base = {

@@ -37,7 +37,7 @@
  */
 import { ForgeError } from "@forge/lang";
 import type { ExtMethods, GenericWord, PrimitiveContext, Value } from "@forge/lang";
-import { RANK, declineAbove } from "../../rank.js";
+import { RANK, declineAbove } from "@forge/packs/kernel";
 import { mkAdd, mkDiv, mkFn, mkMul, mkNeg, mkPow, mkVal } from "../../kernel/canon.js";
 import type { Env } from "../../kernel/canon.js";
 import { BUILTIN_FNS, nodeCap } from "../../kernel/types.js";

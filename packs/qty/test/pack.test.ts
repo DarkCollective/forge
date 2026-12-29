@@ -32,7 +32,7 @@ import type { WorkerPack } from "@forge/ops";
 import { createNodePackProvider, createNodeProvider } from "@forge/ops/node";
 import { createBakerCore } from "@forge/worker";
 import { beforeAll, describe, expect, test } from "vitest";
-import { RANK } from "../src/rank.js";
+import { RANK } from "@forge/packs/kernel";
 
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const mathRoot = fileURLToPath(new URL("../../math", import.meta.url)).replace(/\/$/, "");
@@ -172,15 +172,6 @@ describe("the manifest (PACKS.md section 2.4)", () => {
         .filter((f) => f.endsWith(".fth"))
         .sort(),
     ).toEqual(["qty", "quantity", "unitlib"].map((v) => `${v}.fth`));
-  });
-
-  test("the rank table is the one of the math pack", () => {
-    // a pack cannot import another pack's source, so the table in math's rank.ts is read as text
-    const source = readFileSync(`${mathRoot}/src/rank.ts`, "utf8");
-    const parsed = Object.fromEntries(
-      [...source.matchAll(/^\s+(\w+): (\d+),$/gm)].map((m) => [m[1], Number(m[2])]),
-    );
-    expect(RANK).toEqual(parsed);
   });
 });
 

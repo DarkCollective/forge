@@ -15,6 +15,14 @@
     "./vite": {
       "types": "./dist/gen/vite-plugin.d.ts",
       "default": "./dist/gen/vite-plugin.js"
+    },
+    "./page": {
+      "types": "./dist/page/index.d.ts",
+      "default": "./dist/page/index.js"
+    },
+    "./kernel": {
+      "types": "./dist/kernel/index.d.ts",
+      "default": "./dist/kernel/index.js"
     }
   },
   "files": [

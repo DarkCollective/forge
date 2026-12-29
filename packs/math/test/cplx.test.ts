@@ -33,7 +33,7 @@ import type { CplxPayload } from "../src/kinds/cplx/kind.js";
 import { cplxPayload, parseCplx } from "../src/kinds/cplx/payload.js";
 import { keep } from "../src/kinds/cplx/value.js";
 import { ratPayloadOf } from "../src/kinds/rat/payload.js";
-import { declineAbove } from "../src/rank.js";
+import { declineAbove } from "@forge/packs/kernel";
 import { CUTS } from "./helpers/cuts.js";
 import type { Cut } from "./helpers/cuts.js";
 import { createRng } from "./helpers/rng.js";

@@ -24,7 +24,7 @@
  * `-0.0` do not). A matrix is never demoted: a 1x1 matrix stays a matrix, and `matrix"[[1]]"` is not `1`.
  */
 import type { ExtKind, LiteralTag } from "@forge/lang";
-import { RANK } from "../../rank.js";
+import { RANK } from "@forge/packs/kernel";
 import { readOuter } from "../outer.js";
 import { matrixMethods } from "./methods.js";
 import { matrixVerbs } from "./verbs.js";

@@ -44,7 +44,7 @@
 import { DEFAULT_LIMITS, ForgeError, ext, getExtKind, int, num } from "@forge/lang";
 import type { Limits, Value } from "@forge/lang";
 import { bitLength } from "../../kernel/bigint.js";
-import { RANK } from "../../rank.js";
+import { RANK } from "@forge/packs/kernel";
 import { isPlusZero, parseCplx } from "../cplx/payload.js";
 import { parseRat } from "../rat/payload.js";
 
