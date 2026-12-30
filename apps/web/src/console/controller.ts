@@ -33,6 +33,8 @@ import {
   type FormatStore,
 } from "./format-setting.js";
 import type { StackStore } from "./stack-store.js";
+import type { VariableStore } from "../variables/store.js";
+import type { Variable, VariableChanges } from "../variables/variable.js";
 
 export type EntryKind = "input" | "output" | "error" | "info";
 
@@ -61,6 +63,12 @@ export interface ConsoleViewState {
   readonly panel: StackPanel;
   /** The stack is kept in this browser between visits (off until the user turns it on). */
   readonly keepStack: boolean;
+  /** The variables of this browser, by name. */
+  readonly variables: readonly Variable[];
+  /** The names of those that need a pack that is off. */
+  readonly unreadable: readonly string[];
+  /** The last change of a variable, which `undoVariable` takes back, or null. */
+  readonly variableUndo: string | null;
   readonly vocab: string;
   readonly vocabs: readonly string[];
   readonly busy: boolean;
@@ -87,12 +95,14 @@ export const HELP_TEXT = [
   "Meta commands:",
   "  .help    show this help",
   "  .clear   clear the scrollback",
-  "  .reset   start a fresh session (empty stack and variables); your user words stay",
-  "  .undo    put the stack back as it was before the last change (not words or variables)",
+  "  .reset   start a fresh session (empty stack); your user words and stored variables stay",
+  "  .undo    put the stack back as it was before the last change (not words or stored variables)",
   "  .last    put back what the last line took off the stack",
   "  .std     show numbers with all their digits; .sig 12, .fix 2, .sci 4 and .eng 3 show them with so many digits",
   "The number style changes what the stack and the solver show, not the values and not what a word such as . prints.",
-  "Choose a level of the stack to pick (copy it to the top), roll (move it to the top) or drop it.",
+  '"A" sto stores the top of the stack as the variable A, "A" rcl brings it back, "A" purge deletes it and vars lists the names.',
+  "Variables stay in this browser until you delete them. Variables shows them all.",
+  "Choose a level of the stack to pick (copy it to the top), roll (move it to the top), drop or store it.",
   'Words: help and see describe a word (for example: "dup" see .), words lists a vocabulary, VOCAB x changes the current vocabulary.',
   "Lines run with the options of the current pipeline (for example math.angle), as they are when you press Enter.",
   "Definitions typed here last for this session only. Keep words in the My words tab of the Open dialog.",
@@ -130,14 +140,19 @@ export interface ConsoleController {
   /** Hard-kill the running line; the worker restarts and the session is lost. */
   stop(): void;
   reset(): Promise<void>;
-  /** Pick, roll or drop a level, undo, or bring the last arguments back. */
-  act(action: StackAction): Promise<void>;
+  /** Pick, roll, drop or store a level, undo, recall a variable...; resolves with what went wrong, or null. */
+  act(action: StackAction): Promise<string | null>;
   /** Ask a question of the solver form, with the options of the pipeline; rejects with the reason for no answer. */
   ask<Q extends SolverQuery>(query: Q): Promise<ReplyTo<Q>>;
   /** Start or stop keeping the stack in this browser; stopping deletes what is kept. */
   setKeepStack(keep: boolean): Promise<void>;
   /** Choose how numbers are shown, here and in the solver form; kept for the next visit. */
   setFormat(format: NumberFormat): Promise<void>;
+  removeVariable(name: string): Promise<void>;
+  /** Resolves with what is wrong with the new name, or null. */
+  renameVariable(from: string, to: string): Promise<string | null>;
+  /** Take back the last change of a variable, here or by a line. */
+  undoVariable(): Promise<void>;
   clear(): void;
   setVocab(vocab: string): Promise<void>;
   inspect(qname: string): Promise<void>;
@@ -157,10 +172,12 @@ export interface ConsoleControllerOptions {
   readonly stackStore?: StackStore;
   /** Where the choice of the number style lives; without it the choice lasts for the visit. */
   readonly formatStore?: FormatStore;
+  /** The variables of the browser, which the pipeline shares; without it a stored variable lasts for the visit. */
+  readonly variables?: VariableStore;
 }
 
 export function createConsoleController(options: ConsoleControllerOptions): ConsoleController {
-  const { client, store, actions, stackStore, formatStore } = options;
+  const { client, store, actions, stackStore, formatStore, variables } = options;
   const debounceMs = options.debounceMs ?? RELOAD_DEBOUNCE_MS;
   const history = new CommandHistory();
   const listeners = new Set<() => void>();
@@ -173,6 +190,9 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     stack: [],
     panel: EMPTY_PANEL,
     keepStack: false,
+    variables: [],
+    unreadable: [],
+    variableUndo: null,
     format: STANDARD_FORMAT,
     vocab: "user",
     vocabs: [],
@@ -229,6 +249,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       vocab: result.vocab,
       vocabs: result.vocabs,
       packs: [...result.packs],
+      unreadable: result.unreadable,
       stack: [],
       panel: EMPTY_PANEL,
       starting: false,
@@ -285,15 +306,68 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     }
   }
 
+  // ---- variables ----
+
+  /** The names changed outside the worker that its copy does not have yet. */
+  const stale = new Set<string>();
+
+  /** The end of the last load. A line typed before it waits, so that it finds the variables and the kept stack. */
+  let loaded: Promise<void> = Promise.resolve();
+
+  async function syncVariables(loading = false): Promise<void> {
+    // A line that runs keeps the values it began with.
+    if (!started || stale.size === 0) return;
+    if (!loading && (state.starting || state.busy)) return;
+    const names = [...stale];
+    stale.clear();
+    try {
+      set({ unreadable: await client.syncVariables(names) });
+    } catch (e) {
+      warnStorage(e); // the worker was replaced, and the new one got them all
+    }
+  }
+
+  variables?.subscribe((names, origin) => {
+    set({
+      variables: variables.list(),
+      variableUndo: variables.undoable(),
+      unreadable: state.unreadable.filter((n) => !names.includes(n)),
+    });
+    if (origin === "worker") return;
+    for (const name of names) stale.add(name);
+    void syncVariables();
+  });
+
+  const storageRefused = (e: unknown): void => {
+    warnStorage(e);
+    add(
+      "error",
+      "Browser storage refused the change, so the variable is kept for this visit only.",
+    );
+  };
+
+  /** Put what a line or a panel action did to the variables into the store. */
+  async function keepVariables(changes: VariableChanges | undefined): Promise<void> {
+    if (changes === undefined || variables === undefined) return;
+    const { set: stored, removed } = changes;
+    const what = [
+      ...(stored.length === 0 ? [] : [`storing ${stored.map((v) => v.name).join(", ")}`]),
+      ...(removed.length === 0 ? [] : [`deleting ${removed.join(", ")}`]),
+    ].join(" and ");
+    await variables.apply(changes, "worker", what).catch(storageRefused);
+  }
+
   async function load(why: "start" | "reload"): Promise<void> {
     const source = currentSource();
     set({ starting: true });
     if (why === "reload") lastOptions = "";
     try {
+      await variables?.ready;
       // The enabled packs ride the same init (PACKS.md section 4.6), so the console's catalogue includes them.
       const result = await client.init(userUnits(source), store.get().packs.enabled);
       // The user words changed while loading: that change has its own pending reload.
       applyInit(result, why);
+      await syncVariables(true);
       await restoreStack();
     } catch (e) {
       started = false;
@@ -319,7 +393,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     if (started) return;
     started = true;
     void restoreFormat();
-    void load("start");
+    loaded = load("start");
   }
 
   /** The options for a line submitted now; says so in the scrollback when they differ from the last line's. */
@@ -335,26 +409,29 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
   }
 
   /** Show the outcome of a panel action or a restore. */
-  function applyStack(outcome: RunOutcome): void {
+  function applyStack(outcome: RunOutcome, leavesStack = false): string | null {
     if (outcome.kind === "killed") {
       set({ stack: [], panel: EMPTY_PANEL, status: `Result: ${outcome.message}` });
       add("error", outcome.message);
-      return;
+      return outcome.message;
     }
     if (outcome.output !== "") add("info", outcome.output);
     if (outcome.error !== undefined) add("error", outcome.error.message);
     const panel = outcome.panel ?? EMPTY_PANEL;
     const top = panel.levels[0]?.text ?? "the stack is empty";
     set({
-      stack: outcome.stack,
-      panel,
+      // the same panel keeps the level that is chosen
+      ...(leavesStack ? {} : { stack: outcome.stack, panel }),
       status: `Result: ${lastLine(outcome.error?.message ?? showNumbers(top, state.format))}`,
     });
+    return outcome.error?.message ?? null;
   }
 
   async function runSource(source: string): Promise<void> {
     set({ busy: true, pending: "" });
-    const outcome = await client.run(source, takeOptions());
+    const runOptions = takeOptions();
+    await loaded;
+    const outcome = await client.run(source, runOptions);
     if (outcome.kind === "killed") {
       lastOptions = "";
       set({
@@ -366,6 +443,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
         status: `Result: ${outcome.message}`,
       });
       add("error", outcome.message);
+      void syncVariables();
       return;
     }
     if (outcome.output !== "") add("output", outcome.output.replace(/\n$/, ""));
@@ -384,6 +462,8 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       vocabs: outcome.vocabs,
       status: `Result: ${lastLine(summary)}`,
     });
+    await keepVariables(outcome.variables);
+    void syncVariables();
     if (outcome.ok) await keepNow();
   }
 
@@ -452,7 +532,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
           vocab,
           status: "Result: session reset",
         });
-        add("info", "Session reset: empty stack and variables.");
+        add("info", "Session reset: empty stack. Stored variables stay.");
         await keepNow();
       } catch (e) {
         add("error", `Reset failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -460,10 +540,13 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     },
 
     async act(action) {
-      if (state.busy || state.starting) return;
+      if (state.busy || state.starting) return "the console is busy";
       start();
-      applyStack(await client.stack(action));
+      const outcome = await client.stack(action);
+      const problem = applyStack(outcome, action.op === "store" || action.op === "edit");
+      if (outcome.kind === "result") await keepVariables(outcome.variables);
       await keepNow();
+      return problem;
     },
 
     ask(query) {
@@ -504,6 +587,25 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       } catch (e) {
         warnStorage(e);
       }
+    },
+
+    async removeVariable(name) {
+      await variables
+        ?.apply({ set: [], removed: [name] }, "page", `deleting ${name}`)
+        .catch(storageRefused);
+    },
+
+    async renameVariable(from, to) {
+      try {
+        await variables?.rename(from, to);
+        return null;
+      } catch (e) {
+        return e instanceof Error ? e.message : String(e);
+      }
+    },
+
+    async undoVariable() {
+      await variables?.undo().catch(storageRefused);
     },
 
     clear() {
@@ -548,6 +650,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
 
     restarted(result) {
       applyInit(result, "restart");
+      void syncVariables();
       void restoreStack();
     },
 
@@ -570,7 +673,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
         store.select(
           (s) => s.packs.enabled.join(","),
           () => {
-            if (started) void load("reload");
+            if (started) loaded = load("reload");
           },
         ),
       );
@@ -586,7 +689,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
                 start();
                 return;
               }
-              void load("reload");
+              loaded = load("reload");
             }, debounceMs);
           },
         ),

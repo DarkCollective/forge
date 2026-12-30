@@ -60,9 +60,10 @@ What "HP 48-level" means here, by capability group. The right-hand columns say w
 | Modes (exact or approximate, angle unit, complex results) | pipeline options (v1.4) | M1, M2 |
 | 2-D expression display, matrix grid | viewers | M6 |
 | Plots | not built: a plot viewer was optional work (MD17) | M6.5 (not built) |
+| Named variables | the console: `sto`, `rcl` and the Variables list (UI.md §5.6) | done for the console |
 | Programming, loops, user words, lists, base conversion | FL and core (today) | done |
 
-**Non-goals.** HP RPL or file compatibility; a directory tree or global variable store (state is passed in values, SYMBOLIC.md S9); a graphical equation editor; a general theorem prover; arbitrary-precision decimals (MD6); anything that runs code from data. When a kernel cannot find a closed form it says so with an error. It never returns a wrong answer silently (SYMBOLIC.md §1).
+**Non-goals.** HP RPL or file compatibility; a directory tree; variables that change a result unseen (a stored variable is read only where a line asks for it, UI.md §5.6, and never fills a letter of a formula by itself, SYMBOLIC.md S9); a graphical equation editor; a general theorem prover; arbitrary-precision decimals (MD6); anything that runs code from data. When a kernel cannot find a closed form it says so with an error. It never returns a wrong answer silently (SYMBOLIC.md §1).
 
 Two framings keep the scope honest, as in SYMBOLIC.md §1. A computer algebra system is open-ended, so "supported" means **a documented rule set with test vectors** (§11), not "everything a textbook can do". And the platform is judged by whether a topic pack written by someone else, under the rules of an untrusted unit, can add a domain (the proof pack of WP M5.4).
 

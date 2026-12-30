@@ -45,7 +45,7 @@ function layoutOf(value: Value): readonly string[] | undefined {
   }
 }
 
-function levelOf(value: Value): StackLevel {
+export function levelOf(value: Value): StackLevel {
   // A key is never shown: reprShort redacts it.
   const text =
     value.tag === "ext"
@@ -70,6 +70,22 @@ export function taken(before: readonly Value[], after: readonly Value[]): readon
   let same = 0;
   while (same < before.length && same < after.length && before[same] === after[same]) same++;
   return before.slice(same);
+}
+
+/** One value as text that `loadValue` reads back, or undefined when it has none or the text is too long. */
+export function saveValue(value: Value): string | undefined {
+  const saved = save(value);
+  const text = saved === undefined ? undefined : JSON.stringify(saved);
+  return text === undefined || text.length > MAX_SAVED_CHARS ? undefined : text;
+}
+
+/** The value of such a text, or undefined when it is malformed or the pack of its kind is off. */
+export function loadValue(data: string): Value | undefined {
+  try {
+    return data.length <= MAX_SAVED_CHARS ? load(JSON.parse(data)) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 // ---- saved stacks -------------------------------------------------------------------------------
