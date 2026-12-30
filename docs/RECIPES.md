@@ -2470,9 +2470,9 @@ both async, neither throws (types: `EncodeShareFn`, `DecodeShareFn`).
 ```ebnf
 fragment = [ "#" ] , pair , { "&" , pair } ;
 pair     = key , "=" , value ;
-key      = "v" | "r" | "i" | "ie" | "n" | "t" | other ;   (* other: [a-z][a-z0-9]{0,7}, ignored *)
+key      = "v" | "r" | "i" | "ie" | "n" | "t" | "k" | other ;   (* other: [a-z][a-z0-9]{0,7}, ignored *)
 value    = { "A".."Z" | "a".."z" | "0".."9" | "-" | "_" } ;
-payload  = method , base64url ;                   (* the value of r, i, n and t *)
+payload  = method , base64url ;                   (* the value of r, i, n, t and k *)
 method   = "0" | "1" ;                            (* 0 = stored, 1 = deflate-raw *)
 ```
 
@@ -2484,10 +2484,11 @@ method   = "0" | "1" ;                            (* 0 = stored, 1 = deflate-raw
 | `ie` | how the UI shows the input | written whenever `i` is; one of `utf8 hex latin1 base64`; default `utf8`; **`ie` without `i` is `malformed`**. A hint only: the bytes are canonical |
 | `n` (v1.2) | the name of the main input tab | optional; a payload of the UTF-8 bytes of the name (1 to 120 code points, no C0 or C1 control character); **`n` without `i` is `malformed`**; written only when a step reads the main tab by name |
 | `t` (v1.2) | the other tabs | optional; a payload of the **tab bundle** (§7.1, below) |
+| `k` (v1.5) | the kept variables that the user chose | optional; a payload of JSON (Appendix F.7) |
 
 A pipeline that reads other tabs (§8.2) needs them in the link, and needs the name of the main tab if a step reads it by name. Both keys are
 optional and both are ignored by a v1.1 reader ("other keys are ignored"), which is safe: a pipeline that names a tab is not valid there
-(Appendix B.11). The pairs of a link are now at most `v r i ie n t`, six, within `maxPairs` (8). Both keys follow the payload rules above: a
+(Appendix B.11). The pairs of a link are now at most `v r i ie n t k`, seven, within `maxPairs` (8). Both keys follow the payload rules above: a
 method digit, then canonical base64url.
 
 **The tab bundle.** The inflated bytes of `t` are a sequence of entries, with no header and no padding:
@@ -6716,6 +6717,12 @@ A parameter reads a variable with `{ "var": name }`, with an optional `path` (§
 
 `isVariableRef`, `isReference`, `variableUses(recipe)` (what the enabled steps read and store, in document order), `RESERVED_VARIABLE_NAMES`, `RECALL_OP`, `RECALL_PARAM`. `opVocabs` adds `var` for a pipeline that uses a variable.
 
-### F.7 An older reader
+### F.7 In a link (§7)
 
-It refuses a pipeline that uses any of this: `keep` and `var` are `unknown-field`, and `var:recall` is `unknown-op`. The share window says so. A link does not carry the values.
+The pair `k` holds `[[name, value], …]` as UTF-8 JSON, each value the tagged JSON of `value-text.ts`. `ShareState.variables` gives them as `{ name, data }`; the encoder writes what it is given, so the page passes the ones that the user ticked and no other. At most 64 (`SHARE_LIMITS.maxVariables`) and 262,144 bytes inflated (`maxVariablesBytes`); a name that is not legal for a kept variable, a repeated one, or a value that is not an array is `malformed`.
+
+`decodeShare` returns them as `variables`, on success and with `packs-needed`. It has not checked that a value is one. **Decoding stores nothing**: the page asks (UI.md §5.6).
+
+### F.8 An older reader
+
+It refuses a pipeline that uses any of this: `keep` and `var` are `unknown-field`, and `var:recall` is `unknown-op`. The share window says so. It ignores `k`.

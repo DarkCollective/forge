@@ -118,6 +118,41 @@ test("a written equation gives exact answers, letters, and a search from the gue
   await expect(form.getByRole("alert")).toContainText("write one equation");
 });
 
+test("a field takes a variable, and an answer is stored as one that a formula fills in", async ({
+  page,
+}) => {
+  const form = await openSolver(page);
+  const prompt = page.locator("forge-console input#cmd");
+  await prompt.fill('{ 1 2 } "list" sto "2[m/s^2]" "acc" sto 3 "v0" sto');
+  await prompt.press("Enter");
+  await form.getByLabel("Equation", { exact: true }).selectOption("kin-velocity");
+  const pick = form.getByLabel("Fill a from a variable");
+  await expect(pick.locator("option")).toHaveText(["Variable", /^\s*acc = /, /^\s*v0 = 3/]);
+  await pick.selectOption("acc");
+  await expect(form.getByLabel(/^a:/)).toHaveValue(/^2/);
+  await form.getByLabel("Fill v0 from a variable").selectOption("v0");
+  await form.getByLabel(/^t:/).fill("4");
+  await solve(form, "v");
+  await expect(form.getByRole("group", { name: "Answers" })).toContainText("v = 11");
+
+  await form.getByRole("button", { name: "Store v as a variable" }).click();
+  const name = form.getByLabel("Store as");
+  await expect(name).toHaveValue("v");
+  await expect(name).toBeInViewport({ ratio: 1 });
+  await name.fill("2x");
+  await name.press("Enter");
+  await expect(form.getByRole("alert")).toContainText("cannot name a variable");
+  await audit(page, "storing an answer");
+  await name.fill("speed");
+  await name.press("Enter");
+  await expect(form).toContainText("Stored as speed.");
+  await expect(form.getByRole("button", { name: "Store v as a variable" })).toBeFocused();
+
+  await prompt.fill('"speed*T" algebra:fill-in');
+  await prompt.press("Enter");
+  await expect(levels(page).last()).toContainText("[m/s]*T");
+});
+
 test("without its pack the form offers to turn it on", async ({ page }) => {
   await openApp(page);
   await page.keyboard.press("Alt+5");

@@ -507,6 +507,7 @@ export class ForgeApp extends LitElement {
         <forge-import-dialog></forge-import-dialog>
         <forge-packs-dialog></forge-packs-dialog>
         <forge-pack-offer-dialog></forge-pack-offer-dialog>
+        <forge-link-variables-dialog></forge-link-variables-dialog>
         <forge-shortcuts-dialog></forge-shortcuts-dialog>
         <forge-op-help></forge-op-help>
         <forge-magic-dialog></forge-magic-dialog>

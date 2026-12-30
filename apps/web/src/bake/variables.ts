@@ -20,18 +20,22 @@ import { RECALL_OP, RECALL_PARAM, variableUses } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
 import type { PackView } from "./closure.js";
 
+/** The op that puts variables in place of the letters of the formula it gets. */
+const FILL_IN_OP = "algebra:fill-in";
+
 /** A word of the user's, or a call inside a Relix parameter, that can read a variable by any name. */
-const VAR_WORD = /\bvar:|\bUSING:[^;]*\bvar\b|\bfl\.var\./;
+const VAR_WORD = /\bvar:|\bUSING:[^;]*\bvar\b|\bfl\.var\.|\bfill-in\b/;
 
 /** True when the names that the pipeline reads cannot all be told from it. */
 function readsAnyName(recipe: Recipe, userSource: string): boolean {
   const text = JSON.stringify(recipe.steps);
   if (VAR_WORD.test(userSource) && text.includes('"user:')) return true;
-  if (/\bfl\.var\./.test(text)) return true;
-  // `var:recall` with a name from a register or a variable
+  if (/\bfl\.(var\.|algebra\.fill)/.test(text)) return true;
+  // `var:recall` with a name from a register or a variable, or a formula, whose letters come with the data
   let found = false;
   JSON.parse(text, (_key, node: unknown) => {
     const step = node as { op?: unknown; params?: Record<string, unknown> } | null;
+    if (step?.op === FILL_IN_OP) found = true;
     if (step?.op === RECALL_OP && typeof step.params?.[RECALL_PARAM] === "object") found = true;
     return node;
   });
@@ -52,6 +56,24 @@ export function variablesFor<V extends VariableData>(
       .map((u) => u.name),
   );
   return names.size === 0 ? [] : all.filter((v) => names.has(v.name));
+}
+
+export interface ReadByLink {
+  /** The names that whoever opens a link to the pipeline needs, in order of first use. */
+  readonly names: readonly string[];
+  /** The pipeline can read other names too, which only a run knows. */
+  readonly any: boolean;
+}
+
+/** What a pipeline reads that it has not stored before: what a link leaves out unless the user includes it. */
+export function readByLink(recipe: Recipe, userSource: string): ReadByLink {
+  const names = new Set<string>();
+  const own = new Set<string>();
+  for (const { name, use } of variableUses(recipe)) {
+    if (use === "store") own.add(name);
+    else if (!own.has(name)) names.add(name);
+  }
+  return { names: [...names], any: readsAnyName(recipe, userSource) };
 }
 
 /** The kinds of the values in a text of `value-text.ts`. In a text value the quotes are escaped, so it matches nothing. */

@@ -26,6 +26,8 @@ import {
 import { getPacksManager } from "../packs/service.js";
 import { turnOnPacks } from "../packs/turn-on.js";
 import { baseStyles } from "../styles/shared.js";
+import { formulaText } from "../variables/describe.js";
+import { MAX_NAME_CHARS, nameProblem, type Variable } from "../variables/variable.js";
 import { STANDARD_FORMAT, showNumbers } from "./format-setting.js";
 import type { NumberFormat } from "./number-format.js";
 import { getSolverModel } from "./instance.js";
@@ -112,11 +114,22 @@ export class ForgeSolver extends LitElement {
       }
       .variable {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: var(--space-1) var(--space-2);
         align-items: center;
         padding: var(--space-2) 0;
         border-top: var(--border-width) solid var(--border);
+      }
+      .variable .do {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1) var(--space-2);
+      }
+      .variable.many :is(input, .do) {
+        grid-column: 1 / -1;
+      }
+      .do select {
+        max-width: 8rem;
       }
       .variable label {
         grid-column: 1 / -1;
@@ -174,6 +187,18 @@ export class ForgeSolver extends LitElement {
         font-family: var(--font-mono);
         overflow-wrap: anywhere;
       }
+      .store {
+        display: flex;
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        gap: var(--space-1) var(--space-2);
+        align-items: center;
+        font-size: var(--text-sm);
+      }
+      .store input {
+        flex: 0 1 8rem;
+        min-width: 0;
+      }
       .extra summary {
         cursor: pointer;
         padding: var(--space-2) 0;
@@ -182,10 +207,11 @@ export class ForgeSolver extends LitElement {
       }
       @container (min-width: 34rem) {
         .variable {
-          grid-template-columns: minmax(8rem, 2fr) 3fr auto auto;
+          grid-template-columns: minmax(8rem, 2fr) 3fr auto;
           padding: var(--space-1) 0;
         }
-        .variable label {
+        .variable label,
+        .variable.many :is(input, .do) {
           grid-column: auto;
         }
       }
@@ -201,6 +227,16 @@ export class ForgeSolver extends LitElement {
   /** The text of the stack level that Take copies into a field, null when there is none. */
   @property({ attribute: false }) level: { readonly n: number; readonly text: string } | null =
     null;
+
+  /** The variables of this browser, which fill fields and take answers. */
+  @property({ attribute: false }) variables: readonly Variable[] = [];
+
+  /** The answer whose Store form is open, by its key, and what is wrong with the last name. */
+  @state() private storing: { readonly key: string; readonly problem: string } | null = null;
+  /** The answer that was stored last, and its name. */
+  @state() private stored: { readonly key: string; readonly name: string } | null = null;
+  /** The variable that each field was filled from. */
+  private filledFrom = new Map<string, string>();
 
   @state() private turningOn = false;
   @state() private problem = "";
@@ -218,7 +254,10 @@ export class ForgeSolver extends LitElement {
       const before = this.view;
       this.view = this.model.getState();
       this.requestUpdate();
-      const { solution, solutions, error } = this.view;
+      const { solution, solutions, error, chosen } = this.view;
+      if (chosen !== before.chosen) this.filledFrom = new Map();
+      if (solution !== before.solution || solutions !== before.solutions)
+        this.storing = this.stored = null;
       if (
         (solution !== null && solution !== before.solution) ||
         (solutions !== null && solutions !== before.solutions) ||
@@ -398,11 +437,43 @@ export class ForgeSolver extends LitElement {
     return x.unit === "" ? "such as 3, 1/2 or 3[m]" : "";
   }
 
+  /** Choose a variable of the browser for a field, which gets a copy of its value. */
+  private renderPick(x: EquationVariable) {
+    const usable = this.variables.flatMap(({ name, data }) => {
+      const text = formulaText({ data });
+      return text === null ? [] : [{ name, text }];
+    });
+    if (usable.length === 0) return nothing;
+    const from = usable.find(({ name }) => name === this.filledFrom.get(x.name));
+    // Only while the field still has that value.
+    const current = from?.text === valueOf(this.view.values, x.name) ? from.name : "";
+    return html`<select
+      aria-label=${`Fill ${x.name} from a variable`}
+      title="Copy the value of one of your variables here"
+      @change=${(e: Event) => {
+        const pick = usable.find(({ name }) => name === (e.target as HTMLSelectElement).value);
+        if (pick === undefined) return;
+        this.filledFrom.set(x.name, pick.name);
+        this.model.setValue(x.name, pick.text);
+        this.requestUpdate();
+      }}
+    >
+      <option value="" .selected=${current === ""}>Variable</option>
+      ${usable.map(
+        ({ name, text }) =>
+          html`<option value=${name} .selected=${current === name}>
+            ${name} = ${text.length > 30 ? `${text.slice(0, 27)}...` : text}
+          </option>`,
+      )}
+    </select>`;
+  }
+
   private renderVariable(x: EquationVariable) {
     const v = this.view;
     const unit = x.unit === "" || x.unit === "1" ? "" : ` [${x.unit}]`;
     const { level } = this;
-    return html`<li class="variable">
+    const pick = this.renderPick(x);
+    return html`<li class=${pick === nothing ? "variable" : "variable many"}>
       <label for=${`v-${x.name}`}
         ><b>${x.name}</b>${x.description === "" ? "" : `: ${x.description}`}${unit}${
           v.found.includes(x.name) ? html`<span class="found"> (found)</span>` : nothing
@@ -417,25 +488,28 @@ export class ForgeSolver extends LitElement {
         .value=${valueOf(v.values, x.name)}
         @input=${(e: Event) => this.model.setValue(x.name, (e.target as HTMLInputElement).value)}
       />
-      <button
-        aria-label=${`Take level ${level?.n ?? 1} of the stack for ${x.name}`}
-        title=${level === null ? "The stack is empty" : `Copy level ${level.n} of the stack here`}
-        ?disabled=${level === null}
-        @click=${() => level !== null && this.model.setValue(x.name, level.text)}
+      <span class="do"
+        ><button
+          aria-label=${`Take level ${level?.n ?? 1} of the stack for ${x.name}`}
+          title=${level === null ? "The stack is empty" : `Copy level ${level.n} of the stack here`}
+          ?disabled=${level === null}
+          @click=${() => level !== null && this.model.setValue(x.name, level.text)}
+        >
+          Take
+        </button>
+        ${pick}
+        ${
+          this.linked
+            ? nothing
+            : html`<button
+                aria-label=${`Solve for ${x.name}`}
+                ?disabled=${v.busy}
+                @click=${() => void this.model.solve(x.name)}
+              >
+                Solve
+              </button>`
+        }</span
       >
-        Take
-      </button>
-      ${
-        this.linked
-          ? nothing
-          : html`<button
-              aria-label=${`Solve for ${x.name}`}
-              ?disabled=${v.busy}
-              @click=${() => void this.model.solve(x.name)}
-            >
-              Solve
-            </button>`
-      }
     </li>`;
   }
 
@@ -502,6 +576,79 @@ export class ForgeSolver extends LitElement {
     return answer.decimal === "" ? text : `${text} ≈ ${showNumbers(answer.decimal, this.format)}`;
   }
 
+  private async toggleStore(key: string): Promise<void> {
+    this.storing = this.storing?.key === key ? null : { key, problem: "" };
+    this.stored = null;
+    await this.updateComplete;
+    if (this.storing === null) {
+      this.renderRoot.querySelector<HTMLElement>(`button[data-store="${key}"]`)?.focus();
+      return;
+    }
+    this.renderRoot.querySelector<HTMLInputElement>("#store-name")?.select();
+    this.renderRoot.querySelector("form.store")?.scrollIntoView({ block: "nearest" });
+  }
+
+  private async onStore(e: Event, key: string, index: number, value?: number): Promise<void> {
+    e.preventDefault();
+    const input = this.renderRoot.querySelector<HTMLInputElement>("#store-name");
+    if (input === null) return;
+    const name = input.value.trim();
+    const problem = await this.model.store(name, index, value);
+    if (problem !== null) {
+      this.storing = { key, problem };
+      input.focus();
+      return;
+    }
+    await this.toggleStore(key);
+    this.stored = { key, name };
+  }
+
+  /** The Store button of an answer, and its form or what became of it. `name` is the letter that was solved for. */
+  private renderStore(name: string, index: number, value?: number) {
+    const key = `${index}-${value ?? ""}`;
+    const open = this.storing?.key === key;
+    return html`<button
+        data-store=${key}
+        aria-label=${`Store ${name} as a variable`}
+        aria-expanded=${String(open)}
+        @click=${() => void this.toggleStore(key)}
+      >
+        Store
+      </button>
+      ${
+        open
+          ? html`<form
+              class="store"
+              @submit=${(e: Event) => void this.onStore(e, key, index, value)}
+              @keydown=${(e: KeyboardEvent) => {
+                if (e.key !== "Escape") return;
+                e.stopPropagation();
+                void this.toggleStore(key);
+              }}
+            >
+              <label for="store-name">Store as</label>
+              <input
+                id="store-name"
+                list="store-names"
+                maxlength=${MAX_NAME_CHARS}
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                aria-describedby="store-problem"
+                .value=${nameProblem(name) === null ? name : ""}
+              />
+              <datalist id="store-names">
+                ${this.variables.map((v) => html`<option value=${v.name}></option>`)}
+              </datalist>
+              <button type="submit">Save</button>
+              <span id="store-problem" class="error" role="alert">${this.storing?.problem}</span>
+            </form>`
+          : this.stored?.key === key
+            ? html`<span class="note">Stored as ${this.stored.name}.</span>`
+            : nothing
+      }`;
+  }
+
   private renderAnswer(answer: SolverAnswer, i: number) {
     const v = this.view;
     const used = valueOf(v.values, v.solvedFor) === answer.text;
@@ -527,6 +674,7 @@ export class ForgeSolver extends LitElement {
       >
         To stack
       </button>
+      ${this.renderStore(v.solvedFor, i)}
     </li>`;
   }
 
@@ -560,6 +708,7 @@ export class ForgeSolver extends LitElement {
               >
                 To stack
               </button>
+              ${this.renderStore(name, i, k)}
             </li>`,
         )}
       </ul>

@@ -16,29 +16,12 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
-import { PACKS } from "../packs/registry.generated.js";
 import { baseStyles } from "../styles/shared.js";
+import { KINDS, typeLabel } from "../variables/labels.js";
 import { MAX_NAME_CHARS, editText, type Variable } from "../variables/variable.js";
 import type { ConsoleController } from "./controller.js";
 import { STANDARD_FORMAT, showNumbers } from "./format-setting.js";
 import type { NumberFormat } from "./number-format.js";
-
-/** The pack of a kind of value, and what it calls the kind. */
-const KINDS = new Map(
-  PACKS.flatMap((p) =>
-    p.kinds.map((k) => [k.name, { label: k.label, id: p.id, pack: p.name }] as const),
-  ),
-);
-
-const TYPES: Readonly<Record<string, string>> = {
-  int: "Whole number",
-  num: "Number",
-  str: "Text",
-  bool: "True or false",
-  bytes: "Bytes",
-  list: "List",
-  record: "Record",
-};
 
 interface Editing {
   readonly name: string;
@@ -224,7 +207,7 @@ export class ForgeVariables extends LitElement {
     const { editing } = this;
     return html`<li data-name=${v.name}>
       <span class="name">${v.name}</span>
-      <span class="type">${kind?.label ?? TYPES[v.type] ?? v.type}</span>
+      <span class="type">${typeLabel(v.type)}</span>
       <span class="value">${showNumbers(v.text, this.format)}</span>
       ${lost ? html`<span class="note">Needs the ${kind?.pack ?? "pack it came from"}${kind ? " pack" : ""}, which is off</span>` : nothing}
       <span class="actions">

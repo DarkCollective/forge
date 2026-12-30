@@ -231,6 +231,7 @@ The `algebra` and `units` vocabularies hold ops of type `( str … -- str )`: th
 |---|---|---|
 | `algebra:simplify` `collect` `expand` | `( str -- str )` | Algebra |
 | `algebra:eval` | `( str env:str="" mode:choice{exact\|approx}=exact -- str )` | Algebra |
+| `algebra:fill-in` | `( any -- str )`: the variables of the browser (UI.md §5.6) in place of the letters | Algebra |
 | `algebra:where` | `( str bindings:str -- str )` | Algebra |
 | `algebra:deriv` | `( str var:str="x" -- str )` | Calculus |
 | `algebra:integrate` | `( str var:str="x" -- str )` | Calculus |

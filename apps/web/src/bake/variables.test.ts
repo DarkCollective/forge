@@ -15,7 +15,7 @@
  */
 import type { Recipe } from "@forge/recipe";
 import { describe, expect, it } from "vitest";
-import { kindVocabs, variablesFor } from "./variables.js";
+import { kindVocabs, readByLink, variablesFor } from "./variables.js";
 
 const rec = (...steps: unknown[]): Recipe => ({ forge: 1, steps }) as Recipe;
 const all = ["A", "B", "C"].map((name) => ({ name, data: "[]" }));
@@ -39,6 +39,16 @@ describe("the variables that go with a pipeline", () => {
     expect(names(user, "USING: hex var ; : mine vars ;")).toEqual(["A", "B", "C"]);
     expect(names(user, ": mine ;")).toEqual([]);
     expect(names(rec(), ': mine "A" var:rcl ;')).toEqual([]);
+    expect(names(rec({ kind: "op", op: "algebra:fill-in" }))).toEqual(["A", "B", "C"]);
+    expect(names(user, ": mine algebra:fill-in ;")).toEqual(["A", "B", "C"]);
+  });
+  it("are left out by a link unless the pipeline has stored them before", () => {
+    const recall = (name: string) => ({ kind: "op", op: "var:recall", params: { name } });
+    const keep = { kind: "register", name: "A", keep: true, steps: [] };
+    const read = readByLink(rec(recall("B"), keep, recall("A"), recall("B")), "");
+    expect(read).toEqual({ names: ["B"], any: false });
+    expect(readByLink(rec(recall("A"), keep), "").names).toEqual(["A"]);
+    expect(readByLink(rec({ kind: "op", op: "algebra:fill-in" }), "").any).toBe(true);
   });
 });
 

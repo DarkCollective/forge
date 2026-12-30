@@ -84,13 +84,15 @@ export interface SolverModel {
   useSolution(index: number): void;
   /** Put an answer on the stack of the console: of a solution of linked equations when `value` is given. */
   push(index: number, value?: number): Promise<void>;
+  /** Store such an answer as a variable; resolves with what is wrong, or null. */
+  store(name: string, index: number, value?: number): Promise<string | null>;
   /** The console has a new session: the values of the answers are gone. */
   forget(): void;
 }
 
 export interface SolverModelOptions {
   readonly ask: <Q extends SolverQuery>(query: Q) => Promise<ReplyTo<Q>>;
-  readonly act: (action: StackAction) => Promise<void>;
+  readonly act: (action: StackAction) => Promise<string | null>;
 }
 
 const messageOf = (e: unknown): string => {
@@ -200,6 +202,14 @@ export function createSolverModel({ ask, act }: SolverModelOptions): SolverModel
       values: kept(names),
     }));
     if (state.error !== "") set({ variables: [] });
+  }
+
+  /** The place of an answer in the worker, which has the values of all the solutions in one list; -1 for none. */
+  function placeOf(index: number, value?: number): number {
+    if (value === undefined) return state.solution?.answers[index] === undefined ? -1 : index;
+    const { solutions } = state;
+    if (solutions?.[index]?.values[value] === undefined) return -1;
+    return solutions.slice(0, index).reduce((n, s) => n + s.values.length, value);
   }
 
   return {
@@ -333,15 +343,15 @@ export function createSolverModel({ ask, act }: SolverModelOptions): SolverModel
     },
 
     async push(index, value) {
-      if (value !== undefined) {
-        const { solutions } = state;
-        if (solutions?.[index]?.values[value] === undefined) return;
-        // The worker has the values of all the solutions in one list.
-        const before = solutions.slice(0, index).reduce((n, s) => n + s.values.length, 0);
-        await act({ op: "answer", index: before + value });
-        return;
-      }
-      if (state.solution?.answers[index] !== undefined) await act({ op: "answer", index });
+      const place = placeOf(index, value);
+      if (place >= 0) await act({ op: "answer", index: place });
+    },
+
+    async store(name, index, value) {
+      const place = placeOf(index, value);
+      return place < 0
+        ? "that answer is no longer there: solve again"
+        : act({ op: "store-answer", index: place, name });
     },
 
     forget() {

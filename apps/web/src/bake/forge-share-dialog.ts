@@ -33,8 +33,11 @@ import { ForgeDialog } from "../shell/forge-dialog.js";
 import { actions, store } from "../state/app.js";
 import type { DialogId } from "../state/types.js";
 import { icons } from "../styles/icons.js";
+import { getVariableStore } from "../variables/instance.js";
+import { typeLabel } from "../variables/labels.js";
 import { bakeUi } from "./ui-state.js";
 import { StoreController } from "../state/store-controller.js";
+import { readByLink } from "./variables.js";
 import { describeEncodeError, secretWarnings, shareUrl } from "./url.js";
 
 /** Share dialog (UI.md WP 3.6): builds a link, with or without the input, and warns about what it contains. */
@@ -123,6 +126,8 @@ export class ForgeShareDialog extends ForgeDialog {
   @state() private includeInput = false;
   /** Names of the tabs the person left out of the link (RECIPES-1.2.md section 11.3, rule 4). */
   @state() private leftOut: ReadonlySet<string> = new Set();
+  /** Names of the variables that the person ticked. A link carries no other. */
+  @state() private carried: ReadonlySet<string> = new Set();
   @state() private confirmed = false;
   @state() private result: EncodeShareResult | null = null;
 
@@ -135,6 +140,7 @@ export class ForgeShareDialog extends ForgeDialog {
     if (this.isOpen && !this.wasOpen) {
       this.includeInput = false;
       this.leftOut = new Set();
+      this.carried = new Set();
       this.confirmed = false;
       this.result = null;
       void this.compute();
@@ -157,6 +163,10 @@ export class ForgeShareDialog extends ForgeDialog {
         tabs: s.inputs
           .filter((t) => !this.leftOut.has(t.name))
           .map((t) => ({ name: t.name, bytes: t.bytes })),
+        variables: getVariableStore()
+          .list()
+          .filter((v) => this.carried.has(v.name))
+          .map(({ name, data }) => ({ name, data })),
       },
       { ...(catalogue === undefined ? {} : { catalogue }), ...packOptions(s) },
     );
@@ -222,6 +232,57 @@ export class ForgeShareDialog extends ForgeDialog {
       <p class="muted">
         A tab is written in clear text in the link, as the input is. A tab left out is missing when
         the link is opened.
+      </p>
+    </fieldset>`;
+  }
+
+  private onVariable(name: string, e: Event): void {
+    const next = new Set(this.carried);
+    if ((e.target as HTMLInputElement).checked) next.add(name);
+    else next.delete(name);
+    this.carried = next;
+    this.result = null;
+    void this.compute();
+  }
+
+  /** The kept variables that the pipeline reads, each with a check box that starts empty (RECIPES.md, Appendix F.7). */
+  private renderVariables() {
+    const s = store.get();
+    const { names, any } = readByLink(s.recipe, s.user.source);
+    const kept = getVariableStore();
+    const listed = any ? [...new Set([...names, ...kept.list().map((v) => v.name)])] : names;
+    if (listed.length === 0) return nothing;
+    return html`<fieldset class="tabs variables">
+      <legend>${any ? "Variables this pipeline can read" : "Variables this pipeline reads"}</legend>
+      <ul>
+        ${listed.map((name) => {
+          const variable = kept.get(name);
+          if (variable === undefined) {
+            return html`<li data-variable=${name}>
+              <span class="mono">${name}</span>: you have no variable of this name.
+            </li>`;
+          }
+          const { text, type } = variable;
+          const short = text.length > 60 ? `${text.slice(0, 57)}...` : text;
+          return html`<li data-variable=${name}>
+            <label class="check">
+              <input
+                type="checkbox"
+                .checked=${this.carried.has(name)}
+                @change=${(e: Event) => this.onVariable(name, e)}
+              />
+              <span
+                >Include <span class="mono">${name}</span> (${typeLabel(type)}:
+                <span class="mono">${short}</span>).</span
+              >
+            </label>
+          </li>`;
+        })}
+      </ul>
+      <p class="muted">
+        ${any ? "Which ones it reads depends on the data, such as the letters of a formula. " : nothing}A
+        variable is written in clear text in the link. Whoever opens the link is asked before it is
+        stored. One left out must be there already under that name.
       </p>
     </fieldset>`;
   }
@@ -328,18 +389,6 @@ export class ForgeShareDialog extends ForgeDialog {
         : html`<p class="notice packs" role="note">${shareNote(packNames)}</p>`;
     const uses = variableUses(s.recipe);
     if (uses.length === 0 && !v12 && !recipeUsesV11(s.recipe)) return packNote;
-    // What the receiver has to have: a name that the pipeline stores before it reads it is its own.
-    const missing = new Set<string>();
-    const own = new Set<string>();
-    for (const { name, use } of uses) {
-      if (use === "store") own.add(name);
-      else if (!own.has(name)) missing.add(name);
-    }
-    const names = [...missing].join(", ");
-    const variables =
-      names === ""
-        ? ""
-        : ` It reads ${missing.size === 1 ? "the variable" : "the variables"} ${names} of this browser, which the link does not include: whoever opens it needs ${missing.size === 1 ? "one of that name" : "variables of those names"}.`;
     const secret =
       s.catalogue.status === "ready" &&
       registerInfo(s.recipe, s.catalogue.catalogue).some((r) => r.secret);
@@ -354,7 +403,7 @@ export class ForgeShareDialog extends ForgeDialog {
           secret
             ? " A variable takes its key from the input, so a link that includes the input includes the key."
             : ""
-        }${variables}
+        }
       </p>
       ${packNote}`;
   }
@@ -365,8 +414,8 @@ export class ForgeShareDialog extends ForgeDialog {
     return html`${this.renderNotice()}
       <p class="warn" role="note">
         <strong>Anyone who has this link can read what is in it.</strong> The pipeline, the input
-        (if you include it), toggle values and any key parameters are written in clear text in the
-        link (compressed, not encrypted). Do not share secrets this way.
+        and the variables (if you include them), toggle values and any key parameters are written in
+        clear text in the link (compressed, not encrypted). Do not share secrets this way.
       </p>
       ${this.renderV11Notes()}
       <label class="check">
@@ -377,7 +426,7 @@ export class ForgeShareDialog extends ForgeDialog {
           default: a link without the input is shorter and reveals less.
         </span>
       </label>
-      ${this.renderTabs()} ${this.renderLink()}`;
+      ${this.renderTabs()} ${this.renderVariables()} ${this.renderLink()}`;
   }
 }
 
