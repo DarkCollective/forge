@@ -302,7 +302,11 @@ test.describe("Gate M6: maths together", () => {
     await field.fill("[[1, 2], [3]]");
     await expect(status).toContainText("Check: Give this row 2 numbers");
     await expect(field).toHaveAttribute("aria-invalid", "true");
-    await paramForm(page, 2).getByRole("button", { name: "Show where" }).click();
+    // the field keeps the focus while the button is down, so that nothing moves before it is up
+    await paramForm(page, 2).getByRole("button", { name: "Show where" }).hover();
+    await page.mouse.down();
+    await expect(field).toBeFocused();
+    await page.mouse.up();
     // offset 9 is the "[" that opens the short second row
     expect(
       await field.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd]),
