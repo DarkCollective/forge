@@ -1,16 +1,16 @@
 {
-  "catalogueVersion": "f8c9ee31f42ee134",
+  "catalogueVersion": "eacfd85867f6efa7",
   "symbolic": false,
   "counts": {
-    "ops": 535,
+    "ops": 536,
     "exposed": 384,
-    "excluded": 151,
+    "excluded": 152,
     "byReason": {
       "effect-random": 15,
       "effect-time": 6,
-      "input-type": 78,
+      "input-type": 79,
       "name": 1,
-      "output-type": 62,
+      "output-type": 63,
       "param-key": 90,
       "param-type": 49
     }
@@ -1915,6 +1915,19 @@
         {
           "code": "input-type",
           "detail": "the data input is any"
+        }
+      ]
+    },
+    {
+      "qname": "var:recall",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is any"
         }
       ]
     },

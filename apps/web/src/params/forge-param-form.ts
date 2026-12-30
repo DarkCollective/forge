@@ -851,9 +851,7 @@ export class ForgeParamForm extends LitElement {
       <p class="help" id=${helpId}>${helpParts.join(" ")}</p>
       ${
         noVariables
-          ? html`<p class="help" id="reg-hint-${name}">
-              No variables before this step.
-            </p>`
+          ? html`<p class="help" id="reg-hint-${name}">No variables before this step.</p>`
           : nothing
       }
       ${this.renderErrors(errId, errors)}
