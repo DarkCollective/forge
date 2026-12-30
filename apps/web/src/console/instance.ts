@@ -19,6 +19,7 @@ import { createWebConsoleTransport } from "../fl/web-worker.js";
 import { actions, store } from "../state/app.js";
 import { getServices } from "../persist/services.js";
 import { createFormatStore } from "./format-setting.js";
+import { getVariableStore } from "../variables/instance.js";
 import { createStackStore } from "./stack-store.js";
 import { createSolverModel, type SolverModel } from "./solver.js";
 import { createConsoleController, type ConsoleController } from "./controller.js";
@@ -30,6 +31,7 @@ export function getConsoleController(): ConsoleController {
     const holder: { controller?: ConsoleController } = {};
     const client = createConsoleClient({
       createTransport: createWebConsoleTransport,
+      variables: () => getVariableStore().list(),
       onRestart: (result) => holder.controller?.restarted(result),
     });
     instance = holder.controller = createConsoleController({
@@ -38,6 +40,7 @@ export function getConsoleController(): ConsoleController {
       actions,
       stackStore: createStackStore(async () => (await getServices()).db),
       formatStore: createFormatStore(async () => (await getServices()).db),
+      variables: getVariableStore(),
     });
   }
   return instance;
@@ -51,7 +54,7 @@ export function getSolverModel(): SolverModel {
     const controller = getConsoleController();
     solver = createSolverModel({
       ask: (query) => controller.ask(query),
-      act: (action) => controller.act(action),
+      act: async (action) => void (await controller.act(action)),
     });
   }
   return solver;

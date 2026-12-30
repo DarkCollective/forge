@@ -25,6 +25,15 @@ import {
 import type { Catalogue } from "@forge/ops";
 import { OPTION_KEY_RE } from "@forge/recipe";
 import { MAX_PACKS, MAX_PACK_ID_CHARS } from "@forge/worker";
+import {
+  asVariable,
+  nameProblem,
+  type Variable,
+  type VariableChanges,
+} from "../variables/variable.js";
+
+/** What the worker needs of a variable. */
+export type VariableData = Pick<Variable, "name" | "data">;
 
 export interface UserUnit {
   readonly name: string;
@@ -42,6 +51,15 @@ export type ClientMessage =
       readonly units: readonly UserUnit[];
       /** Enabled pack ids, closed under `requires`; the same meaning and guard as `BakerInit.packs` (PACKS.md section 4.6). */
       readonly packs: readonly string[];
+      /** The variables of the page's store, all of them. */
+      readonly variables?: readonly VariableData[];
+    }
+  /** The variables that changed on the page, or in another tab. */
+  | {
+      readonly type: "variables";
+      readonly id: number;
+      readonly set: readonly VariableData[];
+      readonly removed: readonly string[];
     }
   | {
       readonly type: "run";
@@ -73,7 +91,12 @@ export type StackAction =
   /** Put an answer of the last solution of the solver form on the stack; `index` counts from 0. */
   | { readonly op: "answer"; readonly index: number }
   /** Put the values of a saved stack (a `saved` text) on the stack of a fresh session. */
-  | { readonly op: "restore"; readonly data: string };
+  | { readonly op: "restore"; readonly data: string }
+  /** Store a copy of a level as a variable. */
+  | { readonly op: "store"; readonly level: number; readonly name: string }
+  | { readonly op: "recall"; readonly name: string }
+  /** Give a variable the value that a text stands for; its type stays. */
+  | { readonly op: "edit"; readonly name: string; readonly text: string };
 
 /** The longest text of a level; a longer value is cut to it. */
 export const MAX_LEVEL_CHARS = 400;
@@ -120,7 +143,10 @@ export type WorkerMessage =
       readonly vocabs: readonly string[];
       /** The packs whose worker entry was loaded. */
       readonly packs: readonly string[];
+      /** The variables whose value cannot be read, because a pack is off. */
+      readonly unreadable: readonly string[];
     }
+  | { readonly type: "variables-done"; readonly id: number; readonly unreadable: readonly string[] }
   | { readonly type: "init-error"; readonly id: number; readonly message: string }
   | {
       readonly type: "result";
@@ -134,6 +160,8 @@ export type WorkerMessage =
       readonly vocab: string;
       readonly vocabs: readonly string[];
       readonly error?: RunError;
+      /** What the line did to the variables, when it did something. */
+      readonly variables?: VariableChanges;
     }
   /** The stack as one text that `restore` reads back, and how many values it had to leave out. */
   | {
@@ -200,6 +228,28 @@ function parsePacks(v: unknown): string[] | null {
   return v;
 }
 
+const isName = (v: unknown): v is string => typeof v === "string" && nameProblem(v) === null;
+
+function parseVariables(v: unknown): VariableData[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: VariableData[] = [];
+  for (const x of v as unknown[]) {
+    if (!isRecord(x) || !isName(x["name"]) || typeof x["data"] !== "string") return null;
+    out.push({ name: x["name"], data: x["data"] });
+  }
+  return out;
+}
+
+function parseChanges(v: unknown): VariableChanges | undefined | null {
+  if (v === undefined) return undefined;
+  if (!isRecord(v) || !Array.isArray(v["set"]) || !Array.isArray(v["removed"])) return null;
+  const set = (v["set"] as unknown[]).map(asVariable).filter((x) => x !== null);
+  const removed = (v["removed"] as unknown[]).filter(isName);
+  return set.length === v["set"].length && removed.length === v["removed"].length
+    ? { set, removed }
+    : null;
+}
+
 function parseUnits(v: unknown): UserUnit[] | null {
   if (!Array.isArray(v)) return null;
   const units: UserUnit[] = [];
@@ -241,6 +291,13 @@ function parseStackAction(v: unknown): StackAction | null {
   const index = v["index"];
   if (op === "answer") return isId(index) ? { op, index } : null;
   if (op === "restore") return typeof v["data"] === "string" ? { op, data: v["data"] } : null;
+  const name = v["name"];
+  if (op === "recall") return isName(name) ? { op, name } : null;
+  if (op === "edit")
+    return isName(name) && typeof v["text"] === "string" ? { op, name, text: v["text"] } : null;
+  if (op === "store")
+    // The worker says what is wrong with a name that was typed.
+    return isId(level) && level >= 1 && typeof name === "string" ? { op, level, name } : null;
   if (op !== "pick" && op !== "roll" && op !== "drop") return null;
   return isId(level) && level >= 1 ? { op, level } : null;
 }
@@ -253,8 +310,16 @@ export function parseClientMessage(data: unknown): ClientMessage | null {
     case "init": {
       const units = parseUnits(data["units"]);
       const packs = parsePacks(data["packs"]);
-      return isId(id) && units !== null && packs !== null
-        ? { type: "init", id, units, packs }
+      const variables = parseVariables(data["variables"] ?? []);
+      return isId(id) && units !== null && packs !== null && variables !== null
+        ? { type: "init", id, units, packs, variables }
+        : null;
+    }
+    case "variables": {
+      const set = parseVariables(data["set"]);
+      const removed = data["removed"];
+      return isId(id) && set !== null && Array.isArray(removed) && removed.every(isName)
+        ? { type: "variables", id, set, removed }
         : null;
     }
     case "run": {
@@ -326,7 +391,8 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
         isStringArray(data["warnings"]) &&
         typeof data["vocab"] === "string" &&
         isStringArray(data["vocabs"]) &&
-        isStringArray(data["packs"])
+        isStringArray(data["packs"]) &&
+        isStringArray(data["unreadable"])
         ? {
             type: "ready",
             id,
@@ -335,7 +401,12 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
             vocab: data["vocab"],
             vocabs: data["vocabs"],
             packs: data["packs"],
+            unreadable: data["unreadable"],
           }
+        : null;
+    case "variables-done":
+      return isId(id) && isStringArray(data["unreadable"])
+        ? { type: "variables-done", id, unreadable: data["unreadable"] }
         : null;
     case "init-error":
       return isId(id) && typeof data["message"] === "string"
@@ -344,6 +415,7 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
     case "result": {
       const error = parseRunError(data["error"]);
       const panel = data["panel"];
+      const variables = parseChanges(data["variables"]);
       if (
         !isId(id) ||
         typeof data["ok"] !== "boolean" ||
@@ -352,6 +424,7 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
         (panel !== undefined && !isPanel(panel)) ||
         typeof data["vocab"] !== "string" ||
         !isStringArray(data["vocabs"]) ||
+        variables === null ||
         error === null
       ) {
         return null;
@@ -365,6 +438,7 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
         vocab: data["vocab"],
         vocabs: data["vocabs"],
         ...(panel !== undefined ? { panel } : {}),
+        ...(variables !== undefined ? { variables } : {}),
         ...(error !== undefined ? { error } : {}),
       };
     }

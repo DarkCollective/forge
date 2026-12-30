@@ -116,6 +116,49 @@ describe("the stack messages", () => {
   });
 });
 
+describe("variables on the wire", () => {
+  const variable = { name: "A", data: "[]", type: "int", text: "1" };
+
+  it("checks names and shapes, both ways", () => {
+    const init = { type: "init", id: 1, units: [], packs: [] };
+    expect(parseClientMessage(init)).toMatchObject({ variables: [] });
+    expect(parseClientMessage({ ...init, variables: [variable] })).toMatchObject({
+      variables: [{ name: "A", data: "[]" }],
+    });
+    expect(parseClientMessage({ ...init, variables: [{ name: "1", data: "[]" }] })).toBeNull();
+    const sync = { type: "variables", id: 1, set: [variable], removed: ["B"] };
+    expect(parseClientMessage(sync)).toMatchObject({ type: "variables", removed: ["B"] });
+    expect(parseClientMessage({ ...sync, removed: ["a b"] })).toBeNull();
+    expect(parseClientMessage({ ...sync, set: [{ name: "A" }] })).toBeNull();
+
+    const action = (a: unknown) => parseClientMessage({ type: "stack", id: 1, action: a });
+    expect(action({ op: "store", level: 1, name: "a b" })).not.toBeNull(); // the worker answers
+    expect(action({ op: "store", level: 0, name: "A" })).toBeNull();
+    expect(action({ op: "recall", name: "A" })).not.toBeNull();
+    expect(action({ op: "recall", name: "" })).toBeNull();
+    expect(action({ op: "edit", name: "A" })).toBeNull();
+    expect(action({ op: "edit", name: "A", text: "2" })).not.toBeNull();
+
+    const result = {
+      type: "result",
+      id: 2,
+      ok: true,
+      output: "",
+      stack: [],
+      vocab: "user",
+      vocabs: [],
+    };
+    const changes = { set: [variable], removed: ["B"] };
+    expect(parseWorkerMessage({ ...result, variables: changes })).toMatchObject({
+      variables: changes,
+    });
+    expect(parseWorkerMessage({ ...result, variables: { set: [{}], removed: [] } })).toBeNull();
+    expect(parseWorkerMessage({ ...result, variables: { set: [], removed: [1] } })).toBeNull();
+    expect(parseWorkerMessage({ type: "variables-done", id: 1, unreadable: ["A"] })).not.toBeNull();
+    expect(parseWorkerMessage({ type: "variables-done", id: 1 })).toBeNull();
+  });
+});
+
 describe("parseWorkerMessage", () => {
   it("requires a ready message to echo the packs", () => {
     const ready = {
@@ -125,6 +168,7 @@ describe("parseWorkerMessage", () => {
       warnings: [],
       vocab: "user",
       vocabs: ["core"],
+      unreadable: [],
     };
     expect(parseWorkerMessage(ready)).toBeNull();
     expect(parseWorkerMessage({ ...ready, packs: [1] })).toBeNull();
@@ -141,6 +185,7 @@ describe("parseWorkerMessage", () => {
         vocab: "user",
         vocabs: ["core"],
         packs: [],
+        unreadable: ["M"],
       }),
     ).not.toBeNull();
     expect(parseWorkerMessage({ type: "init-error", id: 1, message: "x" })).not.toBeNull();

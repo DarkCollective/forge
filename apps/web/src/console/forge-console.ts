@@ -25,6 +25,8 @@ import { FORMAT_COMMANDS, STYLE_LABELS, asNumberFormat, showNumbers } from "./fo
 import { MAX_NUMBER_DIGITS, NUMBER_STYLES, type NumberFormat } from "./number-format.js";
 import { getConsoleController, getSolverModel } from "./instance.js";
 import "./forge-solver.js";
+import "./forge-variables.js";
+import { MAX_NAME_CHARS } from "../variables/variable.js";
 
 /**
  * Console pane (UI.md section 5): an FL read-eval-print loop over the console worker. Everything shown
@@ -61,8 +63,13 @@ export class ForgeConsole extends LitElement {
           flex: 0 0 45%;
           max-height: none;
         }
+        .session forge-solver,
+        .session forge-variables {
+          min-height: 0;
+        }
       }
-      forge-solver {
+      forge-solver,
+      forge-variables {
         flex: 1 1 60%;
         min-height: 6rem;
       }
@@ -92,6 +99,13 @@ export class ForgeConsole extends LitElement {
       }
       .entry.info {
         color: var(--text-muted);
+      }
+      .last {
+        flex: none;
+        max-height: 4.5em;
+        overflow: auto;
+        font-family: var(--font-mono);
+        font-size: var(--text-sm);
       }
       .stack {
         display: flex;
@@ -127,6 +141,18 @@ export class ForgeConsole extends LitElement {
       .stack-bar input {
         min-height: 0;
         accent-color: var(--accent);
+      }
+      .store {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1) var(--space-2);
+        padding: 0 var(--space-2) var(--space-1);
+        font-size: var(--text-sm);
+      }
+      .store input {
+        width: 10em;
+        font-family: var(--font-mono);
       }
       .levels {
         flex: 1;
@@ -262,8 +288,10 @@ export class ForgeConsole extends LitElement {
 
   /** The chosen level of the stack, or 0: the buttons then act on level 1. */
   @state() private level = 0;
-  /** The solver form stands in the place of the log. */
-  @state() private solving = false;
+  /** What stands in the place of the log. */
+  @state() private side: "log" | "solver" | "variables" = "log";
+  /** The form of the Store button: null when it is closed, else what is wrong with the last name ("" for nothing). */
+  @state() private storing: string | null = null;
 
   private readonly controller: ConsoleController = getConsoleController();
   private view: ConsoleViewState = this.controller.getState();
@@ -354,11 +382,75 @@ export class ForgeConsole extends LitElement {
     return c.status === "ready" ? c.catalogue.ops.map((o) => o.qname) : [];
   }
 
-  private async showSolver(on: boolean): Promise<void> {
-    this.solving = on;
+  /** Show the solver form or the variables, or the log again when they are there already. */
+  private async toggle(side: "solver" | "variables"): Promise<void> {
+    this.side = this.side === side ? "log" : side;
     await this.updateComplete;
-    if (on) return this.renderRoot.querySelector("forge-solver")?.focus();
-    return this.scrollToEnd();
+    if (this.side === "log") return this.scrollToEnd();
+    this.renderRoot.querySelector<HTMLElement>(`forge-${side}`)?.focus();
+  }
+
+  private renderVariables() {
+    const v = this.view;
+    return html`<forge-variables
+      role="region"
+      aria-label="Variables"
+      .variables=${v.variables}
+      .packs=${v.packs}
+      .unreadable=${v.unreadable}
+      .undoable=${v.variableUndo}
+      .format=${v.format}
+      .off=${v.busy || v.starting}
+      .controller=${this.controller}
+    ></forge-variables>`;
+  }
+
+  private async openStore(): Promise<void> {
+    this.storing = this.storing === null ? "" : null;
+    await this.updateComplete;
+    this.renderRoot.querySelector<HTMLInputElement>("#store-name")?.focus();
+  }
+
+  private async onStore(e: Event): Promise<void> {
+    e.preventDefault();
+    const input = this.renderRoot.querySelector<HTMLInputElement>("#store-name");
+    if (input === null) return;
+    const name = input.value.trim();
+    this.storing = await this.controller.act({ op: "store", level: Math.max(1, this.level), name });
+    await this.updateComplete;
+    if (this.storing === null)
+      this.renderRoot.querySelector<HTMLElement>("button.store-open")?.focus();
+    else input.focus();
+  }
+
+  private renderStore(target: number) {
+    if (this.storing === null) return nothing;
+    return html`<form
+      class="store"
+      @submit=${(e: Event) => void this.onStore(e)}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        void this.openStore();
+      }}
+    >
+      <label for="store-name">Store level ${target} as</label>
+      <input
+        id="store-name"
+        list="store-names"
+        maxlength=${MAX_NAME_CHARS}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="A"
+        aria-describedby="store-problem"
+      />
+      <datalist id="store-names">
+        ${this.view.variables.map((v) => html`<option value=${v.name}></option>`)}
+      </datalist>
+      <button type="submit">Save</button>
+      <span id="store-problem" class="err" role="alert">${this.storing}</span>
+    </form>`;
   }
 
   private renderSolver() {
@@ -399,6 +491,13 @@ export class ForgeConsole extends LitElement {
         (e) => this.renderEntry(e),
       )}
     </div>`;
+  }
+
+  /** What the last line printed or why it failed, while the log is out of view. */
+  private renderLast() {
+    const last = this.view.entries.at(-1);
+    if (this.side === "log" || last === undefined || last.kind === "input") return nothing;
+    return html`<div class="last">${this.renderEntry(last)}</div>`;
   }
 
   private actOnLevel(op: "pick" | "roll" | "drop"): void {
@@ -498,6 +597,15 @@ export class ForgeConsole extends LitElement {
           Drop
         </button>
         <button
+          class="store-open"
+          aria-expanded=${String(this.storing !== null)}
+          title=${`Keep a copy of level ${target} as a variable of this browser`}
+          ?disabled=${off || depth === 0}
+          @click=${() => void this.openStore()}
+        >
+          Store
+        </button>
+        <button
           title="Put the stack back as it was before the last change"
           ?disabled=${off || undo === 0}
           @click=${() => void this.controller.act({ op: "undo" })}
@@ -522,6 +630,7 @@ export class ForgeConsole extends LitElement {
           Keep stack
         </label>
       </div>
+      ${depth === 0 ? nothing : this.renderStore(target)}
       <ul class="levels" aria-label="Levels, the top last" ?hidden=${depth === 0}>
         ${
           hidden > 0
@@ -598,11 +707,18 @@ export class ForgeConsole extends LitElement {
             }
           </select>
           <button
-            aria-pressed=${String(this.solving)}
+            aria-pressed=${String(this.side === "solver")}
             title="Fill in an equation and solve it for one variable"
-            @click=${() => void this.showSolver(!this.solving)}
+            @click=${() => void this.toggle("solver")}
           >
             Solver
+          </button>
+          <button
+            aria-pressed=${String(this.side === "variables")}
+            title="The values you have stored under a name in this browser"
+            @click=${() => void this.toggle("variables")}
+          >
+            Variables
           </button>
           ${this.renderFormat()}
           <button ?hidden=${!v.busy} @click=${() => this.controller.stop()}>Stop</button>
@@ -616,8 +732,16 @@ export class ForgeConsole extends LitElement {
       </header>
       <div class="pane-body">
         <div class="session">
-          ${this.solving ? this.renderSolver() : this.renderLog()} ${this.renderStack()}
+          ${
+            this.side === "solver"
+              ? this.renderSolver()
+              : this.side === "variables"
+                ? this.renderVariables()
+                : this.renderLog()
+          }
+          ${this.renderStack()}
         </div>
+        ${this.renderLast()}
         <div class="line">
           <label for="cmd">${prompt}</label>
           <input

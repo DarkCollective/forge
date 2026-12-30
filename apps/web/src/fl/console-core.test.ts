@@ -15,18 +15,26 @@
  */
 import { loadBundleNode } from "@forge/ops/node";
 import { describe, expect, it } from "vitest";
+import type { Value } from "@forge/lang";
+import { createVariableSession } from "./variable-words.js";
 import { createConsoleCore } from "./console-core.js";
-import type { ClientMessage, StackAction, WorkerMessage } from "./protocol.js";
+import type { ClientMessage, StackAction, VariableData, WorkerMessage } from "./protocol.js";
 
 const USER = `IN: user
 : sq ( n:int -- int ) "square" doc "Mine" category n n * ;
 `;
 
 type Req =
-  | { type: "init"; units: { name: string; source: string }[]; packs?: string[] }
+  | {
+      type: "init";
+      units: { name: string; source: string }[];
+      packs?: string[];
+      variables?: VariableData[];
+    }
   | { type: "run"; source: string }
   | { type: "stack"; action: StackAction }
   | { type: "save" }
+  | { type: "variables"; set: VariableData[]; removed: string[] }
   | { type: "reset" }
   | { type: "inspect"; qname: string };
 
@@ -221,5 +229,120 @@ describe("the stack panel", () => {
     await send({ type: "reset" }, "reset-done");
     expect((await act({ op: "undo" })).ok).toBe(false);
     expect((await act({ op: "last-args" })).ok).toBe(false);
+  });
+});
+
+describe("variables in the console", () => {
+  it("never stores a key, not even inside a list", () => {
+    const variables = createVariableSession();
+    const key: Value = { tag: "bytes", v: new Uint8Array([1, 2]), secret: true };
+    expect(() => variables.store("K", key)).toThrow("a key cannot be stored");
+    expect(() => variables.store("K", { tag: "list", v: [key] })).toThrow("such as a key");
+    expect(variables.commit()).toEqual({ set: [], removed: [] });
+  });
+
+  async function session(variables: VariableData[] = []) {
+    const { send } = harness();
+    const ready = await send({ type: "init", units: [], variables }, "ready");
+    const run = (source: string) => send({ type: "run", source }, "result");
+    const act = (action: StackAction) => send({ type: "stack", action }, "result");
+    const top = async (source: string) => (await run(source)).panel?.levels[0]?.text;
+    return { send, ready, run, act, top };
+  }
+
+  it("stores and recalls a value of every kind that has a text", async () => {
+    const { run, top } = await session();
+    for (const [i, value] of ["5", "2.5", '"a b"', "true", "{ 1 { 2 } }"].entries()) {
+      const stored = await run(`${value} "v${i}" sto`);
+      expect(stored.error).toBeUndefined();
+      expect(stored.panel?.depth).toBe(0);
+      expect(stored.variables?.set).toMatchObject([{ name: `v${i}`, text: value }]);
+      expect(await top(`"v${i}" rcl ${value} =`)).toBe("true");
+      await run("drop");
+    }
+    expect(await top("vars")).toBe('{ "v0" "v1" "v2" "v3" "v4" }');
+  });
+
+  it("tells the page only what changed, and nothing of a line that fails", async () => {
+    const { run, top } = await session([{ name: "A", data: '["int","1"]' }]);
+    expect((await run('1 "A" sto')).variables).toBeUndefined();
+    const failed = await run('7 "A" sto 8 "B" sto drop drop drop');
+    expect(failed.ok).toBe(false);
+    expect(failed.variables).toBeUndefined();
+    expect(await top('"A" rcl')).toBe("1");
+    // within a line, the later words see what the earlier ones did
+    const line = await run('"A" rcl 1 + "A" sto "A" rcl 2 * "B" sto "A" purge');
+    expect(line.variables).toMatchObject({ set: [{ name: "B", text: "4" }], removed: ["A"] });
+    expect((await run('3 "C" sto "C" purge')).variables).toBeUndefined();
+  });
+
+  it("says what is wrong with a name or a value", async () => {
+    const { run } = await session([{ name: "A", data: '["int","1"]' }]);
+    const message = async (line: string) => (await run(line)).error?.message;
+    expect(await message('"B" rcl')).toContain("no variable named 'B'");
+    expect(await message('"a" rcl')).toContain("there is 'A'");
+    expect(await message('"B" purge')).toContain("no variable named 'B'");
+    expect(await message('1 "pi" sto')).toContain("is a number");
+    expect(await message('1 "a b" sto')).toContain("letters, digits");
+    expect(await message('[ 1 ] "Q" sto')).toContain("a word of your own");
+    expect(await message('200000 zero-bytes "Q" sto')).toContain("too large");
+  });
+
+  it("outlives a reset, and follows changes of the page", async () => {
+    const { send, run, top } = await session();
+    await run('5 "A" sto');
+    await send({ type: "reset" }, "reset-done");
+    expect(await top('"A" rcl')).toBe("5");
+    await send(
+      { type: "variables", set: [{ name: "A", data: '["int","6"]' }], removed: [] },
+      "variables-done",
+    );
+    expect(await top('"A" rcl')).toBe("6");
+    await send({ type: "variables", set: [], removed: ["A"] }, "variables-done");
+    expect((await run('"A" rcl')).ok).toBe(false);
+  });
+
+  it("names the values of a pack that is off, and keeps them", async () => {
+    const { ready, run } = await session([
+      { name: "M", data: '["ext","no-such-kind","1"]' },
+      { name: "A", data: '["int","1"]' },
+    ]);
+    expect(ready.unreadable).toEqual(["M"]);
+    expect((await run('"M" rcl')).error?.message).toContain("a pack that is off");
+  });
+
+  it("stores, recalls and edits for the page", async () => {
+    const { run, act } = await session();
+    await run("1 2.5 7");
+    const stored = await act({ op: "store", level: 2, name: "A" });
+    expect(stored.variables?.set).toMatchObject([{ name: "A", type: "num", text: "2.5" }]);
+    expect(stored.panel?.depth).toBe(3);
+    expect((await act({ op: "store", level: 9, name: "A" })).error?.message).toContain(
+      "no level 9",
+    );
+    expect((await act({ op: "store", level: 1, name: "e" })).error?.message).toContain("a number");
+    expect((await act({ op: "recall", name: "A" })).panel?.levels[0]?.text).toBe("2.5");
+    const changed = await act({ op: "edit", name: "A", text: " 1e3 " });
+    expect(changed.variables?.set).toMatchObject([{ name: "A", text: "1000.0" }]);
+    expect(changed.panel?.depth).toBe(4);
+    const whole = await act({ op: "edit", name: "A", text: "+12" });
+    expect(whole.variables?.set).toMatchObject([{ type: "int", text: "12" }]);
+    for (const text of ["", "x", "1 2", "0x10"])
+      expect((await act({ op: "edit", name: "A", text })).error?.message).toContain("not a number");
+    await run('"one" "S" sto { 1 } "L" sto');
+    expect((await act({ op: "edit", name: "S", text: " two" })).variables?.set).toMatchObject([
+      { data: '["str"," two"]' },
+    ]);
+    expect((await act({ op: "edit", name: "L", text: "2" })).error?.message).toContain("recall");
+  });
+
+  it("keeps its words out of the catalogue and out of reach of the words of a pipeline", async () => {
+    const { send } = harness();
+    const ready = await send({ type: "init", units: [{ name: "user", source: USER }] }, "ready");
+    expect(ready.catalogue.ops.some((o) => o.qname.startsWith("var:"))).toBe(false);
+    const { out, send: again } = harness();
+    const source = 'IN: user\n: a ( any -- any ) "x" doc "Mine" category drop "A" var:rcl ;';
+    await again({ type: "init", units: [{ name: "user", source }] }, "ready");
+    expect(out[0]?.type).toBe("init-error");
   });
 });

@@ -23,6 +23,7 @@ import { DEFAULT_LAYOUT } from "../state/layout.js";
 import { createMemoryDatabase, getKv } from "../persist/db.js";
 import { createConsoleController, userUnits } from "./controller.js";
 import { createFormatStore } from "./format-setting.js";
+import { createVariableStore } from "../variables/store.js";
 import { createStackStore, KV_CONSOLE_STACK } from "./stack-store.js";
 
 function transport(): ConsoleTransport {
@@ -43,8 +44,14 @@ function transport(): ConsoleTransport {
 function setup(db = createMemoryDatabase()) {
   const store = createAppStore({ layout: { ...DEFAULT_LAYOUT }, theme: "system" });
   const actions = createActions(store, false);
-  const client = createConsoleClient({ createTransport: transport });
+  const variables = createVariableStore(() => Promise.resolve(db));
+  const client = createConsoleClient({
+    createTransport: transport,
+    variables: () => variables.list(),
+    onRestart: (result) => controller.restarted(result),
+  });
   const controller = createConsoleController({
+    variables,
     client,
     store,
     actions,
@@ -52,7 +59,7 @@ function setup(db = createMemoryDatabase()) {
     stackStore: createStackStore(() => Promise.resolve(db)),
     formatStore: createFormatStore(() => Promise.resolve(db)),
   });
-  return { store, actions, client, controller, db };
+  return { store, actions, client, controller, db, variables };
 }
 
 const texts = (c: ReturnType<typeof setup>["controller"]): string[] =>
@@ -369,5 +376,41 @@ describe("the stack of the console", () => {
     await controller.reset();
     expect(await getKv(db, KV_CONSOLE_STACK)).toBe("[]");
     controller.dispose();
+  });
+
+  it("keeps variables for the next visit, a reset and a worker that was replaced", async () => {
+    const db = createMemoryDatabase();
+    const first = setup(db);
+    await first.controller.submit('5 "A" sto');
+    expect(first.controller.getState().variables).toMatchObject([{ name: "A", text: "5" }]);
+    await first.controller.reset();
+    await first.controller.submit('"A" rcl');
+    expect(first.controller.getState().stack).toEqual(["<1> 5"]);
+
+    const second = setup(db);
+    second.controller.start();
+    await second.controller.submit('"A" rcl 1 + "A" sto');
+    expect(second.controller.getState().variables).toMatchObject([{ name: "A", text: "6" }]);
+    second.client.stop();
+    await second.controller.submit('"A" rcl');
+    expect(second.controller.getState().stack).toEqual(["<1> 6"]);
+  });
+
+  it("changes variables from the panel, and the worker follows", async () => {
+    const { controller } = setup();
+    await controller.submit("7");
+    expect(await controller.act({ op: "store", level: 1, name: "2" })).toContain("cannot name");
+    expect(await controller.act({ op: "store", level: 1, name: "A" })).toBeNull();
+    expect(await controller.renameVariable("A", "pi")).toContain("is a number");
+    expect(await controller.renameVariable("A", "B")).toBeNull();
+    await controller.submit('"B" rcl');
+    expect(controller.getState().stack).toEqual(["<2> 7 7"]);
+    await controller.removeVariable("B");
+    expect(controller.getState().variableUndo).toBe("deleting B");
+    await controller.submit('"B" rcl');
+    expect(texts(controller).at(-1)).toContain("no variable named 'B'");
+    await controller.undoVariable();
+    await controller.submit('"B" rcl');
+    expect(controller.getState().panel.depth).toBe(3);
   });
 });

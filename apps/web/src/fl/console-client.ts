@@ -27,7 +27,9 @@ import {
   type StackPanel,
   type UserUnit,
   type WorkerMessage,
+  type VariableData,
 } from "./protocol.js";
+import type { Variable, VariableChanges } from "../variables/variable.js";
 import type { SolverQuery, SolverReply } from "./solver-protocol.js";
 
 /** What the client needs from a worker; the browser one is in web-worker.ts, tests use a fake. */
@@ -49,6 +51,8 @@ export interface InitResult {
   readonly vocabs: readonly string[];
   /** The packs whose worker entry the console worker loaded. */
   readonly packs: readonly string[];
+  /** The variables whose value cannot be read, because a pack is off. */
+  readonly unreadable: readonly string[];
 }
 
 export type KillReason = "timeout" | "stopped" | "crashed";
@@ -63,6 +67,8 @@ export type RunOutcome =
       readonly vocab: string;
       readonly vocabs: readonly string[];
       readonly error?: RunError;
+      /** What the line did to the variables. */
+      readonly variables?: VariableChanges;
     }
   | { readonly kind: "killed"; readonly reason: KillReason; readonly message: string };
 
@@ -87,6 +93,8 @@ export interface ConsoleClientOptions {
   readonly createTransport: () => ConsoleTransport;
   /** Wall-clock limit for one run before the worker is killed. Default 10 s. */
   readonly runTimeoutMs?: number;
+  /** The variables of the page, which every new worker and every `init` gets. */
+  readonly variables?: () => readonly Variable[];
   /** Called after a killed worker has been replaced and is ready again (session is fresh). */
   readonly onRestart?: (result: InitResult) => void;
 }
@@ -103,6 +111,8 @@ export interface ConsoleClient {
   stack(action: StackAction): Promise<RunOutcome>;
   /** The stack as one text that `stack({ op: "restore" })` reads back, and how many values it leaves out. */
   save(): Promise<SavedStack>;
+  /** Bring the worker's copy of these variables up to date; resolves with the names it cannot read. */
+  syncVariables(names: readonly string[]): Promise<readonly string[]>;
   /** Ask the solver form's question; rejects with the reason when there is no answer. */
   solver<Q extends SolverQuery>(query: Q, options?: RunOptionValues): Promise<ReplyTo<Q>>;
   /** Fresh session (empty stack and variables, current vocabulary `user`); resolves with the vocabulary. */
@@ -116,7 +126,7 @@ export interface ConsoleClient {
 export const DEFAULT_RUN_TIMEOUT_MS = 10_000;
 
 interface Pending {
-  readonly kind: "init" | "run" | "save" | "solver" | "reset" | "inspect";
+  readonly kind: "init" | "run" | "variables" | "save" | "solver" | "reset" | "inspect";
   readonly resolve: (value: never) => void;
   readonly reject: (error: Error) => void;
   /** init only: the message of an `init-error` that arrived before `ready`. */
@@ -211,6 +221,7 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
           vocab: message.vocab,
           vocabs: message.vocabs,
           packs: message.packs,
+          unreadable: message.unreadable,
         });
         return;
       case "result": {
@@ -225,9 +236,14 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
           vocab: message.vocab,
           vocabs: message.vocabs,
           ...(message.error !== undefined ? { error: message.error } : {}),
+          ...(message.variables !== undefined ? { variables: message.variables } : {}),
         });
         return;
       }
+      case "variables-done":
+        pending.delete(message.id);
+        (p.resolve as (v: readonly string[]) => void)(message.unreadable);
+        return;
       case "solver-result":
         pending.delete(message.id);
         if (watchedId === message.id) clearWatchdog();
@@ -258,6 +274,15 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
     }
   }
 
+  const dataOf = ({ name, data }: Variable): VariableData => ({ name, data });
+  const initMessage = (id: number): ClientMessage => ({
+    type: "init",
+    id,
+    units,
+    packs,
+    variables: (options.variables?.() ?? []).map(dataOf),
+  });
+
   /** Create the worker and load the units. */
   function spawn(): Promise<InitResult> {
     const t = options.createTransport();
@@ -269,7 +294,7 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
       if (transport === t)
         kill("crashed", `the console worker failed (${message}) and was restarted`, false);
     });
-    const loaded = request<InitResult>("init", (id) => ({ type: "init", id, units, packs }), t);
+    const loaded = request<InitResult>("init", initMessage, t);
     ready = loaded;
     loaded.catch(() => undefined); // observed by whoever awaits it; never an unhandled rejection
     return loaded;
@@ -297,11 +322,7 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
       if (nextPacks !== undefined) packs = nextPacks;
       if (disposed) return Promise.reject(new Error("the console client is disposed"));
       if (transport === undefined) return spawn();
-      const loaded = request<InitResult>(
-        "init",
-        (id) => ({ type: "init", id, units, packs }),
-        transport,
-      );
+      const loaded = request<InitResult>("init", initMessage, transport);
       ready = loaded;
       loaded.catch(() => undefined);
       return loaded;
@@ -338,6 +359,18 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
         return crashed(e);
       }
       return request<RunOutcome>("run", (id) => ({ type: "stack", id, action }), t);
+    },
+
+    async syncVariables(names) {
+      const t = await connection();
+      const all = options.variables?.() ?? [];
+      const set = all.filter((v) => names.includes(v.name)).map(dataOf);
+      const removed = names.filter((n) => !set.some((v) => v.name === n));
+      return request<readonly string[]>(
+        "variables",
+        (id) => ({ type: "variables", id, set, removed }),
+        t,
+      );
     },
 
     async solver<Q extends SolverQuery>(query: Q, runOptions?: RunOptionValues) {

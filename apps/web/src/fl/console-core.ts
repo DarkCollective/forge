@@ -37,6 +37,7 @@ import type { BakerPackBundle, BakerPackLoader } from "@forge/worker";
 import type { ForgeRuntime } from "@forge/lang";
 import type { ClientMessage, RunError, StackAction, UserUnit, WorkerMessage } from "./protocol.js";
 import { solverCall, solverReply } from "./solver-values.js";
+import { VARIABLE_VOCAB, createVariableSession } from "./variable-words.js";
 import { loadStack, panelOf, saveStack, taken, UNDO_DEPTH } from "./stack-values.js";
 
 /** Limits for console runs: bounded, and below the client's 10 s watchdog so a runaway loop is a plain error. */
@@ -65,9 +66,11 @@ export interface ConsoleCore {
   handle(message: ClientMessage, post: (message: WorkerMessage) => void): Promise<void>;
 }
 
-/** The `internalVocabs` option for a bundle: the internal vocabularies of its packs, if any. */
-const internalOf = (b: Loaded): { internalVocabs?: readonly string[] } =>
-  b.internalVocabs === undefined ? {} : { internalVocabs: b.internalVocabs };
+/** The `internalVocabs` option for a bundle: what the catalogue leaves out. */
+const internalOf = (b: Loaded): { internalVocabs: readonly string[] } => ({
+  // The words of the variables belong to the console: they are not operations of a pipeline.
+  internalVocabs: [...(b.internalVocabs ?? []), VARIABLE_VOCAB],
+});
 
 const errorText = (e: unknown): string =>
   isForgeError(e) ? formatErrorMessage(e) : e instanceof Error ? e.message : String(e);
@@ -109,6 +112,8 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
   /** The values of the last solution of the solver form. */
   let answers: readonly Value[] = [];
   let vars = new Map<string, Value>();
+  /** A copy of the page's store; it outlives the session. */
+  const variables = createVariableSession();
   let chain: Promise<void> = Promise.resolve();
 
   /** The console loads core and every enabled pack, at first open (PACKS.md section 4.6, PQ8). */
@@ -160,6 +165,9 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
         onBake: () => undefined,
       });
     }
+    // After the user's words, which a pipeline runs too and which therefore cannot use the words of the console.
+    variables.install(rt);
+    await rt.run(`USING: ${VARIABLE_VOCAB} ;`, { limits });
     return rt;
   }
 
@@ -189,6 +197,8 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     post: (m: WorkerMessage) => void,
     r: { ok: boolean; output: string; error?: RunError },
   ): Promise<void> {
+    if (!r.ok) variables.begin(); // what failed stores nothing
+    const changes = variables.commit();
     post({
       type: "result",
       id,
@@ -198,6 +208,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       panel: panelOf(stack, past.length, lastArgs.length),
       vocab: rt.currentVocab(),
       vocabs: vocabsOf(rt),
+      ...(changes.set.length + changes.removed.length === 0 ? {} : { variables: changes }),
       ...(r.error === undefined ? {} : { error: r.error }),
     });
   }
@@ -230,6 +241,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       vocab: rt.currentVocab(),
       vocabs: vocabsOf(rt),
       packs: b.packs,
+      unreadable: variables.unreadable(),
     });
   }
 
@@ -250,6 +262,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
         error: { code: "E_PARAM_INVALID", message },
       });
     }
+    variables.begin();
     const result = await rt.run(source, {
       stack,
       vars,
@@ -287,6 +300,14 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       change([...stack, value]);
       return {};
     }
+    if (action.op === "recall") {
+      change([...stack, variables.recall(action.name)]);
+      return {};
+    }
+    if (action.op === "edit") {
+      variables.edit(action.name, action.text);
+      return {};
+    }
     if (action.op === "restore") {
       const saved = loadStack(action.data);
       stack = [...saved.stack, ...stack];
@@ -302,6 +323,10 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     const at = stack.length - action.level;
     const value = stack[at];
     if (value === undefined) return { problem: `the stack has no level ${action.level}` };
+    if (action.op === "store") {
+      variables.store(action.name, value);
+      return { note: `Stored as ${action.name}.` };
+    }
     const rest = stack.filter((_, i) => i !== at);
     if (action.op === "pick") change([...stack, value]);
     else change(action.op === "roll" ? [...rest, value] : rest);
@@ -317,15 +342,19 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       post({ type: "fatal", message: "the console session is not initialised" });
       return;
     }
-    const { problem, note } = act(action);
-    await answer(
-      rt,
-      id,
-      post,
-      problem === undefined
-        ? { ok: true, output: note ?? "" }
-        : { ok: false, output: "", error: { code: "E_STACK_UNDERFLOW", message: problem } },
-    );
+    variables.begin();
+    let outcome: { ok: boolean; output: string; error?: RunError };
+    try {
+      const { problem, note } = act(action);
+      outcome =
+        problem === undefined
+          ? { ok: true, output: note ?? "" }
+          : { ok: false, output: "", error: { code: "E_STACK_UNDERFLOW", message: problem } };
+    } catch (e) {
+      if (!isForgeError(e)) throw e;
+      outcome = { ok: false, output: "", error: { code: e.code, message: e.message } };
+    }
+    await answer(rt, id, post, outcome);
   }
 
   /** A query runs on a stack of its own: the session is not touched. */
@@ -405,6 +434,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
             case "init":
               units = message.units;
               packs = message.packs;
+              variables.sync(message.variables ?? [], [], true);
               await doInit(message.id, post);
               break;
             case "run":
@@ -412,6 +442,14 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
               break;
             case "stack":
               await doStack(message, post);
+              break;
+            case "variables":
+              variables.sync(message.set, message.removed, false);
+              post({
+                type: "variables-done",
+                id: message.id,
+                unreadable: variables.unreadable(),
+              });
               break;
             case "solver":
               await doSolver(message, post);
