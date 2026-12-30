@@ -78,7 +78,7 @@ function setup(
         return { op: "solve", solution: await answer(q) };
     }
   };
-  const act = vi.fn(() => Promise.resolve());
+  const act = vi.fn(() => Promise.resolve<string | null>(null));
   const ask = <Q extends SolverQuery>(q: Q): Promise<ReplyTo<Q>> => {
     queries.push(q);
     return reply(q) as Promise<ReplyTo<Q>>;
@@ -132,6 +132,12 @@ describe("the solver model", () => {
     expect(act).toHaveBeenCalledWith({ op: "answer", index: 1 });
     await model.push(7);
     expect(act).toHaveBeenCalledTimes(1);
+    act.mockResolvedValueOnce("a variable needs a name");
+    expect(await model.store("", 1)).toBe("a variable needs a name");
+    expect(await model.store("A", 1)).toBeNull();
+    expect(act).toHaveBeenLastCalledWith({ op: "store-answer", index: 1, name: "A" });
+    expect(await model.store("A", 7)).toContain("no longer there");
+    expect(act).toHaveBeenCalledTimes(3);
     await model.solve("a");
     expect(valueOf(model.getState().values, "a")).toBe("");
   });
@@ -274,6 +280,10 @@ describe("linked equations", () => {
     expect(model.getState().values).toEqual({ x: "7", y: "3" });
     await model.push(1, 0);
     expect(act).toHaveBeenLastCalledWith({ op: "answer", index: 2 });
+    await model.store("B", 1, 0);
+    expect(act).toHaveBeenLastCalledWith({ op: "store-answer", index: 2, name: "B" });
+    act.mockClear();
+    await model.push(1, 0);
     await model.push(1, 2);
     expect(act).toHaveBeenCalledTimes(1);
   });

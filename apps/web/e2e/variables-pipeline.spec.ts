@@ -135,5 +135,46 @@ test("a counter counts each Run once, and the link says what it needs", async ({
   await page.getByRole("button", { name: "Share" }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("needs a version of Forge with variables");
-  await expect(dialog).toContainText("reads the variable log of this browser");
+  const include = dialog.getByRole("checkbox", { name: /Include log/ });
+  await expect(include).not.toBeChecked();
+  const url = dialog.getByLabel(/^Link \(/);
+  await expect(url).not.toHaveValue(/&k=/);
+  await include.check();
+  await expect(url).toHaveValue(/&k=/);
+  await audit(page, "sharing a variable");
+});
+
+test("a link brings variables, and the person says which are stored", async ({ page }) => {
+  const recall = (name: string) => ({ kind: "op", op: "var:recall", params: { name } });
+  const upper = { kind: "op", op: "text:upper" };
+  const enc = await encodeShare({
+    recipe: { forge: 1, steps: [recall("mine"), recall("word"), upper] } as Recipe,
+    variables: [
+      { name: "word", data: '["str","hello"]' },
+      { name: "mine", data: '["str","theirs"]' },
+    ],
+  });
+  if (!enc.ok) throw new Error(enc.error.message);
+
+  await openApp(page);
+  await openVariables(page);
+  await line(page, '"ours" "mine" sto');
+  await page.evaluate((hash) => (window.location.hash = hash), enc.fragment);
+  const dialog = page.getByRole("dialog", { name: "Variables in this link" });
+  await expect(dialog.getByRole("checkbox", { name: /^Add word/ })).toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: /^Replace my mine/ })).not.toBeChecked();
+  await expect(dialog).toContainText('"ours"');
+  await audit(page, "the variables of a link");
+  await dialog.getByRole("button", { name: "Store it", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expectOutput(page, "HELLO");
+  const list = page.getByRole("region", { name: "Variables" });
+  await expect(list.locator("[data-name=mine]")).toContainText("ours");
+
+  // The same link again asks only about the one that is still different.
+  await page.evaluate(() => (window.location.hash = ""));
+  await page.evaluate((hash) => (window.location.hash = hash), enc.fragment);
+  await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+  await dialog.getByRole("button", { name: "Store nothing" }).click();
+  await expect(list.locator("[data-name=mine]")).toContainText("ours");
 });

@@ -472,6 +472,7 @@ export class ForgeConsole extends LitElement {
       .packs=${packs}
       .starting=${starting}
       .format=${this.view.format}
+      .variables=${this.view.variables}
       .level=${level === undefined || level.text.length >= MAX_LEVEL_CHARS ? null : { n, text: level.text }}
     ></forge-solver>`;
   }

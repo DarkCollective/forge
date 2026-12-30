@@ -543,7 +543,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       if (state.busy || state.starting) return "the console is busy";
       start();
       const outcome = await client.stack(action);
-      const problem = applyStack(outcome, action.op === "store" || action.op === "edit");
+      const problem = applyStack(outcome, ["store", "store-answer", "edit"].includes(action.op));
       if (outcome.kind === "result") await keepVariables(outcome.variables);
       await keepNow();
       return problem;

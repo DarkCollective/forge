@@ -112,6 +112,10 @@ export const SHARE_LIMITS = Object.freeze({
   maxTabsBytes: 1_048_576,
   /** Length of a tab name, in code points (480 bytes in the bundle). */
   maxTabNameChars: 120,
+  /** Number of variables that a link carries (Appendix F.7). */
+  maxVariables: 64,
+  /** Size of the inflated variables. */
+  maxVariablesBytes: 262_144,
 });
 
 /** The four slot names of an op step (RECIPES-1.2.md section 4.1), in document order. */
@@ -692,6 +696,14 @@ export interface ShareState {
   readonly inputName?: string;
   /** The user's other tabs. Only those that `inputNames(recipe)` lists are carried (section 11.3). */
   readonly tabs?: readonly ShareTab[];
+  /** The kept variables that the link is to carry (Appendix F.7): those that the user chose. */
+  readonly variables?: readonly ShareVariable[];
+}
+
+/** A kept variable carried by a link: `data` is JSON, the text of `value-text.ts` (@forge/ops). */
+export interface ShareVariable {
+  readonly name: string;
+  readonly data: string;
 }
 
 /** A named tab carried by a link. */
@@ -729,6 +741,7 @@ export interface ShareError {
   readonly inputEncoding?: EncodingName;
   readonly inputName?: string;
   readonly tabs?: readonly ShareTab[];
+  readonly variables?: readonly ShareVariable[];
 }
 
 export interface EncodeShareOptions {
@@ -761,6 +774,8 @@ export type DecodeShareResult =
       readonly inputEncoding: EncodingName;
       readonly inputName?: string;
       readonly tabs?: readonly ShareTab[];
+      /** What the link carried: nothing has checked that each `data` is a value, and nothing stored them. */
+      readonly variables?: readonly ShareVariable[];
       readonly warnings: readonly RecipeIssue[];
     }
   | { readonly ok: false; readonly error: ShareError };

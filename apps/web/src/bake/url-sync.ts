@@ -15,7 +15,7 @@
  */
 // The only router (UI.md WP 3.6): load the recipe (and input) from a `#` share fragment, and keep the
 // fragment in step with the recipe. The window and the codec are injected so this is testable.
-import type { DecodeShareFn, EncodeShareFn, Recipe } from "@forge/recipe";
+import type { DecodeShareFn, EncodeShareFn, Recipe, ShareVariable } from "@forge/recipe";
 import { packOptions, recipeCatalogue } from "../packs/view.js";
 import type { Actions, AppStore } from "../state/actions.js";
 import { createDebouncer, realTimers } from "./debounce.js";
@@ -64,6 +64,8 @@ export interface UrlSyncDeps {
    * pipeline was accepted.
    */
   readonly onLoaded?: () => void;
+  /** The variables of a link whose pipeline was loaded, none included: only the person stores them. */
+  readonly receive?: (variables: readonly ShareVariable[]) => void;
   readonly timers?: Timers;
   readonly debounceMs?: number;
 }
@@ -125,6 +127,7 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
               ...(error.tabs === undefined ? {} : { tabs: error.tabs }),
             });
             actions.announce("Opened the pipeline from the link.");
+            deps.receive?.(error.variables ?? []);
           },
         });
         actions.announce(
@@ -152,6 +155,7 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
         ? "Opened the pipeline from the link."
         : "Opened the pipeline from the link, with warnings.",
     );
+    deps.receive?.(result.variables ?? []);
   }
 
   async function writeFragment(): Promise<void> {

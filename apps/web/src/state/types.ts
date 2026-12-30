@@ -36,6 +36,7 @@ export type DialogId =
   | "magic"
   | "packs"
   | "pack-offer"
+  | "link-variables"
   | "grid";
 
 /** Line ending shown and produced by the text editor of an input tab. */

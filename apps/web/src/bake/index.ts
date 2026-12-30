@@ -18,6 +18,8 @@ import type { Feature } from "../state/feature.js";
 import { packView } from "../packs/view.js";
 import { PACKS } from "../packs/registry.generated.js";
 import { getVariableStore } from "../variables/instance.js";
+import { receiveVariables } from "../variables/link.js";
+import "../variables/forge-link-variables-dialog.js";
 import { getOfferController } from "../packs/offer/service.js";
 import { getPacksManager, whenPacksStarted } from "../packs/service.js";
 import { createBakeController } from "./controller.js";
@@ -63,6 +65,7 @@ export const feature: Feature = {
         dismiss: () => getOfferController().cancel(),
       },
       onLoaded: () => bakeController()?.runLoaded(),
+      receive: (variables) => void receiveVariables(variables),
     });
     urlSync.start();
     const controller = createBakeController({

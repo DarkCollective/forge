@@ -1,5 +1,5 @@
 \ Copyright 2026 Darkcollective, LLC. Licensed under the Apache License, Version 2.0.
-\ algebra: the public text ops of the pack (M4.7): simplify, collect, expand, eval, where, approximate, rewrite and pretty on
+\ algebra: the public text ops of the pack (M4.7): simplify, collect, expand, eval, where, fill-in, approximate, rewrite and pretty on
 \ expressions written as text (MATH.md section 6.3). The only vocabulary of the pack that is in the catalogue. Every op but
 \ `show` and `to-text` takes an expression in the text grammar of `sym:parse` (x^2+3*x, 2[m]*x, sin(x)=1/2; no implicit
 \ multiplication) and gives the canonical text of the result, as `sym:>str` writes it. `show` gives the expression as a
@@ -19,6 +19,7 @@
 \   algebra:expand      ( x:str -- str )                                           distribute products and integer powers
 \   algebra:eval        ( x:str bindings:str -- str )                              exact evaluation under the bindings
 \   algebra:where       ( x:str bindings:str -- str )                              substitution of the variables only
+\   algebra:fill-in     ( x:any -- str )                                           substitution of the browser's variables
 \   algebra:approximate ( x:str bindings:str -- str )                              evaluation, then the decimal value
 \   algebra:rewrite     ( x:str rules:str section mode with-base -- str )          rewrite with a rule library written as text
 \   algebra:pretty      ( x:str width:int -- str )                                 the 2-D layout, the lines joined by line breaks
@@ -119,6 +120,32 @@ META: where
   param bindings "The variables to replace, written name=value and separated by commas or line breaks." ;
   expects "An expression such as x^2+y (use * for products)" ;
   see-also eval ;
+;
+
+\ A value as an expression: a number, a quantity or an expression as it is, a text as it is read.
+: _as-expression ( v:any -- any )
+  v type "bytes" = [ v bytes>str ] [ v ] if :> w
+  w type "str" = [ w _in ] [ w sym:>sym ] if ;
+
+: _stored ( name:str -- any )
+  name var:rcl :> v
+  [ v _as-expression ]
+  [ drop "the variable " name cat " holds neither a number nor an expression, so it cannot go into this one" cat fail-range ] try ;
+
+\ The names of the variables that stand in e. A name that no expression can hold, such as a-b, is not one of them.
+: _letters ( e:any -- list )
+  var:vars [ :> name [ e name sym:free-of not ] [ drop false ] try ] filter ;
+
+: fill-in ( x:any -- str )
+  "Put the variables that you stored in this browser in place of the letters of the same name: with 2 stored as A, A*x^2 gives 2*x^2. The names are matched exactly (capitals count), and a letter that names no variable stays. Every letter is replaced once, at the same time, so a letter inside a stored expression stays too. As with where, no function is applied: follow it with eval or approximate for the value. A variable whose value is not a number, a quantity or an expression is E_RANGE when its name stands in the text. It takes a text or an expression value; a text that is not an expression is E_COERCE." doc
+  "Algebra" category
+  x _as-expression :> e
+  e e _letters { } >record [ :> name name name _stored put ] reduce sym:where sym:>str ;
+
+META: fill-in
+  use-when "You have a formula such as A*x^2 and stored values for its letters, in the console or with a Variable block, and want them put in." ;
+  expects "An expression such as A*x^2 (use * for products)" ;
+  see-also where eval ;
 ;
 
 : approximate ( x:str bindings:str="" -- str )

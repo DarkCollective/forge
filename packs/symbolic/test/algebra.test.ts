@@ -117,6 +117,7 @@ const OPS = [
   "collect",
   "eval",
   "expand",
+  "fill-in",
   "pretty",
   "rewrite",
   "show",

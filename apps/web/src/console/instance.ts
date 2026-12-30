@@ -54,7 +54,7 @@ export function getSolverModel(): SolverModel {
     const controller = getConsoleController();
     solver = createSolverModel({
       ask: (query) => controller.ask(query),
-      act: async (action) => void (await controller.act(action)),
+      act: (action) => controller.act(action),
     });
   }
   return solver;

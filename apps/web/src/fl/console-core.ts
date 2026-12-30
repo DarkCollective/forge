@@ -296,10 +296,11 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       change([...stack, ...lastArgs]);
       return {};
     }
-    if (action.op === "answer") {
+    if (action.op === "answer" || action.op === "store-answer") {
       const value = answers[action.index];
       if (value === undefined) return { problem: "that answer is no longer there: solve again" };
-      change([...stack, value]);
+      if (action.op === "answer") change([...stack, value]);
+      else variables.store(action.name, value);
       return {};
     }
     if (action.op === "recall") {

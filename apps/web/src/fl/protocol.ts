@@ -87,6 +87,8 @@ export type StackAction =
   | { readonly op: "last-args" }
   /** Put an answer of the last solution of the solver form on the stack; `index` counts from 0. */
   | { readonly op: "answer"; readonly index: number }
+  /** Store such an answer as a variable. */
+  | { readonly op: "store-answer"; readonly index: number; readonly name: string }
   /** Put the values of a saved stack (a `saved` text) on the stack of a fresh session. */
   | { readonly op: "restore"; readonly data: string }
   /** Store a copy of a level as a variable. */
@@ -292,6 +294,8 @@ function parseStackAction(v: unknown): StackAction | null {
   if (op === "recall") return isName(name) ? { op, name } : null;
   if (op === "edit")
     return isName(name) && typeof v["text"] === "string" ? { op, name, text: v["text"] } : null;
+  if (op === "store-answer")
+    return isId(index) && typeof name === "string" ? { op, index, name } : null;
   if (op === "store")
     // The worker says what is wrong with a name that was typed.
     return isId(level) && level >= 1 && typeof name === "string" ? { op, level, name } : null;
