@@ -142,7 +142,7 @@ test.describe("the parameter helper of an algebraic expression", () => {
     const toTwo = { kind: "op", op: "text:replace", params: { find: "x", replacement: "2" } };
     await open(page, { to: { ref: "top" } }, [{ kind: "register", name: "top", steps: [toTwo] }]);
     await expect(page.locator("forge-param-form .field[data-param=to]")).toContainText(
-      "Supplied by register top.",
+      "Supplied by variable top.",
     );
     await expect(field(page, "to")).toHaveCount(0);
     await expect(status(page, "to")).toHaveCount(0);
@@ -157,7 +157,7 @@ test.describe("the parameter helper of an algebraic expression", () => {
     await open(page, {}, [{ kind: "register", name: "top", steps: [] }, toX], "2");
     await expect(output(page)).toHaveText("1/2");
 
-    await page.getByRole("button", { name: "Use a register for to" }).click();
+    await page.getByRole("button", { name: "Use a variable for to" }).click();
     const pick = page.locator("forge-param-form .field[data-param=to] select");
     await pick.selectOption("top");
     await expect(pick).toHaveValue("top");

@@ -21,7 +21,15 @@
 import { childLists } from "./children.js";
 import { opIndex } from "./opindex.js";
 import { escapePointer, unescapePointer } from "./pointer.js";
-import { NAMED_INPUT_OPS, NAMED_INPUT_PARAM, SLOT_NAMES } from "./types.js";
+import { isVariableRef } from "./registers.js";
+import {
+  NAMED_INPUT_OPS,
+  NAMED_INPUT_PARAM,
+  READ_WORD,
+  RECALL_OP,
+  RECALL_PARAM,
+  SLOT_NAMES,
+} from "./types.js";
 import type { CatalogueView, PackIndex, PackUse, Recipe, Step } from "./types.js";
 
 const SLOT_KEYS: readonly string[] = ["pipe", ...SLOT_NAMES];
@@ -77,6 +85,52 @@ export function inputNames(recipe: Recipe): InputName[] {
     const tab = step.params === undefined ? undefined : step.params[NAMED_INPUT_PARAM];
     if (typeof tab === "string") out.push({ name: tab, path });
   }
+  return out;
+}
+
+/** A kept variable that an enabled step reads or stores (format 1.5). */
+export interface VariableUse {
+  readonly name: string;
+  /** JSON pointer of the step; `/test` follows for the test of an `if`. */
+  readonly path: string;
+  readonly use: "read" | "store";
+}
+
+/**
+ * The kept variables of the enabled steps, in document order, which is the order of a run but for repeats and branches: a
+ * step that stores one comes after the steps that compute it. A name that `var:recall` takes from a reference is not
+ * listed.
+ */
+export function variableUses(recipe: Recipe): VariableUse[] {
+  const out: VariableUse[] = [];
+  const reads = (params: Readonly<Record<string, unknown>> | undefined, path: string): void => {
+    for (const value of Object.values(params ?? {})) {
+      if (isVariableRef(value)) out.push({ name: value.var, path, use: "read" });
+    }
+  };
+  /** The stores whose children are still being listed. */
+  const open: { readonly name: string; readonly path: string }[] = [];
+  const close = (path: string): void => {
+    for (let top = open.at(-1); top !== undefined; top = open.at(-1)) {
+      if (path.startsWith(`${top.path}/`)) return;
+      out.push({ ...top, use: "store" });
+      open.pop();
+    }
+  };
+  for (const { step, path, disabled } of walk(recipe.steps)) {
+    close(path);
+    if (disabled) continue;
+    if (step.kind === "op") {
+      const name = step.params?.[RECALL_PARAM];
+      if (step.op === RECALL_OP && typeof name === "string") out.push({ name, path, use: "read" });
+      reads(step.params, path);
+    } else if (step.kind === "if" && step.test.kind === "op") {
+      reads(step.test.params, `${path}/test`);
+    } else if (step.kind === "register" && step.keep === true) {
+      open.push({ name: step.name, path });
+    }
+  }
+  close("");
   return out;
 }
 
@@ -204,6 +258,8 @@ export function opVocabs(recipe: Recipe): ReadonlySet<string> {
       if (vocab !== undefined) out.add(vocab);
     }
   }
+  // The words that the compiler writes for a kept variable.
+  if (variableUses(recipe).length > 0) out.add(READ_WORD.slice(0, READ_WORD.indexOf(":")));
   return out;
 }
 

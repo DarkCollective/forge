@@ -19,6 +19,10 @@
       "types": "./dist/prims-kit.d.ts",
       "default": "./dist/prims-kit.js"
     },
+    "./variables": {
+      "types": "./dist/variables.d.ts",
+      "default": "./dist/variables.js"
+    },
     "./node": {
       "types": "./dist/sources-node.d.ts",
       "default": "./dist/sources-node.js"

@@ -190,16 +190,16 @@ test.describe("parameter helpers of the math and qty packs", () => {
     // the register holds text: the quantity in metres
     await addOp(page, "base", "quantity", 1);
     await page.getByRole("button", { name: "Add block" }).click();
-    await page.getByRole("menuitem", { name: /Register/ }).click();
+    await page.getByRole("menuitem", { name: /Variable/ }).click();
     await expect(cards(page)).toHaveCount(2);
     await addOp(page, "arith", "quantity", 3);
     await page.keyboard.press("Alt+3");
 
     await field(page).fill("3 m");
     await expect(status(page)).toContainText("Check:");
-    await page.locator('forge-param-form button[aria-label="Use a register for b"]').click();
+    await page.locator('forge-param-form button[aria-label="Use a variable for b"]').click();
     await expect(page.locator('forge-param-form[path="/steps/2"]')).toContainText(
-      "Supplied by register value.",
+      "Supplied by variable value.",
     );
     await expect(field(page)).toHaveCount(0);
     await expect(status(page).filter({ hasText: /Check|Valid/ })).toHaveCount(0);
@@ -213,15 +213,15 @@ test.describe("parameter helpers of the math and qty packs", () => {
     await input(page).fill("[[1, 2], [3, 4]]");
     // an empty register holds the input as it is: bytes
     await page.getByRole("button", { name: "Add block" }).click();
-    await page.getByRole("menuitem", { name: /Register/ }).click();
+    await page.getByRole("menuitem", { name: /Variable/ }).click();
     await expect(cards(page)).toHaveCount(1);
     await addOp(page, "inverse", "calc", 2);
     await addOp(page, "multiply", "calc", 3);
     await page.keyboard.press("Alt+3");
 
-    await page.locator('forge-param-form button[aria-label="Use a register for b"]').click();
+    await page.locator('forge-param-form button[aria-label="Use a variable for b"]').click();
     await expect(page.locator('forge-param-form[path="/steps/2"]')).toContainText(
-      "Supplied by register value.",
+      "Supplied by variable value.",
     );
     await expectOutput(page, "[[1, 0], [0, 1]]");
     await audit(page, "raw register picked for a matrix parameter");

@@ -15,7 +15,12 @@
  */
 // Pure helpers of the recipe pane for registers and returns (RECIPES-1.1.md sections 2.2 to 2.4, 3.2):
 // where a new block goes, and what renaming a register does to the references to it.
-import { REGISTER_NAME_RE, isRegisterRef, registersInScope } from "@forge/recipe";
+import {
+  REGISTER_NAME_RE,
+  RESERVED_VARIABLE_NAMES,
+  isReference,
+  registersInScope,
+} from "@forge/recipe";
 import type { Recipe, Step } from "@forge/recipe";
 import {
   canPlace,
@@ -27,6 +32,7 @@ import {
   splitStepPath,
 } from "../state/recipe-ops.js";
 import type { ListPath, StepPath } from "../state/recipe-ops.js";
+import { refWith } from "../params/registers.js";
 import { ownerOfList } from "./paths.js";
 
 export interface Placement {
@@ -58,20 +64,28 @@ export function validRegisterName(name: string): boolean {
 }
 
 /** The message under the name field for a name that does not fit the pattern; "" when it does. */
-export function registerNameProblem(name: string): string {
-  if (name === "") return "A register needs a name.";
-  if (name.length > 32) return "Use at most 32 characters.";
-  if (!validRegisterName(name)) {
-    return "Start with a lower-case letter, then use lower-case letters, digits and hyphens.";
+export function registerNameProblem(name: string, keep = false): string {
+  if (name === "") return "A variable needs a name.";
+  if ([...name].length > 32) return "Use at most 32 characters.";
+  if (!validRegisterName(name)) return "Start with a letter, then use letters, digits and _.";
+  if (keep && RESERVED_VARIABLE_NAMES.includes(name)) {
+    return `${name} is a number, so it cannot name a variable that is kept.`;
   }
   return "";
 }
 
+interface RefNode {
+  readonly nodePath: string;
+  readonly params: string[];
+  readonly name: string;
+  /** It reads a kept variable. */
+  readonly kept: boolean;
+  readonly path: string;
+}
+
 /** Paths of every op-like node (an op step, or the op test of an if) with the parameters that are references. */
-function refNodes(
-  recipe: Recipe,
-): { nodePath: string; params: string[]; name: string; path: string }[] {
-  const found: { nodePath: string; params: string[]; name: string; path: string }[] = [];
+function refNodes(recipe: Recipe): RefNode[] {
+  const found: RefNode[] = [];
   const todo: { steps: readonly Step[]; path: ListPath }[] = [
     { steps: recipe.steps, path: "/steps" },
   ];
@@ -82,8 +96,14 @@ function refNodes(
       const collect = (nodePath: string, params: Readonly<Record<string, unknown>> | undefined) => {
         if (params === undefined) return;
         for (const [param, value] of Object.entries(params)) {
-          if (isRegisterRef(value)) {
-            found.push({ nodePath, params: [param], name: value.ref, path: value.path ?? "" });
+          if (isReference(value)) {
+            found.push({
+              nodePath,
+              params: [param],
+              name: "ref" in value ? value.ref : value.var,
+              kept: "var" in value,
+              path: value.path ?? "",
+            });
           }
         }
       };
@@ -115,28 +135,51 @@ export function renameRegister(recipe: Recipe, path: StepPath, name: string): Re
   if (step === undefined || step.kind !== "register" || step.name === name) {
     return { recipe, updated: 0, clash: false };
   }
+  // What reads a kept variable may mean the one that was there before this pipeline, so it keeps its name.
+  if (step.keep === true) {
+    return { recipe: patchStep(recipe, path, { name }), updated: 0, clash: false };
+  }
   const old = step.name;
   const clash = registersInScope(recipe, path).some((r) => r.name === name);
   let next = patchStep(recipe, path, { name });
   let updated = 0;
   if (!clash) {
     for (const node of refNodes(recipe)) {
-      if (node.name !== old) continue;
+      if (node.kept || node.name !== old) continue;
       const here = registersInScope(recipe, node.nodePath).find((r) => r.name === old);
       if (here?.path !== path) continue;
       for (const param of node.params) {
         // A path into the register's value stays with the reference.
-        next = setParam(
-          next,
-          node.nodePath,
-          param,
-          node.path === "" ? { ref: name } : { ref: name, path: node.path },
-        );
+        next = setParam(next, node.nodePath, param, refWith(name, node.path));
         updated += 1;
       }
     }
   }
   return { recipe: next, updated, clash };
+}
+
+/**
+ * Make the block at `path` keep its value in the browser, or hold it for the run only. The settings that read it go on
+ * reading it: references to the variable of the run become references to the kept one, and back.
+ */
+export function setKeep(recipe: Recipe, path: StepPath, keep: boolean): Recipe {
+  const step = getStep(recipe, path);
+  if (step === undefined || step.kind !== "register" || (step.keep === true) === keep)
+    return recipe;
+  const { name } = step;
+  const changed = patchStep(recipe, path, { keep: keep ? true : undefined });
+  // The one of the run is the one that has a scope: before the change when it becomes a kept one, after it when not.
+  const scoped = keep ? recipe : changed;
+  let next = changed;
+  for (const node of refNodes(recipe)) {
+    if (node.name !== name || node.kept === keep) continue;
+    if (registersInScope(scoped, node.nodePath).find((r) => r.name === name)?.path !== path)
+      continue;
+    for (const param of node.params) {
+      next = setParam(next, node.nodePath, param, refWith(name, node.path, keep));
+    }
+  }
+  return next;
 }
 
 /** How many references resolve to the register at `path` (for the card's "used by N" note). */
@@ -145,7 +188,7 @@ export function referenceCount(recipe: Recipe, path: StepPath): number {
   if (step === undefined || step.kind !== "register") return 0;
   let n = 0;
   for (const node of refNodes(recipe)) {
-    if (node.name !== step.name) continue;
+    if (node.kept || node.name !== step.name) continue;
     if (registersInScope(recipe, node.nodePath).find((r) => r.name === step.name)?.path === path) {
       n += 1;
     }

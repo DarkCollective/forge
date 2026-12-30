@@ -16,6 +16,8 @@
 import { decodeShare, encodeShare } from "@forge/recipe";
 import type { Feature } from "../state/feature.js";
 import { packView } from "../packs/view.js";
+import { PACKS } from "../packs/registry.generated.js";
+import { getVariableStore } from "../variables/instance.js";
 import { getOfferController } from "../packs/offer/service.js";
 import { getPacksManager, whenPacksStarted } from "../packs/service.js";
 import { createBakeController } from "./controller.js";
@@ -36,6 +38,10 @@ function inTextField(event: KeyboardEvent): boolean {
     (target instanceof HTMLInputElement && !["checkbox", "radio", "button"].includes(target.type))
   );
 }
+
+const KIND_PACKS: ReadonlyMap<string, string> = new Map(
+  PACKS.flatMap((p) => p.kinds.map((k) => [k.name, p.id] as const)),
+);
 
 /**
  * Entry of the "bake" work package: import its elements, export its `feature`.
@@ -63,7 +69,8 @@ export const feature: Feature = {
       store,
       actions,
       createBaker: createWebBaker,
-      packs: () => packView(store.get()),
+      packs: () => ({ ...packView(store.get()), kinds: KIND_PACKS }),
+      variables: getVariableStore(),
       onPackFailure: (pack, message) => getPacksManager()?.markFailed(pack, message),
     });
     setBakeController(controller);

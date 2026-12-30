@@ -17,13 +17,19 @@
 // and the solver form are to read and write the same one. Each variable is a kv row of its own, so that two open tabs
 // changing different variables do not undo each other's work.
 import { setKv, type Database } from "../persist/db.js";
-import { asVariable, nameProblem, type Variable, type VariableChanges } from "./variable.js";
+import {
+  asVariable,
+  nameProblem,
+  roomProblem,
+  type Variable,
+  type VariableChanges,
+} from "./variable.js";
 
 export const KV_VARIABLE = "variable:";
 const UNDO_DEPTH = 20;
 
-/** Who made a change: the console's worker (which has it already), this page, or another tab. */
-export type Origin = "worker" | "page" | "tab";
+/** Who made a change: the console's worker (which has it already), a run of the pipeline, this page, or another tab. */
+export type Origin = "worker" | "run" | "page" | "tab";
 
 /** The part of `BroadcastChannel` in use; tests pass a stub. */
 export interface TabChannel {
@@ -37,6 +43,8 @@ export interface VariableStore {
   /** All variables, by name. */
   list(): readonly Variable[];
   get(name: string): Variable | undefined;
+  /** Why these changes do not fit beside the other variables, or null. */
+  roomFor(changes: VariableChanges): string | null;
   /** Rejects when the browser refused the write; the page has the change all the same. */
   apply(changes: VariableChanges, origin: Origin, what: string): Promise<void>;
   rename(from: string, to: string): Promise<void>;
@@ -132,6 +140,17 @@ export function createVariableStore(
     ready,
     list: () => [...variables.values()].sort((a, b) => (a.name < b.name ? -1 : 1)),
     get: (name) => variables.get(name),
+
+    roomFor({ set, removed }) {
+      const sizes = new Map([...variables].map(([name, v]) => [name, v.data.length]));
+      for (const name of removed) sizes.delete(name);
+      for (const { name, data } of set) {
+        const problem = roomProblem(sizes, name, data.length);
+        if (problem !== null) return problem;
+        sizes.set(name, data.length);
+      }
+      return null;
+    },
 
     apply({ set, removed }, origin, what) {
       const entries = [

@@ -28,12 +28,23 @@ export interface LinkNotice {
   readonly details: readonly string[];
 }
 
+/** What a run did to the variables, or would have done had it been started with Run. */
+export interface StoredNote {
+  readonly kept: boolean;
+  readonly names: readonly string[];
+  readonly removed: readonly string[];
+  /** Why it was not stored, or "". */
+  readonly problem: string;
+}
+
 export interface BakeUiState {
   /** Debug mode: bakes run with `debug` so breakpoints pause them. */
   readonly debug: boolean;
   /** In debug mode, also pause before the first step. */
   readonly startPaused: boolean;
   readonly notice: LinkNotice | null;
+  /** What the last run that ended has stored, or would store; null when nothing. */
+  readonly stored: StoredNote | null;
   /** The registers in scope at the current pause (secret ones already redacted by the baker); empty otherwise. */
   readonly pausedRegisters: readonly RegisterView[];
 }
@@ -46,6 +57,7 @@ export function createBakeUiStore(): BakeUiStore {
     startPaused: false,
     notice: null,
     pausedRegisters: [],
+    stored: null,
   });
 }
 

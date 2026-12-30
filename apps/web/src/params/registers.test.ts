@@ -23,11 +23,13 @@ import { fieldIssues, ownIssues, stepLevelIssues } from "../recipe/issues.js";
 import {
   firstRef,
   modeOf,
+  optionValue,
   pickerOptions,
   refName,
+  refOfOption,
   refPathOf,
   refWith,
-  registerChoices,
+  variableChoices,
   valueAfterSwitchBack,
 } from "./registers.js";
 
@@ -48,16 +50,16 @@ const fork = (steps: Step[]): Step => ({
 const rec = (...steps: Step[]): Recipe => ({ forge: 1, steps });
 const issuesOf = (r: Recipe) => validateRecipe(r, catalogue).issues;
 
-describe("the register picker", () => {
+describe("the variable picker", () => {
   const r = rec(reg("a"), fork([reg("b"), rot(1), rot(2)]), rot(3), reg("late"));
 
   it("offers the registers in scope at the step, outermost first", () => {
-    expect(registerChoices(r, "/steps/1/steps/1").map((c) => c.name)).toEqual(["a", "b"]);
-    expect(registerChoices(r, "/steps/2").map((c) => c.name)).toEqual(["a"]);
+    expect(variableChoices(r, "/steps/1/steps/1", []).map((c) => c.name)).toEqual(["a", "b"]);
+    expect(variableChoices(r, "/steps/2", []).map((c) => c.name)).toEqual(["a"]);
   });
   it("offers nothing before the first register, and nothing for a path that is not a step", () => {
-    expect(registerChoices(rec(rot(1), reg("a")), "/steps/0")).toEqual([]);
-    expect(registerChoices(r, "/steps/99")).toEqual([]);
+    expect(variableChoices(rec(rot(1), reg("a")), "/steps/0", [])).toEqual([]);
+    expect(variableChoices(r, "/steps/99", [])).toEqual([]);
   });
   it("uses the step an if test belongs to", () => {
     const withIf = rec(reg("a"), {
@@ -65,7 +67,7 @@ describe("the register picker", () => {
       test: { kind: "op", op: "text:is-empty" },
       then: [],
     } as Step);
-    expect(registerChoices(withIf, "/steps/1/test").map((c) => c.name)).toEqual(["a"]);
+    expect(variableChoices(withIf, "/steps/1/test", []).map((c) => c.name)).toEqual(["a"]);
   });
   it("marks a register that feeds a key parameter as secret", () => {
     const keyed = rec(reg("k"), {
@@ -73,24 +75,58 @@ describe("the register picker", () => {
       op: "aes:encrypt",
       params: { key: { ref: "k" } },
     } as Step);
-    const choices = registerChoices(keyed, "/steps/1", catalogue);
+    const choices = variableChoices(keyed, "/steps/1", [], catalogue);
     expect(choices.map((c) => [c.name, c.secret])).toEqual([["k", true]]);
-    expect(registerChoices(keyed, "/steps/1").map((c) => c.secret)).toEqual([false]);
+    expect(variableChoices(keyed, "/steps/1", []).map((c) => c.secret)).toEqual([false]);
   });
   it("keeps a stored name that is not in scope visible in the list", () => {
-    const choices = registerChoices(r, "/steps/2");
-    expect(pickerOptions(choices, "late")).toEqual([
-      { name: "late", secret: false, inScope: false },
-      { name: "a", secret: false, inScope: true },
+    const choices = variableChoices(r, "/steps/2", []);
+    expect(pickerOptions(choices, { ref: "late" })).toEqual([
+      { name: "late", kept: false, secret: false, available: false },
+      { name: "a", kept: false, secret: false, available: true },
     ]);
-    expect(pickerOptions(choices, "a").map((o) => o.name)).toEqual(["a"]);
+    expect(pickerOptions(choices, { ref: "a" }).map((o) => o.name)).toEqual(["a"]);
     expect(pickerOptions(choices, undefined).map((o) => o.name)).toEqual(["a"]);
   });
 });
 
-describe("the Value / Register switch", () => {
+describe("kept variables in the picker", () => {
+  const keep = (name: string): Step => reg(name, [], { keep: true });
+
+  it("come after those of the run, which hide one of the same name, and those that the pipeline stores count", () => {
+    const r = rec(reg("a"), keep("total"), rot(1));
+    expect(variableChoices(r, "/steps/2", ["B", "a"])).toEqual([
+      { name: "a", kept: false, secret: false },
+      { name: "B", kept: true, secret: false },
+      { name: "total", kept: true, secret: false },
+    ]);
+  });
+  it("are told apart from a variable of the run of the same name", () => {
+    const choices = variableChoices(rec(rot(1)), "/steps/0", ["A"]);
+    expect(pickerOptions(choices, { var: "A" }).map((o) => o.available)).toEqual([true]);
+    expect(pickerOptions(choices, { ref: "A" })[0]).toMatchObject({
+      kept: false,
+      available: false,
+    });
+    expect(pickerOptions(choices, { var: "gone" })[0]).toMatchObject({
+      kept: true,
+      available: false,
+    });
+  });
+  it("are written as a reference of their own, through the option of the list too", () => {
+    const [choice] = variableChoices(rec(rot(1)), "/steps/0", ["A"]);
+    expect(firstRef([choice as NonNullable<typeof choice>])).toEqual({ var: "A" });
+    const option = optionValue(choice as NonNullable<typeof choice>);
+    expect(refOfOption(option, "")).toEqual({ var: "A" });
+    expect(refOfOption(option, "k")).toEqual({ var: "A", path: "k" });
+    expect(refOfOption("A", "k")).toEqual({ ref: "A", path: "k" });
+    expect([modeOf({ var: "A" }), refName({ var: "A" })]).toEqual(["variable", "A"]);
+  });
+});
+
+describe("the Value / Variable switch", () => {
   it("tells the two modes apart by shape", () => {
-    expect(modeOf({ ref: "a" })).toBe("register");
+    expect(modeOf({ ref: "a" })).toBe("variable");
     expect(modeOf({ value: "a", enc: "utf8" })).toBe("value");
     expect(modeOf(3)).toBe("value");
     expect(modeOf(undefined)).toBe("value");
@@ -99,7 +135,7 @@ describe("the Value / Register switch", () => {
   });
   it("switches to the nearest register, or nothing when there is none", () => {
     expect(firstRef([])).toBeUndefined();
-    const choices = registerChoices(rec(reg("a"), reg("b"), rot(1)), "/steps/2");
+    const choices = variableChoices(rec(reg("a"), reg("b"), rot(1)), "/steps/2", []);
     expect(firstRef(choices)).toEqual({ ref: "b" });
   });
   it("switches back to the last value, or to the default", () => {
@@ -123,7 +159,7 @@ describe("a path into a register's value (RECIPES.md section 3.4.1)", () => {
     expect(refPathOf("items")).toBe("");
     expect(refWith("a", "")).toEqual({ ref: "a" });
     expect(refWith("a", "key")).toEqual({ ref: "a", path: "key" });
-    expect(modeOf({ ref: "a", path: "key" })).toBe("register");
+    expect(modeOf({ ref: "a", path: "key" })).toBe("variable");
     expect(refName({ ref: "a", path: "key" })).toBe("a");
   });
 

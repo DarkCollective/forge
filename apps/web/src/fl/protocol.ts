@@ -28,12 +28,9 @@ import { MAX_PACKS, MAX_PACK_ID_CHARS } from "@forge/worker";
 import {
   asVariable,
   nameProblem,
-  type Variable,
   type VariableChanges,
+  type VariableData,
 } from "../variables/variable.js";
-
-/** What the worker needs of a variable. */
-export type VariableData = Pick<Variable, "name" | "data">;
 
 export interface UserUnit {
   readonly name: string;

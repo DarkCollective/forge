@@ -16,7 +16,7 @@
 import type { Page } from "@playwright/test";
 import { addOpByKeyboard, cards, expect, input, openApp, outputText, test } from "./fixtures";
 
-// Extract, Save as register and Copy path on the entries of a record or a list in the output pane (UI.md WP 3.5).
+// Extract, Save as variable and Copy path on the entries of a record or a list in the output pane (UI.md WP 3.5).
 
 const JSON_TEXT = '{"a":{"b":"hello","odd key":[10,20]},"n":1}';
 
@@ -62,13 +62,13 @@ test("Save as register adds a register step named from the key", async ({ page }
       .locator("forge-recipe")
       .locator("input, textarea")
       .evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
-  await act(page, "$.a.b", "Save as register");
+  await act(page, "$.a.b", "Save as variable");
   // a register card holds its child step: the register and its value:get
   await expect(cards(page)).toHaveCount(3);
-  await expect(cards(page).nth(1)).toContainText("register");
+  await expect(cards(page).nth(1)).toContainText("Variable");
   await expect(cards(page).nth(2)).toContainText("get value");
   await expect.poll(values).toEqual(expect.arrayContaining(["b", "$.a.b"]));
-  await act(page, "$.a.b", "Save as register");
+  await act(page, "$.a.b", "Save as variable");
   await expect(cards(page)).toHaveCount(5);
   await expect.poll(values).toEqual(expect.arrayContaining(["b", "b-2"]));
   // a register passes its data on: the output is still the record

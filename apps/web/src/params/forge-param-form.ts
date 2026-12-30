@@ -18,7 +18,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { live } from "lit/directives/live.js";
 import type { ParamSpec } from "@forge/lang";
 import type { CatalogueOp } from "@forge/ops";
-import { RECIPE_LIMITS } from "@forge/recipe";
+import { RECALL_OP, RECALL_PARAM, RECIPE_LIMITS, isVariableRef } from "@forge/recipe";
 import type { RecipeIssue } from "@forge/recipe";
 import type { BakeResult } from "@forge/worker";
 import {
@@ -74,9 +74,13 @@ import {
   refName,
   refPathOf,
   refWith,
-  registerChoices,
+  optionValue,
+  refOfOption,
+  variableChoices,
   valueAfterSwitchBack,
 } from "./registers.js";
+import type { VariableChoice } from "./registers.js";
+import { getVariableStore } from "../variables/instance.js";
 
 /** Debounce for typing; selects, checkboxes and resets write immediately (UI.md WP 3.4). */
 const TYPING_DEBOUNCE_MS = 150;
@@ -344,7 +348,7 @@ export class ForgeParamForm extends LitElement {
   private readonly autoBake = new StoreController(this, store, (s) => s.settings.autoBake);
 
   private drafts = new Map<string, Draft>();
-  /** The value each parameter had before the user switched it to a register, restored on the way back. */
+  /** The value each parameter had before the user switched it to a variable, restored on the way back. */
   private lastValues = new Map<string, unknown>();
   private timers = new Map<string, number>();
   /** The path typed into a register reference's path field and not yet written (RECIPES.md section 3.4.1). */
@@ -372,17 +376,21 @@ export class ForgeParamForm extends LitElement {
       }
     | undefined;
   private offHelpers: (() => void) | undefined;
+  private offVariables: (() => void) | undefined;
 
   override connectedCallback(): void {
     super.connectedCallback();
     // A helper that loads (the pack's page entry arrived) gives the field its check.
     this.offHelpers = onHelpersChanged(() => this.requestUpdate());
+    this.offVariables = getVariableStore().subscribe(() => this.requestUpdate());
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.offHelpers?.();
     this.offHelpers = undefined;
+    this.offVariables?.();
+    this.offVariables = undefined;
     for (const c of this.extChecks.values()) c.checker.dispose();
     this.extChecks.clear();
     for (const a of this.announcers.values()) a.dispose();
@@ -452,8 +460,8 @@ export class ForgeParamForm extends LitElement {
     for (const spec of specs) {
       const kind = spec.kind as string;
       if (getHelper(kind) === undefined && hasHelper(kind)) void loadHelper(kind);
-      // A register supplies the value, so there is nothing to check.
-      const text = modeOf(this.params()[spec.name]) === "register" ? "" : this.textOf(spec);
+      // A variable supplies the value, so there is nothing to check.
+      const text = modeOf(this.params()[spec.name]) === "variable" ? "" : this.textOf(spec);
       const helper = getHelper(kind);
       let entry = this.extChecks.get(spec.name);
       if (entry === undefined) {
@@ -559,7 +567,7 @@ export class ForgeParamForm extends LitElement {
     this.write(spec.name, value);
   }
 
-  /** The path field of a register reference: keep the text while typing, write it after a pause and on change. */
+  /** The path field of a reference: keep the text while typing, write it after a pause and on change. */
   private onPath(spec: ParamSpec, text: string, now: boolean): void {
     const old = this.pathDrafts.get(spec.name);
     if (old?.timer !== undefined) window.clearTimeout(old.timer);
@@ -578,9 +586,10 @@ export class ForgeParamForm extends LitElement {
   }
 
   private commitPath(spec: ParamSpec, text: string): void {
-    const name = refName(this.params()[spec.name]);
+    const stored = this.params()[spec.name];
+    const name = refName(stored);
     if (name === undefined) return;
-    this.write(spec.name, refWith(name, text));
+    this.write(spec.name, refWith(name, text, isVariableRef(stored)));
   }
 
   private flushAll(): void {
@@ -652,11 +661,11 @@ export class ForgeParamForm extends LitElement {
     this.onText(spec, next);
   }
 
-  /** Switch a parameter between a typed value and a register reference (the Value / Register switch). */
+  /** Switch a parameter between a typed value and a register reference (the Value / Variable switch). */
   private setMode(
     spec: ParamSpec,
-    mode: "value" | "register",
-    choices: ReturnType<typeof registerChoices>,
+    mode: "value" | "variable",
+    choices: readonly VariableChoice[],
   ): void {
     const stored = this.params()[spec.name];
     if (modeOf(stored) === mode) return;
@@ -665,7 +674,7 @@ export class ForgeParamForm extends LitElement {
     this.timers.delete(spec.name);
     const draft = this.drafts.get(spec.name);
     this.drafts.delete(spec.name);
-    if (mode === "register") {
+    if (mode === "variable") {
       const ref = firstRef(choices);
       if (ref === undefined) return;
       // Remember what was typed (or stored) so that switching back brings it back.
@@ -674,7 +683,7 @@ export class ForgeParamForm extends LitElement {
       } else if (stored !== undefined) this.lastValues.set(spec.name, stored);
       else this.lastValues.delete(spec.name);
       this.write(spec.name, ref);
-      actions.announce(`${spec.name} now reads the register ${ref.ref}`);
+      actions.announce(`${spec.name} now reads the variable ${refName(ref)}`);
     } else {
       this.write(spec.name, valueAfterSwitchBack(this.lastValues.get(spec.name)));
       this.lastValues.delete(spec.name);
@@ -690,6 +699,18 @@ export class ForgeParamForm extends LitElement {
     this.drafts.delete(spec.name);
     this.write(spec.name, undefined);
     actions.announce(`${spec.name} reset to ${spec.required ? "empty" : "its default"}`);
+  }
+
+  /** The parameter is the name of the variable that a recall step reads. */
+  private recalls(spec: ParamSpec): boolean {
+    return this.node()?.op === RECALL_OP && spec.name === RECALL_PARAM;
+  }
+
+  /** The names of the variables of this browser. */
+  private keptNames(): readonly string[] {
+    return getVariableStore()
+      .list()
+      .map((v) => v.name);
   }
 
   // --- rendering -------------------------------------------------------------------------------
@@ -722,7 +743,12 @@ export class ForgeParamForm extends LitElement {
     if (shown.length === 0 && extras.length === 0) {
       return html`<span class="help">This operation has no parameters.</span>`;
     }
-    const choices = registerChoices(this.recipe.value, this.path, catalogue.catalogue);
+    const choices = variableChoices(
+      this.recipe.value,
+      this.path,
+      this.keptNames(),
+      catalogue.catalogue,
+    );
     return html`<div class="fields" role="group" aria-label=${`Parameters of ${op.name}`}>
       ${shown.map((p) => this.renderField(p, choices))} ${extras.map((k) => this.renderExtra(k))}
     </div>`;
@@ -761,10 +787,7 @@ export class ForgeParamForm extends LitElement {
     </ul>`;
   }
 
-  private renderField(
-    spec: ParamSpec,
-    choices: ReturnType<typeof registerChoices>,
-  ): TemplateResult {
+  private renderField(spec: ParamSpec, choices: readonly VariableChoice[]): TemplateResult {
     const name = spec.name;
     const id = `p-${name}`;
     const helpId = `help-${name}`;
@@ -776,19 +799,19 @@ export class ForgeParamForm extends LitElement {
     const present = Object.hasOwn(this.params(), name);
     const describedBy = [helpId, errors.length > 0 ? errId : ""].filter(Boolean).join(" ");
     const mode = modeOf(this.params()[name]);
-    const viaRegister = mode === "register";
+    const viaVariable = mode === "variable";
 
     const helpParts: string[] = [];
     if (spec.doc !== undefined && spec.doc !== "") helpParts.push(spec.doc);
-    if (viaRegister) {
+    if (viaVariable) {
       // A reference is checked when the recipe runs, so the static hints do not apply (RECIPES-1.1.md 2.4).
-      helpParts.push("Reads the register when the pipeline runs; its value is checked then.");
+      helpParts.push("Reads the variable when the pipeline runs; its value is checked then.");
       helpParts.push(
         "Path (optional) reads part of a record or list, such as key, items[0].name or [-1].",
       );
-      const chosen = choices.find((c) => c.name === refName(this.params()[name]));
-      if (spec.type === "ext")
-        helpParts.push(`Supplied by register ${refName(this.params()[name])}.`);
+      const current = this.params()[name];
+      const chosen = choices.find((c) => c.name === refName(current) && !c.kept);
+      if (spec.type === "ext") helpParts.push(`Supplied by variable ${refName(current)}.`);
       if (chosen?.secret === true || spec.type === "key") {
         helpParts.push("A key: its value is stored in the clear in share links and the text form.");
       }
@@ -807,35 +830,41 @@ export class ForgeParamForm extends LitElement {
       }
     }
     const resetLabel = spec.required ? "Clear" : "Reset";
-    const showLabel = spec.type !== "bool" || viaRegister;
-    const noRegisters = choices.length === 0 && !viaRegister;
+    const showLabel = spec.type !== "bool" || viaVariable;
+    const noVariables = choices.length === 0 && !viaVariable && !this.recalls(spec);
 
     return html`<div class="field" data-param=${name}>
       <div class="head">
         ${showLabel ? html`<label for=${id}>${name}</label>` : nothing}
         ${showLabel && spec.required ? html`<span class="tag">required</span>` : nothing}
-        ${this.renderSwitch(spec, mode, choices)} ${this.renderReset(spec, present, resetLabel)}
+        ${
+          // A name out of a variable would be the wrong half of the switch to offer beside "recall".
+          this.recalls(spec) && !viaVariable ? nothing : this.renderSwitch(spec, mode, choices)
+        }
+        ${this.renderReset(spec, present, resetLabel)}
       </div>
       ${
-        viaRegister
-          ? this.renderRegisterControl(spec, id, describedBy, invalid ? "true" : "false", choices)
+        viaVariable
+          ? this.renderVariableControl(spec, id, describedBy, invalid ? "true" : "false", choices)
           : this.renderControl(spec, id, describedBy, invalid)
       }
       <p class="help" id=${helpId}>${helpParts.join(" ")}</p>
       ${
-        noRegisters
-          ? html`<p class="help" id="reg-hint-${name}">No register defined before this step.</p>`
+        noVariables
+          ? html`<p class="help" id="reg-hint-${name}">
+              No variables before this step.
+            </p>`
           : nothing
       }
       ${this.renderErrors(errId, errors)}
     </div>`;
   }
 
-  /** The Value / Register switch: two toggle buttons; Register is unavailable while no register is in scope. */
+  /** The Value / Variable switch: two toggle buttons; Variable is unavailable while there is none. */
   private renderSwitch(
     spec: ParamSpec,
-    mode: "value" | "register",
-    choices: ReturnType<typeof registerChoices>,
+    mode: "value" | "variable",
+    choices: readonly VariableChoice[],
   ) {
     const blocked = mode === "value" && choices.length === 0;
     return html`<span class="mode" role="group" aria-label=${`Source of ${spec.name}`}>
@@ -849,29 +878,44 @@ export class ForgeParamForm extends LitElement {
       </button>
       <button
         type="button"
-        aria-pressed=${mode === "register" ? "true" : "false"}
-        aria-label=${`Use a register for ${spec.name}`}
+        aria-pressed=${mode === "variable" ? "true" : "false"}
+        aria-label=${`Use a variable for ${spec.name}`}
         aria-disabled=${blocked ? "true" : nothing}
         aria-describedby=${blocked ? `reg-hint-${spec.name}` : nothing}
         @click=${() => {
-          if (!blocked) this.setMode(spec, "register", choices);
+          if (!blocked) this.setMode(spec, "variable", choices);
         }}
       >
-        Register
+        Variable
       </button>
     </span>`;
   }
 
-  /** The picker of Register mode: the registers in scope at this step; the stored name stays listed when it is not one. */
-  private renderRegisterControl(
+  /** The picker of Variable mode: those of the run in scope at this step, and the kept ones; the stored name stays listed. */
+  private renderVariableControl(
     spec: ParamSpec,
     id: string,
     describedBy: string,
     invalidAttr: string,
-    choices: ReturnType<typeof registerChoices>,
+    choices: readonly VariableChoice[],
   ) {
-    const current = refName(this.params()[spec.name]);
-    const options = pickerOptions(choices, current);
+    const stored = this.params()[spec.name];
+    const current = { name: refName(stored) ?? "", kept: isVariableRef(stored) };
+    const options = pickerOptions(choices, stored);
+    const list = (kept: boolean) =>
+      options
+        .filter((o) => o.kept === kept)
+        .map(
+          (o) =>
+            html`<option
+              value=${optionValue(o)}
+              ?selected=${o.name === current.name && o.kept === current.kept}
+            >
+              ${o.name}${o.secret ? " (key)" : ""}${
+                o.available ? "" : kept ? " (not stored yet)" : " (not available here)"
+              }
+            </option>`,
+        );
     return html`<div class="control">
       <select
         id=${id}
@@ -880,15 +924,19 @@ export class ForgeParamForm extends LitElement {
         @change=${(e: Event) =>
           this.write(
             spec.name,
-            refWith((e.target as HTMLSelectElement).value, refPathOf(this.params()[spec.name])),
+            refOfOption((e.target as HTMLSelectElement).value, refPathOf(stored)),
           )}
       >
-        ${options.map(
-          (o) =>
-            html`<option value=${o.name} ?selected=${o.name === current}>
-              ${o.name}${o.secret ? " (key)" : ""}${o.inScope ? "" : " (not available here)"}
-            </option>`,
-        )}
+        ${
+          options.some((o) => !o.kept)
+            ? html`<optgroup label="This run">${list(false)}</optgroup>`
+            : nothing
+        }
+        ${
+          options.some((o) => o.kept)
+            ? html`<optgroup label="Kept in this browser">${list(true)}</optgroup>`
+            : nothing
+        }
       </select>
       <input
         type="text"
@@ -898,7 +946,7 @@ export class ForgeParamForm extends LitElement {
         autocomplete="off"
         autocapitalize="off"
         placeholder="path (optional)"
-        aria-label=${`Path into the register for ${spec.name}, optional`}
+        aria-label=${`Path into the variable for ${spec.name}, optional`}
         aria-invalid=${invalidAttr}
         aria-describedby=${describedBy}
         .value=${this.pathDrafts.get(spec.name)?.text ?? refPathOf(this.params()[spec.name])}
@@ -989,7 +1037,9 @@ export class ForgeParamForm extends LitElement {
     const text = this.textOf(spec);
     const onInput = (e: Event) => this.onText(spec, (e.target as HTMLInputElement).value);
     const onBlur = () => this.onBlur(spec);
-    if (spec.type === "str" && this.isLongText(spec)) {
+    // The name of a variable to recall is one of those there are.
+    const recalls = this.recalls(spec);
+    if (spec.type === "str" && !recalls && this.isLongText(spec)) {
       return html`<div class="control">
         <textarea
           id=${id}
@@ -1022,7 +1072,17 @@ export class ForgeParamForm extends LitElement {
         @input=${onInput}
         @blur=${onBlur}
         @keydown=${numeric ? (e: KeyboardEvent) => this.onKeyDown(spec, e) : nothing}
+        list=${recalls ? `${id}-names` : nothing}
       />
+      ${
+        recalls
+          ? html`<datalist id=${`${id}-names`}>
+              ${variableChoices(this.recipe.value, this.path, this.keptNames())
+                .filter((c) => c.kept)
+                .map((c) => html`<option value=${c.name}></option>`)}
+            </datalist>`
+          : nothing
+      }
     </div>`;
   }
 
@@ -1053,7 +1113,7 @@ export class ForgeParamForm extends LitElement {
     const completes = completion.kind !== "none";
     const open = this.combo?.param === spec.name ? this.combo : undefined;
     const groups =
-      completion.kind === "columns" && modeOf(this.params()[spec.name]) !== "register"
+      completion.kind === "columns" && modeOf(this.params()[spec.name]) !== "variable"
         ? columnsGroups(this.recipe.value, this.path, this.lastBake.value, {
             stale: this.bakeStale.value,
             autoBake: this.autoBake.value,

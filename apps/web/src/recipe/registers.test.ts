@@ -24,6 +24,7 @@ import {
   referenceCount,
   registerNameProblem,
   renameRegister,
+  setKeep,
 } from "./registers.js";
 
 const ref = (name: string): { ref: string } => ({ ref: name });
@@ -101,9 +102,12 @@ describe("renaming a register", () => {
     expect(registerNameProblem("iv")).toBe("");
     expect(registerNameProblem("a-b2")).toBe("");
     expect(registerNameProblem("")).not.toBe("");
-    expect(registerNameProblem("Iv")).not.toBe("");
+    expect(registerNameProblem("Iv")).toBe("");
+    expect(registerNameProblem("a b")).not.toBe("");
+    expect(registerNameProblem("pi")).toBe("");
+    expect(registerNameProblem("pi", true)).toMatch(/is a number/);
     expect(registerNameProblem("1a")).not.toBe("");
-    expect(registerNameProblem("a_b")).not.toBe("");
+    expect(registerNameProblem("a_b")).toBe("");
     expect(registerNameProblem("a".repeat(33))).toMatch(/32/);
   });
 
@@ -205,5 +209,48 @@ describe("moving a return by keyboard", () => {
   });
   it("has nothing to announce when the key has no effect at all", () => {
     expect(blockedByPosition(r, "/steps/0", "up")).toBe(false);
+  });
+});
+
+describe("keeping a variable in the browser", () => {
+  const params = (r: Recipe, path: string): unknown =>
+    (getStep(r, path) as { params?: unknown } | undefined)?.params;
+
+  it("moves the settings that read it along, and back", () => {
+    const r = rec(reg("iv"), use("iv"), fork([use("iv")]), use("other"));
+    const kept = setKeep(r, "/steps/0", true);
+    expect(getStep(kept, "/steps/0")).toEqual({
+      kind: "register",
+      name: "iv",
+      keep: true,
+      steps: [],
+    });
+    expect(params(kept, "/steps/1")).toEqual({ key: { var: "iv" } });
+    expect(params(kept, "/steps/2/steps/0")).toEqual({ key: { var: "iv" } });
+    expect(params(kept, "/steps/3")).toEqual({ key: { ref: "other" } });
+    expect(setKeep(kept, "/steps/0", false)).toEqual(r);
+    expect(setKeep(kept, "/steps/0", true)).toBe(kept);
+  });
+
+  it("leaves a setting before it, which reads what was kept before", () => {
+    const before = { kind: "op", op: "x:use", params: { key: { var: "n" } } } as Step;
+    const r = rec(before, { ...reg("n"), keep: true } as Step, before);
+    const back = setKeep(r, "/steps/1", false);
+    expect(params(back, "/steps/0")).toEqual({ key: { var: "n" } });
+    expect(params(back, "/steps/2")).toEqual({ key: { ref: "n" } });
+  });
+
+  it("renames a kept one alone: what reads the old name may mean the one of before", () => {
+    const r = rec(
+      { ...reg("n"), keep: true } as Step,
+      {
+        kind: "op",
+        op: "x:use",
+        params: { key: { var: "n" } },
+      } as Step,
+    );
+    const result = renameRegister(r, "/steps/0", "m");
+    expect(result).toMatchObject({ updated: 0, clash: false });
+    expect(params(result.recipe, "/steps/1")).toEqual({ key: { var: "n" } });
   });
 });

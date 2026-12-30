@@ -32,6 +32,8 @@ import {
 } from "./controller.js";
 import { fakeTimers } from "./fake-timers.js";
 import { createBakeUiStore } from "./ui-state.js";
+import { createMemoryDatabase } from "../persist/db.js";
+import { createVariableStore } from "../variables/store.js";
 
 const catalogue = JSON.parse(
   readFileSync(fileURLToPath(import.meta.resolve("@forge/ops/catalogue.json")), "utf8"),
@@ -76,6 +78,8 @@ function setup(options: SetupOptions = {}) {
       dispose: () => inner.dispose(),
     };
   };
+  const db = createMemoryDatabase();
+  const variables = createVariableStore(() => Promise.resolve(db));
   const warnings: string[] = [];
   const controller = createBakeController({
     store,
@@ -83,12 +87,13 @@ function setup(options: SetupOptions = {}) {
     createBaker,
     ui,
     timers,
+    variables,
     warn: (m) => warnings.push(m),
     ...(options.packs === undefined ? {} : { packs: options.packs }),
   });
   actions.setSetting("autoBake", options.autoBake ?? true);
   actions.setCatalogue(catalogue);
-  return { store, actions, timers, ui, controller, inits, warnings };
+  return { store, actions, timers, ui, controller, inits, warnings, variables };
 }
 
 function textOf(result: unknown): string | null {
@@ -751,6 +756,95 @@ describe("named input tabs reach the run", () => {
     const r = store.get().bake.result as { ok: boolean; error?: { message: string } } | null;
     expect(r?.ok).toBe(false);
     expect(r?.error?.message).toMatch(/no input tab named/);
+    await controller.dispose();
+  });
+});
+
+describe("the variables of the browser", () => {
+  const recall = (name: string) => ({ kind: "op", op: "var:recall", params: { name } });
+  const keep = (name: string, ...steps: unknown[]) => ({
+    kind: "register",
+    name,
+    keep: true,
+    steps,
+  });
+  const rec = (...steps: unknown[]): Recipe => ({ forge: 1, steps }) as Recipe;
+  const str = (name: string, text: string) => ({
+    name,
+    data: JSON.stringify(["str", text]),
+    type: "str",
+    text: JSON.stringify(text),
+  });
+  const upper = { kind: "op", op: "text:upper" };
+
+  it("change on Run only: an auto-run says what it would store", async () => {
+    const { store, actions, timers, ui, controller, variables } = setup();
+    actions.loadDocument({ recipe: rec(keep("A", upper)) });
+    await controller.start();
+    actions.setInputBytes(store.get().activeInputId, enc("hi"));
+    timers.advance(300);
+    await controller.idle();
+    expect(store.get().bake.status).toBe("done");
+    expect(variables.list()).toEqual([]);
+    expect(ui.get().stored).toEqual({ kept: false, names: ["A"], removed: [], problem: "" });
+    controller.bakeNow();
+    await controller.idle();
+    expect(variables.list()).toMatchObject([{ name: "A", text: '"HI"' }]);
+    expect(ui.get().stored).toMatchObject({ kept: true, names: ["A"] });
+    await controller.dispose();
+  });
+
+  it("that the pipeline reads run it again when they change, but not when its own run changed them", async () => {
+    const { store, actions, timers, controller, variables } = setup();
+    await variables.apply({ set: [str("A", "one")], removed: [] }, "page", "storing A");
+    actions.loadDocument({ recipe: rec(recall("A"), upper, keep("A")) });
+    await controller.start();
+    timers.advance(300);
+    await controller.idle();
+    expect(textOf(store.get().bake.result)).toBe("ONE");
+    controller.bakeNow();
+    await controller.idle();
+    expect(variables.get("A")?.text).toBe('"ONE"');
+    timers.advance(5000);
+    await controller.idle();
+    expect(store.get().bake.status).toBe("done");
+
+    await variables.apply({ set: [str("Z", "x")], removed: [] }, "worker", "storing Z");
+    expect(store.get().bake.status).toBe("done");
+    await variables.apply({ set: [str("A", "two")], removed: [] }, "worker", "storing A");
+    expect(store.get().bake.status).toBe("queued");
+    timers.advance(300);
+    await controller.idle();
+    expect(textOf(store.get().bake.result)).toBe("TWO");
+    await variables.apply({ set: [], removed: ["A"] }, "page", "deleting A");
+    timers.advance(300);
+    await controller.idle();
+    const result = store.get().bake.result;
+    expect(result?.ok === false && result.error.message).toContain("no variable named 'A'");
+    await controller.dispose();
+  });
+
+  it("mark the result as out of date when auto-run is off", async () => {
+    const { store, actions, controller, variables } = setup({ autoBake: false });
+    await variables.apply({ set: [str("A", "one")], removed: [] }, "page", "storing A");
+    actions.loadDocument({ recipe: rec(recall("A")) });
+    await controller.start();
+    controller.bakeNow();
+    await controller.idle();
+    expect(store.get().bake.stale).toBe(false);
+    await variables.apply({ set: [str("A", "two")], removed: [] }, "tab", "storing A");
+    expect(store.get().bake).toMatchObject({ status: "done", stale: true });
+    await controller.dispose();
+  });
+
+  it("are not touched by a run that fails", async () => {
+    const { actions, controller, variables, ui } = setup({ autoBake: false });
+    actions.loadDocument({ recipe: rec(keep("A"), recall("B")) });
+    await controller.start();
+    controller.bakeNow();
+    await controller.idle();
+    expect(variables.list()).toEqual([]);
+    expect(ui.get().stored).toBeNull();
     await controller.dispose();
   });
 });

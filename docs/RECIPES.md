@@ -19,7 +19,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 1. Overview and design decisions
 2. Operations and the catalogue
-3. Pipeline JSON v1.4
+3. Pipeline JSON v1.5
 4. The `regex`, `recipe` and `magic` vocabularies
 5. Pipeline to FL compilation
 6. The canonical text form
@@ -34,6 +34,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 15. Appendix C: Changes in v1.3
 16. Appendix D: Data into text
 17. Appendix E: Changes in v1.4
+18. Appendix F: Changes in v1.5
 
 ---
 
@@ -522,7 +523,7 @@ A user word never gets help from the document, whatever its name. Help from user
 
 ---
 
-## 3. Pipeline JSON v1.4
+## 3. Pipeline JSON v1.5
 
 Types: `packages/recipe/src/types.ts`. The accept/reject behaviour of the JSON Schema in §3.9 and of the reference
 validator (§3.7) MUST agree on every structural question; the validator additionally knows the catalogue and
@@ -555,7 +556,7 @@ Version 1.4 (Appendix E) adds the top-level, optional **`options`**: the pipelin
 
 No other keys. `name`, `description` and `catalogue` are metadata and never affect running. A pipeline with a different
 `catalogue` than the one in use is valid and produces a `catalogue-mismatch` warning; the real safeguard is per-step
-pinning (§3.10). The `forge` field is `1` for every version of the format, v1 to v1.4.
+pinning (§3.10). The `forge` field is `1` for every version of the format, v1 to v1.5.
 
 **`options`** (v1.4). An object of **scalar** values (a string of at most 64 code points, a finite number or a boolean), at most 32 entries (`RECIPE_LIMITS.maxOptions`). A key is `<pack-id>.<name>`, both lower-kebab-case, at most 64 characters (`OPTION_KEY_RE`). A pack declares the options it understands in its manifest: key, label, type (`choice` or `toggle`), the choices of a choice, and the default (PACKS.md §2.2). The options change what a **kind method or a pack word** does and never what a core word does on plain numbers (MATH.md §4.4). At run time they become `RunOptions.options`, which a primitive reads with `ctx.option(key)` (§8.2: `BakeOptions.options` is applied over the pipeline's `options`). FL code cannot set an option. Rules:
 
@@ -707,7 +708,8 @@ It compiles to a comment line (§5) and has no effect.
 { "kind": "register", "name": "iv", "steps": [ /* Step[] */ ], "disabled": false, "breakpoint": false, "note": "…" }
 ```
 
-`name` matches `^[a-z][a-z0-9-]{0,31}$` (at most 32 characters; `bad-value` otherwise). The children run on a copy of the
+`name` matches `^[a-z][a-z0-9-]{0,31}$`, or since v1.5 `^\p{L}[\p{L}\p{N}_]{0,31}$` (at most 32 characters; `bad-value` otherwise).
+With `"keep": true` (v1.5, Appendix F) the value is stored as a variable of the browser and binds nothing. The children run on a copy of the
 data, in order, as the children of any container do, with one difference: the first child receives the data with its
 own tag. There is no `recipe:as-bytes` in front, so a `str` stays a `str`, and an op coerces at its own word boundary as
 always (§3.3). The value the last child leaves is bound to `name`, whatever its tag. The data leaving the step is the
@@ -914,6 +916,13 @@ field of it.
   { "kind": "register", "name": "solved", "steps": [ { "kind": "op", "op": "subsolve:solve", "params": { "…": "…" } } ] },
   { "kind": "op", "op": "classical:substitute", "params": { "ciphertext": { "ref": "solved", "path": "key" } } } ] }
 ```
+
+#### 3.4.2 References to kept variables (v1.5)
+
+`{ "var": "A" }`, or `{ "var": "A", "path": "key" }`, reads the variable `A` of the browser (UI.md §5.6) where the step runs: what
+this pipeline stored before it included. It is a reference in every respect of §3.4 and §3.4.1 but these: it has no scope, so the
+validator does not know whether the variable exists; it compiles to `"A" var:rcl` in place of `$name`; and it makes nothing secret,
+because a value that is a key cannot be stored. Appendix F has the rest.
 
 ### 3.5 Omitted parameters and defaults
 
@@ -6670,3 +6679,43 @@ One `\ option` line per option, after `catalogue`, in key order. The parser read
 | a v1.4 pipeline's FL run by hand | runs: the option lines are plain FL comments, and the options are not set (the pack words then use their defaults) | n/a |
 
 CR413 shows the first row with the schema of v1.3 (the schema without `options`). A **new reader** reads every v1 to v1.3 pipeline, text and link unchanged.
+
+## Appendix F. Changes in v1.5
+
+This appendix lists what Pipeline JSON v1.5 adds: variables that are kept in the browser, which the console and the pipeline share (UI.md §5.6). The owner approved the change on 2026-12-30.
+
+### F.1 What did not change
+
+- `"forge"` is `1`, and the step kinds are the eight of A.2. A pipeline that uses nothing of this appendix has the same canonical JSON, text, issues and share fragment as in v1.4.
+- A `register` without `keep` is what it was. The page calls it a variable for this run.
+
+### F.2 Storing: `keep` (§3.2)
+
+```jsonc
+{ "kind": "register", "name": "A", "keep": true, "steps": [ /* Step[] */ ] }
+```
+
+The children compute a value from a copy of the data, and it is stored under the name. `keep` is `true` or absent (`bad-value` otherwise). The step binds nothing: it is in no scope, `registersInScope` and `registerInfo` leave it out, a `{ "ref": … }` does not see it, and one name may be stored any number of times. `e`, `i` and `pi` are refused as names (`bad-value`), because a formula reads them as numbers; a register of the run may still have them.
+
+### F.3 Reading: `{ "var": … }` and `var:recall`
+
+A parameter reads a variable with `{ "var": name }`, with an optional `path` (§3.4.2). The op `var:recall ( any name:str -- any )` puts one into the main line or a lane and ignores the data above it, as `input:tab` does.
+
+### F.4 Text form (§6)
+
+`] recipe:peek "A" var:sto` closes the block of a kept variable, and `"A" var:rcl` is the literal group of a reference, with the path and the last word of §5.2 after it.
+
+### F.5 Running (§8.2)
+
+- `BakeOptions.variables` are the variables that the run may read, as `{ name, data }` with the text of `value-text.ts`. `BakeResult.variables` says what a run that succeeded stored and deleted; a run that failed stored nothing. **The baker keeps nothing**: the host decides.
+- Before the first step, the first literal name that is read, is not among them and is not stored by a step before it in document order fails the run (`E_PARAM_INVALID`, `detail.reason` `no-such-variable`, `detail.variable`), as a missing tab does. A name that is only known when the step runs fails there.
+- The page keeps the changes of a run that was started with **Run**, and of no other: an auto-run runs again while the pipeline is edited, so it only says what it would store. What a run stores starts no other run; a change by the console, by hand or in another tab runs a pipeline again that reads the variable.
+- The baker loads the pack of a value's kind when the pack is on. A value whose pack is off is an error that says so.
+
+### F.6 Helpers
+
+`isVariableRef`, `isReference`, `variableUses(recipe)` (what the enabled steps read and store, in document order), `RESERVED_VARIABLE_NAMES`, `RECALL_OP`, `RECALL_PARAM`. `opVocabs` adds `var` for a pipeline that uses a variable.
+
+### F.7 An older reader
+
+It refuses a pipeline that uses any of this: `keep` and `var` are `unknown-field`, and `var:recall` is `unknown-op`. The share window says so. A link does not carry the values.

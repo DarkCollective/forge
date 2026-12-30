@@ -21,6 +21,7 @@
  * our own code).
  */
 import { DEFAULT_LIMITS, EFFECT_LABELS } from "@forge/lang";
+import { asVariable, nameProblem } from "@forge/ops";
 import { MAX_PACKS, MAX_PACK_ID_CHARS } from "./types.js";
 import type { ClientMessage, WorkerMessage } from "./types.js";
 
@@ -82,6 +83,39 @@ function isWireInputs(value: unknown): boolean {
       onlyKeys(v, ["name", "data"]) &&
       typeof ownData(v, "name") === "string" &&
       isArrayBuffer(ownData(v, "data")),
+  );
+}
+
+/** More variables than a page keeps, and a longer value than it keeps: the guard only stops the absurd. */
+const MAX_WIRE_VARIABLES = 4096;
+const MAX_VARIABLE_UNITS = 16 * 1024 * 1024;
+
+const isVariableName = (v: unknown): boolean => typeof v === "string" && nameProblem(v) === null;
+
+/** `variables` of the options of a `bake`: names and texts. A text that is no value is a variable that cannot be read. */
+function isVariableList(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!Array.isArray(value) || value.length > MAX_WIRE_VARIABLES) return false;
+  return value.every(
+    (v: unknown) =>
+      isObject(v) &&
+      onlyKeys(v, ["name", "data"]) &&
+      isVariableName(ownData(v, "name")) &&
+      isString(ownData(v, "data"), MAX_VARIABLE_UNITS),
+  );
+}
+
+/** `variables` of a result. */
+function isVariableChanges(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!isObject(value) || !onlyKeys(value, ["set", "removed"])) return false;
+  const set = ownData(value, "set");
+  const removed = ownData(value, "removed");
+  return (
+    Array.isArray(set) &&
+    set.every((v) => asVariable(v) !== null) &&
+    Array.isArray(removed) &&
+    removed.every(isVariableName)
   );
 }
 
@@ -292,8 +326,12 @@ function isRunOptions(value: unknown): boolean {
 }
 
 function isOptions(value: unknown): boolean {
-  if (!isObject(value) || !onlyKeys(value, ["trust", "limits", "pins", "debug", "deny", "options"]))
+  if (
+    !isObject(value) ||
+    !onlyKeys(value, ["trust", "limits", "pins", "debug", "deny", "options", "variables"])
+  )
     return false;
+  if (!isVariableList(ownData(value, "variables"))) return false;
   if (!isRunOptions(ownData(value, "options"))) return false;
   const trust = ownData(value, "trust");
   if (trust !== undefined && trust !== "trusted" && trust !== "untrusted") return false;
@@ -433,7 +471,7 @@ function isResult(value: unknown): boolean {
     return false;
   }
   return ownData(value, "ok") === true
-    ? isObject(ownData(value, "output"))
+    ? isObject(ownData(value, "output")) && isVariableChanges(ownData(value, "variables"))
     : ownData(value, "ok") === false && isBakeError(ownData(value, "error"));
 }
 

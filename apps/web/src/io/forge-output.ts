@@ -473,7 +473,7 @@ export class ForgeOutput extends LitElement {
       name,
       steps: [{ kind: "op", op: "value:get", params: { path } }],
     } as Step);
-    this.say(`Added register ${name} holding ${path} at the end of the pipeline`);
+    this.say(`Added variable ${name} holding ${path} at the end of the pipeline`);
   }
 
   private async copyPath(path: string): Promise<void> {
@@ -573,7 +573,7 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
   private renderEntryActions(path: string, lastKey: string | null): TemplateResult {
     const items: MenuItem[] = [
       { id: "extract", label: "Extract" },
-      { id: "register", label: "Save as register" },
+      { id: "register", label: "Save as variable" },
       { id: "copy", label: "Copy path" },
     ];
     return html`<forge-menu
@@ -674,7 +674,7 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
     if (bake.status !== "paused" || regs.length === 0) return nothing;
     const recipe = this.recipe.value;
     return html`<section class="registers" aria-labelledby="regs-title">
-      <h3 id="regs-title">Registers at this pause</h3>
+      <h3 id="regs-title">Variables at this pause</h3>
       <ul>
         ${regs.map((r) => {
           const hidden = r.value.kind === "other" && r.value.repr === "<redacted>";
@@ -696,7 +696,7 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
             <button
               type="button"
               class="ghost"
-              aria-label="Show ${stepLabel(recipe, r.path)} that defines register ${r.name}"
+              aria-label="Show ${stepLabel(recipe, r.path)} that sets variable ${r.name}"
               @click=${() => this.showStep(r.path)}
             >
               Show step
@@ -705,7 +705,7 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
         })}
       </ul>
       <p class="note">
-        A register that feeds a key parameter is hidden. The data still shows the input as it is.
+        A variable that feeds a key parameter is hidden. The data still shows the input as it is.
       </p>
     </section>`;
   }
@@ -772,7 +772,7 @@ ${cut ? text.slice(0, TEXT_DISPLAY_LIMIT) : text}</pre>`;
                     ? html`The parameter <code>${error.detail["param"]}</code> was supplied by`
                     : html`A parameter was supplied by`
                 }
-                register <code>${error.detail["register"]}</code>.
+                variable <code>${error.detail["register"]}</code>.
               </p>`
             : nothing
         }

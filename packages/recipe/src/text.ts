@@ -31,7 +31,7 @@ import type { OpIndex } from "./opindex.js";
 import { REGISTER_NAME_RE } from "./registers.js";
 import { checkValuePath } from "./valuepath.js";
 import { validateRecipe } from "./validate.js";
-import { RECIPE_LIMITS } from "./types.js";
+import { READ_WORD, RECIPE_LIMITS, STORE_WORD } from "./types.js";
 import type {
   CatalogueView,
   Encoded,
@@ -156,8 +156,8 @@ function parseAnns(tail: string): Anns | null {
 // ---------------------------------------------------------------------------------------------
 
 interface Group {
-  /** `ref` is a register reference `$name`; its value is the name. */
-  readonly kind: "int" | "float" | "bool" | "bytes" | "str" | "ref";
+  /** `ref` is a register reference `$name` and `var` a kept variable `"name" var:rcl`; the value is the name. */
+  readonly kind: "int" | "float" | "bool" | "bytes" | "str" | "ref" | "var";
   readonly value: number | bigint | boolean | string | Uint8Array;
   readonly helper?: "latin1" | "base64";
   /** A reference with a path, `$name "path" "error" "" value:get` (RECIPES.md section 6.3): the path as written. */
@@ -167,6 +167,35 @@ interface Group {
 }
 
 const EMPTY_PATH = { pos: 0, why: "an empty path is not written: leave the path out" };
+
+/**
+ * What may follow the value of a reference, from token `at` on: a path, `"path" "error" "" value:get`, and the word of
+ * `refSuffix`. `used` is the number of tokens.
+ */
+function refTail(
+  tokens: readonly Token[],
+  at: number,
+): Pick<Group, "path" | "suffix"> & { readonly used: number } {
+  const [path, missing, dflt, get, after] = tokens.slice(at, at + 5);
+  if (
+    path?.kind === "str" &&
+    missing?.kind === "str" &&
+    missing.value === "error" &&
+    dflt?.kind === "str" &&
+    dflt.value === "" &&
+    get?.kind === "qword" &&
+    get.text === "value:get"
+  ) {
+    const suffix =
+      after?.kind === "qword" && (after.text === "value:to-text" || after.text === AS_PARAM_WORD)
+        ? after.text
+        : "";
+    return { path: path.value, suffix, used: suffix === "" ? 4 : 5 };
+  }
+  return path?.kind === "qword" && path.text === AS_PARAM_WORD
+    ? { suffix: AS_PARAM_WORD, used: 1 }
+    : { suffix: "", used: 0 };
+}
 
 /** Literal groups, or null if a token is not one (or a helper word follows something but a string). */
 function groupsOf(tokens: readonly Token[]): Group[] | null {
@@ -195,47 +224,21 @@ function groupsOf(tokens: readonly Token[]): Group[] | null {
             break;
           }
         }
+        if (next?.kind === "qword" && next.text === READ_WORD) {
+          const { used, ...tail } = refTail(tokens, i + 2);
+          groups.push({ kind: "var", value: t.value, ...tail });
+          i += 1 + used;
+          break;
+        }
         groups.push({ kind: "str", value: t.value });
         break;
       }
       case "word":
         if (!t.text.startsWith("$")) return null;
         {
-          const path = tokens[i + 1];
-          const missing = tokens[i + 2];
-          const dflt = tokens[i + 3];
-          const get = tokens[i + 4];
-          if (
-            path !== undefined &&
-            path.kind === "str" &&
-            missing !== undefined &&
-            missing.kind === "str" &&
-            missing.value === "error" &&
-            dflt !== undefined &&
-            dflt.kind === "str" &&
-            dflt.value === "" &&
-            get !== undefined &&
-            get.kind === "qword" &&
-            get.vocab === "value" &&
-            get.name === "get"
-          ) {
-            const after = tokens[i + 5];
-            const suffix =
-              after?.kind === "qword" &&
-              (after.text === "value:to-text" || after.text === AS_PARAM_WORD)
-                ? after.text
-                : "";
-            groups.push({ kind: "ref", value: t.text.slice(1), path: path.value, suffix });
-            i += suffix === "" ? 4 : 5;
-            break;
-          }
-        }
-        {
-          const after = tokens[i + 1];
-          const suffix =
-            after?.kind === "qword" && after.text === AS_PARAM_WORD ? AS_PARAM_WORD : "";
-          groups.push({ kind: "ref", value: t.text.slice(1), suffix });
-          if (suffix !== "") i++;
+          const { used, ...tail } = refTail(tokens, i + 1);
+          groups.push({ kind: "ref", value: t.text.slice(1), ...tail });
+          i += used;
         }
         break;
       default:
@@ -254,12 +257,13 @@ function toEncoded(g: Group): Encoded | null {
 /** The JSON value of a parameter from its literal group; null when the group is of the wrong kind. */
 function paramFromGroup(type: string, g: Group): ParamValue | null {
   // A reference takes the place of a value of any type; the validator checks it (RECIPES-1.1.md section 2.4).
-  if (g.kind === "ref") {
+  if (g.kind === "ref" || g.kind === "var") {
     // The word that ends the group is the one the compiler writes for the type (RECIPES.md section 5.2). An `ext`
     // parameter is also read without its `recipe:as-param`, the form that was written before it.
     const hasPath = g.path !== undefined;
     if (g.suffix !== refSuffix(type, hasPath) && !(type === "ext" && g.suffix === "")) return null;
-    return hasPath ? { ref: g.value as string, path: g.path } : { ref: g.value as string };
+    const name = g.kind === "ref" ? { ref: g.value as string } : { var: g.value as string };
+    return hasPath ? { ...name, path: g.path as string } : name;
   }
   const plain = g.helper === undefined;
   switch (type) {
@@ -373,7 +377,11 @@ function opFromTokens(
       specs.map((spec, i) => {
         const group = groups[i] as Group;
         const value = paramFromGroup(spec.type, group);
-        if (group.kind === "ref" && group.path !== undefined && value !== null) {
+        if (
+          (group.kind === "ref" || group.kind === "var") &&
+          group.path !== undefined &&
+          value !== null
+        ) {
           const problem = group.path === "" ? EMPTY_PATH : checkValuePath(group.path);
           if (problem !== null) {
             stop(
@@ -791,15 +799,18 @@ function parse(text: string, catalogue: CatalogueView): ValidationResult {
       continue;
     }
 
-    // 4a. a register close line
+    // 4a. a register close line, `] recipe:peek :> $name`, or that of a kept variable, `] recipe:peek "name" var:sto`
+    const nameToken = tokens[2];
+    const storeToken = tokens[3];
+    const keep =
+      nameToken?.kind === "str" && storeToken?.kind === "qword" && storeToken.text === STORE_WORD;
     if (
       tokens.length === 4 &&
       first.kind === "rbracket" &&
       tokens[1]?.kind === "qword" &&
       tokens[1].text === "recipe:peek" &&
-      tokens[2]?.kind === "word" &&
-      tokens[2].text === ":>" &&
-      tokens[3]?.kind === "word"
+      (keep ||
+        (nameToken?.kind === "word" && nameToken.text === ":>" && storeToken?.kind === "word"))
     ) {
       noAnns();
       noPending(here, lineNo, col);
@@ -808,19 +819,24 @@ function parse(text: string, catalogue: CatalogueView): ValidationResult {
       if (!frame.register)
         structure(frame.path, "the closing word does not match the open line", lineNo, col);
       if (frame.level !== level) structure(frame.path, "wrong level on a close line", lineNo, col);
-      const local = (tokens[3] as Token).text;
+      const local = keep ? `$${nameToken.value}` : (storeToken as Token).text;
       const name = local.startsWith("$") ? local.slice(1) : "";
       if (!REGISTER_NAME_RE.test(name)) {
         stop(
           "bad-value",
           `${frame.path}/name`,
-          "a register name starts with a lowercase letter and has 1 to 32 lowercase letters, digits or hyphens",
+          "a name starts with a letter and has 1 to 32 letters, digits or _ (or lowercase letters, digits and hyphens)",
           lineNo,
           col,
           { constraint: `pattern ${REGISTER_NAME_RE.source}` },
         );
       }
-      const step: Obj = { kind: "register", name, steps: frame.then };
+      const step: Obj = {
+        kind: "register",
+        name,
+        ...(keep ? { keep: true } : {}),
+        steps: frame.then,
+      };
       if (frame.level > level0()) step.disabled = true;
       if (frame.anns.breakpoint === true) step.breakpoint = true;
       if (frame.anns.note !== undefined) step.note = frame.anns.note;

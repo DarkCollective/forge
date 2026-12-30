@@ -299,7 +299,7 @@ export function mainLineAvailability(
   if (intoLane(list.slice(0, index)) || intoLane(other?.steps ?? []) || moving.length === 0) {
     return {
       available: false,
-      reason: `A Return or a Register on either side would change meaning if it moved, so the main line can't be redrawn here.`,
+      reason: `A Return or a Variable on either side would change meaning if it moved, so the main line can't be redrawn here.`,
     };
   }
   return { available: true };

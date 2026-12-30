@@ -52,8 +52,8 @@ describe("room for variables", () => {
       Array.from({ length: MAX_TOTAL_CHARS / quarter }, (_, i) => [`v${i}`, quarter]),
     );
     expect(roomProblem(new Map(), "A", quarter)).toBeNull();
-    expect(roomProblem(new Map(), "A", quarter + 1)).toMatch(/256 KB/);
-    expect(roomProblem(full, "A", 1)).toMatch(/5 MB/);
+    expect(roomProblem(new Map(), "A", quarter + 1)).toMatch(/1 MB/);
+    expect(roomProblem(full, "A", 1)).toMatch(/20 MB/);
     expect(roomProblem(full, "v0", quarter)).toBeNull();
   });
 });
@@ -147,6 +147,22 @@ describe("the store of variables", () => {
     await b.apply({ set: [int("B", 2)], removed: [] }, "page", "storing B");
     await vi.waitFor(() => expect(a.list().map((v) => v.name)).toEqual(["A", "B"]));
     expect(a.undoable()).toBe("storing A");
+  });
+
+  it("says when changes do not fit together", async () => {
+    const store = createVariableStore(open(createMemoryDatabase()));
+    const big = (name: string): Variable => ({
+      ...int(name, 1),
+      data: "x".repeat(MAX_VARIABLE_CHARS),
+    });
+    const set = Array.from({ length: MAX_TOTAL_CHARS / MAX_VARIABLE_CHARS }, (_, i) =>
+      big(`v${i}`),
+    );
+    expect(store.roomFor({ set, removed: [] })).toBeNull();
+    expect(store.roomFor({ set: [...set, int("one", 1)], removed: [] })).toMatch(/20 MB/);
+    await store.apply({ set, removed: [] }, "page", "storing");
+    expect(store.roomFor({ set: [int("one", 1)], removed: [] })).toMatch(/20 MB/);
+    expect(store.roomFor({ set: [int("one", 1)], removed: ["v0"] })).toBeNull();
   });
 
   it("keeps a change on the page when the browser refuses to write it, and says so", async () => {

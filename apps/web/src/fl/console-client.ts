@@ -27,9 +27,8 @@ import {
   type StackPanel,
   type UserUnit,
   type WorkerMessage,
-  type VariableData,
 } from "./protocol.js";
-import type { Variable, VariableChanges } from "../variables/variable.js";
+import type { Variable, VariableChanges, VariableData } from "../variables/variable.js";
 import type { SolverQuery, SolverReply } from "./solver-protocol.js";
 
 /** What the client needs from a worker; the browser one is in web-worker.ts, tests use a fake. */

@@ -24,7 +24,7 @@ import { canonicalRecipe } from "./normalise.js";
 import { opIndex } from "./opindex.js";
 import type { OpIndex } from "./opindex.js";
 import { validateRecipe } from "./validate.js";
-import { DEFAULT_RECIPE_VOCAB, DEFAULT_RECIPE_WORD, SLOT_FAMILIES } from "./types.js";
+import { DEFAULT_RECIPE_VOCAB, DEFAULT_RECIPE_WORD, SLOT_FAMILIES, STORE_WORD } from "./types.js";
 import type {
   CatalogueView,
   CompileOptions,
@@ -226,7 +226,11 @@ function emitSteps(
       case "register":
         em.out.push(`${prefix}[` + annotations(undefined, step.breakpoint, step.note));
         child(step.steps, "steps");
-        em.out.push(`${prefix}] recipe:peek :> $${step.name}`);
+        em.out.push(
+          step.keep === true
+            ? `${prefix}] recipe:peek ${stringLiteral(step.name)} ${STORE_WORD}`
+            : `${prefix}] recipe:peek :> $${step.name}`,
+        );
         break;
       case "return":
         em.out.push(`${prefix}core:exit` + annotations(undefined, step.breakpoint, step.note));

@@ -24,7 +24,7 @@ import { deflateRaw, inflateRaw } from "./deflate.js";
 import { base64UrlDecode, base64UrlEncode, utf8DecodeStrict, utf8Encode } from "./encoding.js";
 import { dropDefaultOptions, isEncodedShape, normaliseRecipe, pinOps } from "./normalise.js";
 import { opIndex } from "./opindex.js";
-import { isRegisterRef } from "./registers.js";
+import { isReference } from "./registers.js";
 import { inputNames, packsUsed } from "./uses.js";
 import { validateRecipe } from "./validate.js";
 import { SHARE_FORMAT_VERSION, SHARE_LIMITS } from "./types.js";
@@ -195,7 +195,7 @@ function secretWarnings(recipe: Recipe, catalogue: CatalogueView): RecipeIssue[]
       if (spec.type !== "key" || !Object.hasOwn(op.params, spec.name)) continue;
       const given = (op.params as Record<string, unknown>)[spec.name];
       // A reference carries no literal: the key comes from the data, not from the link (section 4.9).
-      if (isRegisterRef(given)) continue;
+      if (isReference(given)) continue;
       const def = spec.default;
       const same =
         isEncodedShape(given) &&

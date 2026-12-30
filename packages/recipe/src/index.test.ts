@@ -43,6 +43,10 @@ test("the package exports exactly what RECIPES.md section 11.5 lists", () => {
     "SLOT_FAMILIES",
     // RECIPES.md Appendix E (format 1.4, M1.4)
     "OPTION_KEY_RE",
+    // Format 1.5: kept variables
+    "RECALL_OP",
+    "RECALL_PARAM",
+    "RESERVED_VARIABLE_NAMES",
   ];
   const functions = [
     "validateRecipe",
@@ -74,6 +78,9 @@ test("the package exports exactly what RECIPES.md section 11.5 lists", () => {
     "opVocabs",
     "packsUsed",
     "dropDefaultOptions",
+    "isReference",
+    "isVariableRef",
+    "variableUses",
   ];
   expect(Object.keys(recipe).sort()).toEqual([...consts, ...functions].sort());
   for (const name of functions)

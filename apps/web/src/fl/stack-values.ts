@@ -16,6 +16,7 @@
 // The stack of the console as the page draws it, and as text that survives a reload (UI.md section 5.3). Runs in the
 // console worker: the page gets strings only. Free of worker globals, so Node tests drive it.
 import { extText, getExtKind, reprShort, type Value } from "@forge/lang";
+import { loadSaved, saveValue } from "@forge/ops";
 import { MAX_LEVEL_CHARS, type StackLevel, type StackPanel } from "./protocol.js";
 
 /** What the panel draws; the rest of a deep stack is only counted. */
@@ -27,7 +28,6 @@ export const UNDO_DEPTH = 50;
 /** The longest saved stack, in UTF-16 units. */
 export const MAX_SAVED_CHARS = 256 * 1024;
 const MAX_SAVED_LEVELS = 1_000;
-const MAX_NESTING = 32;
 
 /** The 2-D lines of a kind whose view has some (an expression), when they say more than its one-line text. */
 function layoutOf(value: Value): readonly string[] | undefined {
@@ -45,7 +45,7 @@ function layoutOf(value: Value): readonly string[] | undefined {
   }
 }
 
-export function levelOf(value: Value): StackLevel {
+function levelOf(value: Value): StackLevel {
   // A key is never shown: reprShort redacts it.
   const text =
     value.tag === "ext"
@@ -72,136 +72,7 @@ export function taken(before: readonly Value[], after: readonly Value[]): readon
   return before.slice(same);
 }
 
-/** One value as text that `loadValue` reads back, or undefined when it has none or the text is too long. */
-export function saveValue(value: Value): string | undefined {
-  const saved = save(value);
-  const text = saved === undefined ? undefined : JSON.stringify(saved);
-  return text === undefined || text.length > MAX_SAVED_CHARS ? undefined : text;
-}
-
-/** The value of such a text, or undefined when it is malformed or the pack of its kind is off. */
-export function loadValue(data: string): Value | undefined {
-  try {
-    return data.length <= MAX_SAVED_CHARS ? load(JSON.parse(data)) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 // ---- saved stacks -------------------------------------------------------------------------------
-
-/** One value as JSON: a tag, then its text or its parts. */
-type Saved =
-  | readonly ["int" | "num" | "str" | "bytes", string]
-  | readonly ["bool", boolean]
-  | readonly ["list", readonly Saved[]]
-  | readonly ["record", readonly (readonly [string, Saved])[]]
-  | readonly ["ext", string, string];
-
-const toHex = (b: Uint8Array): string =>
-  Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-
-/** A value as `Saved`, or undefined for one that text cannot hold: a quotation, a file, a key, some kinds. */
-function save(value: Value, depth = 0): Saved | undefined {
-  if (depth > MAX_NESTING) return undefined;
-  switch (value.tag) {
-    case "int":
-      return ["int", String(value.v)];
-    case "num":
-      return ["num", Object.is(value.v, -0) ? "-0" : String(value.v)];
-    case "str":
-      return ["str", value.v];
-    case "bool":
-      return ["bool", value.v];
-    case "bytes":
-      return value.secret === true || value.v.length > MAX_SAVED_CHARS / 2
-        ? undefined
-        : ["bytes", toHex(value.v)];
-    case "list": {
-      const parts: Saved[] = [];
-      for (const x of value.v) {
-        const part = save(x, depth + 1);
-        if (part === undefined) return undefined;
-        parts.push(part);
-      }
-      return ["list", parts];
-    }
-    case "record": {
-      const parts: (readonly [string, Saved])[] = [];
-      for (const [key, x] of value.v) {
-        const part = save(x, depth + 1);
-        if (part === undefined) return undefined;
-        parts.push([key, part]);
-      }
-      return ["record", parts];
-    }
-    case "ext": {
-      const kind = getExtKind(value.kind);
-      if (kind?.fromText === undefined || kind.storable === false) return undefined;
-      try {
-        const text = kind.toText(value.v, MAX_SAVED_CHARS);
-        // Only what reads back to the same value is kept: a text that was cut does not.
-        return kind.equals(kind.fromText(text), value.v) ? ["ext", value.kind, text] : undefined;
-      } catch {
-        return undefined;
-      }
-    }
-    default:
-      return undefined;
-  }
-}
-
-/** A `Saved` as its value, or undefined when it is malformed or its kind is not loaded. Storage is untrusted input. */
-function load(saved: unknown, depth = 0): Value | undefined {
-  if (!Array.isArray(saved) || depth > MAX_NESTING) return undefined;
-  const [tag, body, text] = saved as [unknown, unknown, unknown];
-  if (tag === "bool") return typeof body === "boolean" ? { tag, v: body } : undefined;
-  if (tag === "list") {
-    if (!Array.isArray(body)) return undefined;
-    const parts = body.map((x) => load(x, depth + 1));
-    return parts.some((x) => x === undefined) ? undefined : { tag, v: parts as Value[] };
-  }
-  if (tag === "record") {
-    if (!Array.isArray(body)) return undefined;
-    const map = new Map<string, Value>();
-    for (const entry of body as unknown[]) {
-      if (!Array.isArray(entry) || typeof entry[0] !== "string") return undefined;
-      const part = load(entry[1], depth + 1);
-      if (part === undefined) return undefined;
-      map.set(entry[0], part);
-    }
-    return { tag, v: map };
-  }
-  if (typeof body !== "string") return undefined;
-  switch (tag) {
-    case "int": {
-      if (!/^-?\d+$/.test(body)) return undefined;
-      const n = Number(body);
-      return { tag, v: Number.isSafeInteger(n) ? n : BigInt(body) };
-    }
-    case "num": {
-      const n = Number(body);
-      return body.trim() === "" || !Number.isFinite(n) ? undefined : { tag, v: n };
-    }
-    case "str":
-      return { tag, v: body };
-    case "bytes":
-      return /^([0-9a-f]{2})*$/.test(body)
-        ? { tag, v: Uint8Array.from(body.match(/../g) ?? [], (h) => parseInt(h, 16)) }
-        : undefined;
-    case "ext": {
-      const kind = getExtKind(body);
-      if (kind?.fromText === undefined || typeof text !== "string") return undefined;
-      try {
-        return { tag, kind: body, v: kind.fromText(text) };
-      } catch {
-        return undefined;
-      }
-    }
-    default:
-      return undefined;
-  }
-}
 
 /** The stack as one text, bottom first, and how many values it leaves out. */
 export function saveStack(stack: readonly Value[]): { data: string; skipped: number } {
@@ -209,9 +80,8 @@ export function saveStack(stack: readonly Value[]): { data: string; skipped: num
   let size = 2;
   // From the top down, so that a stack too long to keep whole keeps its top.
   for (const value of stack.slice(-MAX_SAVED_LEVELS).reverse()) {
-    const saved = save(value);
-    if (saved === undefined) continue;
-    const text = JSON.stringify(saved);
+    const text = saveValue(value, MAX_SAVED_CHARS);
+    if (text === undefined) continue;
     if (size + text.length + 1 > MAX_SAVED_CHARS) break;
     size += text.length + 1;
     kept.push(text);
@@ -230,7 +100,7 @@ export function loadStack(data: string): { stack: readonly Value[]; skipped: num
   if (!Array.isArray(entries)) return { stack: [], skipped: 0 };
   const stack = entries
     .slice(0, MAX_SAVED_LEVELS)
-    .map((x) => load(x))
+    .map((x) => loadSaved(x))
     .filter((v) => v !== undefined);
   return { stack, skipped: entries.length - stack.length };
 }

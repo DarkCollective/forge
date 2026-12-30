@@ -24,20 +24,20 @@ test("keyboard: add a register, rename it, use it, reorder, place a return; axe 
   const menu = page.getByRole("button", { name: "Add block" });
   await menu.focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("menuitem", { name: /Register/ }).press("Enter");
+  await page.getByRole("menuitem", { name: /Variable/ }).press("Enter");
   const card = page.locator('forge-recipe .card[data-path="/steps/0"]');
-  await expect(card).toHaveAttribute("aria-label", "Step 1: Register value");
+  await expect(card).toHaveAttribute("aria-label", "Step 1: Variable value");
   const name = page.locator("forge-recipe #f-steps-0-name");
   await name.focus();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("iv");
   await page.keyboard.press("Enter");
-  await expect(card).toHaveAttribute("aria-label", "Step 1: Register iv");
+  await expect(card).toHaveAttribute("aria-label", "Step 1: Variable iv");
 
   // an op parameter takes its value from the register
   await addOpByKeyboard(page, "rot");
   const useRegister = page.locator(
-    'forge-param-form button[aria-label="Use a register for amount"]',
+    'forge-param-form button[aria-label="Use a variable for amount"]',
   );
   await useRegister.focus();
   await page.keyboard.press("Enter");
@@ -76,7 +76,7 @@ test("keyboard: add a register, rename it, use it, reorder, place a return; axe 
   await expect(page.locator("forge-recipe #f-steps-0-name-problem")).toBeVisible();
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await page.keyboard.press("Tab");
-  await expect(card).toHaveAttribute("aria-label", "Step 1: Register nonce");
+  await expect(card).toHaveAttribute("aria-label", "Step 1: Variable nonce");
 
   // lifting the op above the register: the field says the register is defined later
   const handle = page.locator(
