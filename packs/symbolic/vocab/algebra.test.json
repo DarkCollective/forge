@@ -776,6 +776,37 @@
     }
   },
   {
+    "name": "a letter that names no variable stays",
+    "ref": "a run of the vectors has no variables, so only the order of the terms changes",
+    "op": "algebra:fill-in",
+    "params": {},
+    "input": {
+      "value": "x+1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1+x",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Fill in a formula",
+      "note": "With 5 stored as x the result is 6. With no variable of that name the letter stays, as here."
+    }
+  },
+  {
+    "name": "fill in something that is not an expression",
+    "ref": "the grammar refuses a trailing operator",
+    "op": "algebra:fill-in",
+    "params": {},
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
     "name": "substitute without evaluating",
     "ref": "x=0 gives sin(0) and the two 0 fold, but sin is not applied",
     "op": "algebra:where",

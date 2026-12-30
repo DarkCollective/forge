@@ -233,7 +233,7 @@ describe("the pack through the real loader and baker core, in node", () => {
     }
   });
 
-  test("algebra, the one public vocabulary, holds the eight ops of M4.7 and the two of M6.1", async () => {
+  test("algebra, the one public vocabulary, holds its ops", async () => {
     const bundle = await loaderOver(entry()).loadBundle("all", ["math", "qty", "symbolic"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["algebra"],
@@ -241,7 +241,9 @@ describe("the pack through the real loader and baker core, in node", () => {
     });
     expect(catalogue.ops.map((o) => o.qname).sort()).toEqual(
       [
-        ..."approximate collect eval expand pretty rewrite show simplify to-text where".split(" "),
+        ..."approximate collect eval expand fill-in pretty rewrite show simplify to-text where".split(
+          " ",
+        ),
       ].map((n) => `algebra:${n}`),
     );
   });
