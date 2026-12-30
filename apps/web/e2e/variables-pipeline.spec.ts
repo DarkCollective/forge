@@ -68,6 +68,9 @@ test("a Variable block keeps its value on Run, and the console and another step 
   await run(page).click();
   await expect(stored(page)).toHaveText("Stored shift.");
   await expect(list.getByRole("listitem")).toContainText("shift");
+  // While the console starts, all its buttons are off.
+  await expect(consolePane(page).locator("input#cmd")).not.toHaveAttribute("readonly");
+  await expect(consolePane(page).getByRole("checkbox", { name: "Keep stack" })).toBeEnabled();
   await audit(page, "a kept variable in the pipeline");
 
   // The console changes it: a whole number, which a setting of an operation can take.

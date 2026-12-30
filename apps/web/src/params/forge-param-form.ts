@@ -1199,7 +1199,16 @@ export class ForgeParamForm extends LitElement {
               )}
             </ul>`
       }
-      <p class="ext-status" id=${statusId} role="status" aria-live="off">
+      <p
+        class="ext-status"
+        id=${statusId}
+        role="status"
+        aria-live="off"
+        @mousedown=${(e: Event) => {
+          // The field keeps the focus: what its blur writes can move the button away before the click is done.
+          if ((e.target as Element).closest("button") !== null) e.preventDefault();
+        }}
+      >
         ${
           status.phase === "invalid"
             ? html`<span class="bad">Check: ${status.message}</span>`
