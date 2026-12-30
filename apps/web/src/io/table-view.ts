@@ -394,7 +394,7 @@ class TableGrid {
     }
     const items: MenuItem[] = [
       { id: "extract", label: "Extract" },
-      { id: "register", label: "Save as register" },
+      { id: "register", label: "Save as variable" },
       { id: "copy", label: "Copy path" },
     ];
     this.menu.label = `Actions for ${target.path}`;

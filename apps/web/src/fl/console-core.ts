@@ -29,6 +29,8 @@ import {
   PackInitError,
   assembleRuntime,
   buildCatalogue,
+  createVariableSession,
+  provideVariableHost,
   type Catalogue,
   type LoadBundleFn,
   type VocabBundle,
@@ -37,7 +39,6 @@ import type { BakerPackBundle, BakerPackLoader } from "@forge/worker";
 import type { ForgeRuntime } from "@forge/lang";
 import type { ClientMessage, RunError, StackAction, UserUnit, WorkerMessage } from "./protocol.js";
 import { solverCall, solverReply } from "./solver-values.js";
-import { VARIABLE_VOCAB, createVariableSession } from "./variable-words.js";
 import { loadStack, panelOf, saveStack, taken, UNDO_DEPTH } from "./stack-values.js";
 
 /** Limits for console runs: bounded, and below the client's 10 s watchdog so a runaway loop is a plain error. */
@@ -66,11 +67,9 @@ export interface ConsoleCore {
   handle(message: ClientMessage, post: (message: WorkerMessage) => void): Promise<void>;
 }
 
-/** The `internalVocabs` option for a bundle: what the catalogue leaves out. */
-const internalOf = (b: Loaded): { internalVocabs: readonly string[] } => ({
-  // The words of the variables belong to the console: they are not operations of a pipeline.
-  internalVocabs: [...(b.internalVocabs ?? []), VARIABLE_VOCAB],
-});
+/** The `internalVocabs` option for a bundle: the internal vocabularies of its packs, if any. */
+const internalOf = (b: Loaded): { internalVocabs?: readonly string[] } =>
+  b.internalVocabs === undefined ? {} : { internalVocabs: b.internalVocabs };
 
 const errorText = (e: unknown): string =>
   isForgeError(e) ? formatErrorMessage(e) : e instanceof Error ? e.message : String(e);
@@ -165,9 +164,8 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
         onBake: () => undefined,
       });
     }
-    // After the user's words, which a pipeline runs too and which therefore cannot use the words of the console.
-    variables.install(rt);
-    await rt.run(`USING: ${VARIABLE_VOCAB} ;`, { limits });
+    // `sto`, `rcl`, `purge` and `vars` need no prefix at the prompt.
+    await rt.run("USING: var ;", { limits });
     return rt;
   }
 
@@ -263,12 +261,16 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       });
     }
     variables.begin();
+    const { signal } = new AbortController();
+    const withdraw = provideVariableHost(signal, variables);
     const result = await rt.run(source, {
+      signal,
       stack,
       vars,
       limits,
       ...(options === undefined ? {} : { options }),
     });
+    withdraw();
     if (result.ok) {
       const next = [...result.stack];
       const args = taken(stack, next);

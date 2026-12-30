@@ -69,3 +69,15 @@ export {
   provideInputHost,
 } from "./input-host.js";
 export type { InputHost } from "./input-host.js";
+export {
+  noSuchVariableDetail,
+  noSuchVariableMessage,
+  provideVariableHost,
+  variableHostFor,
+} from "./variable-host.js";
+export type { VariableHost } from "./variable-host.js";
+export { createVariableSession } from "./variable-session.js";
+export type { VariableSession } from "./variable-session.js";
+export { asVariable, nameProblem } from "./variables.js";
+export type { Variable, VariableChanges, VariableData } from "./variables.js";
+export { loadSaved, loadValue, saveValue } from "./value-text.js";

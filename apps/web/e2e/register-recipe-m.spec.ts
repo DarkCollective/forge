@@ -141,7 +141,7 @@ test("a register error names the register that supplied the parameter (CR133)", 
   const panel = page.locator("forge-output .error-panel");
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("E_TYPE");
-  await expect(panel).toContainText(/The parameter amount was supplied by\s+register n\./);
+  await expect(panel).toContainText(/The parameter amount was supplied by\s+variable n\./);
   await audit(page, "register error");
 });
 
@@ -154,7 +154,7 @@ test("the share dialog notes that the pipeline needs Forge 1.1, and the key sent
   await expect(dialog).toContainText(
     "This pipeline needs Forge 1.1 or later; older versions show an error.",
   );
-  await expect(dialog).toContainText("A register takes its key from the input");
+  await expect(dialog).toContainText("A variable takes its key from the input");
   await audit(page, "share dialog with the 1.1 note");
 });
 

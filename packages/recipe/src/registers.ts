@@ -29,36 +29,59 @@ import { opIndex } from "./opindex.js";
 import { childPointer } from "./pointer.js";
 import { childLists } from "./children.js";
 import { RECIPE_LIMITS, RECUR_OP, SLOT_NAMES, STEP_KINDS } from "./types.js";
-import type { CatalogueView, Recipe, RegisterRef, Step } from "./types.js";
+import type { CatalogueView, Recipe, RegisterRef, Step, VariableRef } from "./types.js";
 
-/** The shape of a register name (RECIPES-1.1.md section 2.2). */
-export const REGISTER_NAME_RE = /^[a-z][a-z0-9-]{0,31}$/;
+/**
+ * The shape of the name of a register or a variable: lowercase letters, digits and hyphens (RECIPES-1.1.md section 2.2), or
+ * since format 1.5 any letters, digits and `_`, as a formula writes a name.
+ */
+export const REGISTER_NAME_RE = /^(?:[a-z][a-z0-9-]{0,31}|\p{L}[\p{L}\p{N}_]{0,31})$/u;
+
+/** The names that a kept variable cannot have: the numbers that a formula reads as letters. */
+export const RESERVED_VARIABLE_NAMES: readonly string[] = Object.freeze(["e", "i", "pi"]);
+
+const isRefTo = (v: unknown, member: "ref" | "var"): boolean => {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const keys = Object.keys(v);
+  if (typeof dataProp(v, member) !== "string") return false;
+  if (keys.length === 1) return keys[0] === member;
+  return keys.length === 2 && keys.includes("path") && typeof dataProp(v, "path") === "string";
+};
 
 /**
  * True for exactly `{ ref: string }` or `{ ref: string, path: string }` (format 1.3). Neither the name nor the
  * path is checked here; the validator does that.
  */
 export function isRegisterRef(v: unknown): v is RegisterRef {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
-  const keys = Object.keys(v);
-  if (typeof dataProp(v, "ref") !== "string") return false;
-  if (keys.length === 1) return keys[0] === "ref";
-  return keys.length === 2 && keys.includes("path") && typeof dataProp(v, "path") === "string";
+  return isRefTo(v, "ref");
+}
+
+/** True for exactly `{ var: string }` or `{ var: string, path: string }` (format 1.5). */
+export function isVariableRef(v: unknown): v is VariableRef {
+  return isRefTo(v, "var");
+}
+
+/** A reference of either kind. */
+export type Reference = RegisterRef | VariableRef;
+
+export function isReference(v: unknown): v is Reference {
+  return isRegisterRef(v) || isVariableRef(v);
 }
 
 /** The path of a reference, or "" when it has none (an empty path is the whole value, as no path). */
-export function refPath(ref: RegisterRef): string {
+export function refPath(ref: Reference): string {
   return ref.path ?? "";
 }
 
 /** True iff the reference reads a part of the register's value (a non-empty path). */
-export function refHasPath(ref: RegisterRef): boolean {
+export function refHasPath(ref: Reference): boolean {
   return ref.path !== undefined && ref.path !== "";
 }
 
-/** The reference in normal form: `{ ref }`, or `{ ref, path }` for a non-empty path, kept as written. */
-export function normalRef(ref: RegisterRef): RegisterRef {
-  return refHasPath(ref) ? { ref: ref.ref, path: ref.path as string } : { ref: ref.ref };
+/** The reference in normal form: the name alone, or with a non-empty path, kept as written. */
+export function normalRef(ref: Reference): Reference {
+  const name = "ref" in ref ? { ref: ref.ref } : { var: ref.var };
+  return refHasPath(ref) ? { ...name, path: ref.path as string } : name;
 }
 
 /** What `registerInfo` and `registersInScope` say about one register. */
@@ -298,7 +321,9 @@ export function scanScopes(root: unknown, options: ScanOptions = {}): ScopeScan 
         break;
       case "register": {
         const name = dataProp(step, "name");
-        if (typeof name === "string" && REGISTER_NAME_RE.test(name)) {
+        // A kept variable binds no name of the run.
+        const keep = dataProp(step, "keep") === true;
+        if (!keep && typeof name === "string" && REGISTER_NAME_RE.test(name)) {
           const def: RegisterDef = { name, path, frames, enabled: !disabled };
           defs.push(def);
           const same = byName.get(name);

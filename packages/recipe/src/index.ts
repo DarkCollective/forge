@@ -19,6 +19,8 @@ export {
   DEFAULT_RECIPE_WORD,
   NAMED_INPUT_OPS,
   NAMED_INPUT_PARAM,
+  RECALL_OP,
+  RECALL_PARAM,
   OPTION_KEY_RE,
   RECIPE_FORMAT_VERSION,
   RECIPE_ISSUE_CODES,
@@ -47,12 +49,15 @@ export { parseRecipeText } from "./text.js";
 export { decodeShare, encodeShare } from "./share.js";
 export {
   REGISTER_NAME_RE,
+  RESERVED_VARIABLE_NAMES,
+  isReference,
   isRegisterRef,
+  isVariableRef,
   recipeUsesV11,
   registerInfo,
   registersInScope,
 } from "./registers.js";
-export type { RegisterInfo } from "./registers.js";
+export type { Reference, RegisterInfo } from "./registers.js";
 export {
   dataSourcePath,
   inputNames,
@@ -60,7 +65,8 @@ export {
   packsUsed,
   recipeUsesSlots,
   recipeUsesV12,
+  variableUses,
 } from "./uses.js";
-export type { InputName, UsesV12Options } from "./uses.js";
+export type { InputName, UsesV12Options, VariableUse } from "./uses.js";
 export { escapePointer, unescapePointer } from "./pointer.js";
 export { decodeEncoded, encodeBytes } from "./encoding.js";

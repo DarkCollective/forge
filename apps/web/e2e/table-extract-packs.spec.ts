@@ -18,7 +18,7 @@ import type { Recipe } from "@forge/recipe";
 import type { Locator, Page } from "@playwright/test";
 import { cards, expect, openApp, test } from "./fixtures";
 
-// Extract, Save as register and Copy path on the cells and rows of a table in the output pane (UI.md WP 3.5). The
+// Extract, Save as variable and Copy path on the cells and rows of a table in the output pane (UI.md WP 3.5). The
 // table comes from csv:parse, a pack op, so the spec runs in the project `packs` (the build with the internal packs).
 
 const CSV = 'id,first name,name,"say ""hi"""\n1,Ann,Smith,x\n2,Bob,Jones,y\n3,Cy,Lee,z\n';
@@ -77,16 +77,16 @@ test.describe("Table cell and row actions", () => {
   test("Save as register on a row adds a register step named row", async ({ page }) => {
     await open(page);
     await page.locator("forge-output").getByRole("rowheader", { name: "3" }).click();
-    await act(page, "$[2]", "Save as register");
+    await act(page, "$[2]", "Save as variable");
     await expect(cards(page)).toHaveCount(3);
-    await expect(cards(page).nth(1)).toContainText("register");
+    await expect(cards(page).nth(1)).toContainText("Variable");
     await expect.poll(() => values(page)).toEqual(expect.arrayContaining(["row", "$[2]"]));
   });
 
   test("Save as register on a cell is named from the column", async ({ page }) => {
     await open(page);
     await cell(page, "Ann").click();
-    await act(page, '$[0]["first name"]', "Save as register");
+    await act(page, '$[0]["first name"]', "Save as variable");
     await expect
       .poll(() => values(page))
       .toEqual(expect.arrayContaining(["first-name", '$[0]["first name"]']));

@@ -39,10 +39,14 @@ import {
   assembleRuntime,
   buildCatalogue,
   buildChecks,
+  createVariableSession,
   noSuchInputDetail,
   noSuchInputMessage,
+  noSuchVariableDetail,
+  noSuchVariableMessage,
   provideInputHost,
   provideMagicHost,
+  provideVariableHost,
 } from "@forge/ops";
 import { PackInitError } from "@forge/ops";
 import type {
@@ -56,6 +60,7 @@ import type {
   ExtViewAnswer,
   ExtViewRequest,
   StepOutputContext,
+  VariableChanges,
   VocabBundle,
   WorkerPackHost,
 } from "@forge/ops";
@@ -69,6 +74,7 @@ import {
   registersInScope,
   resolveStepIps,
   validateRecipe,
+  variableUses,
 } from "@forge/recipe";
 import type { Recipe, RecipeIssue, Step, StepIpMap, StepLine } from "@forge/recipe";
 import { checkBakeInputs } from "./inputs.js";
@@ -164,7 +170,8 @@ interface Active {
 }
 
 type Outcome =
-  { ok: true; output: OutputValue } | { ok: false; error: BakeError; partial?: OutputValue };
+  | { ok: true; output: OutputValue; variables?: VariableChanges }
+  | { ok: false; error: BakeError; partial?: OutputValue };
 
 interface FinishExtra {
   steps?: StepReport[];
@@ -175,6 +182,12 @@ interface FinishExtra {
 }
 
 type Finish = (outcome: Outcome, extra: FinishExtra) => BakeResult;
+
+/** The private readers are an implementation detail: an error names the public word (section 7.4). */
+const PUBLIC_WORDS: ReadonlyMap<string, string> = new Map([
+  ["input:_read", "input:tab"],
+  ["var:_rcl", "var:rcl"],
+]);
 
 const TOP_LEVEL = /^\/steps\/\d+$/;
 
@@ -628,6 +641,21 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
         });
       }
     }
+    // The same check for the kept variables, which a step before may have stored.
+    if (options.earlyInputCheck !== false) {
+      const names = (opts.variables ?? []).map((v) => v.name);
+      const have = new Set(names);
+      for (const use of variableUses(validation.recipe)) {
+        if (use.use === "store") have.add(use.name);
+        else if (!have.has(use.name)) {
+          return failed("E_PARAM_INVALID", noSuchVariableMessage(use.name, names), {
+            path: use.path.replace(/\/test$/, ""),
+            word: "var:rcl",
+            detail: noSuchVariableDetail(use.name),
+          });
+        }
+      }
+    }
     if (trust === "untrusted" && !hardKill && recipeNeedsHardKill(validation.recipe, catalogue)) {
       return failed(
         "E_UNSAFE_HOST",
@@ -903,6 +931,10 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
             read: (name) => named.get(name),
             names: () => [...named.keys()],
           });
+    // What the run stores stays here until it has succeeded; the host of the bake decides whether to keep it.
+    const variables = createVariableSession();
+    variables.sync(opts.variables ?? [], [], true);
+    const withdrawVariables = provideVariableHost(signal, variables);
     try {
       res = await runtime.call(word, [bytesValue(input)], {
         limits,
@@ -918,6 +950,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     } finally {
       withdrawMagic();
       withdrawInputs();
+      withdrawVariables();
     }
 
     const end = performance.now();
@@ -960,7 +993,15 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
           extra,
         );
       }
-      return finish({ ok: true, output: renderValue(top) }, extra);
+      const changes = variables.commit();
+      return finish(
+        {
+          ok: true,
+          output: renderValue(top),
+          ...(changes.set.length + changes.removed.length === 0 ? {} : { variables: changes }),
+        },
+        extra,
+      );
     }
     const err: ForgeErrorShape = res.error;
     const { stepPath, ...detail } = err.toJSON().detail as Record<string, unknown>;
@@ -980,8 +1021,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     if (owner !== undefined) detail["pack"] = owner;
     const error = bakeError(err.code, err.message, {
       path: errPath,
-      // The private reader of tabs is an implementation detail: the error names the op (section 7.4).
-      word: err.word === "input:_read" ? "input:tab" : err.word,
+      word: PUBLIC_WORDS.get(err.word ?? "") ?? err.word,
       detail: register === undefined ? detail : { ...detail, register },
     });
     return finish(

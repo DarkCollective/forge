@@ -157,6 +157,16 @@ export const NAMED_INPUT_OPS: readonly string[] = Object.freeze(["input:tab", "r
 /** The parameter of `NAMED_INPUT_OPS` that holds the tab name. */
 export const NAMED_INPUT_PARAM = "tab";
 
+/** The op that reads a kept variable (format 1.5). Used by name. */
+export const RECALL_OP = "var:recall";
+
+/** The parameter of `RECALL_OP` that holds the name. */
+export const RECALL_PARAM = "name";
+
+/** The words that a compiled recipe stores and reads kept variables with. */
+export const STORE_WORD = "var:sto";
+export const READ_WORD = "var:rcl";
+
 /** The vocabulary that holds the words compiled recipes call (FL: `recipe:section` and so on). */
 export const RECIPE_VOCAB = "recipe";
 
@@ -186,8 +196,17 @@ export interface RegisterRef {
   readonly path?: string;
 }
 
+/**
+ * A reference to a kept variable, `{ "var": name }` (format 1.5, RECIPES.md section 3.4.2): the value it has when the step
+ * runs, what this pipeline stored before included. `path` is that of a register reference.
+ */
+export interface VariableRef {
+  readonly var: string;
+  readonly path?: string;
+}
+
 /** The JSON value of a parameter (RECIPES.md section 3.4; a reference is RECIPES-1.1.md section 2.4). */
-export type ParamValue = number | string | boolean | Encoded | RegisterRef;
+export type ParamValue = number | string | boolean | Encoded | RegisterRef | VariableRef;
 
 export type ParamValues = Readonly<Record<string, ParamValue>>;
 
@@ -284,8 +303,13 @@ export interface CommentStep {
  */
 export interface RegisterStep extends StepCommon {
   readonly kind: "register";
-  /** Matches `^[a-z][a-z0-9-]{0,31}$`. */
+  /** Matches `REGISTER_NAME_RE`. */
   readonly name: string;
+  /**
+   * Format 1.5: the value is stored as a kept variable (UI.md section 5.6) in place of a register of the run. It binds
+   * nothing: a later step reads it with a `VariableRef`.
+   */
+  readonly keep?: true;
   readonly steps: readonly Step[];
 }
 

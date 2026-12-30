@@ -1,0 +1,82 @@
+/*
+ * Copyright 2026 Darkcollective, LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// What a pipeline has to do with the variables of the browser (RECIPES.md Appendix F): which of them a run needs, and
+// which vocabularies their values need. Pure.
+import type { VariableData } from "@forge/ops/variables";
+import { RECALL_OP, RECALL_PARAM, variableUses } from "@forge/recipe";
+import type { Recipe } from "@forge/recipe";
+import type { PackView } from "./closure.js";
+
+/** A word of the user's, or a call inside a Relix parameter, that can read a variable by any name. */
+const VAR_WORD = /\bvar:|\bUSING:[^;]*\bvar\b|\bfl\.var\./;
+
+/** True when the names that the pipeline reads cannot all be told from it. */
+function readsAnyName(recipe: Recipe, userSource: string): boolean {
+  const text = JSON.stringify(recipe.steps);
+  if (VAR_WORD.test(userSource) && text.includes('"user:')) return true;
+  if (/\bfl\.var\./.test(text)) return true;
+  // `var:recall` with a name from a register or a variable
+  let found = false;
+  JSON.parse(text, (_key, node: unknown) => {
+    const step = node as { op?: unknown; params?: Record<string, unknown> } | null;
+    if (step?.op === RECALL_OP && typeof step.params?.[RECALL_PARAM] === "object") found = true;
+    return node;
+  });
+  return found;
+}
+
+/** The variables that go to the baker with this pipeline, by name. */
+export function variablesFor<V extends VariableData>(
+  recipe: Recipe,
+  userSource: string,
+  all: readonly V[],
+): readonly V[] {
+  if (all.length === 0) return all;
+  if (readsAnyName(recipe, userSource)) return all;
+  const names = new Set(
+    variableUses(recipe)
+      .filter((u) => u.use === "read")
+      .map((u) => u.name),
+  );
+  return names.size === 0 ? [] : all.filter((v) => names.has(v.name));
+}
+
+/** The kinds of the values in a text of `value-text.ts`. In a text value the quotes are escaped, so it matches nothing. */
+const KIND = /\["ext","([^"\\]+)"/g;
+
+/**
+ * A vocabulary of the pack of each kind among the values, so that the baker loads the pack and can read them. A pack that
+ * is off adds nothing: the run then says so.
+ */
+export function kindVocabs(
+  variables: readonly VariableData[],
+  packs: PackView | undefined,
+): ReadonlySet<string> {
+  const out = new Set<string>();
+  if (packs?.kinds === undefined) return out;
+  for (const { data } of variables) {
+    for (const [, kind] of data.matchAll(KIND)) {
+      const pack = packs.kinds.get(kind as string);
+      if (pack === undefined || !packs.enabled.includes(pack)) continue;
+      const vocab = [...packs.vocabs]
+        .filter(([, id]) => id === pack)
+        .map(([name]) => name)
+        .sort()[0];
+      if (vocab !== undefined) out.add(vocab);
+    }
+  }
+  return out;
+}

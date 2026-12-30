@@ -252,7 +252,7 @@ test.describe("Gate M6: maths together", () => {
     // a register with no steps, which holds the raw input
     await page.getByRole("button", { name: "Add block" }).focus();
     await page.keyboard.press("Enter");
-    const item = page.getByRole("menuitem", { name: /Register/ });
+    const item = page.getByRole("menuitem", { name: /Variable/ });
     await expect(item).toBeVisible();
     for (let i = 0; i < 10 && !(await item.evaluate((el) => el.matches(":focus"))); i++) {
       await page.keyboard.press("ArrowDown");
@@ -264,9 +264,9 @@ test.describe("Gate M6: maths together", () => {
     await addOpByKeyboard(page, "calc:inverse");
     await expectOutput(page, INVERSE);
     await addOpByKeyboard(page, "calc:multiply");
-    await paramForm(page, 2).getByRole("button", { name: "Use a register for b" }).focus();
+    await paramForm(page, 2).getByRole("button", { name: "Use a variable for b" }).focus();
     await page.keyboard.press("Enter");
-    await expect(paramForm(page, 2)).toContainText("Supplied by register value.");
+    await expect(paramForm(page, 2)).toContainText("Supplied by variable value.");
     await addOpByKeyboard(page, "calc:show-matrix");
     await expectIdentity(page);
 

@@ -16,8 +16,10 @@
 /** FL literal rendering of parameter values (RECIPES.md section 5.2). */
 import type { ParamSpec } from "@forge/lang";
 import { hexDecode, normaliseEncodedValue } from "./encoding.js";
-import { isRegisterRef, refHasPath } from "./registers.js";
-import type { Encoded, ParamValue, RegisterRef } from "./types.js";
+import { isReference, refHasPath } from "./registers.js";
+import type { Reference } from "./registers.js";
+import { READ_WORD } from "./types.js";
+import type { Encoded, ParamValue } from "./types.js";
 
 const HEX = "0123456789abcdef";
 
@@ -106,15 +108,16 @@ export function refSuffix(
 }
 
 /**
- * The literal group of a register reference: the local `$name` (RECIPES-1.1.md section 2.7), and for a reference
- * with a path, `$name "path" "error" "" value:get`; then the word of `refSuffix`, if any (RECIPES.md section 5.2).
+ * The literal group of a reference: the local `$name` of a register (RECIPES-1.1.md section 2.7) or `"name" var:rcl` of a
+ * kept variable, and for a reference with a path, `$name "path" "error" "" value:get`; then the word of `refSuffix`, if any (RECIPES.md section 5.2).
  */
-export function refLiteral(spec: ParamSpec, ref: RegisterRef): string {
+export function refLiteral(spec: ParamSpec, ref: Reference): string {
+  const value = "ref" in ref ? `$${ref.ref}` : `${stringLiteral(ref.var)} ${READ_WORD}`;
   const hasPath = refHasPath(ref);
   // value:get takes all of its parameters on the stack: the path, `missing` (error) and `default` ("").
   const get = hasPath
-    ? `$${ref.ref} ${stringLiteral(ref.path as string)} "error" "" value:get`
-    : `$${ref.ref}`;
+    ? `${value} ${stringLiteral(ref.path as string)} "error" "" value:get`
+    : value;
   const suffix = refSuffix(spec.type, hasPath);
   return suffix === "" ? get : `${get} ${suffix}`;
 }
@@ -124,7 +127,7 @@ export function refLiteral(spec: ParamSpec, ref: RegisterRef): string {
  * `$name` (RECIPES-1.1.md section 2.7) or, with a path, a `value:get` of it (`refLiteral`).
  */
 export function paramLiteral(spec: ParamSpec, value: ParamValue): string {
-  if (isRegisterRef(value)) return refLiteral(spec, value);
+  if (isReference(value)) return refLiteral(spec, value);
   switch (spec.type) {
     case "int":
       return intLiteral(value as number | string);

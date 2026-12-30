@@ -56,7 +56,7 @@ const KIND_WORDS: Readonly<Record<string, string>> = {
   fork: "Fork",
   subsection: "Subsection",
   repeat: "Repeat",
-  register: "Register",
+  register: "Variable",
   if: "If",
 };
 
@@ -113,18 +113,18 @@ export function describeIssue(issue: RecipeIssue): string {
     case "unknown-register":
       switch (d["reason"]) {
         case "not-defined":
-          return `There is no register named "${name}". Add a Register block above this step, or switch this parameter back to a value.`;
+          return `There is no variable of this run named "${name}". Add a Variable block above this step, or switch this parameter back to a value.`;
         case "not-yet-defined":
-          return `The register "${name}" is defined later in the pipeline, or is the one being computed here, so it has no value yet. Move its Register block above this step.`;
+          return `The variable "${name}" is defined later in the pipeline, or is the one being computed here, so it has no value yet. Move its Variable block above this step.`;
         case "out-of-scope":
-          return `The register "${name}" is defined inside a block that this step is not part of. A register can be used only by the steps after it in its own list, and by the blocks inside those steps.`;
+          return `The variable "${name}" is defined inside a block that this step is not part of. A variable of this run can be used only by the steps after it in its own list, and by the blocks inside those steps.`;
         case "disabled":
-          return `The register "${name}" is defined only by a disabled step. Enable that Register block, or choose another register.`;
+          return `The variable "${name}" is defined only by a disabled step. Enable that Variable block, or choose another variable.`;
         default:
-          return `This step uses a register "${name}" that is not available here.`;
+          return `This step uses a variable "${name}" that is not available here.`;
       }
     case "duplicate-register":
-      return `A register named "${name}" already exists here (step ${stepNo(d["first"])}). Give this one another name.`;
+      return `A variable named "${name}" already exists here (step ${stepNo(d["first"])}). Give this one another name.`;
     case "bad-slot":
     case "missing-slot":
       return slotText(issue) ?? issue.message;

@@ -13,21 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// The variables as the console worker sees them (UI.md section 5.6): a copy of the page's store, and the words of the
-// vocabulary `var` that read and change it. What a line stores is staged, and kept only when the line succeeds.
-import { ForgeError, definePrimitive, type PrimitiveContext, type Value } from "@forge/lang";
-import type { ForgeRuntime } from "@forge/lang";
-import {
-  MAX_VARIABLE_CHARS,
-  nameProblem,
-  roomProblem,
-  type Variable,
-  type VariableChanges,
-} from "../variables/variable.js";
-import type { VariableData } from "./protocol.js";
-import { levelOf, loadValue, saveValue } from "./stack-values.js";
+/*
+ * The variables as a worker sees them (UI.md section 5.6): a copy of the page's store, which is the host of the
+ * vocabulary `var` (src/variable-host.ts). What a run stores is staged, and kept only when the run succeeds.
+ */
+import { ForgeError, extText, reprShort } from "@forge/lang";
+import type { Value } from "@forge/lang";
+import { loadValue, saveValue } from "./value-text.js";
+import { MAX_VARIABLE_CHARS, nameProblem, roomProblem } from "./variables.js";
+import type { Variable, VariableChanges, VariableData } from "./variables.js";
+import { noSuchVariableDetail, noSuchVariableMessage } from "./variable-host.js";
+import type { VariableHost } from "./variable-host.js";
 
-export const VARIABLE_VOCAB = "var";
+/** The longest text that a page shows of a value. */
+const SHOWN_CHARS = 400;
 
 const refuse = (message: string, detail: Record<string, string>): ForgeError =>
   new ForgeError({ code: "E_PARAM_INVALID", message, detail });
@@ -38,7 +37,7 @@ const typeOf = (value: Value): string => (value.tag === "ext" ? value.kind : val
 function unstorable(value: Value): string {
   if (value.tag === "quot") return "a quotation cannot be stored: keep it as a word of your own";
   if (value.tag === "bytes" && value.secret === true) return "a key cannot be stored";
-  return `this ${typeOf(value)} cannot be stored: it is too large (more than 256 KB), or it holds something with no text form, such as a key, a file or a quotation`;
+  return `this ${typeOf(value)} cannot be stored: it is too large (more than 1 MB), or it holds something with no text form, such as a key, a file or a quotation`;
 }
 
 /** The value that an edited text stands for: of the same type as before, a whole number and a decimal being one type. */
@@ -71,18 +70,15 @@ function edited(before: Value, text: string): Value {
   }
 }
 
-export interface VariableSession {
+export interface VariableSession extends VariableHost {
   /** Take over what the page holds: all of it, or changes. */
   sync(set: readonly VariableData[], removed: readonly string[], replace: boolean): void;
   /** The names whose value cannot be read here, because the pack of its kind is off. */
   unreadable(): readonly string[];
-  /** Put the words into a runtime and its session scope. */
-  install(runtime: ForgeRuntime): void;
   begin(): void;
   /** Keep what was stored since `begin`; answers what changed. */
   commit(): VariableChanges;
-  store(name: string, value: Value): void;
-  recall(name: string): Value;
+  /** Give a variable the value that a text stands for; its type stays. */
   edit(name: string, text: string): void;
 }
 
@@ -101,9 +97,7 @@ export function createVariableSession(): VariableSession {
   function existing(name: string): string {
     const data = dataOf(name);
     if (data !== undefined) return data;
-    const other = names().find((n) => n.toLowerCase() === name.toLowerCase());
-    const hint = other === undefined ? "" : ` (there is '${other}': capitals count)`;
-    throw refuse(`there is no variable named '${name}'${hint}`, { reason: "no-such-variable" });
+    throw refuse(noSuchVariableMessage(name, names()), noSuchVariableDetail(name));
   }
 
   const session: VariableSession = {
@@ -138,12 +132,16 @@ export function createVariableSession(): VariableSession {
     store(name, value) {
       const bad = nameProblem(name);
       if (bad !== null) throw refuse(bad, { reason: "bad-name" });
-      const data = saveValue(value);
+      const data = saveValue(value, MAX_VARIABLE_CHARS);
       if (data === undefined) throw refuse(unstorable(value), { reason: "not-storable" });
       const sizes = new Map(names().map((n) => [n, dataOf(n)?.length ?? 0]));
       const full = roomProblem(sizes, name, data.length);
       if (full !== null) throw refuse(full, { reason: "too-large" });
-      staged.set(name, { name, data, type: typeOf(value), text: levelOf(value).text });
+      const text =
+        value.tag === "ext"
+          ? extText(value.kind, value.v, SHOWN_CHARS)
+          : reprShort(value, SHOWN_CHARS);
+      staged.set(name, { name, data, type: typeOf(value), text });
     },
 
     recall(name) {
@@ -159,51 +157,13 @@ export function createVariableSession(): VariableSession {
       session.store(name, edited(session.recall(name), text));
     },
 
-    install(runtime) {
-      const define = (
-        name: string,
-        effect: string,
-        doc: string,
-        fn: (...args: never[]) => unknown,
-      ): void => {
-        runtime.registry.define(
-          definePrimitive(VARIABLE_VOCAB, name, effect, fn, { doc, category: "Variables" }),
-        );
-      };
-      // Reading and writing a large value again and again counts as steps, as other work on it does.
-      const charge = (ctx: PrimitiveContext, name: string): void =>
-        ctx.charge(Math.ceil((dataOf(name)?.length ?? 0) / 64));
-      define(
-        "sto",
-        "( value:any name:str -- )",
-        'Store a value as a variable of this browser, in place of the one it had: 5 "A" sto. A line that fails stores nothing.',
-        (value: Value, name: string, ctx: PrimitiveContext) => {
-          session.store(name, value);
-          charge(ctx, name);
-        },
-      );
-      define(
-        "rcl",
-        "( name:str -- any )",
-        'Put a copy of a variable on the stack: "A" rcl. Capitals count.',
-        (name: string, ctx: PrimitiveContext) => {
-          const value = session.recall(name);
-          charge(ctx, name);
-          return value;
-        },
-      );
-      define("purge", "( name:str -- )", 'Delete a variable: "A" purge.', (name: string) => {
-        existing(name);
-        staged.set(name, null);
-      });
-      define("vars", "( -- list )", "The names of the variables, in order.", () =>
-        names().map((v): Value => ({ tag: "str", v })),
-      );
-      runtime.load(
-        `IN: ${VARIABLE_VOCAB}\n${["sto", "rcl", "purge", "vars"].map((w) => `PRIMITIVE ${w}`).join("\n")}\n`,
-        { unit: VARIABLE_VOCAB, trusted: true },
-      );
+    remove(name) {
+      existing(name);
+      staged.set(name, null);
     },
+
+    names,
+    size: (name) => dataOf(name)?.length ?? 0,
   };
   return session;
 }

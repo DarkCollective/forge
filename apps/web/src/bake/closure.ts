@@ -22,6 +22,8 @@ import { CATALOGUE_WIDE_VOCABS, sourceTags, sourceVocabs } from "@forge/ops";
 import type { Catalogue } from "@forge/ops";
 import { opVocabs } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
+import type { VariableData } from "@forge/ops/variables";
+import { kindVocabs } from "./variables.js";
 
 /** What the page knows about the enabled packs: the vocabulary-to-pack map of `PackIndex` (PACKS.md section 5.3). */
 export interface PackView {
@@ -34,6 +36,8 @@ export interface PackView {
    * pack declares a tag.
    */
   readonly tags?: ReadonlyMap<string, string>;
+  /** Kind of value -> id of the pack that has it, for the values of variables. */
+  readonly kinds?: ReadonlyMap<string, string>;
 }
 
 export interface ClosureInput {
@@ -42,6 +46,8 @@ export interface ClosureInput {
   /** The page's catalogue, or null before it is ready. */
   readonly catalogue: Catalogue | null;
   readonly packs?: PackView;
+  /** The variables that go with the pipeline. */
+  readonly variables?: readonly VariableData[];
   /** Leave out the vocabularies the user unit names (used when the unit failed to compile and is dropped). */
   readonly withoutSource?: boolean;
 }
@@ -161,6 +167,7 @@ export function neededVocabs(input: ClosureInput): readonly string[] | "all" {
   }
   for (const v of conversionVocabs(input.catalogue, s0, input.packs)) s0.add(v);
   for (const v of flCallVocabs(input.recipe, input.catalogue)) s0.add(v);
+  for (const v of kindVocabs(input.variables ?? [], input.packs)) s0.add(v);
   if (needsAllOfCore(s0)) {
     const packVocabs = input.packs?.vocabs;
     if (input.catalogue === null || packVocabs === undefined || packVocabs.size === 0) return "all";

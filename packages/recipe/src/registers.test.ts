@@ -142,7 +142,7 @@ function check(doc: unknown, catalogue: CatalogueView | undefined = cat) {
   return validateRecipe(doc, catalogue, { pins: "ignore" });
 }
 
-const NAME_PATTERN = "pattern ^[a-z][a-z0-9-]{0,31}$";
+const NAME_PATTERN = `pattern ${REGISTER_NAME_RE.source}`;
 
 const asRecipe = (doc: unknown): Recipe => doc as Recipe;
 

@@ -34,7 +34,7 @@ export const BLOCK_LABELS: Readonly<Record<BlockKind, string>> = {
   subsection: "Subsection (regex matches)",
   if: "If (then / else)",
   repeat: "Repeat",
-  register: "Register (remember a value)",
+  register: "Variable (remember a value)",
   return: "Return (stop and output)",
   comment: "Comment",
 };

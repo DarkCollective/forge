@@ -42,6 +42,8 @@ import type {
   ExtViewAnswer,
   ExtViewRequest,
   LoadBundleFn,
+  VariableChanges,
+  VariableData,
   VocabBundle,
   WorkerPackHost,
 } from "@forge/ops";
@@ -281,7 +283,15 @@ interface BakeResultBase {
 }
 
 export type BakeResult =
-  | (BakeResultBase & { readonly ok: true; readonly output: OutputValue })
+  | (BakeResultBase & {
+      readonly ok: true;
+      readonly output: OutputValue;
+      /**
+       * What the run did to the variables (format 1.5): absent when it did nothing. The baker keeps none of it, so the host
+       * decides whether to. A run that fails did nothing.
+       */
+      readonly variables?: VariableChanges;
+    })
   | (BakeResultBase & {
       readonly ok: false;
       readonly error: BakeError;
@@ -361,6 +371,11 @@ export interface BakeOptions {
    * named implicitly: a host that wants a step to read the active tab passes it here as well.
    */
   readonly inputs?: readonly BakeInput[];
+  /**
+   * The kept variables that the run may read (format 1.5). A step that reads a literal name that is not here, and that no
+   * step before it stores, fails the bake before any step runs.
+   */
+  readonly variables?: readonly VariableData[];
   readonly onEvent?: (event: BakeEvent) => void;
   /**
    * For hosts: a shared flag the VM polls (element 0 nonzero aborts the bake). The worker side of the

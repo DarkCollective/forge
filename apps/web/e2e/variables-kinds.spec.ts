@@ -15,7 +15,7 @@
  */
 import type { Page } from "@playwright/test";
 import { audit } from "./audit";
-import { expect, openApp, test } from "./fixtures";
+import { addOpByKeyboard, expect, openApp, test } from "./fixtures";
 
 // Variables whose values belong to packs (UI.md section 5.6).
 
@@ -93,4 +93,10 @@ test("a matrix, a fraction, a quantity and a formula are kept, edited, and wait 
   await expect(row(page, "M")).not.toContainText("Needs");
   await list(page).getByRole("button", { name: "Recall M" }).click();
   await expect(top(page)).toContainText("[[1, 2], [3, 5]]");
+
+  // A pipeline with no other step of the pack reads the matrix too.
+  await addOpByKeyboard(page, "recall");
+  const name = page.locator("forge-param-form input#p-name");
+  await name.fill("M");
+  await expect(page.locator("forge-output tbody td")).toHaveText(["1", "2", "3", "5"]);
 });

@@ -15,6 +15,7 @@
  */
 // RECIPES-1.1.md (WP 6.37): compilation and the text form of `register` and `return`, cases CR119 to CR128,
 // checked against the shipped catalogue and, for the "(run)" cases, the shipped bundle on a real runtime.
+import { REGISTER_NAME_RE } from "./registers.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -578,12 +579,12 @@ describe("parseRecipeText: registers and return (RECIPES-1.1.md section 6.5)", (
     ]);
     // a name outside the pattern
     const b = parseIssue(
-      "\\ forge-recipe 1\n: main ( bytes -- any )\n  [\n    text:upper\n  ] recipe:peek :> $IV\n;\n",
+      "\\ forge-recipe 1\n: main ( bytes -- any )\n  [\n    text:upper\n  ] recipe:peek :> $I-V\n;\n",
     );
     expect([b?.code, b?.path, b?.detail?.constraint, b?.detail?.line]).toEqual([
       "bad-value",
       "/steps/0/name",
-      "pattern ^[a-z][a-z0-9-]{0,31}$",
+      `pattern ${REGISTER_NAME_RE.source}`,
       5,
     ]);
     // an unterminated register

@@ -16,9 +16,10 @@
 import { loadBundleNode } from "@forge/ops/node";
 import { describe, expect, it } from "vitest";
 import type { Value } from "@forge/lang";
-import { createVariableSession } from "./variable-words.js";
+import { createVariableSession } from "@forge/ops";
+import type { VariableData } from "@forge/ops";
 import { createConsoleCore } from "./console-core.js";
-import type { ClientMessage, StackAction, VariableData, WorkerMessage } from "./protocol.js";
+import type { ClientMessage, StackAction, WorkerMessage } from "./protocol.js";
 
 const USER = `IN: user
 : sq ( n:int -- int ) "square" doc "Mine" category n n * ;
@@ -285,7 +286,7 @@ describe("variables in the console", () => {
     expect(await message('1 "pi" sto')).toContain("is a number");
     expect(await message('1 "a b" sto')).toContain("letters, digits");
     expect(await message('[ 1 ] "Q" sto')).toContain("a word of your own");
-    expect(await message('200000 zero-bytes "Q" sto')).toContain("too large");
+    expect(await message('1100000 zero-bytes "Q" sto')).toContain("too large");
   });
 
   it("outlives a reset, and follows changes of the page", async () => {
@@ -336,13 +337,18 @@ describe("variables in the console", () => {
     expect((await act({ op: "edit", name: "L", text: "2" })).error?.message).toContain("recall");
   });
 
-  it("keeps its words out of the catalogue and out of reach of the words of a pipeline", async () => {
+  it("lets the words of the user read and store them too", async () => {
     const { send } = harness();
-    const ready = await send({ type: "init", units: [{ name: "user", source: USER }] }, "ready");
-    expect(ready.catalogue.ops.some((o) => o.qname.startsWith("var:"))).toBe(false);
-    const { out, send: again } = harness();
-    const source = 'IN: user\n: a ( any -- any ) "x" doc "Mine" category drop "A" var:rcl ;';
-    await again({ type: "init", units: [{ name: "user", source }] }, "ready");
-    expect(out[0]?.type).toBe("init-error");
+    const source = `IN: user
+: bump ( any -- any ) "Add one to N." doc "Mine" category drop "N" var:rcl 1 + dup "N" var:sto ;`;
+    const variables = [{ name: "N", data: '["int","4"]' }];
+    const ready = await send(
+      { type: "init", units: [{ name: "user", source }], variables },
+      "ready",
+    );
+    expect(ready.catalogue.ops.some((o) => o.qname === "user:bump")).toBe(true);
+    const line = await send({ type: "run", source: "0 bump" }, "result");
+    expect(line.panel?.levels[0]?.text).toBe("5");
+    expect(line.variables?.set).toMatchObject([{ name: "N", text: "5" }]);
   });
 });

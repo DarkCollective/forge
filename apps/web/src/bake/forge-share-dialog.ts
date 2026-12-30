@@ -13,7 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { encodeShare, inputNames, recipeUsesV11, recipeUsesV12, registerInfo } from "@forge/recipe";
+import {
+  encodeShare,
+  inputNames,
+  recipeUsesV11,
+  recipeUsesV12,
+  registerInfo,
+  variableUses,
+} from "@forge/recipe";
 import type { EncodeShareResult } from "@forge/recipe";
 import { css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
@@ -319,20 +326,35 @@ export class ForgeShareDialog extends ForgeDialog {
       packNames.length === 0
         ? nothing
         : html`<p class="notice packs" role="note">${shareNote(packNames)}</p>`;
-    if (!v12 && !recipeUsesV11(s.recipe)) return packNote;
+    const uses = variableUses(s.recipe);
+    if (uses.length === 0 && !v12 && !recipeUsesV11(s.recipe)) return packNote;
+    // What the receiver has to have: a name that the pipeline stores before it reads it is its own.
+    const missing = new Set<string>();
+    const own = new Set<string>();
+    for (const { name, use } of uses) {
+      if (use === "store") own.add(name);
+      else if (!own.has(name)) missing.add(name);
+    }
+    const names = [...missing].join(", ");
+    const variables =
+      names === ""
+        ? ""
+        : ` It reads ${missing.size === 1 ? "the variable" : "the variables"} ${names} of this browser, which the link does not include: whoever opens it needs ${missing.size === 1 ? "one of that name" : "variables of those names"}.`;
     const secret =
       s.catalogue.status === "ready" &&
       registerInfo(s.recipe, s.catalogue.catalogue).some((r) => r.secret);
     return html`<p class="notice v11" role="note">
         ${
-          v12
-            ? "This pipeline needs Forge 1.2 or later; older versions show an error."
-            : "This pipeline needs Forge 1.1 or later; older versions show an error."
+          uses.length > 0
+            ? "This pipeline needs a version of Forge with variables; older versions show an error."
+            : v12
+              ? "This pipeline needs Forge 1.2 or later; older versions show an error."
+              : "This pipeline needs Forge 1.1 or later; older versions show an error."
         }${
           secret
-            ? " A register takes its key from the input, so a link that includes the input includes the key."
+            ? " A variable takes its key from the input, so a link that includes the input includes the key."
             : ""
-        }
+        }${variables}
       </p>
       ${packNote}`;
   }

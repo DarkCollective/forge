@@ -28,7 +28,13 @@ import { MAX_ISSUES, clip, codePointLength, echo, hasLoneSurrogate, prewalk } fr
 import { opIndex } from "./opindex.js";
 import type { OpIndex } from "./opindex.js";
 import { childPointer } from "./pointer.js";
-import { REGISTER_NAME_RE, findDuplicate, lookupRegister, scanScopes } from "./registers.js";
+import {
+  REGISTER_NAME_RE,
+  RESERVED_VARIABLE_NAMES,
+  findDuplicate,
+  lookupRegister,
+  scanScopes,
+} from "./registers.js";
 import { OPTION_KEY_RE, RECIPE_LIMITS, SLOT_FAMILIES, SLOT_NAMES, STEP_KINDS } from "./types.js";
 import type {
   CatalogueOpView,
@@ -69,10 +75,11 @@ const COMMENT_FIELDS = new Set(["kind", "text"]);
 const REGEX_TEST_FIELDS = new Set(["kind", "pattern", "flags", "encoding"]);
 const OP_TEST_FIELDS = new Set(["kind", "op", "params", "hash"]);
 const ENCODED_FIELDS = new Set(["value", "enc"]);
-const REGISTER_FIELDS = new Set(["kind", "name", "steps", ...COMMON]);
+const REGISTER_FIELDS = new Set(["kind", "name", "keep", "steps", ...COMMON]);
 const RETURN_FIELDS = new Set(["kind", ...COMMON]);
 const REF_FIELDS = new Set(["ref", "path"]);
-const REGISTER_NAME_CONSTRAINT = "pattern ^[a-z][a-z0-9-]{0,31}$";
+const VAR_FIELDS = new Set(["var", "path"]);
+const REGISTER_NAME_CONSTRAINT = `pattern ${REGISTER_NAME_RE.source}`;
 const REF_IN_STRUCTURE = "register references go in op parameters";
 
 interface Ctx {
@@ -326,7 +333,7 @@ function checkInteger(ctx: Ctx, v: unknown, path: string, min: number, max: numb
 function checkEncoded(ctx: Ctx, v: unknown, path: string, separator: boolean): void {
   const fields = fieldsOf(ctx, v, path);
   if (fields === null) return;
-  if (fields.has("ref")) {
+  if (fields.has("ref") || fields.has("var")) {
     badValue(ctx, path, REF_IN_STRUCTURE, "a register reference is not allowed here");
     return;
   }
@@ -353,21 +360,33 @@ function checkEncoded(ctx: Ctx, v: unknown, path: string, separator: boolean): v
   }
 }
 
-/** True for an object that has an own `ref` member: it is read as a register reference, never as `{ value, enc }`. */
-function isRefShaped(v: unknown): boolean {
-  return isPlainObject(v) && Object.hasOwn(v, "ref");
+/** The member that makes an object a reference, `ref` or `var`: it is then never read as `{ value, enc }`. */
+function refMember(v: unknown): "ref" | "var" | undefined {
+  if (!isPlainObject(v)) return undefined;
+  return Object.hasOwn(v, "ref") ? "ref" : Object.hasOwn(v, "var") ? "var" : undefined;
 }
 
-/** A register reference `{ ref: name }` (RECIPES-1.1.md section 2.4). Existence and scope are checked later. */
-function checkRef(ctx: Ctx, v: unknown, path: string): void {
+/** A kept variable cannot have the name of a number. */
+function checkReserved(ctx: Ctx, name: unknown, path: string): void {
+  if (typeof name === "string" && RESERVED_VARIABLE_NAMES.includes(name)) {
+    badValue(ctx, path, "variable name", `'${name}' is a number, so it cannot name a variable`);
+  }
+}
+
+/**
+ * A register reference `{ ref: name }` (RECIPES-1.1.md section 2.4), whose existence and scope are checked later, or a
+ * reference to a kept variable `{ var: name }`, which only a run can check.
+ */
+function checkRef(ctx: Ctx, v: unknown, path: string, member: "ref" | "var"): void {
   const fields = fieldsOf(ctx, v, path);
   if (fields === null) return;
-  checkFields(ctx, fields, path, REF_FIELDS, ["ref"]);
-  if (fields.has("ref")) {
+  checkFields(ctx, fields, path, member === "ref" ? REF_FIELDS : VAR_FIELDS, [member]);
+  if (member === "var") checkReserved(ctx, fields.get("var"), `${path}/var`);
+  if (fields.has(member)) {
     checkMatches(
       ctx,
-      fields.get("ref"),
-      `${path}/ref`,
+      fields.get(member),
+      `${path}/${member}`,
       REGISTER_NAME_RE,
       REGISTER_NAME_CONSTRAINT,
       RECIPE_LIMITS.maxRegisterNameChars,
@@ -398,8 +417,8 @@ function checkParamShape(ctx: Ctx, v: unknown, path: string): void {
     }
   } else if (typeof v === "boolean") {
     // always fine
-  } else if (isRefShaped(v)) {
-    checkRef(ctx, v, path);
+  } else if (refMember(v) !== undefined) {
+    checkRef(ctx, v, path, refMember(v) as "ref" | "var");
   } else if (isPlainObject(v)) {
     checkEncoded(ctx, v, path, false);
   } else {
@@ -638,7 +657,7 @@ function checkOpAgainstCatalogue(
         err(ctx, "unknown-param", keyPath, `${op.qname} has no parameter '${clip(key, 40)}'`, {
           param: clip(key, 40),
         });
-      } else if (!isRefShaped(value)) {
+      } else if (refMember(value) === undefined) {
         // A reference is checked at run time, at word entry (RECIPES-1.1.md section 2.5).
         checkParamValue(ctx, spec, value, keyPath);
       }
@@ -990,6 +1009,11 @@ function validateStep(
           REGISTER_NAME_CONSTRAINT,
           RECIPE_LIMITS.maxRegisterNameChars,
         );
+      }
+      if (fields.has("keep")) {
+        if (fields.get("keep") !== true) {
+          badValue(ctx, `${path}/keep`, "const true", "keep is true or left out");
+        } else checkReserved(ctx, fields.get("name"), `${path}/name`);
       }
       mark();
       if (fields.has("steps")) validateSteps(ctx, fields.get("steps"), `${path}/steps`, depth + 1);

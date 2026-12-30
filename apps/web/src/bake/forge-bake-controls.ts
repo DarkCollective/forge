@@ -53,6 +53,13 @@ export class ForgeBakeControls extends LitElement {
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      .stored {
+        color: var(--text-muted);
+        overflow-wrap: anywhere;
+      }
+      .stored.failed {
+        color: var(--danger);
+      }
       .grow {
         flex: 1;
       }
@@ -112,6 +119,26 @@ export class ForgeBakeControls extends LitElement {
     </span>`;
   }
 
+  /** What the last run did to the variables, or would do with Run. */
+  private renderStored() {
+    const stored = this.ui.value.stored;
+    if (stored === null) return nothing;
+    const { kept, names, removed, problem } = stored;
+    const list = [
+      ...(names.length === 0 ? [] : [`${kept ? "Stored" : "store"} ${names.join(", ")}`]),
+      ...(removed.length === 0 ? [] : [`${kept ? "Deleted" : "delete"} ${removed.join(", ")}`]),
+    ].join(kept ? ". " : " and ");
+    const text =
+      problem !== ""
+        ? `${kept ? `${list}, but` : "Not stored:"} ${problem}.`
+        : kept
+          ? `${list}.`
+          : `Press Run to ${list}.`;
+    return html`<span class="stored ${problem === "" ? "" : "failed"}" role="status"
+      >${text}</span
+    >`;
+  }
+
   protected override render() {
     const bake = this.bake.value;
     const auto = this.autoBake.value;
@@ -134,6 +161,7 @@ export class ForgeBakeControls extends LitElement {
           ? html`<span class="muted">(out of date)</span>`
           : nothing
       }
+      ${this.renderStored()}
       <span class="grow"></span>
       ${this.renderNotice()}
       ${

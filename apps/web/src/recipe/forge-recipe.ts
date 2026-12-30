@@ -100,6 +100,7 @@ import {
   referenceCount,
   registerNameProblem,
   renameRegister,
+  setKeep,
 } from "./registers.js";
 import {
   conversionsOf,
@@ -139,7 +140,7 @@ const KIND_TITLES: Readonly<Record<string, string>> = {
   subsection: "Subsection",
   if: "If",
   repeat: "Repeat",
-  register: "Register",
+  register: "Variable",
   return: "Return",
   comment: "Comment",
 };
@@ -1159,7 +1160,7 @@ export class ForgeRecipe extends LitElement {
     const key = `${path}|name`;
     const issues = fieldIssues(this.issues.value, path, "name");
     const draft = this.drafts.get(key);
-    const problem = draft === undefined ? "" : registerNameProblem(draft);
+    const problem = draft === undefined ? "" : registerNameProblem(draft, step.keep);
     const used = referenceCount(store.get().recipe, path);
     const described = [
       `${id}-hint`,
@@ -1169,7 +1170,7 @@ export class ForgeRecipe extends LitElement {
       .filter((x) => x !== "")
       .join(" ");
     const commit = (text: string): void => {
-      const fault = registerNameProblem(text);
+      const fault = registerNameProblem(text, step.keep);
       if (fault !== "") {
         actions.announce(`Name not changed. ${fault}`);
         return;
@@ -1188,46 +1189,68 @@ export class ForgeRecipe extends LitElement {
       const clash = result.clash
         ? " That name is already in use here, so references were not changed."
         : "";
-      actions.announce(`Register renamed to ${text}.${refs}${clash}`);
+      actions.announce(`Variable renamed to ${text}.${refs}${clash}`);
     };
+    const keepId = idOf(path, "keep");
     return html`<div class="field">
-      <label for=${id}>Register name</label>
-      <input
-        id=${id}
-        class="mono"
-        type="text"
-        maxlength="64"
-        autocomplete="off"
-        spellcheck="false"
-        aria-invalid=${problem !== "" || this.errorsOf(issues) ? "true" : nothing}
-        aria-describedby=${described}
-        .value=${draft ?? step.name}
-        @input=${(e: Event) => {
-          this.drafts.set(key, (e.target as HTMLInputElement).value);
-          this.requestUpdate();
-        }}
-        @change=${(e: Event) => commit((e.target as HTMLInputElement).value)}
-        @blur=${() => {
-          if (this.drafts.delete(key)) this.requestUpdate();
-        }}
-      />
-      <span class="hint" id="${id}-hint"
-        >Later steps use this name to read the
-        value.${
-          used > 0
-            ? ` Used by ${used} ${used === 1 ? "parameter" : "parameters"}; renaming updates them.`
-            : ""
-        }</span
-      >
-      ${
-        problem !== ""
-          ? html`<ul class="issues" id="${id}-problem">
-              <li class="error"><span class="sev">Error:</span> ${problem}</li>
-            </ul>`
-          : nothing
-      }
-      ${this.issueList(`${id}-err`, issues)}
-    </div>`;
+        <label for=${id}>Variable name</label>
+        <input
+          id=${id}
+          class="mono"
+          type="text"
+          maxlength="64"
+          autocomplete="off"
+          spellcheck="false"
+          aria-invalid=${problem !== "" || this.errorsOf(issues) ? "true" : nothing}
+          aria-describedby=${described}
+          .value=${draft ?? step.name}
+          @input=${(e: Event) => {
+            this.drafts.set(key, (e.target as HTMLInputElement).value);
+            this.requestUpdate();
+          }}
+          @change=${(e: Event) => commit((e.target as HTMLInputElement).value)}
+          @blur=${() => {
+            if (this.drafts.delete(key)) this.requestUpdate();
+          }}
+        />
+        <span class="hint" id="${id}-hint"
+          >${
+            step.keep === true
+              ? "Stored when you press Run and the run succeeds. An auto-run only says what it would store."
+              : "Later steps use this name to read the value."
+          }${
+            used > 0
+              ? ` Used by ${used} ${used === 1 ? "parameter" : "parameters"}; renaming updates them.`
+              : ""
+          }</span
+        >
+        ${
+          problem !== ""
+            ? html`<ul class="issues" id="${id}-problem">
+                <li class="error"><span class="sev">Error:</span> ${problem}</li>
+              </ul>`
+            : nothing
+        }
+        ${this.issueList(`${id}-err`, issues)}
+      </div>
+      <div class="field">
+        <label for=${keepId}>Keep the value</label>
+        <select
+          id=${keepId}
+          @change=${(e: Event) => {
+            const keep = (e.target as HTMLSelectElement).value === "browser";
+            actions.setRecipe(setKeep(store.get().recipe, path, keep));
+            actions.announce(
+              keep
+                ? `${step.name} is kept in this browser`
+                : `${step.name} lasts for this run only`,
+            );
+          }}
+        >
+          <option value="run" ?selected=${step.keep !== true}>For this run only</option>
+          <option value="browser" ?selected=${step.keep === true}>In this browser</option>
+        </select>
+      </div>`;
   }
 
   private ifFields(step: IfStep, path: StepPath) {
@@ -1736,7 +1759,7 @@ export class ForgeRecipe extends LitElement {
                           this.laneTitle(step, l.key),
                           true,
                           step.kind === "register"
-                            ? "No steps: the register holds the data as it is at this point. Add steps to compute something else."
+                            ? "No steps: the variable holds the data as it is at this point. Add steps to compute something else."
                             : `Drop steps here, or add one with the operations pane.`,
                         ),
                       )
@@ -2158,7 +2181,7 @@ export class ForgeRecipe extends LitElement {
                     <p><strong>This pipeline has no steps yet.</strong></p>
                     <p>
                       Search the operations pane and choose Add, or drag an operation here. Use Add
-                      block for forks, subsections, conditions, repeats, registers, returns and
+                      block for forks, subsections, conditions, repeats, variables, returns and
                       comments.
                     </p>
                   </div>

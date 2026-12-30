@@ -40,6 +40,9 @@ import { createDebouncer, realTimers } from "./debounce.js";
 import type { Timers } from "./debounce.js";
 import { isAborted, stepLabel } from "./format.js";
 import { bakeUi } from "./ui-state.js";
+import { variablesFor } from "./variables.js";
+import type { VariableStore } from "../variables/store.js";
+import type { Variable, VariableChanges } from "../variables/variable.js";
 import type { BakeUiStore } from "./ui-state.js";
 
 export interface BakeControllerDeps {
@@ -51,6 +54,8 @@ export interface BakeControllerDeps {
   readonly packs?: () => PackView;
   /** A pack's worker entry did not load or register (the baker's `init` named it): the pack is off for this session. */
   readonly onPackFailure?: (pack: string, message: string) => void;
+  /** The variables of the browser, which the console shares. Without it a pipeline has none. */
+  readonly variables?: VariableStore;
   readonly timers?: Timers;
   readonly warn?: (message: string) => void;
 }
@@ -58,7 +63,7 @@ export interface BakeControllerDeps {
 export interface BakeController {
   /** Create the baker, init it with the user unit and start watching the store. */
   start(): Promise<void>;
-  /** Bake now (the Bake button), without waiting for the debounce. */
+  /** Bake now (the Run button), without waiting for the debounce. Only such a run changes the variables. */
   bakeNow(): void;
   /**
    * A whole pipeline was just loaded (from a link, or by accepting the pack offer): the run that the load queued does not
@@ -236,7 +241,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
   let unsubs: (() => void)[] = [];
 
   const debouncer = createDebouncer(
-    () => void run(),
+    () => void run(false),
     () => store.get().settings.debounceMs,
     deps.timers ?? realTimers,
   );
@@ -254,6 +259,14 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
 
   // ---- baker (re)initialisation ------------------------------------------------------------------
 
+  /** The variables that the pipeline can read. */
+  function variablesNow(): readonly Variable[] {
+    const s = store.get();
+    return deps.variables === undefined
+      ? []
+      : variablesFor(s.recipe, s.user.source, deps.variables.list());
+  }
+
   function closureFor(withoutSource = false) {
     const s = store.get();
     return neededVocabs({
@@ -261,6 +274,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       userSource: s.user.source,
       catalogue: s.catalogue.status === "ready" ? s.catalogue.catalogue : null,
       ...(deps.packs === undefined ? {} : { packs: deps.packs() }),
+      variables: variablesNow(),
       withoutSource,
     });
   }
@@ -429,7 +443,33 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
     });
   }
 
-  async function run(): Promise<void> {
+  /** Put what a run stored into the variables, or say what it would store. Only a run that was started by hand does. */
+  async function keep(changes: VariableChanges | undefined, byHand: boolean): Promise<void> {
+    if (changes === undefined || deps.variables === undefined) return;
+    const names = changes.set.map((v) => v.name);
+    const note = { names, removed: changes.removed };
+    const problem = byHand ? deps.variables.roomFor(changes) : null;
+    if (!byHand || problem !== null) {
+      ui.set({ stored: { ...note, kept: false, problem: problem ?? "" } });
+      if (problem !== null) actions.announce(`Not stored: ${problem}.`);
+      return;
+    }
+    ui.set({ stored: { ...note, kept: true, problem: "" } });
+    try {
+      await deps.variables.apply(changes, "run", "what the pipeline stored");
+    } catch (e) {
+      warn(`run: ${errorMessage(e)}`);
+      ui.set({
+        stored: {
+          ...note,
+          kept: true,
+          problem: "browser storage refused it, so it is lost on reload",
+        },
+      });
+    }
+  }
+
+  async function run(byHand: boolean): Promise<void> {
     const b = baker;
     if (b === null) return;
     debouncer.cancel();
@@ -458,6 +498,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       return;
     }
     const debug = debugOptionsFor(s.recipe, ui.get());
+    if (ui.get().stored !== null) ui.set({ stored: null });
     actions.setBake({ ...clearRun(), status: "baking" });
     const flight = (async () => {
       await ready;
@@ -467,11 +508,17 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       const input = snapshot.bytes ?? new Uint8Array(0);
       let result: BakeResult;
       try {
+        await deps.variables?.ready;
         const failure = await ensureLoaded();
         if (mySeq !== seq) return;
         if (failure !== null) throw new Error(failure);
+        // Those of now: the console may have stored one while the run waited.
+        const variables = variablesNow();
         result = await loadedBaker.bake(s.recipe, input, {
           trust: "untrusted",
+          ...(variables.length === 0
+            ? {}
+            : { variables: variables.map(({ name, data }) => ({ name, data })) }),
           ...(snapshot.named.length === 0 ? {} : { inputs: snapshot.named }),
           onEvent: (e) => onEvent(mySeq, e),
           ...(debug === undefined ? {} : { debug }),
@@ -481,9 +528,21 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       }
       if (mySeq !== seq) return; // a newer bake or a reload took over; its result is the one to show
       finish(result, snapshot);
+      if (result.ok) await keep(result.variables, byHand);
     })();
     inFlight = flight;
     await flight;
+  }
+
+  /** A variable that the pipeline reads was changed by the console, by hand or in another tab. */
+  function onVariables(names: readonly string[]): void {
+    const s = store.get();
+    if (baker === null || deps.variables === undefined) return;
+    // A name that is gone counts too: ask with a list that has them all.
+    const probe = names.map((name) => ({ name, data: "" }));
+    if (variablesFor(s.recipe, s.user.source, probe).length === 0) return;
+    if (s.settings.autoBake) schedule();
+    else if (s.bake.result !== null && !s.bake.stale) actions.setBake({ stale: true });
   }
 
   function schedule(): void {
@@ -540,6 +599,15 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
             a.packsKey === b.packsKey,
         }),
       );
+      const { variables } = deps;
+      if (variables !== undefined) {
+        unsubs.push(
+          variables.subscribe((names, origin) => {
+            // What a run stores never starts another run.
+            if (origin !== "run") onVariables(names);
+          }),
+        );
+      }
       // The debug switch lives in this package's own store.
       let debug = ui.get().debug;
       unsubs.push(
@@ -556,7 +624,7 @@ export function createBakeController(deps: BakeControllerDeps): BakeController {
       if (store.get().catalogue.status === "ready" && queued === 0) schedule();
     },
     bakeNow(): void {
-      void run();
+      void run(true);
     },
     runLoaded(): void {
       const mine = queued;

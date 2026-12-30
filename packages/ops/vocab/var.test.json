@@ -1,0 +1,17 @@
+[
+  {
+    "name": "recall: a run with no variables finds none",
+    "ref": "UI.md 5.6; the runner passes no variables, so reads and writes are tested in packages/worker/src/variables.test.ts",
+    "op": "var:recall",
+    "params": {
+      "name": "A"
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_PARAM_INVALID"
+    }
+  }
+]
