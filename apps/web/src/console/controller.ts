@@ -24,6 +24,14 @@ import type { SolverQuery } from "../fl/solver-protocol.js";
 import { classifyLine } from "./definition.js";
 import { CommandHistory } from "./history.js";
 import { consoleRunOptions, describeOptions } from "./options.js";
+import type { NumberFormat } from "./number-format.js";
+import {
+  STANDARD_FORMAT,
+  describeFormat,
+  formatCommand,
+  showNumbers,
+  type FormatStore,
+} from "./format-setting.js";
 import type { StackStore } from "./stack-store.js";
 
 export type EntryKind = "input" | "output" | "error" | "info";
@@ -60,6 +68,8 @@ export interface ConsoleViewState {
   readonly packs: readonly string[];
   /** True while the worker is loading the vocabularies. */
   readonly starting: boolean;
+  /** How numbers are shown; the values keep all their digits. */
+  readonly format: NumberFormat;
   /** Source of the unfinished multi-line definition, "" when none. */
   readonly pending: string;
   /** Text for the polite status line ("Result: ..."). */
@@ -80,6 +90,8 @@ export const HELP_TEXT = [
   "  .reset   start a fresh session (empty stack and variables); your user words stay",
   "  .undo    put the stack back as it was before the last change (not words or variables)",
   "  .last    put back what the last line took off the stack",
+  "  .std     show numbers with all their digits; .sig 12, .fix 2, .sci 4 and .eng 3 show them with so many digits",
+  "The number style changes what the stack and the solver show, not the values and not what a word such as . prints.",
   "Choose a level of the stack to pick (copy it to the top), roll (move it to the top) or drop it.",
   'Words: help and see describe a word (for example: "dup" see .), words lists a vocabulary, VOCAB x changes the current vocabulary.',
   "Lines run with the options of the current pipeline (for example math.angle), as they are when you press Enter.",
@@ -124,6 +136,8 @@ export interface ConsoleController {
   ask<Q extends SolverQuery>(query: Q): Promise<ReplyTo<Q>>;
   /** Start or stop keeping the stack in this browser; stopping deletes what is kept. */
   setKeepStack(keep: boolean): Promise<void>;
+  /** Choose how numbers are shown, here and in the solver form; kept for the next visit. */
+  setFormat(format: NumberFormat): Promise<void>;
   clear(): void;
   setVocab(vocab: string): Promise<void>;
   inspect(qname: string): Promise<void>;
@@ -141,10 +155,12 @@ export interface ConsoleControllerOptions {
   readonly debounceMs?: number;
   /** Where a kept stack lives; without it the stack cannot be kept. */
   readonly stackStore?: StackStore;
+  /** Where the choice of the number style lives; without it the choice lasts for the visit. */
+  readonly formatStore?: FormatStore;
 }
 
 export function createConsoleController(options: ConsoleControllerOptions): ConsoleController {
-  const { client, store, actions, stackStore } = options;
+  const { client, store, actions, stackStore, formatStore } = options;
   const debounceMs = options.debounceMs ?? RELOAD_DEBOUNCE_MS;
   const history = new CommandHistory();
   const listeners = new Set<() => void>();
@@ -157,6 +173,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     stack: [],
     panel: EMPTY_PANEL,
     keepStack: false,
+    format: STANDARD_FORMAT,
     vocab: "user",
     vocabs: [],
     packs: [],
@@ -285,9 +302,23 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     }
   }
 
+  /** Set once the user has chosen, so that a slow read does not undo the choice. */
+  let formatChosen = false;
+
+  async function restoreFormat(): Promise<void> {
+    if (formatStore === undefined || formatChosen) return;
+    try {
+      const format = await formatStore.load();
+      if (!formatChosen) set({ format });
+    } catch (e) {
+      warnStorage(e);
+    }
+  }
+
   function start(): void {
     if (started) return;
     started = true;
+    void restoreFormat();
     void load("start");
   }
 
@@ -317,7 +348,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     set({
       stack: outcome.stack,
       panel,
-      status: `Result: ${lastLine(outcome.error?.message ?? top)}`,
+      status: `Result: ${lastLine(outcome.error?.message ?? showNumbers(top, state.format))}`,
     });
   }
 
@@ -339,7 +370,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     }
     if (outcome.output !== "") add("output", outcome.output.replace(/\n$/, ""));
     if (!outcome.ok && outcome.error !== undefined) add("error", outcome.error.message);
-    const shown = outcome.ok ? (outcome.stack[0] ?? "") : "";
+    const shown = outcome.ok ? showNumbers(outcome.stack[0] ?? "", state.format) : "";
     const summary = !outcome.ok
       ? (outcome.error?.message ?? "error")
       : outcome.output !== ""
@@ -378,7 +409,15 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
           else if (action.command === ".clear") set({ entries: [] });
           else if (action.command === ".undo") await controller.act({ op: "undo" });
           else if (action.command === ".last") await controller.act({ op: "last-args" });
-          else await controller.reset();
+          else if (action.command === ".reset") await controller.reset();
+          else {
+            const format = formatCommand(action.command, action.args);
+            if (typeof format === "string") add("error", format);
+            else {
+              await controller.setFormat(format);
+              add("info", `Numbers are shown as ${describeFormat(format)}.`);
+            }
+          }
           return;
         case "continue":
           set({ pending: action.pending });
@@ -455,6 +494,16 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
         return;
       }
       await keepNow();
+    },
+
+    async setFormat(format) {
+      formatChosen = true;
+      set({ format });
+      try {
+        await formatStore?.save(format);
+      } catch (e) {
+        warnStorage(e);
+      }
     },
 
     clear() {

@@ -217,7 +217,7 @@ How the kernels use it (SYMBOLIC.md S8 and S19, joined): one unit per node visit
 
 ### 4.4 Modes as pipeline options (new, WP M1.4)
 
-The HP 48 has mode flags. Forge has none, because a flag stored in the runtime would make a shared pipeline depend on the viewer's state (SYMBOLIC.md S10, S18). Forge turns the modes into **pipeline options**, part of the pipeline document and the share link.
+The HP 48 has mode flags. Forge has none, because a flag stored in the runtime would make a shared pipeline depend on the viewer's state (SYMBOLIC.md S10, S18). Forge turns the modes into **pipeline options**, part of the pipeline document and the share link. The number style of the console (standard, fixed, scientific, engineering: UI.md §5.5) is not an option, because it changes what is shown and no result; in a pipeline `calc:format-numbers` writes the numbers of a text in a style.
 
 **The options (v1):**
 

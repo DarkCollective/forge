@@ -22,6 +22,7 @@ import { createActions, createAppStore } from "../state/actions.js";
 import { DEFAULT_LAYOUT } from "../state/layout.js";
 import { createMemoryDatabase, getKv } from "../persist/db.js";
 import { createConsoleController, userUnits } from "./controller.js";
+import { createFormatStore } from "./format-setting.js";
 import { createStackStore, KV_CONSOLE_STACK } from "./stack-store.js";
 
 function transport(): ConsoleTransport {
@@ -49,6 +50,7 @@ function setup(db = createMemoryDatabase()) {
     actions,
     debounceMs: 5,
     stackStore: createStackStore(() => Promise.resolve(db)),
+    formatStore: createFormatStore(() => Promise.resolve(db)),
   });
   return { store, actions, client, controller, db };
 }
@@ -286,6 +288,35 @@ describe("console controller and pipeline options", () => {
     await controller.submit(".help");
     expect(texts(controller).some((t) => t.includes("options of the current pipeline"))).toBe(true);
     controller.dispose();
+  });
+});
+
+describe("the number style of the console", () => {
+  it("is chosen at the prompt, leaves the values as they are and is kept", async () => {
+    const { controller, db } = setup();
+    await controller.submit("2.0 3.0 /");
+    await controller.submit(".fix 3");
+    expect(controller.getState().format).toEqual({ style: "fixed", digits: 3 });
+    expect(texts(controller).at(-1)).toBe("Numbers are shown as fixed, 3 digits after the point.");
+    expect(controller.getState().panel.levels[0]?.text).toBe("0.6666666666666666");
+    await controller.submit("3.0 *");
+    expect(controller.getState().panel.levels[0]?.text).toBe("2.0");
+    expect(controller.getState().status).toBe("Result: <1> 2.000");
+    await controller.submit(".fix many");
+    expect(controller.getState().format.digits).toBe(3);
+    expect(controller.getState().entries.at(-1)?.kind).toBe("error");
+
+    const next = setup(db).controller;
+    next.start();
+    await vi.waitFor(() => expect(next.getState().format).toEqual({ style: "fixed", digits: 3 }));
+  });
+
+  it("a choice made while the kept one is read stands", async () => {
+    const { controller } = setup();
+    controller.start();
+    await controller.setFormat({ style: "engineering", digits: 2 });
+    await controller.submit("1");
+    expect(controller.getState().format.style).toBe("engineering");
   });
 });
 

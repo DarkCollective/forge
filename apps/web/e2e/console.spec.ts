@@ -78,3 +78,29 @@ test("the stack has levels to pick, roll and drop, undo, and is kept only when a
   await page.keyboard.press("Alt+5");
   await expect(stack).toContainText("Stack (empty)");
 });
+
+test("the stack shows numbers in a chosen style and keeps their digits", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("Alt+5");
+  const pane = page.locator("forge-console");
+  const levels = pane.getByRole("list", { name: "Levels, the top last" });
+  await run(page, "20000.0 3.0 /");
+  await expect(levels.getByRole("button")).toContainText("6666.666666666667");
+  await pane.getByLabel("Numbers", { exact: true }).selectOption("fixed");
+  await expect(levels.getByRole("button")).toHaveAccessibleName("Level 1: 6666.67");
+  await pane.getByLabel("Digits", { exact: true }).fill("4");
+  await page.keyboard.press("Tab");
+  await expect(levels.getByRole("button")).toHaveAccessibleName("Level 1: 6666.6667");
+  // the chosen level shows them all
+  await levels.getByRole("button").click();
+  await expect(levels.getByRole("button")).toHaveAccessibleName("Level 1: 6666.666666666667");
+  await levels.getByRole("button").click();
+  await run(page, ".eng 3");
+  await expect(levels.getByRole("button")).toHaveAccessibleName("Level 1: 6.667e3");
+  await expect(pane.getByLabel("Numbers", { exact: true })).toHaveValue("engineering");
+  await page.reload();
+  await page.keyboard.press("Alt+5");
+  await expect(pane.getByLabel("Numbers", { exact: true })).toHaveValue("engineering");
+  await run(page, ".std");
+  await expect(pane.getByLabel("Digits", { exact: true })).toBeHidden();
+});

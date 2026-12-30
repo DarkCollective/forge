@@ -189,7 +189,7 @@ describe("the pack through the real loader and baker core, in node", () => {
       onlyVocabs: ["calc"],
       warn: () => undefined,
     });
-    expect(catalogue.ops.length).toBe(19);
+    expect(catalogue.ops.length).toBe(20);
     expect(catalogue.ops.every((o) => o.qname.startsWith("calc:"))).toBe(true);
   });
 

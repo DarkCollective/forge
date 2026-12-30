@@ -26,6 +26,8 @@ import {
 import { getPacksManager } from "../packs/service.js";
 import { turnOnPacks } from "../packs/turn-on.js";
 import { baseStyles } from "../styles/shared.js";
+import { STANDARD_FORMAT, showNumbers } from "./format-setting.js";
+import type { NumberFormat } from "./number-format.js";
 import { getSolverModel } from "./instance.js";
 import { SET_PREFIX, valueOf, type SolverModel, type SolverState } from "./solver.js";
 
@@ -194,6 +196,8 @@ export class ForgeSolver extends LitElement {
   @property({ attribute: false }) packs: readonly string[] = [];
   /** The console is loading its vocabularies. */
   @property({ type: Boolean }) starting = false;
+  /** How the numbers of the answers are shown. */
+  @property({ attribute: false }) format: NumberFormat = STANDARD_FORMAT;
   /** The text of the stack level that Take copies into a field, null when there is none. */
   @property({ attribute: false }) level: { readonly n: number; readonly text: string } | null =
     null;
@@ -492,6 +496,12 @@ export class ForgeSolver extends LitElement {
     </details>`;
   }
 
+  /** An answer in the chosen number style; Use and To stack take the value itself. */
+  private shown(answer: SolverAnswer): string {
+    const text = showNumbers(answer.text, this.format);
+    return answer.decimal === "" ? text : `${text} ≈ ${showNumbers(answer.decimal, this.format)}`;
+  }
+
   private renderAnswer(answer: SolverAnswer, i: number) {
     const v = this.view;
     const used = valueOf(v.values, v.solvedFor) === answer.text;
@@ -499,22 +509,20 @@ export class ForgeSolver extends LitElement {
     return html`<li class="answer">
       <span class="value"
         >${v.solvedFor} =
-        ${answer.text}${answer.decimal === "" ? "" : ` ≈ ${answer.decimal}`}${
-          conditions === "" ? "" : `, if ${conditions}`
-        }</span
+        ${this.shown(answer)}${conditions === "" ? "" : `, if ${conditions}`}</span
       >
       ${
         used
           ? nothing
           : html`<button
-              aria-label=${`Use ${answer.text} for ${v.solvedFor}`}
+              aria-label=${`Use ${showNumbers(answer.text, this.format)} for ${v.solvedFor}`}
               @click=${() => this.model.use(i)}
             >
               Use
             </button>`
       }
       <button
-        aria-label=${`Put ${answer.text} on the stack`}
+        aria-label=${`Put ${showNumbers(answer.text, this.format)} on the stack`}
         @click=${() => void this.model.push(i)}
       >
         To stack
@@ -545,11 +553,9 @@ export class ForgeSolver extends LitElement {
         ${s.values.map(
           ([name, a], k) =>
             html`<li class="answer">
-              <span class="value"
-                >${name} = ${a.text}${a.decimal === "" ? "" : ` ≈ ${a.decimal}`}</span
-              >
+              <span class="value">${name} = ${this.shown(a)}</span>
               <button
-                aria-label=${`Put ${name} = ${a.text} on the stack`}
+                aria-label=${`Put ${name} = ${showNumbers(a.text, this.format)} on the stack`}
                 @click=${() => void this.model.push(i, k)}
               >
                 To stack
