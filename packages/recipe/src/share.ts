@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 /**
- * The share URL codec (RECIPES.md section 7): `#v=1&r=<m><payload>&i=<m><payload>&ie=<enc>`.
+ * The share URL codec (RECIPES.md section 7): `#v=1&r=<m><payload>&i=<m><payload>&ie=<enc>&k=<m><payload>`.
  *
  * The fragment is untrusted. Checks run cheapest first, the first failure wins, inflation has an output budget,
  * and a decoded recipe is validated and rebuilt from a whitelist of keys. Nothing here throws.
@@ -24,7 +24,7 @@ import { deflateRaw, inflateRaw } from "./deflate.js";
 import { base64UrlDecode, base64UrlEncode, utf8DecodeStrict, utf8Encode } from "./encoding.js";
 import { dropDefaultOptions, isEncodedShape, normaliseRecipe, pinOps } from "./normalise.js";
 import { opIndex } from "./opindex.js";
-import { isReference } from "./registers.js";
+import { REGISTER_NAME_RE, RESERVED_VARIABLE_NAMES, isReference } from "./registers.js";
 import { inputNames, packsUsed } from "./uses.js";
 import { validateRecipe } from "./validate.js";
 import { SHARE_FORMAT_VERSION, SHARE_LIMITS } from "./types.js";
@@ -42,13 +42,14 @@ import type {
   ShareErrorCode,
   ShareState,
   ShareTab,
+  ShareVariable,
   Step,
 } from "./types.js";
 
 const ENCODINGS: readonly string[] = ["utf8", "hex", "latin1", "base64"];
 const VALUE_RE = /^[A-Za-z0-9_-]*$/;
 const OTHER_KEY_RE = /^[a-z][a-z0-9]{0,7}$/;
-const KNOWN_KEYS: ReadonlySet<string> = new Set(["v", "r", "i", "ie", "n", "t"]);
+const KNOWN_KEYS: ReadonlySet<string> = new Set(["v", "r", "i", "ie", "n", "t", "k"]);
 
 function fail(
   code: ShareErrorCode,
@@ -146,6 +147,36 @@ function decodeBundle(bytes: Uint8Array, mainName: string | undefined): ShareTab
   }
   if (tabs.length === 0) return malformed("the tab bundle has no entries");
   return tabs;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Variables (Appendix F.7)
+// ---------------------------------------------------------------------------------------------
+
+/** The variables as JSON, `[[name, value], …]`, each value being the tagged JSON of its `data`. */
+function encodeVariables(variables: readonly ShareVariable[]): Uint8Array {
+  return utf8Encode(JSON.stringify(variables.map((v) => [v.name, JSON.parse(v.data) as unknown])));
+}
+
+function decodeVariables(bytes: Uint8Array): ShareVariable[] | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(utf8DecodeStrict(bytes) ?? "");
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > SHARE_LIMITS.maxVariables)
+    return null;
+  const out = new Map<string, string>();
+  for (const entry of parsed as unknown[]) {
+    if (!Array.isArray(entry) || entry.length !== 2) return null;
+    const [name, value] = entry as unknown[];
+    if (typeof name !== "string" || !REGISTER_NAME_RE.test(name)) return null;
+    if (RESERVED_VARIABLE_NAMES.includes(name) || out.has(name) || !Array.isArray(value))
+      return null;
+    out.set(name, JSON.stringify(value));
+  }
+  return [...out].map(([name, data]) => ({ name, data }));
 }
 
 type OpLike = OpStep | OpTest;
@@ -269,6 +300,17 @@ async function encodeInner(
     }
     fragment += `&t=${await payload(bundle)}`;
   }
+  if (state.variables !== undefined && state.variables.length > 0) {
+    const bytes = encodeVariables(state.variables);
+    if (bytes.length > SHARE_LIMITS.maxVariablesBytes) {
+      return fail(
+        "too-large",
+        `the variables are larger than ${SHARE_LIMITS.maxVariablesBytes} bytes`,
+      );
+    }
+    if (decodeVariables(bytes) === null) return fail("malformed", "a variable cannot be written");
+    fragment += `&k=${await payload(bytes)}`;
+  }
   if (fragment.length > SHARE_LIMITS.maxFragmentChars) {
     return fail(
       "fragment-too-long",
@@ -383,6 +425,11 @@ async function decodeInner(
   const packedTabs = t === undefined ? undefined : unpack(t);
   if (packedTabs !== undefined && isShareError(packedTabs)) return { ok: false, error: packedTabs };
 
+  const k = pairs.get("k");
+  const packedVariables = k === undefined ? undefined : unpack(k);
+  if (packedVariables !== undefined && isShareError(packedVariables))
+    return { ok: false, error: packedVariables };
+
   const recipeBytes = await expand(packedRecipe, SHARE_LIMITS.maxRecipeBytes);
   if (!(recipeBytes instanceof Uint8Array)) return { ok: false, error: recipeBytes };
   let input: Uint8Array | undefined;
@@ -402,6 +449,12 @@ async function decodeInner(
     const expanded = await expand(packedTabs, SHARE_LIMITS.maxTabsBytes);
     if (!(expanded instanceof Uint8Array)) return { ok: false, error: expanded };
     tabBytes = expanded;
+  }
+  let variableBytes: Uint8Array | undefined;
+  if (packedVariables !== undefined) {
+    const expanded = await expand(packedVariables, SHARE_LIMITS.maxVariablesBytes);
+    if (!(expanded instanceof Uint8Array)) return { ok: false, error: expanded };
+    variableBytes = expanded;
   }
 
   const text = utf8DecodeStrict(recipeBytes);
@@ -439,6 +492,12 @@ async function decodeInner(
     if (!Array.isArray(bundle)) return { ok: false, error: bundle as ShareError };
     tabs = bundle;
   }
+  let variables: ShareVariable[] | undefined;
+  if (variableBytes !== undefined) {
+    const decoded = decodeVariables(variableBytes);
+    if (decoded === null) return fail("malformed", "the variables of the link are not valid");
+    variables = decoded;
+  }
   const inputEncoding = (ie ?? "utf8") as EncodingName;
   const recipe = normaliseRecipe(
     needPacks ? (parsed as Recipe) : (checked as { recipe: Recipe }).recipe,
@@ -458,6 +517,7 @@ async function decodeInner(
         inputEncoding,
         ...(inputName === undefined ? {} : { inputName }),
         ...(tabs === undefined ? {} : { tabs }),
+        ...(variables === undefined ? {} : { variables }),
       },
     };
   }
@@ -468,6 +528,7 @@ async function decodeInner(
     inputEncoding,
     ...(inputName === undefined ? {} : { inputName }),
     ...(tabs === undefined ? {} : { tabs }),
+    ...(variables === undefined ? {} : { variables }),
     warnings: checked.issues,
   };
 }
