@@ -202,6 +202,12 @@ main {
   padding-bottom: var(--space-2);
 }
 
+/* A long word, such as a hash, does not make a narrow page scroll sideways. */
+.page p,
+.page li {
+  overflow-wrap: break-word;
+}
+
 .page th,
 .page td {
   padding: var(--space-2);
