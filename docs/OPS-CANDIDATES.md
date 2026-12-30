@@ -166,7 +166,7 @@ The maths platform of [MATH.md](MATH.md) is built. Its topic packs are FL only, 
 | `numtheory` | Primality, factoring, divisor functions, congruences, continued fractions, Pell's equation | 21 |
 | `fields` | Finite fields, polynomials over them and elliptic curves, for study | 19 |
 | `constants` | Physical constants: describe, value, group and search | 4 |
-| `eqlib` | A library of textbook equations: list, search, show, solve and evaluate | 5 |
+| `eqlib` | A library of textbook equations: list, search, show, solve and evaluate, and sets of linked equations | 7 |
 | `finance` | Time value of money, cash flows, amortisation and break-even | 15 |
 
 ## Already planned or excluded elsewhere

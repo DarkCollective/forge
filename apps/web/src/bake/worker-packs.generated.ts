@@ -116,8 +116,8 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
   eqlib: {
     id: "eqlib",
     requires: ["math", "qty", "symbolic", "solving", "constants"],
-    vocabularies: ["eqlib", "eqform"],
-    internalVocabularies: ["eqform"],
+    vocabularies: ["eqlib", "eqdata", "eqform"],
+    internalVocabularies: ["eqdata", "eqform"],
     kinds: [],
     tags: [],
     options: [],
