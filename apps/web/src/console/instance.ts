@@ -18,6 +18,7 @@ import { createConsoleClient } from "../fl/console-client.js";
 import { createWebConsoleTransport } from "../fl/web-worker.js";
 import { actions, store } from "../state/app.js";
 import { getServices } from "../persist/services.js";
+import { createFormatStore } from "./format-setting.js";
 import { createStackStore } from "./stack-store.js";
 import { createSolverModel, type SolverModel } from "./solver.js";
 import { createConsoleController, type ConsoleController } from "./controller.js";
@@ -36,6 +37,7 @@ export function getConsoleController(): ConsoleController {
       store,
       actions,
       stackStore: createStackStore(async () => (await getServices()).db),
+      formatStore: createFormatStore(async () => (await getServices()).db),
     });
   }
   return instance;

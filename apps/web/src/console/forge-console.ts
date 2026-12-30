@@ -21,6 +21,8 @@ import { store } from "../state/app.js";
 import { StoreController } from "../state/store-controller.js";
 import type { ConsoleController, ConsoleViewState } from "./controller.js";
 import { MAX_LEVEL_CHARS, type StackLevel } from "../fl/protocol.js";
+import { FORMAT_COMMANDS, STYLE_LABELS, asNumberFormat, showNumbers } from "./format-setting.js";
+import { MAX_NUMBER_DIGITS, NUMBER_STYLES, type NumberFormat } from "./number-format.js";
 import { getConsoleController, getSolverModel } from "./instance.js";
 import "./forge-solver.js";
 
@@ -200,6 +202,16 @@ export class ForgeConsole extends LitElement {
       .tools select {
         max-width: 10rem;
       }
+      .tools .format {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1);
+        font-size: var(--text-sm);
+      }
+      .tools input[type="number"] {
+        width: 4em;
+      }
       details.inspector {
         flex: none;
         max-height: 40%;
@@ -358,6 +370,7 @@ export class ForgeConsole extends LitElement {
       aria-label="Solver"
       .packs=${packs}
       .starting=${starting}
+      .format=${this.view.format}
       .level=${level === undefined || level.text.length >= MAX_LEVEL_CHARS ? null : { n, text: level.text }}
     ></forge-solver>`;
   }
@@ -394,21 +407,64 @@ export class ForgeConsole extends LitElement {
 
   private renderLevel(level: StackLevel, n: number) {
     const chosen = this.level === n;
+    // the chosen level shows all the digits
+    const text = chosen ? level.text : showNumbers(level.text, this.view.format);
     return html`<li>
       <button
         type="button"
         aria-pressed=${String(chosen)}
-        aria-label=${`Level ${n}: ${level.text}`}
+        aria-label=${`Level ${n}: ${text}`}
         @click=${() => (this.level = chosen ? 0 : n)}
       >
         <span class="n">${n}:</span>
         ${
-          level.layout === undefined
-            ? html`<span class="value">${level.text}</span>`
+          // a changed number would not fit the columns of the drawing
+          level.layout === undefined || text !== level.text
+            ? html`<span class="value">${text}</span>`
             : html`<span class="value layout">${level.layout.join("\n")}</span>`
         }
       </button>
     </li>`;
+  }
+
+  private renderFormat() {
+    const { style, digits } = this.view.format;
+    const choose = (format: NumberFormat): void => void this.controller.setFormat(format);
+    return html`<span class="format">
+      <label for="number-style">Numbers</label>
+      <select
+        id="number-style"
+        title="How the stack and the solver show numbers. The values keep all their digits; choose a level to see them."
+        @change=${(e: Event) => {
+          const chosen = (e.target as HTMLSelectElement).value;
+          const next = Object.values(FORMAT_COMMANDS).find((f) => f.style === chosen);
+          if (next !== undefined) choose(next);
+        }}
+      >
+        ${NUMBER_STYLES.map(
+          (s) => html`<option value=${s} .selected=${s === style}>${STYLE_LABELS[s]}</option>`,
+        )}
+      </select>
+      ${
+        style === "standard"
+          ? nothing
+          : html`<label for="number-digits">Digits</label>
+              <input
+                id="number-digits"
+                type="number"
+                min="0"
+                max=${MAX_NUMBER_DIGITS}
+                .value=${String(digits)}
+                @change=${(e: Event) => {
+                  const input = e.target as HTMLInputElement;
+                  const next = input.value === "" ? undefined : Number(input.value);
+                  const format = asNumberFormat({ style, digits: next });
+                  if (format === undefined) input.value = String(digits);
+                  else choose(format);
+                }}
+              />`
+      }
+    </span>`;
   }
 
   private renderStack() {
@@ -548,6 +604,7 @@ export class ForgeConsole extends LitElement {
           >
             Solver
           </button>
+          ${this.renderFormat()}
           <button ?hidden=${!v.busy} @click=${() => this.controller.stop()}>Stop</button>
           <button ?disabled=${v.busy} @click=${() => void this.controller.reset()}>
             Reset session

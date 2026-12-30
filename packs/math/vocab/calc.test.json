@@ -1957,5 +1957,157 @@
     "expect": {
       "error": "E_COERCE"
     }
+  },
+  {
+    "name": "six significant digits",
+    "ref": "hand",
+    "op": "calc:format-numbers",
+    "params": {},
+    "input": {
+      "value": "Ia = 0.00003333333333333334[m^4]\nM = 1500[N*m]\nsb = 4499999.999999999[Pa]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Ia = 0.0000333333[m^4]\nM = 1500[N*m]\nsb = 4500000[Pa]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Shorten long results",
+      "note": "Units and letters stay as they are."
+    }
+  },
+  {
+    "name": "engineering",
+    "ref": "hand: 33.33e-6, 1.500e3, 4.500e6",
+    "op": "calc:format-numbers",
+    "params": {
+      "style": "engineering",
+      "digits": 3
+    },
+    "input": {
+      "value": "Ia = 0.00003333333333333334[m^4]\nM = 1500[N*m]\nsb = 4499999.999999999[Pa]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Ia = 33.33e-6[m^4]\nM = 1.500e3[N*m]\nsb = 4.500e6[Pa]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "scientific",
+    "ref": "hand",
+    "op": "calc:format-numbers",
+    "params": {
+      "style": "scientific",
+      "digits": 2
+    },
+    "input": {
+      "value": "Ia = 0.00003333333333333334[m^4]\nM = 1500[N*m]\nsb = 4499999.999999999[Pa]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "Ia = 3.33e-5[m^4]\nM = 1.50e3[N*m]\nsb = 4.50e6[Pa]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "fixed, with a carry and a small number",
+    "ref": "hand: 0.995 and 99.996 round up, 0.004 would show as 0.00",
+    "op": "calc:format-numbers",
+    "params": {
+      "style": "fixed",
+      "digits": 2
+    },
+    "input": {
+      "value": "0.995 99.996 2.675 -1.5 0.004",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.00 100.00 2.68 -1.50 4.00e-3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "what is not a number of its own stays",
+    "ref": "the rule of calc:format-numbers",
+    "op": "calc:format-numbers",
+    "params": {
+      "style": "fixed",
+      "digits": 1
+    },
+    "input": {
+      "value": "v1.5 1.2.3 10.0.0.1 2026-12-29 3/2[m] x^0.5 7\n# 1.55",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "v1.5 1.2.3 10.0.0.1 2026-12-29 3/2[m] x^0.5 7\n# 1.55",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "every whole number too",
+    "ref": "the rule of calc:format-numbers",
+    "op": "calc:format-numbers",
+    "params": {
+      "style": "fixed",
+      "digits": 1,
+      "which": "all"
+    },
+    "input": {
+      "value": "7 -5 x-5 1/2 10:30 2026-12-29",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "7.0 -5.0 x-5 1/2 10:30 2026-12-29",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a complex number and a matrix",
+    "ref": "hand",
+    "op": "calc:format-numbers",
+    "params": {
+      "style": "fixed",
+      "digits": 1
+    },
+    "input": {
+      "value": "0.1234+0.5678i\n[[1.25, 2], [3.5, 4]]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.1+0.6i\n[[1.3, 2], [3.5, 4]]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "zero digits of significance count as one",
+    "ref": "hand",
+    "op": "calc:format-numbers",
+    "params": {
+      "digits": 0
+    },
+    "input": {
+      "value": "123.4",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "100",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "too many digits",
+    "ref": "the constraint of digits",
+    "op": "calc:format-numbers",
+    "params": {
+      "digits": 21
+    },
+    "input": {
+      "value": "1.5",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RECIPE_INVALID"
+    }
   }
 ]

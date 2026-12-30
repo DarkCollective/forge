@@ -485,6 +485,13 @@ Rules that follow, which every WP must obey (WP 3.9 tests them against a product
 
 ---
 
+### 5.5 The number style
+
+- **What it is.** **Numbers** in the header of the console chooses how the stack and the answers of the solver form show numbers, and **Digits** how many: standard (all the digits), significant digits (zeros at the end dropped), fixed, scientific, and engineering (a power that is a multiple of three). At the prompt: `.std`, `.sig 12`, `.fix 2`, `.sci 4`, `.eng 3`.
+- **Display only.** Values, saved stacks, **Take**, **Use** and **To stack** keep all the digits; the chosen level of the stack is shown with all of them. What a word such as `.` prints is text and does not change. It is not a pipeline option (MATH.md §4.4), because it changes no result; a pipeline has the op `calc:format-numbers`.
+- **Which numbers.** Decimals, and whole numbers with a unit. Exact whole numbers, fractions, powers, names and quoted text stay. In fixed, a number that would show as zero, or has more than 21 digits before the point, is written as in scientific. A half is rounded away from zero, by the decimal as it is written. A 2-D drawing with a changed number is shown as its one-line text.
+- **Where it lives.** The kv row `console-number-format`, read as untrusted input. `src/console/number-format.ts` is a copy of the math pack's `src/kernel/numformat.ts`, because core cannot import a pack; a test holds the two together.
+
 ## 6. Testing
 
 - **Unit tests** (Vitest): the root `vitest.config.ts` lists `apps/web` as a project (`apps/web/vitest.config.ts`: `name: "web"`, node environment, `src/**/*.test.ts`). Test pure modules only: store, actions, recipe-ops, layout/splitter logic, theme resolution (done in 3.1) and each WP's pure modules (search, entropy, encoding/EOL conversion, hex dump, issue mapping, promote, debouncer, URL helpers, console line assembly, IndexedDB wrapper against a fake). No DOM library is added; components are covered by e2e. `npm test` runs everything.

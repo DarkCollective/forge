@@ -20,6 +20,7 @@
 \   calc:root        ( x:str order:int -- str )       a real root
 \   calc:percent     ( x:str percent:str what:choice -- str )     a percentage of a number, added to it or taken off it
 \   calc:percent-share ( total:str part:str places:int -- str )   what percentage of the total a part is
+\   calc:format-numbers ( text:str style:choice digits:int which:choice -- str )  the numbers of a text in one style
 \   calc:transpose   ( m:str -- str )                  the transpose
 \   calc:trace       ( m:str -- str )                  the sum of the diagonal
 \   calc:multiply    ( a:str b:ext{matrix} -- str )    the product of two matrices (or a vector and a matrix)
@@ -209,6 +210,18 @@ META: percent-share
   param places "The most digits after the point." ;
   expects "The total, such as 80 or 19.99" ;
   see-also percent ;
+;
+
+: format-numbers ( text:str style:choice{significant|fixed|scientific|engineering}=significant digits:int[0..20]=6 which:choice{measured|all}=measured -- str )
+  "The numbers of a text written in one style, and the rest of the text as it is. significant keeps that many digits and drops zeros at the end; fixed has that many digits after the point; scientific is 1.234e5; engineering is the same with a power that is a multiple of three, 123.4e3, and that many digits after the first. A half is rounded away from zero, by the decimal as it is written. In fixed, a number that would show as zero is written as in scientific. measured takes decimals and whole numbers with a unit, such as 1500[N*m]; all takes other whole numbers too. A number inside a name, a version, a date, a fraction or a power stays, as does a line that starts with #." doc
+  "Math" category
+  text style digits which "all" = _format ;
+
+META: format-numbers
+  use-when "A result has more digits than you want to read, or you want fixed, scientific or engineering notation." ;
+  param digits "How many digits: all of them for significant, after the point for fixed and scientific, after the first digit for engineering." ;
+  param which "measured leaves counts such as 7 alone; all writes them in the style as well." ;
+  see-also round ;
 ;
 
 \ ---- complex numbers ----

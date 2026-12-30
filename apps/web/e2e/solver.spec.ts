@@ -78,7 +78,10 @@ test("the list of equations is narrowed by words", async ({ page }) => {
   await form.getByLabel(/^Ey:/).fill("11[GPa]");
   await form.getByLabel(/^Ia:/).fill("4e-6");
   await solve(form, "dfl");
-  await expect(form.getByRole("group", { name: "Answers" })).toContainText("dfl = 0.0303");
+  const answers = form.getByRole("group", { name: "Answers" });
+  await expect(answers).toContainText("dfl = 0.0303");
+  await page.getByLabel("Numbers", { exact: true }).selectOption("engineering");
+  await expect(answers).toContainText("dfl = 30.30e-3[m]");
   await audit(page, "the solver with a narrowed list");
   await form.getByLabel("Find", { exact: true }).fill("");
   await expect(list.locator("option[value=bm-column]")).toBeAttached();
