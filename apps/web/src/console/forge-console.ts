@@ -63,6 +63,15 @@ export class ForgeConsole extends LitElement {
           flex: 0 0 45%;
           max-height: none;
         }
+        /* One row whatever the font: a second one would leave a low console no room for the levels. */
+        .session .stack-bar {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scrollbar-width: thin;
+        }
+        .session .stack-bar > * {
+          flex: none;
+        }
         .session forge-solver,
         .session forge-variables {
           min-height: 0;
@@ -496,7 +505,7 @@ export class ForgeConsole extends LitElement {
   /** What the last line printed or why it failed, while the log is out of view. */
   private renderLast() {
     const last = this.view.entries.at(-1);
-    if (this.side === "log" || last === undefined || last.kind === "input") return nothing;
+    if (this.side === "log" || (last?.kind !== "error" && last?.kind !== "output")) return nothing;
     return html`<div class="last">${this.renderEntry(last)}</div>`;
   }
 

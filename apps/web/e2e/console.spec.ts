@@ -104,3 +104,21 @@ test("the stack shows numbers in a chosen style and keeps their digits", async (
   await run(page, ".std");
   await expect(pane.getByLabel("Digits", { exact: true })).toBeHidden();
 });
+
+test("every level can be reached when the font makes the buttons of the stack wide", async ({
+  page,
+}) => {
+  // Wide letters, as the font of another system may have, in the low console of a wide window.
+  await openApp(page);
+  await page.evaluate(() => document.documentElement.style.setProperty("--font-ui", "monospace"));
+  await page.keyboard.press("Alt+5");
+  const stack = page.locator("forge-console").getByRole("group", { name: "Stack" });
+  await run(page, "10 20 30 40 50 60");
+  await expect(stack.getByRole("button", { name: "Level 1: 60" })).toBeInViewport({ ratio: 0.9 });
+  for (const name of ["Level 6: 10", "Level 1: 60"]) {
+    await stack.getByRole("button", { name }).click({ timeout: 5_000 });
+    await expect(stack.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+  }
+  await stack.getByRole("button", { name: "Drop", exact: true }).click({ timeout: 5_000 });
+  await expect(stack.getByRole("listitem")).toHaveCount(5);
+});
