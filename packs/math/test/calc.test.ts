@@ -24,6 +24,7 @@
  *  - the offsets and reasons of the errors, which a vector cannot carry;
  *  - the internal vocabularies have no vector files: their words are not ops, and a vector names an op of the catalogue.
  */
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createPackLoader } from "@forge/packs";
@@ -66,7 +67,7 @@ afterAll(async () => {
 async function bake(
   op: string,
   input: string,
-  params: Record<string, string> = {},
+  params: Record<string, string | number> = {},
   options?: Options,
 ): Promise<BakeResult> {
   const recipe = {
@@ -81,7 +82,7 @@ async function bake(
 async function out(
   op: string,
   input: string,
-  params: Record<string, string> = {},
+  params: Record<string, string | number> = {},
   options?: Options,
 ): Promise<string> {
   const r = await bake(op, input, params, options);
@@ -91,7 +92,7 @@ async function out(
   return `unexpected ${r.output.kind}`;
 }
 
-async function failure(op: string, input: string, params: Record<string, string> = {}) {
+async function failure(op: string, input: string, params: Record<string, string | number> = {}) {
   const r = await bake(op, input, params);
   if (r.ok) throw new Error(`${op} ${input} did not fail`);
   return r.error;
@@ -125,7 +126,9 @@ describe("the vectors of the pack and the catalogue", () => {
         "number-part",
         "percent",
         "percent-share",
+        "pi-fraction",
         "polar",
+        "random",
         "rect",
         "remainder",
         "root",
@@ -157,7 +160,7 @@ describe("the vectors of the pack and the catalogue", () => {
   test("every op has an exact success vector and an error vector", () => {
     const vectors = vectorFiles()["calc.test.json"] as OpTestVector[];
     const ops = new Set(vectors.map((v) => v.op));
-    expect(ops.size).toBe(20);
+    expect(ops.size).toBe(22);
     for (const op of ops) {
       const mine = vectors.filter((v) => v.op === op);
       expect(
@@ -505,5 +508,40 @@ describe("the options of the run, end to end through a pipeline", () => {
     expect(await out("complex", "3+4i", { b: "1-2i", op: "mul" }, { "math.complex": false })).toBe(
       "11-2i",
     );
+  });
+});
+
+describe("multiples of pi and repeatable random numbers", () => {
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+  test("every fraction of pi comes back from its double, and a changed digit does not", async () => {
+    for (let q = 1; q <= 1000; q += 37) {
+      const p = (q * 7919) % 2011;
+      if (gcd(p, q) !== 1) continue;
+      const top = p === 1 ? "pi" : `${p}*pi`;
+      const x = (p * Math.PI) / q;
+      expect(await out("pi-fraction", String(x))).toBe(q === 1 ? top : `${top}/${q}`);
+      expect(await out("pi-fraction", String(x * (1 + 1e-13)))).toBe("error E_RANGE");
+    }
+  });
+
+  test("the numbers are the bits of SHA-256, as documented", async () => {
+    const bits = (seed: string, count: number): bigint[] =>
+      Array.from({ length: count }, (_, i) =>
+        createHash("sha256")
+          .update(`${seed}:${Math.floor(i / 4)}`)
+          .digest()
+          .readBigUInt64BE((i % 4) * 8),
+      ).map((x) => x >> 11n);
+    for (const seed of ["", "7", "a longer seed, with é"]) {
+      const raw = bits(seed, 9);
+      expect(await out("random", seed, { count: 9 })).toBe(
+        raw.map((r) => String(Number(r) / 2 ** 53)).join("\n"),
+      );
+      const whole = { count: 9, what: "whole", from: "-500", to: "499" };
+      expect(await out("random", seed, whole)).toBe(
+        raw.map((r) => String(((r * 1000n) >> 53n) - 500n)).join("\n"),
+      );
+    }
   });
 });

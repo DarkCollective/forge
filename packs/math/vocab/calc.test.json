@@ -2109,5 +2109,205 @@
     "expect": {
       "error": "E_RECIPE_INVALID"
     }
+  },
+  {
+    "name": "a quarter of pi",
+    "ref": "Python: math.pi/4",
+    "op": "calc:pi-fraction",
+    "params": {},
+    "input": {
+      "value": "0.7853981633974483",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "pi/4",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Recognise a multiple of pi",
+      "note": "The smallest denominator that agrees with every digit written."
+    }
+  },
+  {
+    "name": "negative, few digits",
+    "ref": "hand: 2 pi/3 = 2.0943951...",
+    "op": "calc:pi-fraction",
+    "params": {},
+    "input": {
+      "value": "-2.0943951",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-2*pi/3",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "three digits are enough for pi",
+    "ref": "pi = 3.14159...",
+    "op": "calc:pi-fraction",
+    "params": {},
+    "input": {
+      "value": "3.14",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "pi",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an exponent",
+    "ref": "Python: 4*math.pi = 12.566370614",
+    "op": "calc:pi-fraction",
+    "params": {},
+    "input": {
+      "value": "1.25663706e1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "4*pi",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "zero",
+    "ref": "0 pi = 0",
+    "op": "calc:pi-fraction",
+    "params": {},
+    "input": {
+      "value": "0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "not a multiple",
+    "ref": "e/pi is not a simple fraction",
+    "op": "calc:pi-fraction",
+    "params": {},
+    "input": {
+      "value": "2.718281828459045",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "too few digits",
+    "ref": "16 pi/17 = 2.957 would be a chance match",
+    "op": "calc:pi-fraction",
+    "params": {},
+    "input": {
+      "value": "3.0",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "not a number",
+    "ref": "x is not a number",
+    "op": "calc:pi-fraction",
+    "params": {},
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "three decimals",
+    "ref": "Python hashlib: SHA-256 of 42:0, eight bytes each, >> 11, / 2**53",
+    "op": "calc:random",
+    "params": {
+      "count": 3
+    },
+    "input": {
+      "value": "42",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0.3298839206998385\n0.22603983508412573\n0.6155958796990013",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Repeatable random numbers",
+      "note": "The seed 42 gives these three each time."
+    }
+  },
+  {
+    "name": "six throws of a die",
+    "ref": "Python hashlib: 1 + r*6 // 2**53",
+    "op": "calc:random",
+    "params": {
+      "count": 6,
+      "what": "whole",
+      "from": "1",
+      "to": "6"
+    },
+    "input": {
+      "value": "42",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2\n2\n4\n1\n1\n4",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "an empty seed, from -1 to 1",
+    "ref": "Python hashlib: r/2**53*2 - 1",
+    "op": "calc:random",
+    "params": {
+      "count": 2,
+      "from": "-1"
+    },
+    "input": {
+      "value": "",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "-0.7975898641404213\n0.6310420822749663",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "limits the wrong way round",
+    "ref": "1 is not below 1",
+    "op": "calc:random",
+    "params": {
+      "from": "1"
+    },
+    "input": {
+      "value": "42",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "whole numbers between fractions",
+    "ref": "1/2 is not whole",
+    "op": "calc:random",
+    "params": {
+      "what": "whole",
+      "to": "1/2"
+    },
+    "input": {
+      "value": "42",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
   }
 ]

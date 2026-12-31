@@ -28,6 +28,7 @@
 \   math:remainder    ( x:any y:any -- any )       what is left of x after whole times y
 \   math:round-to     ( x:any places:int -- any )  rounded to that many decimal places
 \   math:root         ( x:any k:int -- any )       the real k-th root
+\   math:seeded       ( seed:str count:int -- list )  repeatable random whole numbers below 2^53
 IN: math
 
 : >num ( x:any -- any )
@@ -194,3 +195,17 @@ IN: math
   a 1 k int>num / fpow :> g
   \ one step of Newton's method takes the last digits
   g g a g k 1 - int>num fpow / - k int>num / - s int>num * ;
+
+\ ---- repeatable random numbers ----
+
+\ The eight bytes at 8 i as a whole number below 2^53: their first 53 bits.
+: _bits53 ( block:bytes i:int -- int )
+  block i 8 * 8 be-bytes>int 2048 div ;
+
+: seeded ( seed:str count:int -- list )
+  "Random whole numbers from 0 to 2^53 - 1 that depend only on the seed: the SHA-256 digests of the text \"seed:0\", \"seed:1\" and so on, eight bytes for each number, of which the first 53 bits count. A longer list starts with the shorter one. They can be repeated by anyone who knows the seed, so they are not for keys or passwords." doc
+  "Math" category
+  0 count 3 + 4 div range [ :> j
+    seed ":" cat j int>str cat str>bytes "256" sha2:digest :> block
+    0 4 range [ :> i block i math:_bits53 ] map
+  ] map { } [ cat ] reduce 0 count slice ;
