@@ -611,6 +611,24 @@ The owner wants each operation in the Operations pane to carry a traffic light f
 | G4 | The pilot: the six guides of the cryptanalysis pack (`what-kind-of-ciphertext`, `repeating-key-ciphers`, `substitution`, `xor-and-known-plaintext`, `generators`, `not-a-cipher`), written in `forge-packs/packs/cryptanalysis/guides/`, then the Forge side: the pin bump and the generated files under `apps/web/pages/packs/cryptanalysis/`. Owns those two directories and `forge-packs.lock.json`. Depends on G1 and G2. Done when: each guide has 6 to 8 stages with checked results, every number in the prose is in a result, every stage opens from its link in a fresh browser and offers the cryptanalysis pack where the pipeline needs it, and the full CI and `npm run e2e:packs` pass. The owner approves the push of forge-packs. |
 | G5 | The rollout to the other packs: one agent per pack, each owning only `packs/<id>/{guides,examples}/` in forge-packs and `apps/web/pages/packs/<id>/` in Forge (disjoint, so they run in parallel), starting from the packs the owner names (`machines`, `national-crypto`, `binfmt`, `identifiers`, `legacy-text`, `stego`, `unicode-data`, and `relix` in this repository). Depends on G4. Done when: each named pack has at least one guide or example that passes the tests and the end-to-end specs. |
 
+### The calculator (December 2026)
+
+*Added 2026-12-30.* The goal is the functions of an HP 48, not its compatibility; plotting is out. All of it is on `main` and deployed.
+
+| Work | Where it is specified |
+|---|---|
+| ✅ The welcome, the calculator button, the stack panel with undo and a kept stack | UI.md §1.8, §5.3 |
+| ✅ `linalg`: rank to eigenvalues, then LU, QR, LQ, Schur, singular values, least squares and the Fourier transform | MATH.md §8.1 |
+| ✅ The solver form, linked equations, and both in pipelines; 417 equations and 30 sets | UI.md §5.4, MATH.md §8.1 |
+| ✅ Limits, integrals to infinity, differential equations; curve fitting; counts in bins; counting, gamma and the F distribution | MATH.md §8.1 |
+| ✅ The grid editor for matrices, Relix tables and the Input pane | UI-TOOLKIT.md, RELIX.md |
+| ✅ Hours, minutes and seconds; date differences, working days and more timestamps | MATH.md §6.2, OPS-CANDIDATES.md |
+| ✅ Number functions, comparisons and `if` in formulas, 52 more units | MATH.md §6.1, §6.3, §7.3 |
+| ✅ The number style | UI.md §5.5 |
+| ✅ Named variables, shared by the console, pipelines, the solver form, formulas and links (pipeline format 1.5) | UI.md §5.6, RECIPES.md Appendix F |
+
+Not built: words that ask for a value while they run, and stiff differential equations.
+
 ## 8. How the orchestration will run
 
 - **Agent mix**: Sonnet-class agents for spec-critical work (1.1, 1.5, 1.6, 2.2, 3.3). Haiku-class agents for well-specified, repetitive WPs (ops with test vectors, docs). Each agent gets the spec, the WP's "done" line, and the rule *no commits with attribution, no pushes*.

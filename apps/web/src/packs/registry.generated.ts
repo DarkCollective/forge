@@ -403,7 +403,7 @@ export const PACKS: readonly PackInfo[] = [
     summary:
       "Rank, row reduction, eigenvalues, LU, QR and singular values, least squares and the Fourier transform.",
     description:
-      'Reduce a matrix to its echelon form, count its independent rows, and find every solution of a x = 0. Find eigenvalues with how often each repeats, and the eigenvectors that go with them. Factor a matrix as LU, QR or by its singular values, measure its norm and condition number, solve a system in the least-squares sense, and take the discrete Fourier transform. Whole numbers, fractions and complex numbers give exact answers where there is one; otherwise set "Exact or approximate" to approx for decimals. Write a matrix as [[1, 2], [3, 4]].',
+      'Reduce a matrix to its echelon form, count its independent rows, and find every solution of a x = 0. Find eigenvalues with how often each repeats, and the eigenvectors that go with them. Factor a matrix as LU, QR, LQ or Schur, or by its singular values, measure its norm and condition number, solve a system in the least-squares sense, and take the discrete Fourier transform. Whole numbers, fractions and complex numbers give exact answers where there is one; otherwise set "Exact or approximate" to approx for decimals. Write a matrix as [[1, 2], [3, 4]].',
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -718,7 +718,7 @@ export const PACKS: readonly PackInfo[] = [
     summary:
       "Averages and spread, best-fit lines, probability distributions, counting and confidence intervals.",
     description:
-      'Summarise a list of numbers with its mean, median, quartiles and variance, or fit a line or curve to data points and predict from it. Work with the normal, t, chi-square, F, binomial and Poisson distributions and find confidence intervals. Count combinations, permutations and factorials. Many results have no exact form, including all the intervals: for those, set "Exact or approximate" to approx.',
+      'Summarise a list of numbers with its mean, median, quartiles and variance, count them in ranges, or fit a line or curve to data points and predict from it. Work with the normal, t, chi-square, F, binomial and Poisson distributions and find confidence intervals. Count combinations, permutations and factorials. Many results have no exact form, including all the intervals: for those, set "Exact or approximate" to approx.',
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",

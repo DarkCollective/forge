@@ -88,6 +88,7 @@ describe("real pages", () => {
       "/",
       "/about/",
       "/support/",
+      "/calculator/",
       "/examples/",
       "/packs/",
       "/privacy/",

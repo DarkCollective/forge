@@ -202,6 +202,21 @@ main {
   padding-bottom: var(--space-2);
 }
 
+/* Lines to type, and what each gives */
+.page .lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-1) var(--space-4);
+}
+
+.page .lines dd {
+  margin: 0 0 var(--space-2);
+}
+
+.page .lines code {
+  overflow-wrap: anywhere;
+}
+
 /* A long word, such as a hash, does not make a narrow page scroll sideways. */
 .page p,
 .page li {
