@@ -222,16 +222,24 @@ describe("the pack through the real loader and baker core, in node", () => {
     }
   });
 
-  test("quantity, the one public vocabulary, holds the seven ops of M3.3", async () => {
+  test("quantity, the one public vocabulary, holds the seven ops of M3.3 and the two of temperatures", async () => {
     const bundle = await loaderOver(entry()).loadBundle("all", ["math", "qty"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["quantity"],
       warn: () => undefined,
     });
     expect(catalogue.ops.map((o) => o.qname).sort()).toEqual(
-      ["arith", "base", "constant", "convert", "dimension", "unit", "value"].map(
-        (n) => `quantity:${n}`,
-      ),
+      [
+        "arith",
+        "base",
+        "constant",
+        "convert",
+        "dimension",
+        "temperature-change",
+        "temperature-difference",
+        "unit",
+        "value",
+      ].map((n) => `quantity:${n}`),
     );
   });
 

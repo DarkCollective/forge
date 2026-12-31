@@ -1244,5 +1244,130 @@
     "expect": {
       "error": "E_RANGE"
     }
+  },
+  {
+    "name": "water from room temperature to boiling",
+    "ref": "373.15 K - 293.15 K = 80 K",
+    "op": "quantity:temperature-difference",
+    "params": {
+      "from": "20[degC]",
+      "as": "exact"
+    },
+    "input": {
+      "value": "100[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "80[K]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "How much warmer",
+      "note": "A difference of two temperatures in degC is a number of kelvins."
+    }
+  },
+  {
+    "name": "freezing to boiling in Fahrenheit",
+    "ref": "212 - 32 = 180",
+    "op": "quantity:temperature-difference",
+    "params": {
+      "from": "32[degF]",
+      "as": "exact"
+    },
+    "input": {
+      "value": "212[degF]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "180[degR]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "across two scales",
+    "ref": "20 degC = 68 degF, and 70 - 68 = 2",
+    "op": "quantity:temperature-difference",
+    "params": {
+      "from": "20[degC]",
+      "as": "decimal"
+    },
+    "input": {
+      "value": "70[degF]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2.0[degR]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a length has no temperature difference",
+    "ref": "the dimensions differ",
+    "op": "quantity:temperature-difference",
+    "params": {
+      "from": "20[degC]",
+      "as": "exact"
+    },
+    "input": {
+      "value": "100[m]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_UNITS"
+    }
+  },
+  {
+    "name": "18 steps of Fahrenheit are 10 of Celsius",
+    "ref": "18 * 5/9 = 10",
+    "op": "quantity:temperature-change",
+    "params": {
+      "by": "18[degF]",
+      "as": "exact"
+    },
+    "input": {
+      "value": "20[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "30[degC]",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Warm by 18 degrees Fahrenheit",
+      "note": "The change counts steps of its scale: 18 of Fahrenheit are 10 of Celsius."
+    }
+  },
+  {
+    "name": "cooling",
+    "ref": "68 - 10 * 9/5 = 50",
+    "op": "quantity:temperature-change",
+    "params": {
+      "by": "-10[degC]",
+      "as": "exact"
+    },
+    "input": {
+      "value": "68[degF]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "50[degF]",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "below absolute zero",
+    "ref": "293.15 K - 300 K < 0",
+    "op": "quantity:temperature-change",
+    "params": {
+      "by": "-300[K]",
+      "as": "exact"
+    },
+    "input": {
+      "value": "20[degC]",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
   }
 ]

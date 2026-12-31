@@ -114,7 +114,17 @@ type Vector = OpTestVector & {
   params: Record<string, string>;
 };
 const vectors = JSON.parse(readFileSync(`${root}/vocab/quantity.test.json`, "utf8")) as Vector[];
-const OPS = ["arith", "base", "constant", "convert", "dimension", "unit", "value"];
+const OPS = [
+  "arith",
+  "base",
+  "constant",
+  "convert",
+  "dimension",
+  "temperature-change",
+  "temperature-difference",
+  "unit",
+  "value",
+];
 
 describe("the vectors of the pack and the catalogue", () => {
   const vectorFiles = (): Record<string, OpTestVector[]> => {
@@ -125,7 +135,7 @@ describe("the vectors of the pack and the catalogue", () => {
     return files;
   };
 
-  test("quantity is the one public vocabulary and holds the seven ops, each with a category and a use-when", async () => {
+  test("quantity is the one public vocabulary and holds the nine ops, each with a category and a use-when", async () => {
     const bundle = await loader.loadBundle("all", ["math", "qty"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["quantity"],
@@ -622,5 +632,28 @@ describe("errors keep the kind's codes and offsets", () => {
     expect(r.ok).toBe(false);
     const s = await bake("convert", "1[m]", { to: "m", as: "binary" });
     expect(s.ok).toBe(false);
+  });
+});
+
+describe("temperatures and their differences", () => {
+  test("a change by the difference gives the temperature back, on any two scales", async () => {
+    const temperatures = ["-40[degC]", "71/3[degC]", "451[degF]", "0[K]", "300[K]", "500[degR]"];
+    for (const t of temperatures) {
+      for (const from of temperatures) {
+        const by = await out("temperature-difference", t, { from });
+        const back = await out("temperature-change", from, { by });
+        const unit = /\[(.*)\]/.exec(from)?.[1] ?? "";
+        expect(back, `${from} to ${t}`).toBe(await out("convert", t, { to: unit }));
+      }
+    }
+  });
+
+  test("only a temperature, and a result of absolute zero or more", async () => {
+    expect((await failure("temperature-difference", "1[K]", { from: "1[m]" })).code).toBe(
+      "E_UNITS",
+    );
+    expect((await failure("temperature-change", "20[degC]", { by: "5[m]" })).code).toBe("E_UNITS");
+    expect(await out("temperature-change", "5[K]", { by: "-5[degC]" })).toBe("0[K]");
+    expect((await failure("temperature-change", "5[K]", { by: "-6[K]" })).code).toBe("E_RANGE");
   });
 });
