@@ -182,14 +182,14 @@ describe("the pack through the real loader and baker core, in node", () => {
     }
   });
 
-  test("calc, the one public vocabulary, holds the eleven ops of M2.6, the two of M6.2, the six of everyday numbers and nothing else is in the catalogue", async () => {
+  test("calc, the one public vocabulary, holds the eleven ops of M2.6, the two of M6.2, the eight of everyday numbers and nothing else is in the catalogue", async () => {
     const loader = loaderOver(entry());
     const bundle = await loader.loadBundle("all", ["math"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["calc"],
       warn: () => undefined,
     });
-    expect(catalogue.ops.length).toBe(20);
+    expect(catalogue.ops.length).toBe(22);
     expect(catalogue.ops.every((o) => o.qname.startsWith("calc:"))).toBe(true);
   });
 

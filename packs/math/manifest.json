@@ -4,7 +4,7 @@
   "id": "math",
   "name": "Math",
   "summary": "Exact fractions, complex numbers and matrices.",
-  "description": "Reduce 6/4 to 3/2, or turn a fraction into a decimal. Add, subtract, multiply and divide complex numbers such as 3+4i. Find the determinant or inverse of a matrix, multiply matrices and solve a x = b. Whole numbers and fractions give exact answers, with no rounding.",
+  "description": "Reduce 6/4 to 3/2, turn a fraction into a decimal, or recognise 0.785398 as pi/4. Make random numbers that can be repeated. Add, subtract, multiply and divide complex numbers such as 3+4i. Find the determinant or inverse of a matrix, multiply matrices and solve a x = b. Whole numbers and fractions give exact answers, with no rounding.",
   "version": "0.1.0",
   "channel": "stable",
   "licence": "Apache-2.0",

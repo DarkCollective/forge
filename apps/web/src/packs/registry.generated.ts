@@ -403,7 +403,7 @@ export const PACKS: readonly PackInfo[] = [
     summary:
       "Rank, row reduction, eigenvalues, LU, QR and singular values, least squares and the Fourier transform.",
     description:
-      'Reduce a matrix to its echelon form, count its independent rows, and find every solution of a x = 0. Find eigenvalues with how often each repeats, and the eigenvectors that go with them. Factor a matrix as LU, QR, LQ or Schur, or by its singular values, measure its norm and condition number, solve a system in the least-squares sense, and take the discrete Fourier transform. Whole numbers, fractions and complex numbers give exact answers where there is one; otherwise set "Exact or approximate" to approx for decimals. Write a matrix as [[1, 2], [3, 4]].',
+      'Reduce a matrix to its echelon form, count its independent rows, and find every solution of a x = 0. Find eigenvalues and eigenvectors. Factor a matrix as LU, QR, LQ or Schur, or by its singular values, find its norm and condition number, solve by least squares, and take the Fourier transform. Turn a point into cylindrical or spherical coordinates, or make a random matrix. Answers are exact where there is one; otherwise set "Exact or approximate" to approx for decimals. Write a matrix as [[1, 2], [3, 4]].',
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -488,7 +488,7 @@ export const PACKS: readonly PackInfo[] = [
     name: "Math",
     summary: "Exact fractions, complex numbers and matrices.",
     description:
-      "Reduce 6/4 to 3/2, or turn a fraction into a decimal. Add, subtract, multiply and divide complex numbers such as 3+4i. Find the determinant or inverse of a matrix, multiply matrices and solve a x = b. Whole numbers and fractions give exact answers, with no rounding.",
+      "Reduce 6/4 to 3/2, turn a fraction into a decimal, or recognise 0.785398 as pi/4. Make random numbers that can be repeated. Add, subtract, multiply and divide complex numbers such as 3+4i. Find the determinant or inverse of a matrix, multiply matrices and solve a x = b. Whole numbers and fractions give exact answers, with no rounding.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -685,7 +685,7 @@ export const PACKS: readonly PackInfo[] = [
     name: "Solving",
     summary: "Solve equations for a letter, find roots and solve systems of linear equations.",
     description:
-      "Rearrange an equation for one letter, such as r in A = pi*r^2, or x in x/(x-1)=2, where x is also below the line. Find the roots of quadratics and many other polynomials exactly, or as decimals, including complex roots. Solve linear equations together, such as x+y=5 and x-y=1. Write every multiplication with *, as in 2*x. Not every equation can be solved; you are told when one cannot.",
+      "Rearrange an equation for one letter, such as r in A = pi*r^2, or x in x/(x-1)=2, where x is also below the line. Find the roots of quadratics and many other polynomials exactly, or as decimals, including complex roots, or build a polynomial from its roots. Solve linear equations together, such as x+y=5 and x-y=1. Write every multiplication with *, as in 2*x. Not every equation can be solved; you are told when one cannot.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -718,7 +718,7 @@ export const PACKS: readonly PackInfo[] = [
     summary:
       "Averages and spread, best-fit lines, probability distributions, counting and confidence intervals.",
     description:
-      'Summarise a list of numbers with its mean, median, quartiles and variance, count them in ranges, or fit a line or curve to data points and predict from it. Work with the normal, t, chi-square, F, binomial and Poisson distributions and find confidence intervals. Count combinations, permutations and factorials. Many results have no exact form, including all the intervals: for those, set "Exact or approximate" to approx.',
+      'Summarise a list of numbers with its mean, median, quartiles and variance, count them in ranges, get their sums of squares, or fit a line or curve to data points and predict from it. Work with the normal, t, chi-square, F, binomial and Poisson distributions and find confidence intervals. Count combinations, permutations and factorials. Many results have no exact form, including all the intervals: for those, set "Exact or approximate" to approx.',
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",

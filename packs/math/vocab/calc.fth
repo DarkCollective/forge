@@ -21,6 +21,8 @@
 \   calc:percent     ( x:str percent:str what:choice -- str )     a percentage of a number, added to it or taken off it
 \   calc:percent-share ( total:str part:str places:int -- str )   what percentage of the total a part is
 \   calc:format-numbers ( text:str style:choice digits:int which:choice -- str )  the numbers of a text in one style
+\   calc:pi-fraction ( x:str -- str )                  a decimal as a simple multiple of pi
+\   calc:random      ( seed:str count:int what:choice from:str to:str -- str )  repeatable random numbers
 \   calc:transpose   ( m:str -- str )                  the transpose
 \   calc:trace       ( m:str -- str )                  the sum of the diagonal
 \   calc:multiply    ( a:str b:ext{matrix} -- str )    the product of two matrices (or a vector and a matrix)
@@ -210,6 +212,85 @@ META: percent-share
   param places "The most digits after the point." ;
   expects "The total, such as 80 or 19.99" ;
   see-also percent ;
+;
+
+\ ---- multiples of pi ----
+
+\ pi to 35 digits, far more than the text of a number has to be held against.
+: _pi ( -- any ) 314159265358979323846264338327950288 10 35 pow rat:ratio ;
+
+\ The fraction with the smallest denominator from lo to hi, both above 0.
+: _simplest ( lo:any hi:any -- any )
+  lo ceil :> up
+  up hi <= [ up exit ] when
+  lo floor :> low
+  low 1 1 hi low - rat:ratio 1 lo low - rat:ratio recurse rat:ratio + ;
+
+\ How far a decimal can be from the number it stands for: half a unit of its last digit, and the rounding of a double.
+: _doubt ( t:str x:any -- any )
+  x abs 10 15 pow rat:ratio :> rounding
+  t lower "e" split :> parts
+  parts first "." split :> digits
+  digits len 2 < [ rounding exit ] when
+  parts len 2 = [ parts second str>int ] [ 0 ] if digits second len - :> last
+  last 0 < [ 1 10 last neg pow rat:ratio ] [ 10 last pow ] if 2 rat:ratio :> half
+  half rounding > [ half ] [ rounding ] if ;
+
+: _pi-text ( q:any -- str )
+  q rat:num :> n
+  n abs 1 = [ "pi" ] [ n abs int>str "*pi" cat ] if
+  q rat:den 1 > [ "/" cat q rat:den int>str cat ] when
+  n 0 < [ "-" swap cat ] when ;
+
+: pi-fraction ( x:str -- str )
+  "Write a decimal as a simple fraction of pi: 0.7853981633974483 gives pi/4, and -2.0943951 gives -2*pi/3. It takes the smallest denominator, up to 1000, that agrees with every digit written, so 3.14 gives pi and 3.15 does not. A number that is no such multiple, or that has too few digits to tell, is E_RANGE. 0 gives 0." doc
+  "Math" category
+  x util:trim-space :> t
+  t _real :> value
+  value 0 = [ "0" exit ] when
+  t value _doubt :> doubt
+  value abs doubt <= [ "too few digits to tell a multiple of pi" fail-range ] when
+  value abs doubt - _pi rat:ratio value abs doubt + _pi rat:ratio _simplest :> q
+  q rat:den :> d
+  \ a chance match is likely once the width of the interval nears 1/d^2
+  d 1000 > 20 doubt * d d * * _pi > or [
+    "this is not a simple multiple of pi, or it has too few digits to tell" fail-range
+  ] when
+  value 0 < [ q neg ] [ q ] if _pi-text ;
+
+META: pi-fraction
+  use-when "You have an angle or another result as a decimal, such as 1.0471975511965976, and want it as a fraction of pi." ;
+  expects "A decimal such as 0.7853981633974483" ;
+  see-also fraction ;
+;
+
+\ ---- repeatable random numbers ----
+
+: random ( seed:str count:int[1..1000]=1 what:choice{decimal|whole}=decimal from:str="0" to:str="1" -- str )
+  "Random numbers that can be repeated: the data input is the seed, any text, and the same seed always gives the same numbers, one to a line. A longer list starts with the shorter one. decimal gives numbers from the lower limit up to, but not including, the upper one; whole gives whole numbers from the lower limit to the upper one, both included, so 1 and 6 throw a die. Anyone who knows the seed can work them out: do not use them for keys or passwords. A lower limit that is not below the upper one, or a range of more than 10^9 whole numbers, is E_RANGE." doc
+  "Math" category
+  from _real :> lo
+  to _real :> hi
+  what "whole" = [
+    lo rat:den hi rat:den max 1 > [ "whole numbers need whole limits" fail-range ] when
+    hi lo < [ "the lower limit is above the upper one" fail-range ] when
+    hi lo - 1 + :> span
+    span 10 9 pow > [ "at most 10^9 different whole numbers" fail-range ] when
+    seed count math:seeded [ span * 2 53 pow div lo + int>str ] map "\n" join exit
+  ] when
+  hi lo <= [ "the lower limit must be below the upper one" fail-range ] when
+  lo math:>num :> low
+  hi lo - math:>num :> width
+  seed count math:seeded [ int>num 9007199254740992.0 / width * low + value:to-text ] map "\n" join ;
+
+META: random
+  use-when "You want made-up numbers for a test or a simulation that come out the same each time." ;
+  param count "How many numbers." ;
+  param what "decimal, or whole for whole numbers with both limits included." ;
+  param from "The lower limit." ;
+  param to "The upper limit: not reached by decimals, included for whole numbers." ;
+  expects "The seed: any text, such as 42" ;
+  alias rand ;
 ;
 
 : format-numbers ( text:str style:choice{significant|fixed|scientific|engineering}=significant digits:int[0..20]=6 which:choice{measured|all}=measured -- str )
