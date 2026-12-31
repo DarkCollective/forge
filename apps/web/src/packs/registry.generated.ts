@@ -229,7 +229,7 @@ export const PACKS: readonly PackInfo[] = [
     name: "Equation library",
     summary: "417 textbook equations, with units: find one, rearrange it or work out a value.",
     description:
-      "Find equations for motion, beams, stress, fluids, heat, gases, circuits, magnetism, semiconductors, optics, waves, modern physics, chemistry and geometry. Each one explains its letters, their units and when it applies. Rearrange it for another letter, or work out a value: with v0=3[m/s], a=2[m/s^2] and t=4[s], the final velocity is 11[m/s].",
+      "Find equations for motion, beams, stress, fluids, heat, gases, circuits, magnetism, semiconductors, optics, waves, modern physics, chemistry and geometry. Each one explains its letters, their units and when it applies. Rearrange it for another letter, or work out a value: with v0=3[m/s], a=2[m/s^2] and t=4[s], the final velocity is 11[m/s]. Also find the friction factor of a pipe, the compressibility of a gas, how much a hot body radiates in a band, and the carriers in silicon.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",
@@ -238,6 +238,7 @@ export const PACKS: readonly PackInfo[] = [
     requires: ["math", "qty", "symbolic", "solving", "constants"],
     vocabularies: [
       { name: "eqlib", internal: false },
+      { name: "engineering", internal: false },
       { name: "eqdata", internal: true },
       { name: "eqform", internal: true },
     ],
@@ -613,7 +614,7 @@ export const PACKS: readonly PackInfo[] = [
     name: "Quantities",
     summary: "Calculate with units: convert between them and check that they match.",
     description:
-      "Convert between units exactly, for example 100[degC] to 212[degF] or 5280[ft] to 1[mi]. Add, subtract, multiply and divide quantities: 6[m] divided by 2[s] gives 3[m/s]. Adding a length to a time is reported as an error. Read, write and add times such as 2:30:15 and angles such as 12° 30' 15\". You can also look up common physical constants, such as the speed of light.",
+      "Convert between units exactly, for example 100[degC] to 212[degF] or 5280[ft] to 1[mi]. Add, subtract, multiply and divide quantities: 6[m] divided by 2[s] gives 3[m/s]. Adding a length to a time is reported as an error. Work out the difference between two temperatures, or warm one by a number of degrees. Read, write and add times such as 2:30:15 and angles such as 12° 30' 15\". You can also look up common physical constants, such as the speed of light.",
     homepage: undefined,
     logo: undefined,
     version: "0.1.0",

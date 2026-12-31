@@ -12,6 +12,8 @@
 \   quantity:convert   ( q:str to:str as:choice -- str )     the quantity in the unit `to` (an offset unit allowed)
 \   quantity:base      ( q:str as:choice -- str )            the quantity in the coherent SI unit of its dimension
 \   quantity:arith     ( a:str b:ext{qty} op:choice as:choice -- str )  a op b for two quantities (add, sub, mul, div)
+\   quantity:temperature-difference ( t:str from:str as:choice -- str )  how much warmer t is, in K or degR
+\   quantity:temperature-change     ( t:str by:str as:choice -- str )    t made warmer by a difference
 \   quantity:dimension ( q:str -- str )                      its dimension, L M T^-2 for a force
 \   quantity:unit      ( q:str -- str )                      the canonical text of its unit
 \   quantity:value     ( q:str -- str )                      the number of the quantity, in its own unit
@@ -90,6 +92,47 @@ META: arith
   param op "The operation: add, sub, mul or div (the data input is on the left)." ;
   param as "exact prints fractions as n/d; decimal prints the value as a decimal number." ;
   expects "A quantity in brackets, such as 5[m]" ;
+  see-also convert ;
+;
+
+\ ---- temperatures and their differences ----
+
+\ A temperature on a scale; a quantity of another kind is E_UNITS, as qty:convert says it.
+: _temperature ( t:str -- ext{qty} )
+  t _q :> q q "K" qty:convert drop q ;
+
+\ The unit of a difference: a step of degF is one of degR, and a step of degC is one of K.
+: _step ( unit:str -- str )
+  unit { "degC" [ "K" ] "degF" [ "degR" ] [ unit ] } case ;
+
+: temperature-difference ( t:str from:str as:choice{exact|decimal}=exact -- str )
+  "How much warmer one temperature is than another, exactly: 100[degC] from 20[degC] is 80[K], and 212[degF] from 32[degF] is 180[degR]. A difference is not a temperature, so it is written in kelvins, whose steps are those of degC, or in degrees Rankine, whose steps are those of degF, by the scale of the data input. The two may be on different scales. The result is negative where the data input is the colder one." doc
+  "Units" category
+  t _temperature :> warm
+  warm qty:base from _temperature qty:base - warm qty:unit _step qty:convert as _show ;
+
+META: temperature-difference
+  use-when "You have two temperatures in degC or degF and want the difference between them, for a heat or expansion formula." ;
+  param from "The temperature to measure from, such as 20[degC]." ;
+  param as "exact prints fractions as n/d; decimal prints the value as a decimal number." ;
+  expects "A temperature such as 100[degC]" ;
+  see-also temperature-change convert ;
+;
+
+: temperature-change ( t:str by:str as:choice{exact|decimal}=exact -- str )
+  "A temperature made warmer by a difference, on its own scale and exactly: 20[degC] by 15[K] is 35[degC], and 20[degC] by 18[degF] is 30[degC]. In by, degC and degF count steps of their scale, not a temperature: 5[degC] is a change of 5 kelvins. A negative one cools. A result below absolute zero is E_RANGE." doc
+  "Units" category
+  t _temperature :> start
+  by _temperature :> d
+  start qty:base d qty:value d qty:unit _step qty:make qty:base + :> sum
+  sum qty:value 0 < [ "the result is below absolute zero" fail-range ] when
+  sum start qty:unit qty:convert as _show ;
+
+META: temperature-change
+  use-when "You have a temperature in degC or degF and want it after warming or cooling by a number of degrees." ;
+  param by "The change, such as 15[K], 15[degC] or -10[degF]." ;
+  param as "exact prints fractions as n/d; decimal prints the value as a decimal number." ;
+  expects "A temperature such as 20[degC]" ;
   see-also convert ;
 ;
 
