@@ -1,0 +1,252 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Use Forge as a stack calculator: exact numbers, units, matrices, named variables, formulas and a solver form, all in your browser."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/calculator/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Calculator | Forge</title>
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page">
+      <h1>Calculator</h1>
+      <p class="lead">
+        The console of Forge is a stack calculator. It works exactly with fractions, units, matrices
+        and algebra, and it keeps values under names that your pipelines can use too.
+      </p>
+
+      <h2 id="open">Open it</h2>
+      <p>
+        <a href="/">Open Forge</a> and press <strong>Open the calculator</strong>, which is there
+        while the pipeline and the input are empty. It turns on the maths packs and opens the
+        console. You can also open the console at any time and turn packs on yourself under
+        <strong>Packs</strong>.
+      </p>
+      <p>
+        Type a line and press Enter. Values come first and the operation after them, as on an RPN
+        calculator. The lines on this page run in the order they stand here.
+      </p>
+
+      <h2 id="stack">The stack</h2>
+      <dl class="lines">
+        <dt><code>3 4 + 5 *</code></dt>
+        <dd>gives <code>35</code></dd>
+      </dl>
+      <p>
+        Results stay on the stack, with level 1 the newest. Choose a level to copy it to the top
+        (<strong>Pick</strong>), move it there (<strong>Roll</strong>), remove it
+        (<strong>Drop</strong>) or keep it under a name (<strong>Store</strong>).
+        <strong>Undo</strong> takes back a step, up to 50 of them, and
+        <strong>Last args</strong> brings back what the last line used up. The stack is gone when
+        you close the page, unless you turn on <strong>Keep stack</strong>.
+      </p>
+
+      <h2 id="numbers">Numbers, units and matrices</h2>
+      <p>
+        Whole numbers and fractions stay exact. A value of another kind is written with its kind in
+        front of the quotes.
+      </p>
+      <dl class="lines">
+        <dt><code>rat"1/3" rat"1/6" +</code></dt>
+        <dd>gives <code>1/2</code></dd>
+        <dt><code>qty"2[km]" qty"300[m]" +</code></dt>
+        <dd>gives <code>23/10[km]</code></dd>
+        <dt><code>matrix"[[2, 1], [1, 3]]" matrix:det</code></dt>
+        <dd>gives <code>5</code></dd>
+        <dt><code>2.675 2 math:round-to</code></dt>
+        <dd>gives <code>2.68</code></dd>
+        <dt><code>-8 3 math:root</code></dt>
+        <dd>gives <code>-2</code></dd>
+      </dl>
+      <p>
+        <strong>Numbers</strong> and <strong>Digits</strong> at the top of the console choose how
+        results are shown: all digits, or a number of significant, fixed, scientific or engineering
+        digits. At the prompt, <code>.std</code>, <code>.sig 12</code>, <code>.fix 2</code>,
+        <code>.sci 4</code> and <code>.eng 3</code> do the same. Only the display changes, never the
+        value.
+      </p>
+
+      <h2 id="variables">Variables</h2>
+      <dl class="lines">
+        <dt><code>5 "A" sto</code></dt>
+        <dd>stores 5 as <code>A</code></dd>
+        <dt><code>"A" rcl 2 *</code></dt>
+        <dd>gives <code>10</code></dd>
+      </dl>
+      <p>
+        A variable can hold a number, a matrix, a formula, text, a table or any other result. It
+        stays in this browser until you delete it. <strong>Variables</strong> at the top of the
+        console lists them all, to recall, edit, rename or delete, and has an undo of its own. At
+        the prompt, <code>vars</code> lists the names and <code>"A" purge</code> deletes one. Names
+        are letters, digits and <code>_</code>, starting with a letter, and capitals count.
+      </p>
+      <p>Pipelines share the same variables:</p>
+      <ul>
+        <li>
+          A <strong>Variable</strong> block stores a value, for the run only or in this browser.
+        </li>
+        <li>Any setting of an operation can take its value from a variable.</li>
+        <li>The operation <a href="/ops/var/recall/">recall</a> puts one into the pipeline.</li>
+      </ul>
+      <p>
+        A pipeline changes a variable in this browser only when you press <strong>Run</strong>. When
+        you share a pipeline, you choose which variables go with the link, and whoever opens it
+        chooses which to store.
+      </p>
+
+      <h2 id="formulas">Formulas</h2>
+      <p>A formula keeps its letters until you ask. With 5 stored as <code>A</code>, as above:</p>
+      <dl class="lines">
+        <dt><code>sym"A*x^2" algebra:fill-in</code></dt>
+        <dd>gives <code>"5*x^2"</code></dd>
+        <dt><code>sym"x^3" "x" 1 calculus:deriv</code></dt>
+        <dd>gives <code>3*x^2</code></dd>
+      </dl>
+      <p>
+        <a href="/ops/algebra/fill-in/">Fill in</a> replaces the letters that name a variable and
+        leaves the others. It is an operation for pipelines too. The guides show how to
+        <a href="/packs/solving/guides/solve-an-equation/">solve an equation</a> and
+        <a href="/packs/calculus/guides/integrate-a-function/">integrate a function</a>.
+      </p>
+
+      <h2 id="solver">The solver form</h2>
+      <p>
+        <strong>Solver</strong> at the top of the console turns an equation into a form. Pick one of
+        417 equations in 21 topics, one of 30 ready sets of linked equations, or write your own.
+        Fill in what you know and press <strong>Solve</strong> beside the letter you want.
+      </p>
+      <ul>
+        <li>
+          <strong>Take</strong> copies a value from the stack, and <strong>Variable</strong> copies
+          one of your variables.
+        </li>
+        <li>
+          <strong>To stack</strong> puts an answer on the stack, and <strong>Store</strong> keeps it
+          as a variable.
+        </li>
+        <li>Where there is no formula, Forge searches from your guess and says so.</li>
+      </ul>
+      <p>
+        In a pipeline, the operations of the
+        <a href="/packs/eqlib/">equation library</a> do the same.
+      </p>
+
+      <h2 id="hp48">If you know the HP 48</h2>
+      <table>
+        <caption>
+          HP 48 commands and what does the same in Forge
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">HP 48</th>
+            <th scope="col">Forge</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>STO, RCL, PURGE, VARS</td>
+            <td>
+              <code>sto</code>, <code>rcl</code>, <code>purge</code>, <code>vars</code>, or the
+              Variables list
+            </td>
+          </tr>
+          <tr>
+            <td>PICK, ROLL, UNDO, LASTARG</td>
+            <td>the buttons of the stack</td>
+          </tr>
+          <tr>
+            <td>STD, FIX, SCI, ENG</td>
+            <td>
+              <code>.std</code>, <code>.fix</code>, <code>.sci</code>, <code>.eng</code>, or Numbers
+            </td>
+          </tr>
+          <tr>
+            <td>EVAL of a formula</td>
+            <td><code>algebra:fill-in</code>, then <code>algebra:eval</code></td>
+          </tr>
+          <tr>
+            <td>SOLVR, EQNLIB, MSOLVR</td>
+            <td>the solver form</td>
+          </tr>
+          <tr>
+            <td>CONVERT</td>
+            <td>
+              <code>qty:convert</code>, or <a href="/ops/quantity/convert/">convert</a> in a
+              pipeline
+            </td>
+          </tr>
+          <tr>
+            <td>Programs</td>
+            <td>words you define with <code>:</code> and keep under My words</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Forge does not plot graphs, a word cannot stop to ask for a value, and variables have no
+        folders.
+      </p>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

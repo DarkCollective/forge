@@ -60,6 +60,7 @@ export const WELCOME_TOPICS: readonly WelcomeTopic[] = [
     title: "Maths and units",
     text: "Exact fractions, algebra, calculus, matrices, statistics and units, on a stack with undo. If you miss your RPN calculator, start here.",
     links: [
+      { label: "How do I use the calculator?", href: "/calculator/" },
       { label: "How do I solve an equation?", href: guide("solving", "solve-an-equation") },
       { label: "How do I integrate a function?", href: guide("calculus", "integrate-a-function") },
       { label: "How do I calculate with units?", href: guide("qty", "convert-units") },

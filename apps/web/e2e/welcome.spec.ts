@@ -52,3 +52,30 @@ test("the calculator button turns the packs on, and its lines give what they say
   await levels.first().getByRole("button").click();
   await audit(page, "the calculator with a chosen level");
 });
+
+test("the lines of the calculator page give what the page says", async ({ page }) => {
+  await page.goto("/calculator/");
+  const lines = await page.locator(".lines dt").evaluateAll((all) =>
+    all.map((dt) => ({
+      line: dt.textContent.trim(),
+      gives: dt.nextElementSibling?.querySelector("code")?.textContent ?? "",
+      stores: dt.nextElementSibling?.textContent.startsWith("stores") ?? false,
+    })),
+  );
+  expect(lines.length).toBeGreaterThan(8);
+  await openApp(page);
+  await page.getByRole("button", { name: "Open the calculator" }).click();
+  const field = page.locator("forge-console input#cmd");
+  await expect(page.locator("forge-console [role=log]")).toContainText("Console ready");
+  const levels = page.locator("forge-console .levels li");
+  let depth = 0;
+  for (const { line, gives, stores } of lines) {
+    await field.fill(line);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("forge-console [role=log]")).toContainText(line);
+    if (stores) continue;
+    depth += 1;
+    await expect(levels).toHaveCount(depth);
+    await expect(levels.last().getByRole("button")).toHaveAccessibleName(`Level 1: ${gives}`);
+  }
+});

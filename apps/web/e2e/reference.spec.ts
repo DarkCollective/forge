@@ -269,9 +269,16 @@ test("the generated tree has no broken internal link", () => {
   const broken: string[] = [];
   for (const file of [
     ...files,
-    ...["about", "support", "privacy", "terms", "security", "accessibility", "packs"].map((n) =>
-      join(dist, n, "index.html"),
-    ),
+    ...[
+      "about",
+      "support",
+      "calculator",
+      "privacy",
+      "terms",
+      "security",
+      "accessibility",
+      "packs",
+    ].map((n) => join(dist, n, "index.html")),
     ...stablePackIds().map((id) => join(dist, "packs", id, "index.html")),
   ]) {
     const html = readFileSync(file, "utf8");
@@ -357,6 +364,7 @@ test("the sitemap lists every page of the build", async ({ request }) => {
     "/",
     "/about/",
     "/support/",
+    "/calculator/",
     "/examples/",
     ...exampleSummaries().map((e) => e.path),
     "/privacy/",
@@ -379,7 +387,7 @@ test("the sitemap lists every page of the build", async ({ request }) => {
   // The index of the examples is one of the pages above; each example directory adds one page of its own. The packs add the index,
   // a page for each stable pack, and each guide and pack example (UI.md section 8.4);
   const packPages = 1 + stablePackIds().length + packGuides().length + packExamples().length;
-  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 9 + exampleSummaries().length + packPages);
+  expect((xml.match(/<loc>/g) ?? []).length).toBe(OPS + 10 + exampleSummaries().length + packPages);
 });
 
 test("the site navigation and the More menu reach the index", async ({ page }) => {

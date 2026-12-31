@@ -239,6 +239,7 @@ test.describe("compact layout", () => {
 
 test.describe("site pages", () => {
   for (const path of [
+    "/calculator/",
     "/about/",
     "/examples/",
     ...exampleSummaries().map((e) => e.path),

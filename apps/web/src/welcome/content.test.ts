@@ -24,7 +24,7 @@ const links = WELCOME_TOPICS.flatMap((t) => t.links);
 
 describe("the welcome", () => {
   it.each(links)("links to a committed page: $href", ({ href }) => {
-    expect(href).toMatch(/^\/(examples|packs)\/.+\/$/);
+    expect(href).toMatch(/^\/((examples|packs)\/.+|calculator)\/$/);
     expect(existsSync(`${web}pages${href}index.html`)).toBe(true);
   });
 

@@ -55,7 +55,7 @@
 
     <main id="main" class="page">
       <h1>Privacy</h1>
-      <p class="meta">Last updated: 10 November 2026</p>
+      <p class="meta">Last updated: 30 December 2026</p>
       <p class="lead">
         This page is an inventory rather than a policy. It says what Forge does with what you enter,
         what is stored in your browser, and what the server records, and what each of those can
@@ -78,14 +78,19 @@
 
       <h2>Share links</h2>
       <p>
-        A share link holds the pipeline and, if you choose to include it, the input. Both are
-        encoded in the part of the address after <code>#</code>. Browsers never send that part to a
-        server, so it does not appear in the server logs.
+        A share link holds the pipeline and, if you choose to include them, the input and the values
+        of variables that the pipeline reads. All of it is encoded in the part of the address after
+        <code>#</code>. Browsers never send that part to a server, so it does not appear in the
+        server logs.
       </p>
       <p class="notice">
-        That part is not secret. Anyone you give the link to can read the pipeline and the input,
-        including any key or password parameters, which travel in the link in clear. Only share
-        links with people you are content to show them to.
+        That part is not secret. Anyone you give the link to can read all that it holds, including
+        any key or password parameters, which travel in the link in clear. Only share links with
+        people you are content to show them to.
+      </p>
+      <p>
+        When you open a link that brings variables, Forge shows you their values and stores only the
+        ones you tick.
       </p>
 
       <h2>Server logs</h2>
@@ -145,8 +150,17 @@
             <td><code>kv</code></td>
             <td>
               Your favourite operations, your options (such as auto-run), and the words you define
-              yourself. If you turn on Keep stack in the console, also the values on its stack, but
-              never keys; turning it off deletes them.
+              yourself, the packs you turned on, and how the console shows numbers. If you turn on
+              Keep stack in the console, also the values on its stack, but never keys; turning it
+              off deletes them.
+            </td>
+          </tr>
+          <tr>
+            <td><code>kv</code>, one entry for each variable</td>
+            <td>
+              Variables you store, with their names and values: numbers, text, bytes, tables and
+              results. They are not encrypted, and they stay until you delete them. Forge refuses to
+              store a value that it has marked as a key.
             </td>
           </tr>
         </tbody>
@@ -156,9 +170,13 @@
       <ul>
         <li>To remove one saved pipeline or one of your own words, delete it inside Forge.</li>
         <li>
+          To remove a variable, delete it in the Variables list of the console, or type
+          <code>"A" purge</code> there.
+        </li>
+        <li>
           To remove everything, clear the site data for <code>forge.darkcollective.com</code> in
-          your browser's settings. That deletes all of the above. Saved pipelines, favourites and
-          your words are lost, and the layout and theme return to their defaults.
+          your browser's settings. That deletes all of the above. Saved pipelines, favourites,
+          variables and your words are lost, and the layout and theme return to their defaults.
         </li>
       </ul>
 
