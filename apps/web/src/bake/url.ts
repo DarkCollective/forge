@@ -85,11 +85,24 @@ function cap(lines: string[]): string[] {
 }
 
 export function describeShareError(error: ShareError): LinkNotice {
+  const word = ownWordOf(error);
   return {
     severity: "error",
-    summary: `This link could not be opened (${error.code}): ${error.message}`,
+    summary:
+      word !== undefined
+        ? `This link uses ${word}, a word that its author wrote and that is not among yours (My words, under Open).`
+        : `This link could not be opened (${error.code}): ${error.message}`,
     details: cap((error.issues ?? []).map(issueLine)),
   };
+}
+
+/** The first of the person's own words (`user:tip`) that the link uses and the page does not know. */
+export function ownWordOf(error: ShareError): string | undefined {
+  for (const { code, detail } of error.issues ?? []) {
+    const op = detail?.["op"];
+    if (code === "unknown-op" && typeof op === "string" && op.startsWith("user:")) return op;
+  }
+  return undefined;
 }
 
 /** A notice for a link that loaded but came with warnings (pin mismatch, alias, catalogue mismatch), or null. */

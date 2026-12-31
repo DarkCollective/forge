@@ -20,6 +20,7 @@
 import type { Catalogue } from "@forge/ops";
 import {
   parseWorkerMessage,
+  type AskAnswers,
   type ClientMessage,
   type RunError,
   type RunOptionValues,
@@ -30,6 +31,9 @@ import {
 } from "./protocol.js";
 import type { Variable, VariableChanges, VariableData } from "../variables/variable.js";
 import type { SolverQuery, SolverReply } from "./solver-protocol.js";
+
+/** A form that the running line waits for. */
+export type AskRequest = Extract<WorkerMessage, { type: "ask" }>;
 
 /** What the client needs from a worker; the browser one is in web-worker.ts, tests use a fake. */
 export interface ConsoleTransport {
@@ -94,6 +98,8 @@ export interface ConsoleClientOptions {
   readonly runTimeoutMs?: number;
   /** The variables of the page, which every new worker and every `init` gets. */
   readonly variables?: () => readonly Variable[];
+  /** Called when the running line waits for a person (`answer`), and again when some answers were refused. */
+  readonly onAsk?: (request: AskRequest) => void;
   /** Called after a killed worker has been replaced and is ready again (session is fresh). */
   readonly onRestart?: (result: InitResult) => void;
 }
@@ -106,6 +112,8 @@ export interface ConsoleClient {
   init(units: readonly UserUnit[], packs?: readonly string[]): Promise<InitResult>;
   /** Run a line, with the pipeline options of this run if there are any. */
   run(source: string, options?: RunOptionValues): Promise<RunOutcome>;
+  /** Answer the form that a line waits for; null cancels the line. */
+  answer(id: number, answers: AskAnswers | null): void;
   /** Do something with the stack from its panel (pick, undo, ...); answers like a line that ran. */
   stack(action: StackAction): Promise<RunOutcome>;
   /** The stack as one text that `stack({ op: "restore" })` reads back, and how many values it leaves out. */
@@ -208,6 +216,10 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
     const p = pending.get(message.id);
     if (p === undefined) return;
     switch (message.type) {
+      case "ask":
+        if (watchedId === message.id) clearWatchdog(); // a person takes as long as they take
+        options.onAsk?.(message);
+        return;
       case "init-error":
         p.userError = message.message; // `ready` follows, from the fallback runtime
         return;
@@ -348,6 +360,12 @@ export function createConsoleClient(options: ConsoleClientOptions): ConsoleClien
         t,
       );
       return outcome;
+    },
+
+    answer(id, answers) {
+      if (transport === undefined || !pending.has(id)) return;
+      watch(id, "the line");
+      transport.post({ type: "answer", id, answers });
     },
 
     async stack(action) {

@@ -22,7 +22,7 @@ import {
   type SolverQuery,
   type SolverReply,
 } from "./solver-protocol.js";
-import type { Catalogue } from "@forge/ops";
+import type { AskedParam, Catalogue } from "@forge/ops";
 import { OPTION_KEY_RE } from "@forge/recipe";
 import { MAX_PACKS, MAX_PACK_ID_CHARS } from "@forge/worker";
 import {
@@ -67,6 +67,8 @@ export type ClientMessage =
       /** Set by the worker's own check instead of `options` when they are badly shaped: the line is not run. */
       readonly optionsError?: string;
     }
+  /** What was typed into the form of an `ask` of the run `id`, or null for Cancel (UI.md section 5.7). */
+  | { readonly type: "answer"; readonly id: number; readonly answers: AskAnswers | null }
   | { readonly type: "stack"; readonly id: number; readonly action: StackAction }
   | { readonly type: "save"; readonly id: number }
   /** A question of the solver form, with the pipeline options of the run if there are any. */
@@ -79,6 +81,15 @@ export type ClientMessage =
   | { readonly type: "reset"; readonly id: number }
   | { readonly type: "inspect"; readonly id: number; readonly qname: string }
   | { readonly type: "dispose" };
+
+/** The text of each field by its name; `enc` is the encoding that was chosen for bytes. */
+export type AskAnswers = Readonly<Record<string, { readonly text: string; readonly enc?: string }>>;
+
+/** One field of the form of an `ask`: what the header syntax declared. */
+export type AskField = Pick<
+  AskedParam,
+  "name" | "type" | "kind" | "options" | "constraint" | "default"
+>;
 
 /** What the stack panel asks of the worker, without running FL; `level` counts from 1, the top. */
 export type StackAction =
@@ -144,6 +155,16 @@ export type WorkerMessage =
       readonly packs: readonly string[];
       /** The variables whose value cannot be read, because a pack is off. */
       readonly unreadable: readonly string[];
+    }
+  /** The run `id` waits for a person. The same `seq` again means that some answers were refused (`problems`, by field). */
+  | {
+      readonly type: "ask";
+      readonly id: number;
+      readonly seq: number;
+      readonly heading: string;
+      /** None for a message, which only has to be read. */
+      readonly fields: readonly AskField[];
+      readonly problems: Readonly<Record<string, string>>;
     }
   | { readonly type: "variables-done"; readonly id: number; readonly unreadable: readonly string[] }
   | { readonly type: "init-error"; readonly id: number; readonly message: string }
@@ -282,6 +303,27 @@ export function runOptionsProblem(v: unknown): string | null {
   return null;
 }
 
+/** The answers of a form; null is Cancel, undefined is badly shaped. */
+function parseAnswers(v: unknown): AskAnswers | null | undefined {
+  if (v === null) return null;
+  if (!isRecord(v)) return undefined;
+  const out: [string, { text: string; enc?: string }][] = [];
+  for (const [name, a] of Object.entries(v)) {
+    if (!isRecord(a) || typeof a["text"] !== "string") return undefined;
+    const enc = a["enc"];
+    if (enc !== undefined && typeof enc !== "string") return undefined;
+    out.push([name, { text: a["text"], ...(enc === undefined ? {} : { enc }) }]);
+  }
+  return Object.fromEntries(out);
+}
+
+const isAskField = (v: unknown): v is AskField =>
+  isRecord(v) &&
+  typeof v["name"] === "string" &&
+  typeof v["type"] === "string" &&
+  (v["options"] === undefined || isStringArray(v["options"])) &&
+  (v["constraint"] === undefined || isRecord(v["constraint"]));
+
 function parseStackAction(v: unknown): StackAction | null {
   if (!isRecord(v)) return null;
   const op = v["op"];
@@ -332,6 +374,10 @@ export function parseClientMessage(data: unknown): ClientMessage | null {
       return problem === null
         ? { ...run, options: options as RunOptionValues }
         : { ...run, optionsError: problem };
+    }
+    case "answer": {
+      const answers = parseAnswers(data["answers"]);
+      return isId(id) && answers !== undefined ? { type: "answer", id, answers } : null;
     }
     case "stack": {
       const action = parseStackAction(data["action"]);
@@ -405,6 +451,25 @@ export function parseWorkerMessage(data: unknown): WorkerMessage | null {
             unreadable: data["unreadable"],
           }
         : null;
+    case "ask": {
+      const { seq, heading, fields, problems } = data;
+      return isId(id) &&
+        isId(seq) &&
+        typeof heading === "string" &&
+        Array.isArray(fields) &&
+        fields.every(isAskField) &&
+        isRecord(problems) &&
+        isStringArray(Object.values(problems))
+        ? {
+            type: "ask",
+            id,
+            seq,
+            heading,
+            fields,
+            problems: problems as Readonly<Record<string, string>>,
+          }
+        : null;
+    }
     case "variables-done":
       return isId(id) && isStringArray(data["unreadable"])
         ? { type: "variables-done", id, unreadable: data["unreadable"] }

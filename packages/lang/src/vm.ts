@@ -615,7 +615,7 @@ class Machine {
         const hit = this.bpSet !== null && this.bpSet.has(at);
         if (this.stepAll || hit) {
           let r = this.callHook(at, ins.op, hit);
-          if (isThenable(r)) r = await this.awaitHook(r);
+          if (isThenable(r)) r = await this.awaitUncharged(r);
           if (r === "stop") {
             throw new ForgeError({ code: "E_ABORTED", message: "stopped by hook" });
           }
@@ -646,7 +646,10 @@ class Machine {
           let r = this.primCall(entry);
           if (!Array.isArray(r)) {
             this.poll();
-            r = await this.interruptible(r, true);
+            r =
+              entry.def.waits === true
+                ? await this.awaitUncharged(r)
+                : await this.interruptible(r, true);
             this.poll();
           }
           this.primFinish(entry, r);
@@ -1116,8 +1119,8 @@ class Machine {
     (f.locals as Value[])[slot] = v;
   }
 
-  /** Awaits a hook's promise. Abort still wins; the time spent paused is not charged to the deadline. */
-  private async awaitHook(p: PromiseLike<void | "stop">): Promise<void | "stop"> {
+  /** Awaits a hook, or a primitive that waits for a person. Abort still wins; the time is not charged to the deadline. */
+  private async awaitUncharged<T>(p: PromiseLike<T>): Promise<T> {
     const t = performance.now();
     try {
       return await this.interruptible(p, false);

@@ -171,6 +171,9 @@ export const RECALL_PARAM = "name";
 export const STORE_WORD = "var:sto";
 export const READ_WORD = "var:rcl";
 
+/** The word that gives a value beforehand to a word that asks for it while it runs (UI.md section 5.7). */
+export const ANSWER_WORD = "ask:as";
+
 /** The vocabulary that holds the words compiled recipes call (FL: `recipe:section` and so on). */
 export const RECIPE_VOCAB = "recipe";
 

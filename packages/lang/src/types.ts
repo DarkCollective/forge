@@ -753,6 +753,11 @@ export interface PrimitiveDef {
    */
   readonly hardKill?: boolean;
   /**
+   * True for a primitive whose promise waits for a person (`ask:ask`): as for a hook that pauses a run, the time it takes
+   * is not charged to `limits.maxMillis`. Abort still ends the wait. Absent means false.
+   */
+  readonly waits?: boolean;
+  /**
    * Extra steps the VM charges before `fn` runs (LANGUAGE-0.3.md section 11.2). Receives the same arguments as
    * `fn`, without the context. Must be deterministic; its result follows the rules of `PrimitiveContext.charge`.
    */

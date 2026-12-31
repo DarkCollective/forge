@@ -194,7 +194,7 @@ they do not apply, so an op that has none of them serialises as it always did.
 Rules:
 
 - `ops` is sorted by `qname` in code-point order, `vocabs` likewise. Key order inside an op is exactly the order of
-  `CatalogueOp`. `params` is `WordMeta.params` unchanged. `input`/`output` are `inputs[0].type` / `outputs[0].type`.
+  `CatalogueOp`. `params` is `WordMeta.params`, then, for a user word, what it asks for while it runs, each marked `asked: true` (`AskedParam`, UI.md §5.7). `input`/`output` are `inputs[0].type` / `outputs[0].type`.
 - `vocabs` lists exactly the vocabularies that have at least one entry in `ops`.
 - `needsHardKill` (R11) is computed by `buildCatalogue`: it is true iff the op, or any word reachable from it through
   `CompiledWord.deps` (transitively, FL words only), is a regex-engine primitive (`isRegexPrimitive(qname)`, §4.1) **or a
@@ -1932,6 +1932,11 @@ name: `13 classical:rot`, `"standard" base64:decode`, `"" "x" "i" regex:replace`
 name. Every parameter is written, as `resolve` makes them explicit: `relix:input` is `"customers.csv" "csv" true relix:input`
 (`tab`, `format`, `header`), and `input:tab` has the one parameter, `"orders.b64" input:tab`. A slot op's literal group
 leaves out the slot parameter, which has no literal (§5.3).
+
+**What a word asks for** (UI.md §5.7). A parameter marked `asked` is not an input of the word. Its group is followed by
+its name and `ask:as`, which answers beforehand, so nothing of it is on the stack when the word is called:
+`2 60.0 "bill" ask:as 15.0 "rate" ask:as user:tip`. The text parser takes these groups in the same places, with the same
+names, and nowhere else.
 
 **References** (v1.1). The local `$name` is the register's name with a `$`, bound by the close line of its `register`
 step (§5.3). No word of `core` or of a bundle begins with `$` (LANGUAGE §2.11), so a register cannot shadow a word. A

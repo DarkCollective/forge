@@ -32,6 +32,7 @@ export function getConsoleController(): ConsoleController {
     const client = createConsoleClient({
       createTransport: createWebConsoleTransport,
       variables: () => getVariableStore().list(),
+      onAsk: (request) => holder.controller?.asked(request),
       onRestart: (result) => holder.controller?.restarted(result),
     });
     instance = holder.controller = createConsoleController({

@@ -19,6 +19,7 @@
  */
 import { CORE_VOCAB, cpCompare, getExtKind, listWords, sha256 } from "@forge/lang";
 import type { ForgeRuntime, WordEntry, WordMeta } from "@forge/lang";
+import { parseAsk, sameField } from "./ask-fields.js";
 import { isRegexPrimitive } from "./regex-engine.js";
 import {
   CATALOGUE_FORMAT,
@@ -28,6 +29,7 @@ import {
   UI_PARAM_TYPES,
 } from "./types.js";
 import type {
+  AskedParam,
   BuildCatalogueFn,
   Catalogue,
   CatalogueConversion,
@@ -84,6 +86,69 @@ function reachesHardKill(runtime: ForgeRuntime, qname: string): boolean {
     }
   }
   return false;
+}
+
+const ASK_WORD = "ask:ask";
+const ANSWER_WORD = "ask:as";
+
+/**
+ * What a user word asks for while it runs, itself or through other user words (UI.md section 5.7): the fields its step
+ * gets. Only a text written out before `ask:ask` is found, which is what a step can know; a value that the word already
+ * answers with `ask:as` (a promoted pipeline does) is not asked for. A string is why the word cannot be a step.
+ */
+function askedBy(
+  runtime: ForgeRuntime,
+  meta: WordMeta,
+  bundled: readonly string[],
+): readonly AskedParam[] | string {
+  const memo = new Map<string, Map<string, AskedParam>>();
+  const own = new Set(meta.params.map((p) => p.name));
+  let problem: string | undefined;
+  const scan = (entry: WordEntry): ReadonlyMap<string, AskedParam> => {
+    const seen = memo.get(entry.qname);
+    if (seen !== undefined) return seen;
+    const found = new Map<string, AskedParam>();
+    memo.set(entry.qname, found);
+    if (entry.kind !== "fl" || entry.code === null || bundled.includes(entry.vocab)) return found;
+    const add = (fields: Iterable<AskedParam>): void => {
+      for (const f of fields) {
+        const same = found.get(f.name);
+        if (same !== undefined && !sameField(same, f)) {
+          problem ??= `asks for '${f.name}' in two different ways`;
+        }
+        if (same === undefined) found.set(f.name, f);
+      }
+    };
+    const answered = new Set<string>();
+    const { code } = entry.code;
+    code.forEach((ins, i) => {
+      if (ins.op !== "call" && ins.op !== "prim") return;
+      const before = code[i - 1];
+      const text = before?.op === "lit" && before.value.tag === "str" ? before.value.v : undefined;
+      if (ins.entry.qname === ANSWER_WORD && text !== undefined) answered.add(text);
+      if (ins.entry.qname !== ASK_WORD || text === undefined) return;
+      try {
+        add(parseAsk(text).fields);
+      } catch (e) {
+        problem ??= e instanceof Error ? e.message : String(e);
+      }
+    });
+    for (const dep of entry.code.deps) add(scan(dep).values());
+    for (const name of answered) found.delete(name);
+    return found;
+  };
+  const fields = [...scan(runtime.lookup(meta.qname)).values()];
+  const taken = fields.find((f) => own.has(f.name));
+  if (taken !== undefined)
+    problem ??= `asks for '${taken.name}', which is also one of its settings`;
+  return (
+    problem ??
+    fields.map((f, i) => ({
+      ...f,
+      index: meta.effect.inputs.length + i,
+      doc: "The word asks for this.",
+    }))
+  );
 }
 
 /**
@@ -210,6 +275,14 @@ export const buildCatalogue: BuildCatalogueFn = (runtime, options = {}) => {
         options.warn?.(`${message}; it is not in the catalogue`);
         continue;
       }
+      const asked =
+        bundleVocabs === undefined || bundleVocabs.includes(vocab)
+          ? []
+          : askedBy(runtime, meta, bundleVocabs);
+      if (typeof asked === "string") {
+        options.warn?.(`${meta.qname} ${asked}; it is not in the catalogue`);
+        continue;
+      }
       const input = meta.effect.inputs[0] as { type: CatalogueOp["input"]; kind?: string };
       const output = meta.effect.outputs[0] as { type: CatalogueOp["output"]; kind?: string };
       const slot = slotOf(meta);
@@ -236,7 +309,7 @@ export const buildCatalogue: BuildCatalogueFn = (runtime, options = {}) => {
         output: output.type,
         ...(output.kind === undefined ? {} : { outputKind: output.kind }),
         effect: meta.effect.text,
-        params: meta.params,
+        params: asked.length === 0 ? meta.params : [...meta.params, ...asked],
         effects: meta.effects,
         version: meta.version,
         hash: meta.hash,

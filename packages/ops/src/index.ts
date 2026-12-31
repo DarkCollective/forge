@@ -76,6 +76,10 @@ export {
   variableHostFor,
 } from "./variable-host.js";
 export type { VariableHost } from "./variable-host.js";
+export { acceptAnswer, parseAsk } from "./ask-fields.js";
+export type { AskForm } from "./ask-fields.js";
+export { provideAskHost } from "./ask-host.js";
+export type { AskHost } from "./ask-host.js";
 export { createVariableSession } from "./variable-session.js";
 export type { VariableSession } from "./variable-session.js";
 export { asVariable, nameProblem } from "./variables.js";

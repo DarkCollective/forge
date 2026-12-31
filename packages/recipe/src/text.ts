@@ -31,7 +31,7 @@ import type { OpIndex } from "./opindex.js";
 import { REGISTER_NAME_RE } from "./registers.js";
 import { checkValuePath } from "./valuepath.js";
 import { validateRecipe } from "./validate.js";
-import { READ_WORD, RECIPE_LIMITS, STORE_WORD } from "./types.js";
+import { ANSWER_WORD, READ_WORD, RECIPE_LIMITS, STORE_WORD } from "./types.js";
 import type {
   CatalogueView,
   Encoded,
@@ -164,6 +164,8 @@ interface Group {
   readonly path?: string;
   /** The word that ends the group of a reference (`refSuffix`), or "" for none. */
   readonly suffix?: "value:to-text" | "recipe:as-param" | "";
+  /** `"name" ask:as` follows: the value answers what the word asks for under this name. */
+  readonly answers?: string;
 }
 
 const EMPTY_PATH = { pos: 0, why: "an empty path is not written: leave the path out" };
@@ -198,10 +200,18 @@ function refTail(
 }
 
 /** Literal groups, or null if a token is not one (or a helper word follows something but a string). */
-function groupsOf(tokens: readonly Token[]): Group[] | null {
+function groupsOf(tokens: readonly Token[], ofOp = false): Group[] | null {
   const groups: Group[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i] as Token;
+    const word = tokens[i + 1];
+    if (ofOp && t.kind === "str" && word?.kind === "qword" && word.text === ANSWER_WORD) {
+      const value = groups.pop();
+      if (value === undefined || value.answers !== undefined) return null;
+      groups.push({ ...value, answers: t.value });
+      i++;
+      continue;
+    }
     switch (t.kind) {
       case "int":
         groups.push({ kind: "int", value: t.value });
@@ -350,7 +360,7 @@ function opFromTokens(
       },
     );
   }
-  const groups = groupsOf(toks.slice(0, -1));
+  const groups = groupsOf(toks.slice(0, -1), true);
   if (groups === null) {
     return stop(
       "bad-value",
@@ -376,7 +386,10 @@ function opFromTokens(
     step.params = Object.fromEntries(
       specs.map((spec, i) => {
         const group = groups[i] as Group;
-        const value = paramFromGroup(spec.type, group);
+        const value =
+          group.answers === ("asked" in spec ? spec.name : undefined)
+            ? paramFromGroup(spec.type, group)
+            : null;
         if (
           (group.kind === "ref" || group.kind === "var") &&
           group.path !== undefined &&

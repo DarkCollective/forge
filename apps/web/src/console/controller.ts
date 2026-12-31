@@ -18,9 +18,22 @@
 // (UI.md section 5): starting the worker, publishing the catalogue with user ops, reloading on user
 // word changes. It lives outside the element so the scrollback survives the pane being closed.
 import type { Actions, AppStore } from "../state/actions.js";
-import type { ConsoleClient, InitResult, ReplyTo, RunOutcome } from "../fl/console-client.js";
-import { EMPTY_PANEL, type StackAction, type StackPanel, type UserUnit } from "../fl/protocol.js";
+import type {
+  AskRequest,
+  ConsoleClient,
+  InitResult,
+  ReplyTo,
+  RunOutcome,
+} from "../fl/console-client.js";
+import {
+  EMPTY_PANEL,
+  type AskAnswers,
+  type StackAction,
+  type StackPanel,
+  type UserUnit,
+} from "../fl/protocol.js";
 import type { SolverQuery } from "../fl/solver-protocol.js";
+import { CANCELLED } from "../fl/cancelled.js";
 import { classifyLine } from "./definition.js";
 import { CommandHistory } from "./history.js";
 import { consoleRunOptions, describeOptions } from "./options.js";
@@ -72,6 +85,8 @@ export interface ConsoleViewState {
   readonly vocab: string;
   readonly vocabs: readonly string[];
   readonly busy: boolean;
+  /** The form that the running line waits for, or null. */
+  readonly asking: AskRequest | null;
   /** The packs of this session; a new list object for every new session. */
   readonly packs: readonly string[];
   /** True while the worker is loading the vocabularies. */
@@ -101,6 +116,7 @@ export const HELP_TEXT = [
   "  .std     show numbers with all their digits; .sig 12, .fix 2, .sci 4 and .eng 3 show them with so many digits",
   "The number style changes what the stack and the solver show, not the values and not what a word such as . prints.",
   '"A" sto stores the top of the stack as the variable A, "A" rcl brings it back, "A" purge deletes it and vars lists the names.',
+  '"Tip on a bill bill:num rate:num=15" ask stops with a form and puts what you fill in on the stack; "Done" message shows a message.',
   "Variables stay in this browser until you delete them. Variables shows them all.",
   "Choose a level of the stack to pick (copy it to the top), roll (move it to the top), drop or store it.",
   'Words: help and see describe a word (for example: "dup" see .), words lists a vocabulary, VOCAB x changes the current vocabulary.',
@@ -135,9 +151,16 @@ export interface ConsoleController {
   /** Start the worker if it is not running yet (idempotent). */
   start(): void;
   submit(line: string): Promise<void>;
+  /** The running line waits for a person (wired to the client's `onAsk`). */
+  asked(request: AskRequest): void;
+  /** Answer the form that the line waits for; null cancels the line, which leaves the session as it was. */
+  answer(answers: AskAnswers | null): void;
   /** Drop an unfinished multi-line definition. */
   cancelPending(): void;
-  /** Hard-kill the running line; the worker restarts and the session is lost. */
+  /**
+   * Hard-kill the running line; the worker restarts and the session is lost. A line that waits for a person is only
+   * cancelled.
+   */
   stop(): void;
   reset(): Promise<void>;
   /** Pick, roll, drop or store a level, undo, recall a variable...; resolves with what went wrong, or null. */
@@ -198,6 +221,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     vocabs: [],
     packs: [],
     busy: false,
+    asking: null,
     starting: false,
     pending: "",
     status: "",
@@ -408,6 +432,20 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     return options;
   }
 
+  /** What was last sent for a form; it goes into the log when the line went on with it. */
+  let answered: { readonly request: AskRequest; readonly answers: AskAnswers } | undefined;
+
+  function logAnswers(): void {
+    if (answered === undefined) return;
+    const { request, answers } = answered;
+    answered = undefined;
+    const lines = request.fields.map(
+      (f) => `${f.name}: ${f.type === "key" ? "(a key)" : (answers[f.name]?.text ?? "")}`,
+    );
+    const text = [...(request.heading === "" ? [] : [request.heading]), ...lines].join("\n");
+    add("info", text);
+  }
+
   /** Show the outcome of a panel action or a restore. */
   function applyStack(outcome: RunOutcome, leavesStack = false): string | null {
     if (outcome.kind === "killed") {
@@ -432,10 +470,12 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     const runOptions = takeOptions();
     await loaded;
     const outcome = await client.run(source, runOptions);
+    if (outcome.kind === "killed") answered = undefined;
     if (outcome.kind === "killed") {
       lastOptions = "";
       set({
         busy: false,
+        asking: null,
         stack: [],
         panel: EMPTY_PANEL,
         vocab: "user",
@@ -446,8 +486,10 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       void syncVariables();
       return;
     }
+    logAnswers();
     if (outcome.output !== "") add("output", outcome.output.replace(/\n$/, ""));
-    if (!outcome.ok && outcome.error !== undefined) add("error", outcome.error.message);
+    if (!outcome.ok && outcome.error !== undefined)
+      add(outcome.error.message === CANCELLED ? "info" : "error", outcome.error.message);
     const shown = outcome.ok ? showNumbers(outcome.stack[0] ?? "", state.format) : "";
     const summary = !outcome.ok
       ? (outcome.error?.message ?? "error")
@@ -456,6 +498,7 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
         : shown;
     set({
       busy: false,
+      asking: null,
       stack: outcome.stack,
       panel: outcome.panel ?? EMPTY_PANEL,
       vocab: outcome.vocab,
@@ -515,8 +558,23 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
       }
     },
 
+    asked(request) {
+      if (!state.busy) return;
+      if (request.seq !== state.asking?.seq) logAnswers();
+      answered = undefined;
+      set({ asking: request });
+    },
+
+    answer(answers) {
+      const { asking } = state;
+      if (asking === null) return;
+      answered = answers === null ? undefined : { request: asking, answers };
+      client.answer(asking.id, answers);
+    },
+
     stop() {
-      if (state.busy) client.stop();
+      if (state.asking !== null) controller.answer(null);
+      else if (state.busy) client.stop();
     },
 
     async reset() {
@@ -550,6 +608,8 @@ export function createConsoleController(options: ConsoleControllerOptions): Cons
     },
 
     ask(query) {
+      if (state.asking !== null)
+        return Promise.reject(new Error("the console waits for your answer below"));
       start();
       const { recipe, packs } = store.get();
       return client.solver(query, consoleRunOptions(recipe.options, packs.enabled));

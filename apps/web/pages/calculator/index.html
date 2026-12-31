@@ -176,6 +176,32 @@
         <a href="/packs/eqlib/">equation library</a> do the same.
       </p>
 
+      <h2 id="programs">Programs that ask</h2>
+      <p>
+        A program can stop and ask for values with a form. Write what to ask for as names with a
+        type, and a default after <code>=</code>. What stands before them is the heading.
+      </p>
+      <p><code>"Tip on a bill bill:num rate:num=15" ask * 100 /</code></p>
+      <p>
+        This asks for a bill and a rate, and leaves the tip. <strong>Cancel</strong> leaves the
+        stack as it was. The types are <code>num</code>, <code>int</code>, <code>str</code>,
+        <code>bool</code> and the others that an operation can have as a setting, such as
+        <code>years:int[1..50]=30</code> or <code>paid:choice{monthly|yearly}=monthly</code>.
+        <code>"Done" message</code> shows a message and waits.
+      </p>
+      <p>
+        To keep a program, write it as a word under <strong>My words</strong> in
+        <strong>Open</strong>. There, <code>ask</code> is <code>ask:ask</code>:
+      </p>
+      <pre><code>: tip ( any -- num )
+  "The tip on a bill." doc
+  "Mine" category
+  drop "Tip on a bill bill:num rate:num=15" ask:ask * 100 / ;</code></pre>
+      <p>
+        The word is then an operation too. On a pipeline step it does not stop: the bill and the
+        rate are settings of the step, so it runs again by itself.
+      </p>
+
       <h2 id="hp48">If you know the HP 48</h2>
       <table>
         <caption>
@@ -224,12 +250,17 @@
             <td>Programs</td>
             <td>words you define with <code>:</code> and keep under My words</td>
           </tr>
+          <tr>
+            <td>INPUT, PROMPT, INFORM, CHOOSE</td>
+            <td><code>ask</code></td>
+          </tr>
+          <tr>
+            <td>MSGBOX</td>
+            <td><code>message</code></td>
+          </tr>
         </tbody>
       </table>
-      <p>
-        Forge does not plot graphs, a word cannot stop to ask for a value, and variables have no
-        folders.
-      </p>
+      <p>Forge does not plot graphs, and variables have no folders.</p>
     </main>
 
     <footer class="site-footer">

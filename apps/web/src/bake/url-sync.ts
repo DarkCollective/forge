@@ -29,6 +29,7 @@ import {
   describeShareError,
   describeWarnings,
   fragmentOf,
+  ownWordOf,
   urlWithFragment,
 } from "./url.js";
 
@@ -77,6 +78,10 @@ export interface UrlSync {
   idle(): Promise<void>;
 }
 
+/** How long a link waits for the person's own words: until it is known that there are none, and at most. */
+const NO_WORDS_MS = 1000;
+const WORDS_MS = 15_000;
+
 export function createUrlSync(deps: UrlSyncDeps): UrlSync {
   const { store, actions, env, encode, decode } = deps;
   const ui = deps.ui ?? bakeUi;
@@ -96,15 +101,59 @@ export function createUrlSync(deps: UrlSyncDeps): UrlSync {
     return recipeCatalogue(store.get());
   }
 
-  async function applyHash(): Promise<void> {
-    const action = classifyHash(env.location.hash, lastWritten);
-    if (action !== "decode") return;
-    const fragment = fragmentOf(env.location.hash);
+  function decodeNow(fragment: string) {
     const catalogue = catalogueView();
-    const result = await decode(fragment, {
+    return decode(fragment, {
       ...(catalogue === undefined ? {} : { catalogue }),
       ...packOptions(store.get()),
     });
+  }
+
+  /**
+   * Wait until the operations have the person's own words, which are read from storage and compiled after the page has
+   * started; not long when there are none.
+   */
+  function ownWords(): Promise<void> {
+    const timers = deps.timers ?? realTimers;
+    return new Promise((resolve) => {
+      const handles: unknown[] = [];
+      const done = (): void => {
+        for (const h of handles) timers.clear(h);
+        off();
+        resolve();
+      };
+      handles.push(
+        timers.set(() => {
+          if (store.get().user.source === "") done();
+        }, NO_WORDS_MS),
+        timers.set(done, WORDS_MS),
+      );
+      const off = store.select(
+        (s) =>
+          s.user.error !== null ||
+          (s.catalogue.status === "ready" && s.catalogue.catalogue.vocabs.includes("user")),
+        (there) => {
+          if (there) done();
+        },
+      );
+      unsubs.push(() => done());
+    });
+  }
+
+  async function applyHash(): Promise<void> {
+    const action = classifyHash(env.location.hash, lastWritten);
+    if (action !== "decode") return;
+    const { hash } = env.location;
+    const fragment = fragmentOf(hash);
+    let result = await decodeNow(fragment);
+    if (!result.ok && ownWordOf(result.error) !== undefined) {
+      const { catalogue, recipe } = store.get();
+      if (catalogue.status === "ready" && !catalogue.catalogue.vocabs.includes("user")) {
+        await ownWords();
+        if (env.location.hash !== hash || store.get().recipe !== recipe) return; // overtaken
+        result = await decodeNow(fragment);
+      }
+    }
     // A link that is not another offer ends an offer that is still waiting. (A link that is one replaces it: the dialog is
     // never closed and opened again, because a native dialog's late `close` event would close the new one.)
     if (result.ok || result.error.code !== "packs-needed") deps.offer?.dismiss();

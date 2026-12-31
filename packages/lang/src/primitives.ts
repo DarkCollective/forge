@@ -72,6 +72,8 @@ export interface PrimitiveOptions {
   readonly version?: string;
   /** The primitive runs an engine the shared cancel flag cannot stop (RECIPES-1.2.md section 19.1 a). */
   readonly hardKill?: boolean;
+  /** The promise of the primitive waits for a person, so its time is not charged to the run. */
+  readonly waits?: boolean;
   /** Extra steps charged before `fn` runs (LANGUAGE-0.3.md section 11.2). */
   readonly cost?: (args: readonly unknown[]) => number;
 }

@@ -19,6 +19,8 @@
 // Semantics mirror packages/lang/scripts/repl.ts: one runtime per session, `stack` and `vars` persist
 // between lines, a failed line leaves the stack as it was, the stack is shown with `.s` after a line.
 import {
+  DEFAULT_LIMITS,
+  ForgeError,
   formatErrorMessage,
   isForgeError,
   type Limits,
@@ -30,14 +32,25 @@ import {
   assembleRuntime,
   buildCatalogue,
   createVariableSession,
+  provideAskHost,
   provideVariableHost,
+  type AskForm,
   type Catalogue,
   type LoadBundleFn,
   type VocabBundle,
 } from "@forge/ops";
 import type { BakerPackBundle, BakerPackLoader } from "@forge/worker";
 import type { ForgeRuntime } from "@forge/lang";
-import type { ClientMessage, RunError, StackAction, UserUnit, WorkerMessage } from "./protocol.js";
+import { CANCELLED } from "./cancelled.js";
+import { readAnswers } from "./ask-answer.js";
+import type {
+  AskAnswers,
+  ClientMessage,
+  RunError,
+  StackAction,
+  UserUnit,
+  WorkerMessage,
+} from "./protocol.js";
 import { solverCall, solverReply } from "./solver-values.js";
 import { loadStack, panelOf, saveStack, taken, UNDO_DEPTH } from "./stack-values.js";
 
@@ -114,6 +127,9 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
   /** A copy of the page's store; it outlives the session. */
   const variables = createVariableSession();
   let chain: Promise<void> = Promise.resolve();
+  /** The form that the running line waits for, and how it goes on (null for Cancel). */
+  let waiting: { readonly id: number; readonly answer: (a: AskAnswers | null) => void } | undefined;
+  let asked = 0;
 
   /** The console loads core and every enabled pack, at first open (PACKS.md section 4.6, PQ8). */
   async function load(): Promise<Loaded> {
@@ -164,8 +180,8 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
         onBake: () => undefined,
       });
     }
-    // `sto`, `rcl`, `purge` and `vars` need no prefix at the prompt.
-    await rt.run("USING: var ;", { limits });
+    // `sto`, `rcl`, `purge`, `vars`, `ask` and `message` need no prefix at the prompt.
+    await rt.run("USING: var ask ;", { limits });
     return rt;
   }
 
@@ -243,6 +259,48 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     });
   }
 
+  /** Put a form of `ask` in front of the person and wait; what cannot be read is asked for again. */
+  function ask(
+    id: number,
+    { heading, fields }: AskForm,
+    post: (m: WorkerMessage) => void,
+  ): Promise<readonly Value[]> {
+    const seq = ++asked;
+    const show = (problems: Readonly<Record<string, string>>): void =>
+      post({
+        type: "ask",
+        id,
+        seq,
+        heading,
+        fields: fields.map(({ name, type, kind, options: choices, constraint, default: d }) => ({
+          name,
+          type,
+          ...(kind === undefined ? {} : { kind }),
+          ...(choices === undefined ? {} : { options: choices }),
+          ...(constraint === undefined ? {} : { constraint }),
+          ...(d === undefined ? {} : { default: d }),
+        })),
+        problems,
+      });
+    return new Promise((resolve, reject) => {
+      waiting = {
+        id,
+        answer(answers) {
+          if (answers === null) {
+            waiting = undefined;
+            reject(new ForgeError({ code: "E_ABORTED", message: CANCELLED }));
+            return;
+          }
+          const read = readAnswers(fields, answers, { ...DEFAULT_LIMITS, ...limits });
+          if ("problems" in read) return show(read.problems);
+          waiting = undefined;
+          resolve(read.values);
+        },
+      };
+      show({});
+    });
+  }
+
   async function doRun(
     { id, source, options, optionsError }: Extract<ClientMessage, { type: "run" }>,
     post: (m: WorkerMessage) => void,
@@ -263,6 +321,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     variables.begin();
     const { signal } = new AbortController();
     const withdraw = provideVariableHost(signal, variables);
+    const withdrawAsk = provideAskHost(signal, { ask: (form) => ask(id, form, post) });
     const result = await rt.run(source, {
       signal,
       stack,
@@ -271,6 +330,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       ...(options === undefined ? {} : { options }),
     });
     withdraw();
+    withdrawAsk();
     if (result.ok) {
       const next = [...result.stack];
       const args = taken(stack, next);
@@ -278,7 +338,9 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       change(next);
       return answer(rt, id, post, { ok: true, output: result.output });
     }
-    const error = { code: result.error.code, message: formatErrorMessage(result.error) };
+    const cancelled = result.error.code === "E_ABORTED" && result.error.message === CANCELLED;
+    const message = cancelled ? CANCELLED : formatErrorMessage(result.error);
+    const error = { code: result.error.code, message };
     await answer(rt, id, post, { ok: false, output: result.output, error });
   }
 
@@ -427,6 +489,13 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
 
   return {
     handle(message, post) {
+      // The line that asks holds the queue, so its answer goes round it.
+      if (message.type === "answer") {
+        if (waiting?.id === message.id) waiting.answer(message.answers);
+        return Promise.resolve();
+      }
+      // A new session does not wait for an old line.
+      if (["init", "reset", "dispose"].includes(message.type)) waiting?.answer(null);
       if (message.type === "dispose") {
         runtime = undefined;
         return Promise.resolve();

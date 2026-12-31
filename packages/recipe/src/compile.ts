@@ -24,7 +24,13 @@ import { canonicalRecipe } from "./normalise.js";
 import { opIndex } from "./opindex.js";
 import type { OpIndex } from "./opindex.js";
 import { validateRecipe } from "./validate.js";
-import { DEFAULT_RECIPE_VOCAB, DEFAULT_RECIPE_WORD, SLOT_FAMILIES, STORE_WORD } from "./types.js";
+import {
+  ANSWER_WORD,
+  DEFAULT_RECIPE_VOCAB,
+  DEFAULT_RECIPE_WORD,
+  SLOT_FAMILIES,
+  STORE_WORD,
+} from "./types.js";
 import type {
   CatalogueView,
   CompileOptions,
@@ -84,7 +90,10 @@ function opText(em: Emitter, op: OpStep | OpTest): string {
     for (const spec of entry.op.params) {
       if (spec.name === entry.op.slot) continue;
       const value = (op.params as Record<string, ParamValue> | undefined)?.[spec.name];
-      if (value !== undefined) groups.push(paramLiteral(spec, value));
+      if (value === undefined) continue;
+      groups.push(paramLiteral(spec, value));
+      // What the word asks for while it runs is not on the stack: it is answered beforehand, by name.
+      if ("asked" in spec) groups.push(`${stringLiteral(spec.name)} ${ANSWER_WORD}`);
     }
   }
   groups.push(op.op);
