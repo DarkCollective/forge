@@ -15,15 +15,17 @@
  */
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
+import { keyed } from "lit/directives/keyed.js";
 import { repeat } from "lit/directives/repeat.js";
 import { baseStyles, paneStyles } from "../styles/shared.js";
 import { store } from "../state/app.js";
 import { StoreController } from "../state/store-controller.js";
 import type { ConsoleController, ConsoleViewState } from "./controller.js";
-import { MAX_LEVEL_CHARS, type StackLevel } from "../fl/protocol.js";
+import { MAX_LEVEL_CHARS, type AskAnswers, type StackLevel } from "../fl/protocol.js";
 import { FORMAT_COMMANDS, STYLE_LABELS, asNumberFormat, showNumbers } from "./format-setting.js";
 import { MAX_NUMBER_DIGITS, NUMBER_STYLES, type NumberFormat } from "./number-format.js";
 import { getConsoleController, getSolverModel } from "./instance.js";
+import "./forge-ask.js";
 import "./forge-solver.js";
 import "./forge-variables.js";
 import { MAX_NAME_CHARS } from "../variables/variable.js";
@@ -72,11 +74,13 @@ export class ForgeConsole extends LitElement {
         .session .stack-bar > * {
           flex: none;
         }
+        .session forge-ask,
         .session forge-solver,
         .session forge-variables {
           min-height: 0;
         }
       }
+      forge-ask,
       forge-solver,
       forge-variables {
         flex: 1 1 60%;
@@ -322,6 +326,7 @@ export class ForgeConsole extends LitElement {
       if (this.view.packs !== before.packs) getSolverModel().forget(); // a new session
       if (moved) this.level = 0;
       this.requestUpdate();
+      if (before.asking !== null && this.view.asking === null) void this.focusCommand();
       if (moved || this.view.entries.length !== before.entries.length) void this.scrollToEnd();
     });
     this.controller.start();
@@ -335,7 +340,15 @@ export class ForgeConsole extends LitElement {
 
   /** Move focus to the input line (called by the shell's pane shortcuts). */
   focusPrimary(): void {
-    (this.cmd ?? this.renderRoot.querySelector<HTMLElement>("h2"))?.focus();
+    const form = this.renderRoot.querySelector<HTMLElement>("forge-ask");
+    (form ?? this.cmd ?? this.renderRoot.querySelector<HTMLElement>("h2"))?.focus();
+  }
+
+  /** After a form, back to the prompt, unless the user has gone elsewhere in the meantime. */
+  private async focusCommand(): Promise<void> {
+    const inForm = this.shadowRoot?.activeElement?.localName === "forge-ask";
+    await this.updateComplete;
+    if (inForm) this.cmd?.focus();
   }
 
   private async scrollToEnd(): Promise<void> {
@@ -506,7 +519,11 @@ export class ForgeConsole extends LitElement {
   /** What the last line printed or why it failed, while the log is out of view. */
   private renderLast() {
     const last = this.view.entries.at(-1);
-    if (this.side === "log" || (last?.kind !== "error" && last?.kind !== "output")) return nothing;
+    if (
+      (this.side === "log" && this.view.asking === null) ||
+      (last?.kind !== "error" && last?.kind !== "output")
+    )
+      return nothing;
     return html`<div class="last">${this.renderEntry(last)}</div>`;
   }
 
@@ -583,7 +600,7 @@ export class ForgeConsole extends LitElement {
     const target = Math.max(1, this.level);
     const hidden = depth - levels.length;
     return html`<div class="stack" aria-label="Stack" role="group">
-      <div class="stack-bar">
+      <div class="stack-bar" tabindex=${off ? "0" : nothing}>
         <h3>${depth === 0 ? "Stack (empty)" : `Stack (${depth})`}</h3>
         <button
           title=${`Copy level ${target} to the top`}
@@ -718,6 +735,7 @@ export class ForgeConsole extends LitElement {
           </select>
           <button
             aria-pressed=${String(this.side === "solver")}
+            ?disabled=${v.asking !== null}
             title="Fill in an equation and solve it for one variable"
             @click=${() => void this.toggle("solver")}
           >
@@ -725,6 +743,7 @@ export class ForgeConsole extends LitElement {
           </button>
           <button
             aria-pressed=${String(this.side === "variables")}
+            ?disabled=${v.asking !== null}
             title="The values you have stored under a name in this browser"
             @click=${() => void this.toggle("variables")}
           >
@@ -743,16 +762,26 @@ export class ForgeConsole extends LitElement {
       <div class="pane-body">
         <div class="session">
           ${
-            this.side === "solver"
-              ? this.renderSolver()
-              : this.side === "variables"
-                ? this.renderVariables()
-                : this.renderLog()
+            v.asking !== null
+              ? keyed(
+                  v.asking.seq,
+                  html`<forge-ask
+                    role="region"
+                    aria-label="Values for the program"
+                    .request=${v.asking}
+                    @answer=${(e: CustomEvent<AskAnswers | null>) => this.controller.answer(e.detail)}
+                  ></forge-ask>`,
+                )
+              : this.side === "solver"
+                ? this.renderSolver()
+                : this.side === "variables"
+                  ? this.renderVariables()
+                  : this.renderLog()
           }
           ${this.renderStack()}
         </div>
         ${this.renderLast()}
-        <div class="line">
+        <div class="line" ?hidden=${v.asking !== null}>
           <label for="cmd">${prompt}</label>
           <input
             id="cmd"

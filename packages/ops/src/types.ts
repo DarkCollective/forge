@@ -131,6 +131,14 @@ export const SLOT_FAMILIES: Readonly<
 // The catalogue (RECIPES.md section 2.3)
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * A value that a word asks for with `ask:ask` (UI.md section 5.7). It is not on the stack when the word is called: the
+ * compiled pipeline gives it beforehand with `ask:as`.
+ */
+export interface AskedParam extends ParamSpec {
+  readonly asked: true;
+}
+
 /** One operation, a projection of its `WordMeta`. Key order here is the canonical serialisation order. */
 export interface CatalogueOp {
   /** `vocab:name`, canonical (never an alias). */
@@ -151,8 +159,8 @@ export interface CatalogueOp {
   readonly outputKind?: string;
   /** `effect.text`, the canonical stack-effect text. */
   readonly effect: string;
-  /** `WordMeta.params` unchanged. */
-  readonly params: readonly ParamSpec[];
+  /** `WordMeta.params`, then what the word asks for while it runs (`AskedParam`). */
+  readonly params: readonly (ParamSpec | AskedParam)[];
   readonly effects: readonly EffectLabel[];
   readonly version: string;
   /** `WordMeta.hash`. */

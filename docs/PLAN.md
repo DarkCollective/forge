@@ -613,7 +613,7 @@ The owner wants each operation in the Operations pane to carry a traffic light f
 
 ### The calculator (December 2026)
 
-*Added 2026-12-30.* The goal is the functions of an HP 48, not its compatibility; plotting is out. All of it is on `main` and deployed.
+*Added 2026-12-30, last changed 2026-12-31.* The goal is the functions of an HP 48, not its compatibility; plotting is out. All of it is on `main` and deployed.
 
 | Work | Where it is specified |
 |---|---|
@@ -626,8 +626,9 @@ The owner wants each operation in the Operations pane to carry a traffic light f
 | ✅ Number functions, comparisons and `if` in formulas, 52 more units | MATH.md §6.1, §6.3, §7.3 |
 | ✅ The number style | UI.md §5.5 |
 | ✅ Named variables, shared by the console, pipelines, the solver form, formulas and links (pipeline format 1.5) | UI.md §5.6, RECIPES.md Appendix F |
+| ✅ Programs that ask for values: a form in the console, fields on a pipeline step | UI.md §5.7 |
 
-Not built: words that ask for a value while they run, and stiff differential equations.
+Not built: stiff differential equations.
 
 ## 8. How the orchestration will run
 

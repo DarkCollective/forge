@@ -103,6 +103,43 @@ describe("loading a link", () => {
     expect(store.get().recipe.steps).toHaveLength(3);
   });
 
+  it("waits for the person's own words, and says so when the word is not theirs", async () => {
+    const hex = catalogue.ops.find((o) => o.qname === "hex:encode");
+    if (hex === undefined) throw new Error("no hex:encode");
+    const mine = { ...hex, qname: "user:mine", vocab: "user", name: "mine", aliases: [] };
+    const withWords = {
+      ...catalogue,
+      version: "w",
+      vocabs: [...catalogue.vocabs, "user"],
+      ops: [...catalogue.ops, mine],
+    };
+    const made = await encodeShare(
+      { recipe: { forge: 1, steps: [{ kind: "op", op: "user:mine" }] } },
+      { catalogue: withWords },
+    );
+    if (!made.ok) throw new Error("not encoded");
+
+    const late = setup(`#${made.fragment}`);
+    late.actions.setUserSource("IN: user");
+    late.sync.start();
+    await new Promise((r) => setTimeout(r, 50));
+    late.timers.advance(2000);
+    expect(late.ui.get().notice).toBeNull();
+    late.actions.setCatalogue(withWords);
+    await late.sync.idle();
+    expect(late.store.get().recipe.steps).toHaveLength(1);
+    expect(late.ui.get().notice?.severity).not.toBe("error");
+
+    const never = setup(`#${made.fragment}`);
+    never.sync.start();
+    await new Promise((r) => setTimeout(r, 50));
+    never.timers.advance(1000);
+    await never.sync.idle();
+    expect(never.ui.get().notice?.summary).toContain(
+      "uses user:mine, a word that its author wrote",
+    );
+  });
+
   it("shows decode errors without throwing and keeps the hash", async () => {
     const { store, sync, ui, fake } = setup("#v=1&r=0A");
     sync.start();
