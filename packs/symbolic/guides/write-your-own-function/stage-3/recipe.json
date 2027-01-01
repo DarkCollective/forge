@@ -1,0 +1,12 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "algebra:approximate",
+      "params": {
+        "bindings": "D(x,y)=sqrt(x^2+y^2)"
+      }
+    }
+  ]
+}

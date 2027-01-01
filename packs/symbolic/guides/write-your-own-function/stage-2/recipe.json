@@ -1,0 +1,12 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "algebra:where",
+      "params": {
+        "bindings": "F(x)=x^2+1"
+      }
+    }
+  ]
+}

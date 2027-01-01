@@ -1,0 +1,235 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Write a small program in the Forge console that asks for its values with a form, names its result, and also works as a pipeline step."
+    />
+    <link rel="canonical" href="https://forge.darkcollective.com/calculator/programs/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Programs that ask for values | Forge</title>
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page">
+      <h1>How do I write a program that asks for values?</h1>
+      <p class="lead">
+        A program is a line that you use again with other numbers. This guide starts with one line
+        that shows a form, and ends with a word of your own that also works in a pipeline.
+      </p>
+      <p>
+        Type the lines in the console of the <a href="/calculator/">calculator</a>. Each one starts
+        from what you typed in its form, and the last value it leaves is what the text says.
+      </p>
+
+      <h2 id="ask">Ask for the values</h2>
+      <p>
+        Write what to ask for as names with a type, in quotes, and then <code>ask</code>. What
+        stands before the first name is the heading of the form.
+      </p>
+      <dl class="lines">
+        <dt><code>"Tip on a bill bill:num rate:num=15" ask</code></dt>
+        <dd data-answers='{"Bill":"60"}'>
+          asks for a bill and a rate. With 60 for the bill, the top of the stack is
+          <code>15.0</code>
+        </dd>
+      </dl>
+      <p>
+        The rate has <code>15</code> filled in, because of the <code>=15</code>. Press Enter or
+        <strong>OK</strong> to go on. <strong>Cancel</strong> leaves the stack as it was. The values
+        go on the stack in the order of the form, so the rate is on top and the bill is below it.
+      </p>
+
+      <h2 id="calculate">Calculate with them</h2>
+      <p>Whatever follows <code>ask</code> on the line uses those values.</p>
+      <dl class="lines">
+        <dt><code>"Tip on a bill bill:num rate:num=15" ask * 100 /</code></dt>
+        <dd data-answers='{"Bill":"60"}'>
+          multiplies the two and divides by 100. With 60 for the bill, it gives <code>9.0</code>
+        </dd>
+        <dt>
+          <code>"Parking hours:num weekend:bool" ask [ 2 * ] [ 3 * ] if "to pay" label</code>
+        </dt>
+        <dd data-answers='{"Hours":"4"}'>
+          charges 2 an hour at the weekend and 3 on other days. With 4 hours and no tick, it gives
+          <code>to pay: 12.0</code>
+        </dd>
+      </dl>
+      <p>
+        <code>if</code> takes the answer to the yes-or-no question and runs the first part for yes
+        and the second for no. <code>label</code> says what the result is. Further calculations use
+        the number and drop the label.
+      </p>
+
+      <h2 id="fields">Choose the fields</h2>
+      <table>
+        <caption>
+          Ways to write a field
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Write</th>
+            <th scope="col">To ask for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>bill:num</code></td>
+            <td>a number</td>
+          </tr>
+          <tr>
+            <td><code>years:int[1..50]=30</code></td>
+            <td>a whole number from 1 to 50, with 30 filled in</td>
+          </tr>
+          <tr>
+            <td><code>paid:choice{monthly|yearly}=monthly</code></td>
+            <td>one of a list</td>
+          </tr>
+          <tr>
+            <td><code>weekend:bool</code></td>
+            <td>yes or no</td>
+          </tr>
+          <tr>
+            <td><code>name:str</code></td>
+            <td>text</td>
+          </tr>
+          <tr>
+            <td><code>litres?:num</code></td>
+            <td>a number that can be left blank</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        If you type something that does not fit, such as a word for a number, the form says so
+        beside the field and stays open. One form has at most 16 fields.
+      </p>
+
+      <h2 id="blank">Leave a field blank</h2>
+      <p>
+        A blank field gives <code>null</code>, which means no value. Test for it with
+        <code>null?</code> before you calculate.
+      </p>
+      <dl class="lines">
+        <dt>
+          <code
+            >"Trip km:num litres?:num" ask dup null? [ drop "km" label ] [ / "km per litre" label ]
+            if</code
+          >
+        </dt>
+        <dd data-answers='{"Km":"120","Litres":"8"}'>
+          divides if it can. With 120 and 8, it gives <code>km per litre: 15.0</code>
+        </dd>
+      </dl>
+      <p>
+        Without the litres, the same line leaves the distance alone. <code>dup</code> copies the
+        value first, because <code>null?</code> uses one up.
+      </p>
+
+      <h2 id="keep">Keep the program</h2>
+      <p>To use a program again, give it a name. Programs with a name are called words.</p>
+      <ol>
+        <li>
+          Press <strong>Open</strong> at the top of Forge and choose <strong>My words</strong>.
+        </li>
+        <li>Paste the text below after what is there, and press <strong>Apply</strong>.</li>
+      </ol>
+      <pre class="program" id="tip-word"><code>: tip ( any -- num )
+  "The tip on a bill." doc
+  "Mine" category
+  drop "Tip on a bill bill:num rate:num=15" ask:ask * 100 / ;</code></pre>
+      <p>
+        The first line has the name, and then what the word takes and leaves:
+        <code>( any -- num )</code> takes one value of any kind and leaves a number. The program has
+        no use for the value it takes, so it starts with <code>drop</code>. It takes one all the
+        same, because a step of a pipeline always gets one. In My words, <code>ask</code> is written
+        <code>ask:ask</code>.
+      </p>
+      <p>
+        Now type <code>0 tip</code> in the console. The <code>0</code> is the value to drop. The
+        form opens as before.
+      </p>
+
+      <h2 id="pipeline">Use it in a pipeline</h2>
+      <p>
+        Your word is also an operation: search for <code>tip</code> under
+        <strong>Operations</strong> and add it. A pipeline does not stop to ask. The bill and the
+        rate are settings of the step instead, so the result changes as you type them.
+      </p>
+      <p>
+        A link to the pipeline carries the settings but not the word itself. Whoever opens it needs
+        the same word under My words.
+      </p>
+
+      <h2 id="next">Where to go next</h2>
+      <ul>
+        <li>
+          <a href="/packs/symbolic/guides/write-your-own-function/"
+            >Use a function of your own in a formula</a
+          >, when the program is a single formula
+        </li>
+        <li>
+          <a href="/calculator/#solver">The solver form</a>, to find any letter of an equation
+        </li>
+      </ul>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

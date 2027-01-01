@@ -1,0 +1,81 @@
+{
+  "title": "How do I use a function of my own in a formula?",
+  "summary": "Define a function such as F(x)=x^2+1, call it with numbers or letters, build one function from others, and keep it for later.",
+  "order": 20,
+  "packs": ["symbolic"],
+  "stages": [
+    {
+      "question": "How do I define a function and call it?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "A call of the function F"
+      },
+      "pipeline": "stage-1/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the value"
+      }
+    },
+    {
+      "question": "What if I do not have a number yet?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "The same function, called with a formula"
+      },
+      "pipeline": "stage-2/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the function written out"
+      }
+    },
+    {
+      "question": "Can a function take two values?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "A call with two values"
+      },
+      "pipeline": "stage-3/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the distance as a decimal"
+      }
+    },
+    {
+      "question": "Can one function use another?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "The price before the discount and the tax"
+      },
+      "pipeline": "stage-4/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: what you pay"
+      }
+    },
+    {
+      "question": "How do I keep a function, so that I need not write it again?",
+      "input": {
+        "file": "e.txt",
+        "format": "text",
+        "caption": "The formula that uses the function"
+      },
+      "tabs": [
+        {
+          "name": "definition",
+          "file": "definition.txt",
+          "format": "text",
+          "caption": "The definition"
+        }
+      ],
+      "pipeline": "stage-5/recipe.json",
+      "result": {
+        "view": "text",
+        "caption": "The result: the formula with F written out"
+      }
+    }
+  ]
+}
