@@ -130,3 +130,46 @@ test("a word that asks has fields on its pipeline step, which a link keeps", asy
   await form(page).getByRole("button", { name: "OK" }).click();
   await expect(top(page)).toContainText("1.5");
 });
+
+test("the guide to programs gives what it says", async ({ page }) => {
+  await page.goto("/calculator/programs/");
+  const lines = await page.locator(".lines dt").evaluateAll((all) =>
+    all.map((dt) => {
+      const dd = dt.nextElementSibling as HTMLElement;
+      const codes = [...dd.querySelectorAll("code")];
+      return {
+        line: dt.textContent.replace(/\s+/g, " ").trim(),
+        said: dd.textContent,
+        gives: codes.at(-1)?.textContent ?? "",
+        answers: JSON.parse(dd.dataset["answers"] ?? "{}") as Record<string, string>,
+      };
+    }),
+  );
+  const word = (await page.locator("#tip-word").textContent()) ?? "";
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(lines.length).toBeGreaterThan(3);
+
+  await openApp(page);
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await page.getByRole("tab", { name: "My words" }).click();
+  await page.getByRole("textbox", { name: "Source" }).fill(word);
+  await page.getByRole("button", { name: "Apply" }).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Alt+5");
+  for (const { line, said, gives, answers } of lines) {
+    await type(page, line);
+    for (const [label, text] of Object.entries(answers)) {
+      expect(said).toContain(text);
+      await form(page).getByLabel(label, { exact: true }).fill(text);
+    }
+    await form(page).getByRole("button", { name: "OK" }).click();
+    await expect(form(page)).toBeHidden();
+    await expect(top(page).getByRole("button")).toHaveAccessibleName(`Level 1: ${gives}`);
+  }
+  await type(page, "0 tip");
+  await form(page).getByLabel("Bill", { exact: true }).fill("80");
+  await form(page).getByRole("button", { name: "OK" }).click();
+  await expect(top(page)).toContainText("12.0");
+});

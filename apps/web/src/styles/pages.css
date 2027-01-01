@@ -264,3 +264,9 @@ main {
 .site-footer p {
   margin: 0;
 }
+
+/* A program to copy: its long lines wrap, so that a phone shows all of it. */
+.program {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

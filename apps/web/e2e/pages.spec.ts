@@ -34,6 +34,7 @@ const PAGES = [
   ["/about/", /About/i],
   ["/support/", /Support/i],
   ["/calculator/", /Calculator/i],
+  ["/calculator/programs/", /program that asks/i],
   ["/examples/", /Examples/i],
   ...PACK_PAGES,
   ...exampleSummaries().map(

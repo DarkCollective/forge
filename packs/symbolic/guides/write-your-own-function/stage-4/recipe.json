@@ -1,0 +1,12 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "op",
+      "op": "algebra:eval",
+      "params": {
+        "bindings": "P(x)=x*4/5, T(x)=P(x)*6/5"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "forge": 1,
+  "steps": [
+    {
+      "kind": "register",
+      "name": "F",
+      "keep": true,
+      "steps": [{ "kind": "op", "op": "input:tab", "params": { "tab": "definition" } }]
+    },
+    { "kind": "op", "op": "algebra:fill-in" },
+    { "kind": "op", "op": "algebra:simplify" }
+  ]
+}

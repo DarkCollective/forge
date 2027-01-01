@@ -1,0 +1,110 @@
+<!--prose:intro-->
+<p>
+  If you use the same formula again and again, give it a name. Then <code>F(3)</code> says "the
+  formula F, with 3 for its letter". This guide starts with one call and ends with a function that
+  Forge remembers.
+</p>
+<p>
+  A definition is written as in a maths book: the name, its letters in brackets, an equals sign and
+  the formula, as in <code>F(x)=x^2+1</code>. Write <code>*</code> for every multiplication.
+</p>
+
+<!--prose:stage-1:question-->
+<p>
+  The input is the call. The definition is in the setting <code>bindings</code>, which is where a
+  formula gets the values for its letters. It takes functions too.
+</p>
+
+<!--prose:stage-1:read-->
+<p>
+  The 3 took the place of x, so the formula became <code>3^2+1</code>, which is 10. The answer is
+  exact, as always in algebra.
+</p>
+
+<!--prose:stage-1:decide-->
+<p>
+  Change the input to <code>F(1/2)</code> or to <code>F(3)+F(4)</code> to try other values. You can
+  call the function as often as you like.
+</p>
+
+<!--prose:stage-2:question-->
+<p>
+  What you call a function with can be a letter or a whole formula. The operation here is
+  <code>algebra:where</code>, which puts things in and stops there.
+</p>
+
+<!--prose:stage-2:read-->
+<p>
+  Every x became <code>1+a</code>, in brackets, so the square covers all of it. The terms may stand
+  in another order than yours.
+</p>
+
+<!--prose:stage-2:decide-->
+<p>
+  Multiply out the brackets with <code>algebra:expand</code> if you need to. To get a number, give
+  the letter a value in the same setting, after a comma: <code>F(x)=x^2+1, a=2</code>.
+</p>
+
+<!--prose:stage-3:question-->
+<p>
+  A function can have several letters, with commas between them. This one is the straight-line
+  distance to a point x to the side and y up.
+</p>
+
+<!--prose:stage-3:read-->
+<p>
+  The values go to the letters in the order of the definition: 1 is x and 2 is y. The exact distance
+  is the square root of 5, and <code>algebra:approximate</code> writes it as a decimal.
+</p>
+
+<!--prose:stage-3:decide-->
+<p>
+  Use <code>algebra:eval</code> instead to keep the exact <code>sqrt(5)</code>. A call must have as
+  many values as the definition has letters. With <code>D(1)</code> you get the error
+  <code>E_COERCE</code> with the message <code>D takes 2 arguments, got 1</code>.
+</p>
+
+<!--prose:stage-4:question-->
+<p>
+  A shop takes a fifth off the price, and then a fifth of the lower price is added as tax. The
+  function P is the price after the discount. T starts from P and adds the tax. The definitions have
+  a comma between them.
+</p>
+
+<!--prose:stage-4:read-->
+<p>
+  T first asks P for the lower price and then multiplies it by <code>6/5</code>. You pay 192, less
+  than the price you started with: the discount is a fifth of the larger amount.
+</p>
+
+<!--prose:stage-4:decide-->
+<p>
+  A function can use others, but not itself. If you define <code>F(x)=F(x-1)</code>, there is no end
+  to it, and you get an error that says so.
+</p>
+
+<!--prose:stage-5:question-->
+<p>
+  The definition is in a tab of its own. A <strong>Variable</strong> block stores it under the name
+  F, set to keep it in this browser. <code>algebra:fill-in</code> then looks at what you have stored
+  and writes out the functions that the formula calls.
+</p>
+
+<!--prose:stage-5:read-->
+<p>
+  <code>F(3)</code> is ten, twice that is twenty, and <code>F(a)</code> is <code>1+a^2</code>.
+  Together they make <code>21+a^2</code>. The letter a names no variable of yours, so it stays. If
+  you have stored an <code>a</code>, its value takes the place of the letter.
+</p>
+
+<!--prose:stage-5:decide-->
+<p>
+  The name of the variable and the name in the definition must be the same, here F. Press
+  <strong>Run</strong> to store it in this browser. After that every pipeline can use F, without the
+  block.
+</p>
+<p>
+  In the console, the line <code>"F(x)=x^2+1" algebra:define</code> stores the function in the same
+  place, and <code>"2*F(3)" algebra:fill-in</code> uses it. <strong>Variables</strong> in the
+  console lists your functions with everything else that you stored, to change or delete.
+</p>

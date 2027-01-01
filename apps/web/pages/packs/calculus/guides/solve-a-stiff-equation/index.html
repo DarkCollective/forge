@@ -1,0 +1,476 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Why does my differential equation need too many steps? | Forge guides</title>
+    <meta
+      name="description"
+      content="See what makes a differential equation stiff, solve one with the method made for it, and check the answer against a formula."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/calculus/guides/solve-a-stiff-equation/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="Why does my differential equation need too many steps? | Forge guides"
+    />
+    <meta
+      property="og:description"
+      content="See what makes a differential equation stiff, solve one with the method made for it, and check the answer against a formula."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/calculus/guides/solve-a-stiff-equation/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Why does my differential equation need too many steps? | Forge guides"
+    />
+    <meta
+      name="twitter:description"
+      content="See what makes a differential equation stiff, solve one with the method made for it, and check the answer against a formula."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/calculus/">Calculus</a>
+      </p>
+      <h1>Why does my differential equation need too many steps?</h1>
+      <p class="lead">
+        See what makes a differential equation stiff, solve one with the method made for it, and
+        check the answer against a formula.
+      </p>
+      <p class="tags"><span class="tag">Calculus pack</span></p>
+      <p>
+        Uses the Calculus and Symbolic packs, which Forge asks to turn on when you open a link.
+        Everything runs in your browser.
+      </p>
+      <p>
+        Forge solves a differential equation in small steps. Some equations force those steps to be
+        tiny, although the solution itself looks smooth. Such an equation is called stiff. This
+        guide shows one, solves it, and checks the method against a formula.
+      </p>
+      <p>
+        The input is the equation, with <code>y'</code> for the derivative of y. The settings say
+        where x starts and ends and what y is at the start.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">How does an ordinary equation behave?</a></li>
+        <li><a href="#stage-2">What if the pull is much stronger?</a></li>
+        <li><a href="#stage-3">Can I trust the stiff method?</a></li>
+        <li><a href="#stage-4">What does the formula say?</a></li>
+        <li><a href="#stage-5">What does a real case look like?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: How does an ordinary equation behave?</h2>
+        <p>
+          Here y is pulled towards <code>cos(x)</code>. The further away it is, the faster it moves,
+          and the number in front says how strong the pull is. It starts at 0, a long way from
+          <code>cos(0)</code>, which is 1. The method is <code>standard</code>, the one you get if
+          you choose nothing.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>calculus:numeric-differential-equation</code> with <code>to</code> =
+            <code>1</code>, <code>start</code> = <code>0</code>, <code>rows</code> = <code>5</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calculus/numeric-differential-equation/"
+              ><code>calculus:numeric-differential-equation</code></a
+            >
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcwxjoMwEAXQu_zakQBjA3OVVYoxzGysJZjYRikQd1_RvPKd0JR_BdQalCp7Af2c-IvbAkLaYW4IM6_zsR6FtuMtOc6PJapKlq1GXh_yObjGtMFg58zvAjqR07eA3N1yriA0MKgJhBaXwYvLCwTb-7FnnWY7BTd27dCwOhtUhAdZfFBrg7O-GdWL7V1w3nknXddo6O2gE67n9Q8&amp;i=0eSc9LTUwKih5LWNvcyh4KSkK&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A value y that is pulled towards cos(x)</figcaption>
+          <pre class="code">y&#39;=-50*(y-cos(x))</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: y at the end, then a table</figcaption>
+          <pre class="code">
+at x = 1: y = 0.55690896
+
+x	y
+0	0
+0.2	0.98360112
+0.4	0.92847797
+0.6	0.83629395
+0.8	0.71076952
+1	0.55690896</pre>
+        </figure>
+        <p>
+          The first line is y at the end. In the table, y has jumped close to 1 by the second row
+          and then follows the cosine down. So there is a very fast change at the start and a slow
+          one after it.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          That mix of fast and slow is what to look for. Here the standard method copes. The next
+          stage makes the pull stronger.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-2">stage 2: What if the pull is much stronger?</a>.
+        </p>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What if the pull is much stronger?</h2>
+        <p>
+          Now the number in front is a million. The fast change is over almost at once, and after it
+          y stays very near the cosine. With the setting
+          <code>method</code> at <code>standard</code> this equation ends in the error
+          <code>E_RANGE</code>: the message says where the solution stopped, and
+          <code>too many steps, so it may be stiff (try the method stiff) or oscillate fast</code>.
+          This stage takes that advice.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>calculus:numeric-differential-equation</code> with <code>to</code> =
+            <code>1</code>, <code>start</code> = <code>0</code>, <code>rows</code> = <code>5</code>,
+            <code>method</code> = <code>stiff</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calculus/numeric-differential-equation/"
+              ><code>calculus:numeric-differential-equation</code></a
+            >
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fc0xboQwEEbhu_y1VwKMDcxVohRjmAlWAO_aRikQd49oXvm9C5ryj4Bag1LlXUBfF37jsYCQ3jBPCDNv87mdhY5zlxzn1xJVJctRI28v-ZxcYzpg8ObMewFd2KWu6VFKjaowyOmvgNzz4VxBaGBQEwgtboOVywqC7f3Ys06znYIbu3ZoWJ0NKsKDLD6otcFZ34zqxfYuOO-8k65rNPR20An39_0P&amp;i=1q1S31TU0AAMtjUrd5PxijQpNTS4A&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The same equation with a far stronger pull</figcaption>
+          <pre class="code">y&#39;=-1000000*(y-cos(x))</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result of the stiff method</figcaption>
+          <pre class="code">
+at x = 1: y = 0.54030315
+
+x	y
+0	0
+0.2	0.98006678
+0.4	0.92106138
+0.6	0.82533618
+0.8	0.69670743
+1	0.54030315</pre>
+        </figure>
+        <p>
+          The table is complete, and the values are close to the cosine from the second row on. The
+          standard method would need tiny steps all the way, even where y hardly changes, because a
+          longer step makes it overshoot. The stiff method can take long steps there.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          If you see that message, set <code>method</code> to <code>stiff</code> first. If it does
+          not help, the solution may swing very fast, and then a shorter stretch of x is the way
+          out.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-3">stage 3: Can I trust the stiff method?</a>.
+        </p>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: Can I trust the stiff method?</h2>
+        <p>
+          This equation has a fast part that dies out at once and a slow part that lasts. It can
+          also be solved on paper, so it is a good test. It has a second derivative, so it needs two
+          start values: y is 1 and <code>y'</code> is 0.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>calculus:numeric-differential-equation</code> with <code>to</code> =
+            <code>5</code>, <code>start</code> = <code>1, 0</code>, <code>rows</code> =
+            <code>5</code>, <code>method</code> = <code>stiff</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calculus/numeric-differential-equation/"
+              ><code>calculus:numeric-differential-equation</code></a
+            >
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fc0xboUwEEXRrUSv9pfgGxuYrUQpxjATrAAmtlEKxN4jmluee0FT_hZQa1CqHAX0eeEn7jMI6YB5Qph4nc71LLSfm-Q4veaoKln2Gnl9ye_JNaYdBgdn3growiZ1SY9SalSFQU5_BeSeD-cKQms-GhjUBILDbbBwWUCwnR861nGyY3DDu-0bVmeDinAvsw9qbXDWN4N6sZ0Lzjvv5P1uNHS21xH31_0P&amp;i=1q1RXt9U1NDAw1KpUB9EGWpVcAA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A stiff equation that also has a formula for its solution</figcaption>
+          <pre class="code">y&#39;&#39;=-1001*y&#39;-1000*y</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: y and y&#39; at the end, then a table</figcaption>
+          <pre class="code">
+at x = 5: y = 0.0067446917, y&#39; = -0.0067446917
+
+x	y	y&#39;
+0	1	0
+1	0.36824769	-0.36824769
+2	0.13547075	-0.13547075
+3	0.049836905	-0.049836905
+4	0.018333973	-0.018333973
+5	0.0067446917	-0.0067446917</pre>
+        </figure>
+        <p>
+          The first line has y and its derivative at x = 5. Both are small, and they differ only in
+          their sign: only the slow part is left, and it falls at a rate equal to its own size.
+        </p>
+        <h3>Decide</h3>
+        <p>Keep the value of y at the end in mind. The next stage gets it from the formula.</p>
+        <p class="continue">
+          Continue to <a href="#stage-4">stage 4: What does the formula say?</a>.
+        </p>
+      </section>
+      <section id="stage-4" aria-labelledby="stage-4-h">
+        <h2 id="stage-4-h">Stage 4: What does the formula say?</h2>
+        <p>
+          The input is the solution found on paper, and the setting puts in 5 for x. Nothing is
+          solved in steps here.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>algebra:approximate</code> with <code>bindings</code> = <code>x=5</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/algebra/approximate/"><code>algebra:approximate</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRNDoMgEAbQu3xrFww_FSfpSZouBkElrUrAhYnx7k3f4l2Y9jonMHVoRyoN_LrwyVsEYy_o_jHkO6dQhaWUup95lSOhQ5EqawNfCHmLeZsbGOfT4e6wSFvAsKJV753xwQcdrbUqiiWnxsF4N45JlJcpRKIpkHG-l0fUQhSN0mQHCrjf9w8&amp;i=10zA0MDDQSq0o0NCt0NQF02CRCk1NfUtLSy4A&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The exact solution of the last equation</figcaption>
+          <pre class="code">(1000*exp(-x)-exp(-1000*x))/999</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: y at x = 5 from the formula</figcaption>
+          <pre class="code">0.006744691690776243</pre>
+        </figure>
+        <p>
+          The digits agree with y from the last stage, all eight that it shows. So the long steps
+          did not cost accuracy.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          You will not often have a formula to compare with. Solve the equation once more with the
+          other method over a short stretch instead, and see whether the two agree.
+        </p>
+        <p class="continue">
+          Continue to <a href="#stage-5">stage 5: What does a real case look like?</a>.
+        </p>
+      </section>
+      <section id="stage-5" aria-labelledby="stage-5-h">
+        <h2 id="stage-5-h">Stage 5: What does a real case look like?</h2>
+        <p>
+          Stiff equations are common in chemistry, where one reaction can be very much faster than
+          another. This is a well-known test for such methods. Substance a turns slowly into b, and
+          b turns very quickly into c. At the start there is only a.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li>
+            <code>calculus:numeric-differential-equation</code> with <code>to</code> =
+            <code>40</code>, <code>start</code> = <code>1, 0, 0</code>, <code>rows</code> =
+            <code>4</code>, <code>method</code> = <code>stiff</code>
+          </li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/calculus/numeric-differential-equation/"
+              ><code>calculus:numeric-differential-equation</code></a
+            >
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1Fc1NjoQgFEXhrVTuGBOUH5WtVGoA-l5LWsUCTA-Me-84OcPvXOCUfwiuFSiVjgL3vvAb9xkO6YB44jD5dTrXs7j93CjHqZkjM2Xaa_RrQ9_T15h2CBw--63AXdioLulRSo3MEMjpr8Dp5-NzhUMrXlK8JARqgoOWuAUWXxY4KG0H7Xmc1BjM0LW99GxUYCLf02wDKxWMsnJgS0qbYKyxhrpOctCq5xH35_4H&amp;i=1S1S31TXQMzDRStQ2NDAwMNBK0krmSlK3hYjpwsV0jQ0gQCspzogrWd0WhQ8A&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The amounts of three substances, one equation to a line</figcaption>
+          <pre class="code">
+a&#39;=-0.04*a+10000*b*c
+b&#39;=0.04*a-10000*b*c-30000000*b^2
+c&#39;=30000000*b^2</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the three amounts</figcaption>
+          <pre class="code">
+at x = 40: a = 0.71582707, b = 0.0000091855348, c = 0.28416375
+
+x	a	b	c
+0	1	0	0
+10	0.84136992	0.000016233909	0.15861384
+20	0.7824222	0.000012299274	0.2175655
+30	0.74434629	0.000010381852	0.25564332
+40	0.71582707	0.0000091855348	0.28416375</pre>
+        </figure>
+        <p>
+          The first line has the amounts at the end. About seven tenths of a is left. There is
+          hardly any b at any time, because it is used up as fast as it appears. Add the three
+          amounts of any row: apart from the last digit, which is rounded, they make 1. That is as
+          it should be, since nothing is lost.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Use <code>stiff</code> when an equation mixes very fast and very slow changes. Keep
+          <code>standard</code> for the rest: it is the better choice for a smooth solution, and for
+          one that swings back and forth.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

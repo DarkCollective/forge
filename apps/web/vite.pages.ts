@@ -37,6 +37,7 @@ export const pageInputs: Record<string, string> = {
   about: "./pages/about/index.html",
   support: "./pages/support/index.html",
   calculator: "./pages/calculator/index.html",
+  "calculator/programs": "./pages/calculator/programs/index.html",
   examples: "./pages/examples/index.html",
   ...examplePages,
   ...packPages.entries,
