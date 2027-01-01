@@ -837,6 +837,7 @@ export class ForgeParamForm extends LitElement {
       <div class="head">
         ${showLabel ? html`<label for=${id}>${name}</label>` : nothing}
         ${showLabel && spec.required ? html`<span class="tag">required</span>` : nothing}
+        ${"optional" in spec ? html`<span class="tag">can be left blank</span>` : nothing}
         ${
           // A name out of a variable would be the wrong half of the switch to offer beside "recall".
           this.recalls(spec) && !viaVariable ? nothing : this.renderSwitch(spec, mode, choices)

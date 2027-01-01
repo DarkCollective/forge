@@ -137,6 +137,9 @@ describe("solverCall for linked equations", () => {
     const call = solverCall(q, options);
     expect(call.stack.at(-1)).toEqual(str("deg"));
     expect(call.options).toEqual({ "math.angle": "rad", "math.mode": "approx" });
+    const grad = solverCall(q, { "math.angle": "grad" });
+    expect(grad.stack.at(-1)).toEqual(str("grad"));
+    expect(grad.options).toEqual({ "math.angle": "rad" });
     expect(solverCall(q).stack.at(-1)).toEqual(str("rad"));
     expect(solverCall(setQuery, options).options).toBe(options);
   });

@@ -241,7 +241,7 @@ describe("the pack through the real loader and baker core, in node", () => {
     });
     expect(catalogue.ops.map((o) => o.qname).sort()).toEqual(
       [
-        ..."approximate collect eval expand fill-in pretty rewrite show simplify to-text where".split(
+        ..."apply approximate collect eval expand fill-in linear? pretty reveal rewrite show side simplify to-text where".split(
           " ",
         ),
       ].map((n) => `algebra:${n}`),

@@ -10,13 +10,17 @@
 \   math:conj    ( x:any -- any )    the complex conjugate
 \   math:arg     ( x:any -- any )    the principal argument, in the unit of math.angle
 \   math:mode    ( -- str )          the option math.mode: exact or approx
-\   math:angle   ( -- str )          the option math.angle: rad or deg
+\   math:angle   ( -- str )          the option math.angle: rad, deg or grad
 \   math:complex? ( -- bool )        the option math.complex
 \
 \ Shared helpers for the packs, in FL:
 \
 \   math:show         ( x:any -- str )    the text of a result (an ext value prints itself)
 \   math:atanh-series ( v:num -- num )    atanh(v) by its series, for |v| below 1/2
+\   math:half-turn    ( -- int )          half a turn in that unit: 180, 200, or 0 in radians
+\   math:largest      ( -- num )          the largest decimal there is
+\   math:smallest     ( -- num )          the smallest decimal above 0
+\   math:log1p        ( u:num -- num )    ln(1 + u), accurate also near 0
 \   math:expm1        ( y:num -- num )    e^y - 1, accurate also near 0
 \
 \ Everyday functions of one real number (an int, a num or a fraction) for the console and the packs; the ops are in calc:
@@ -57,7 +61,7 @@ IN: math
   x "conj" math:_verb ;
 
 : arg ( x:any -- any )
-  "The principal argument in the unit of the option math.angle: radians in (-pi, pi] (the default) or degrees in (-180, 180]. In radians it agrees with the imaginary part of ln on both sides of the cut. It is the int 0 for an exact number that is zero or positive and the num 0.0 for a positive num. In radians a negative number gives pi (a num), where an exact one (a negative fraction, a complex number of exact parts that is not on the positive real axis) has no exact result: in exact mode it is E_RANGE naming math:>num, in approx mode the num; a negative int and a plain num give the num at once. In degrees an exact number on an axis or a diagonal has an exact result (a negative number is the int 180, 1+i is the int 45), in either mode; any other exact one follows math.mode as above, the num being in degrees. A num -0.0 lies on the negative real axis and gives pi (180 in degrees), as ln reads it. A matrix is mapped cell by cell." doc
+  "The principal argument in the unit of the option math.angle: radians in (-pi, pi] (the default) or degrees in (-180, 180] or gradians in (-200, 200]. In radians it agrees with the imaginary part of ln on both sides of the cut. It is the int 0 for an exact number that is zero or positive and the num 0.0 for a positive num. In radians a negative number gives pi (a num), where an exact one (a negative fraction, a complex number of exact parts that is not on the positive real axis) has no exact result: in exact mode it is E_RANGE naming math:>num, in approx mode the num; a negative int and a plain num give the num at once. In degrees and gradians an exact number on an axis or a diagonal has an exact result (a negative number is the int 180 in degrees, 1+i is the int 45), in either mode; any other exact one follows math.mode as above, the num being in degrees. A num -0.0 lies on the negative real axis and gives pi (180 in degrees, 200 in gradians), as ln reads it. A matrix is mapped cell by cell." doc
   "Math" category
   x "arg" math:_verb ;
 
@@ -67,9 +71,14 @@ IN: math
   math:_mode ;
 
 : angle ( -- str )
-  "The option math.angle of the run: rad (the default) or deg, the unit of the real angles a math function reads (sin, cos, tan, cplx:polar) and returns (asin, acos, atan, atan2, math:arg on a fraction, a complex number or a matrix). A complex result is always in radians." doc
+  "The option math.angle of the run: rad (the default), deg or grad, the unit of the real angles a math function reads (sin, cos, tan, cplx:polar) and returns (asin, acos, atan, atan2, math:arg on a fraction, a complex number or a matrix). A complex result is always in radians." doc
   "Math" category
   math:_angle ;
+
+: half-turn ( -- int )
+  "Half a turn in the unit of the option math.angle where it counts one: 180 for degrees, 200 for gradians, and 0 for radians, where it is pi." doc
+  "Math" category
+  math:angle { "deg" [ 180 ] "grad" [ 200 ] [ 0 ] } case ;
 
 : complex? ( -- bool )
   "The option math.complex of the run: true (the default) if a function of a real number may give a complex result, as sqrt of a negative fraction does." doc
@@ -106,6 +115,24 @@ IN: math
   "e to the power y, less 1, accurate also when y is near 0 (by the series below 1/2 in size, else exp y less 1)." doc
   "Math" category
   y abs 0.5 < [ { y y 1 false } [ dup 3 nth not ] [ y _expm1-step ] while 1 nth ] [ y exp 1.0 - ] if ;
+
+: log1p ( u:num -- num )
+  "The natural logarithm of 1 + u, accurate also when u is near 0, where ln of 1 + u loses digits: 1e-10 gives 9.9999999995e-11. u is above -1." doc
+  "Math" category
+  u -1.0 <= [ "the logarithm of 1 + u needs u above -1" fail-range ] when
+  u abs 0.4 < [ u u 2.0 + / math:atanh-series 2.0 * ] [ 1.0 u + ln ] if ;
+
+\ ---- the ends of the decimals ----
+
+: largest ( -- num )
+  "The largest decimal there is, about 1.8 times 10 to the 308." doc
+  "Math" category
+  1.7976931348623157e308 ;
+
+: smallest ( -- num )
+  "The smallest decimal above 0, about 5 times 10 to the -324. Decimals below 2.2e-308 have fewer digits than others." doc
+  "Math" category
+  5e-324 ;
 
 \ ---- everyday functions of a real number ----
 

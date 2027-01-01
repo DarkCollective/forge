@@ -16,7 +16,7 @@
 /*
  * The primitives of the vocabulary `ask` (vocab/ask.fth): a program that asks for values while it runs.
  */
-import { ForgeError, definePrimitive } from "@forge/lang";
+import { ForgeError, definePrimitive, nullValue } from "@forge/lang";
 import type { PrimitiveContext, PrimitiveDef, Value } from "@forge/lang";
 import { MAX_ASK_CHARS, acceptAnswer, parseAsk } from "../ask-fields.js";
 import type { AskedParam } from "../types.js";
@@ -39,10 +39,15 @@ export const primitives: readonly PrimitiveDef[] = [
         const value = givenAnswer(ctx.signal, f.name);
         if (value !== undefined) known.set(f.name, acceptAnswer(f, value, ctx.limits));
       }
+      const host = askHostFor(ctx.signal);
+      if (host === undefined) {
+        // a step leaves out what was left blank
+        for (const f of fields)
+          if (f.optional === true && !known.has(f.name)) known.set(f.name, nullValue());
+      }
       const open = fields.filter((f) => !known.has(f.name));
       const all = (): Value[] => fields.map((f) => known.get(f.name) as Value);
       if (open.length === 0) return all();
-      const host = askHostFor(ctx.signal);
       if (host === undefined) {
         throw refuse(
           `this program asks for ${namesOf(open)}, and nobody can answer here. A step of a pipeline has fields for what ` +

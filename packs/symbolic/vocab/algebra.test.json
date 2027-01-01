@@ -1475,5 +1475,239 @@
     "expect": {
       "error": "E_TYPE"
     }
+  },
+  {
+    "name": "the left side",
+    "ref": "as written",
+    "op": "algebra:side",
+    "params": {
+      "side": "left"
+    },
+    "input": {
+      "value": "x+1=2*y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1+x",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "the right side",
+    "ref": "as written",
+    "op": "algebra:side",
+    "params": {
+      "side": "right"
+    },
+    "input": {
+      "value": "x+1=2*y",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "2*y",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "The right side of an equation",
+      "note": "One side of an equation, for a next step."
+    }
+  },
+  {
+    "name": "no equation",
+    "ref": "its right side is 0",
+    "op": "algebra:side",
+    "params": {
+      "side": "right"
+    },
+    "input": {
+      "value": "x+1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "0",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a side of nothing",
+    "ref": "not an expression",
+    "op": "algebra:side",
+    "params": {
+      "side": "left"
+    },
+    "input": {
+      "value": "x+",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "linear in x",
+    "ref": "3*x+3*a-b has x to the first power",
+    "op": "algebra:linear?",
+    "params": {
+      "variable": "x"
+    },
+    "input": {
+      "value": "3*(x+a)=b",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": true
+    },
+    "example": {
+      "title": "Is it linear?",
+      "note": "The letter stands to the first power only, once the product is multiplied out."
+    }
+  },
+  {
+    "name": "not linear in x",
+    "ref": "x^2",
+    "op": "algebra:linear?",
+    "params": {
+      "variable": "x"
+    },
+    "input": {
+      "value": "x^2=4",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": false
+    }
+  },
+  {
+    "name": "the squares cancel",
+    "ref": "(x+1)^2-x^2 = 2*x+1",
+    "op": "algebra:linear?",
+    "params": {
+      "variable": "x"
+    },
+    "input": {
+      "value": "(x+1)^2-x^2",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": true
+    }
+  },
+  {
+    "name": "not linear in a function",
+    "ref": "sin(x)",
+    "op": "algebra:linear?",
+    "params": {
+      "variable": "x"
+    },
+    "input": {
+      "value": "sin(x)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": false
+    }
+  },
+  {
+    "name": "a name that is none",
+    "ref": "2 is a number",
+    "op": "algebra:linear?",
+    "params": {
+      "variable": "2"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "a function of two arguments",
+    "ref": "as written",
+    "op": "algebra:apply",
+    "params": {
+      "function": "f"
+    },
+    "input": {
+      "value": "a, b+1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "f(a,1+b)",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Call a function",
+      "note": "The data is the list of arguments; f is a name of your own."
+    }
+  },
+  {
+    "name": "a function that is known",
+    "ref": "it is not evaluated",
+    "op": "algebra:apply",
+    "params": {
+      "function": "sqrt"
+    },
+    "input": {
+      "value": "4",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "sqrt(4)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a name that is two",
+    "ref": "not a name",
+    "op": "algebra:apply",
+    "params": {
+      "function": "a b"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  },
+  {
+    "name": "no stored variables",
+    "ref": "nothing to replace",
+    "op": "algebra:reveal",
+    "params": {
+      "names": "x",
+      "others": "keep"
+    },
+    "input": {
+      "value": "A+x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "A+x",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Show a letter inside stored variables",
+      "note": "With X^2 stored as B, showing X would turn A+B into A+X^2. Nothing is stored here, so the formula stays."
+    }
+  },
+  {
+    "name": "no letters to show",
+    "ref": "one is needed",
+    "op": "algebra:reveal",
+    "params": {
+      "names": " ",
+      "others": "keep"
+    },
+    "input": {
+      "value": "A",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
   }
 ]

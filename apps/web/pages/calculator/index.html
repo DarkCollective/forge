@@ -149,7 +149,9 @@
       </dl>
       <p>
         <a href="/ops/algebra/fill-in/">Fill in</a> replaces the letters that name a variable and
-        leaves the others. It is an operation for pipelines too. The guides show how to
+        leaves the others. It is an operation for pipelines too.
+        <a href="/ops/algebra/reveal/">Reveal</a> does this through variables that hold other
+        variables, until the letters you name show. The guides show how to
         <a href="/packs/solving/guides/solve-an-equation/">solve an equation</a> and
         <a href="/packs/calculus/guides/integrate-a-function/">integrate a function</a>.
       </p>
@@ -188,6 +190,15 @@
         <code>bool</code> and the others that an operation can have as a setting, such as
         <code>years:int[1..50]=30</code> or <code>paid:choice{monthly|yearly}=monthly</code>.
         <code>"Done" message</code> shows a message and waits.
+      </p>
+      <p>
+        A question mark after the name, as in <code>litres?:num</code>, lets a field stay blank. A
+        blank gives <code>null</code>, and <code>null?</code> tells you whether you have one.
+      </p>
+      <p>
+        To say what a result is, give it a label: <code>12.5 "speed" label</code> shows
+        <code>speed: 12.5</code> on the stack. Arithmetic uses the value and drops the label, and
+        <code>unlabel</code> takes it off.
       </p>
       <p>
         To keep a program, write it as a word under <strong>My words</strong> in
@@ -240,6 +251,24 @@
             <td>the solver form</td>
           </tr>
           <tr>
+            <td>SHOW, EQ→, LININ, APPLY</td>
+            <td>
+              <code>algebra:reveal</code>, <code>algebra:side</code>, <code>algebra:linear?</code>,
+              <code>algebra:apply</code>
+            </td>
+          </tr>
+          <tr>
+            <td>DEG, RAD, GRAD</td>
+            <td>the option Angle unit, under <strong>Math</strong> above the pipeline</td>
+          </tr>
+          <tr>
+            <td>LNP1, EXPM, MAXR, MINR</td>
+            <td>
+              <code>math:log1p</code>, <code>math:expm1</code>, <code>math:largest</code>,
+              <code>math:smallest</code>
+            </td>
+          </tr>
+          <tr>
             <td>CONVERT</td>
             <td>
               <code>qty:convert</code>, or <a href="/ops/quantity/convert/">convert</a> in a
@@ -285,6 +314,14 @@
           <tr>
             <td>INPUT, PROMPT, INFORM, CHOOSE</td>
             <td><code>ask</code></td>
+          </tr>
+          <tr>
+            <td>NOVAL</td>
+            <td><code>null</code></td>
+          </tr>
+          <tr>
+            <td>→TAG, DTAG</td>
+            <td><code>label</code>, <code>unlabel</code></td>
           </tr>
           <tr>
             <td>MSGBOX</td>

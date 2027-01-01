@@ -113,14 +113,18 @@ async function failure(op: string, input: string, params: Params = {}) {
 }
 
 const OPS = [
+  "apply",
   "approximate",
   "collect",
   "eval",
   "expand",
   "fill-in",
+  "linear?",
   "pretty",
+  "reveal",
   "rewrite",
   "show",
+  "side",
   "simplify",
   "to-text",
   "where",
@@ -135,7 +139,7 @@ describe("the vectors of the pack and the catalogue", () => {
     return files;
   };
 
-  test("algebra is the one public vocabulary and holds the ten ops, each with a category and a use-when", async () => {
+  test("algebra is the one public vocabulary and holds its ops, each with a category and a use-when", async () => {
     const bundle = await loader.loadBundle("all", ["math", "qty", "symbolic"]);
     const catalogue = buildCatalogue(assembleRuntime(bundle), {
       onlyVocabs: ["algebra"],

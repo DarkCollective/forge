@@ -11,6 +11,7 @@
 \   sym:var   ( s:str -- any )              the unknown named s (pi, e and i are reserved; a ?name is refused)
 \   sym:>sym  ( x:any -- any )              a number, a fraction, a quantity or a complex number as an expression
 \   sym:eq    ( l:any r:any -- any )        the equation l = r
+\   sym:sides ( e:any -- any any )           the two sides of an equation; 0 on the right of anything else
 \   sym:both  ( e:any f:quot -- any )       the equation of f applied to each side of the equation e
 \
 \ Part 2 (M4.2): evaluation. An environment is a record of name to value; a value is a number, a quantity, a complex
@@ -46,6 +47,12 @@ IN: sym
   "The equation l = r of two expressions (a number or a quantity is lifted). Neither side may be an equation, and the two sides keep their order." doc
   "Expressions" category
   l r sym:_eq ;
+
+: sides ( e:any -- any any )
+  "The two sides of an equation, the right one on top. Anything else is its own left side, with 0 on the right." doc
+  "Expressions" category
+  e sym:>sym "?l=?r" symlib:match :> m
+  m len 0 = [ e 0 ] [ m 0 nth :> r r "?l" get r "?r" get ] if ;
 
 : both ( e:any f:quot -- any )
   "Apply the quotation f ( x:any -- any ) to the left side and to the right side of the equation e, and make an equation of the two results: the way to add or multiply both sides. A value that is not an equation is E_TYPE." doc

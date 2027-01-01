@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 /* The vocabulary `ask` (UI.md section 5.7): programs that ask for values while they run. */
-import { DEFAULT_LIMITS, isForgeError } from "@forge/lang";
+import { DEFAULT_LIMITS, isForgeError, nullValue } from "@forge/lang";
 import type { Value } from "@forge/lang";
 import { beforeAll, describe, expect, test } from "vitest";
 import { acceptAnswer, parseAsk } from "./ask-fields.js";
@@ -78,10 +78,30 @@ describe("the text of ask", () => {
     ["a:ext{nothing}", "pack may be off"],
     ["a:int=x", "cannot read"],
     ["a:int a:int", "cannot read"],
+    ["a?:bool", "cannot be left blank"],
+    ["a?:int=1", "has a default"],
     [Array.from({ length: 17 }, (_, i) => `a${i}:int`).join(" "), "16 values"],
     [`${"x".repeat(4001)} a:int`, "too long"],
   ])("%s is refused", (text, why) => {
     expect(problem(() => parseAsk(text))).toContain(why);
+  });
+
+  test("a question mark lets a value be left blank", () => {
+    const { heading, fields } = parseAsk(
+      'Trip, really? km:num litres?:num[0..] note:str="a b?:int"',
+    );
+    expect(heading).toBe("Trip, really?");
+    expect(fields.map((f) => [f.name, f.required, f.optional])).toEqual([
+      ["km", true, undefined],
+      ["litres", false, true],
+      ["note", false, undefined],
+    ]);
+    const litres = fields[1];
+    if (litres === undefined) throw new Error("no field");
+    expect(acceptAnswer(litres, { tag: "str", v: " " }, DEFAULT_LIMITS)).toEqual(nullValue());
+    expect(problem(() => acceptAnswer(litres, { tag: "num", v: -1 }, DEFAULT_LIMITS))).toContain(
+      "[0..]",
+    );
   });
 
   test("an answer is converted and checked as a parameter is", () => {
@@ -138,6 +158,14 @@ describe("in a run", () => {
     ]);
     expect(await run('5 "a" ask:as "a:num" ask:ask "a:int" ask:ask')).toEqual([5, 5]);
     expect(await run('5 "a" ask:as "a:int[..3]" ask:ask')).toContain("violates");
+  });
+
+  test("a blank value is null, and a step leaves it out", async () => {
+    expect(
+      await run('"a:int b?:int" ask:ask null? swap', answers({ tag: "int", v: 1 }, nullValue())),
+    ).toEqual([true, 1]);
+    expect(await run('5 "a" ask:as "a:int b?:int" ask:ask null?')).toEqual([5, true]);
+    expect(await run('6 "b" ask:as "b?:int" ask:ask')).toEqual([6]);
   });
 
   test("with nobody to ask it says so, and a message is passed over", async () => {

@@ -11,7 +11,7 @@ IN: ask
   i answers len < [ answers i nth answers i 1 + recurse ] when ;
 
 : ask ( fields:str -- .. )
-  "Stop and ask for values with a form, and put them on the stack, the last on top. Each value is a name, a type and a default if it has one, as in the header of a word, and what stands before them is the heading: \"Tip on a bill bill:num rate:num=15\" ask. Cancel ends the line and leaves the stack as it was. On a pipeline step the same values are fields, and nothing stops." doc
+  "Stop and ask for values with a form, and put them on the stack, the last on top. Each value is a name, a type and a default if it has one, as in the header of a word, and what stands before them is the heading: \"Tip on a bill bill:num rate:num=15\" ask. A name with a question mark, litres?:num, may be left blank, which gives null (see null?). Cancel ends the line and leaves the stack as it was. On a pipeline step the same values are fields, and nothing stops." doc
   "Programs" category
   fields ask:_ask 0 ask:_push ;
 

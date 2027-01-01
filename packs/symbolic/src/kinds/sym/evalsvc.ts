@@ -39,8 +39,11 @@ interface Frac {
 const TRIG = new Set(["sin", "cos", "tan"]);
 const INVERSE = new Set(["asin", "acos", "atan"]);
 /** Radians of an angle in degrees, reduced modulo 360 first (as `radiansOf` of the math pack). */
-const radiansOfDegrees = (x: number): number => ((x % 360) * Math.PI) / 180;
-const degreesOfRadians = (v: Value): Value => (v.tag === "num" ? num((v.v * 180) / Math.PI) : v);
+/** Half a turn in the unit of `math.angle`, 180 degrees or 200 gradians; undefined in radians. */
+export const halfTurn = (ctx: Pick<PrimitiveContext, "option">): number | undefined => {
+  const angle = ctx.option("math.angle");
+  return angle === "deg" ? 180 : angle === "grad" ? 200 : undefined;
+};
 
 const abs = (x: bigint): bigint => (x < 0n ? -x : x);
 const bitsOf = (x: bigint): number => (x === 0n ? 0 : abs(x).toString(2).length);
@@ -107,7 +110,12 @@ export function makeServices(ctx: PrimitiveContext, ops: NumOps): EvalServices {
     }
   };
 
-  const angleDeg = ctx.option("math.angle") === "deg";
+  const half = halfTurn(ctx);
+  const angleDeg = half !== undefined;
+  // used only where `angleDeg` holds
+  const radiansOfDegrees = (x: number): number => ((x % (2 * (half ?? 1))) * Math.PI) / (half ?? 1);
+  const degreesOfRadians = (v: Value): Value =>
+    v.tag === "num" ? num((v.v * (half ?? 1)) / Math.PI) : v;
 
   /** The numeric pass on a `num`, with the principal complex branch outside the real domain (always in radians). */
   const numericCall = (name: string, arg: Value & { tag: "num" }, inverseDeg: boolean): Value => {

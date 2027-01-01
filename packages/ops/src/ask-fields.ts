@@ -18,7 +18,15 @@
  * parameters of a word: `"Tip on a bill bill:num rate:num=15"`. The catalogue reads the same text to give the values of a
  * word a field on its pipeline step.
  */
-import { ForgeError, coerce, getExtKind, markSecret, parseHeader, validate } from "@forge/lang";
+import {
+  ForgeError,
+  coerce,
+  getExtKind,
+  markSecret,
+  nullValue,
+  parseHeader,
+  validate,
+} from "@forge/lang";
 import type { Limits, StackSlot, Value } from "@forge/lang";
 import { UI_PARAM_TYPES } from "./types.js";
 import type { AskedParam } from "./types.js";
@@ -32,7 +40,10 @@ export interface AskForm {
   readonly fields: readonly AskedParam[];
 }
 
-const FIELD = /(?:^|\s)(?=[a-z][a-z0-9-]*:[a-z])/;
+const FIELD = /(?:^|\s)(?=[a-z][a-z0-9-]*\??:[a-z])/;
+
+/** The mark of a value that may be left blank, `litres?:num`. The first arm passes over quoted texts. */
+const OPTIONAL = /"(?:[^"\\]|\\.)*"|((?:^|\s)([a-z][a-z0-9-]*))\?:/g;
 
 /**
  * A text default without its quotes, `name:str=Ann`: quotes would have to be escaped, as the whole stands in a string. The
@@ -57,11 +68,19 @@ export function parseAsk(text: string): AskForm {
   }
   const heading = text.slice(0, at.index).trim();
   if (heading.length > MAX_ASK_CHARS) throw refuse("the heading of this ask is too long");
+  const optional = new Set<string>();
+  const fieldsText = text
+    .slice(at.index)
+    .replace(OPTIONAL, (all, before?: string, name?: string) => {
+      if (before === undefined || name === undefined) return all;
+      optional.add(name);
+      return `${before}:`;
+    });
   let slots: readonly StackSlot[];
   try {
     // The first input of a header may not have a default, so an unused one stands before them.
     const header = parseHeader(
-      `any ${quoted(text.slice(at.index).trim())} --`,
+      `any ${quoted(fieldsText.trim())} --`,
       { offset: 0, line: 1, col: 1 },
       "lenient",
     );
@@ -88,13 +107,36 @@ export function parseAsk(text: string): AskForm {
         },
       );
     }
-    return { ...slot, name, index: i + 1, required: slot.default === undefined, asked: true };
+    const blank = optional.has(name);
+    if (blank && type === "bool")
+      throw refuse(`${name} is yes or no and cannot be left blank`, { param: name });
+    if (blank && slot.default !== undefined) {
+      throw refuse(
+        `${name} has a default, so it cannot be left blank as well: take away the ? or the default`,
+        {
+          param: name,
+        },
+      );
+    }
+    return {
+      ...slot,
+      name,
+      index: i + 1,
+      required: slot.default === undefined && !blank,
+      asked: true,
+      ...(blank ? { optional: true } : {}),
+    };
   });
   return { heading, fields };
 }
 
 /** The value for a field, converted and checked as the parameter of a word is; throws what is wrong with it. */
 export function acceptAnswer(field: AskedParam, value: Value, limits: Readonly<Limits>): Value {
+  if (field.optional === true) {
+    const blank =
+      value.tag === "str" ? value.v.trim() === "" : value.tag === "ext" && value.kind === "null";
+    if (blank) return nullValue();
+  }
   const accepted = coerce(value, field.type, field.name, field.kind);
   validate(accepted, field, limits);
   return field.type === "key" ? markSecret(accepted) : accepted;

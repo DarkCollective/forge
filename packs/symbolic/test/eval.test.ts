@@ -133,6 +133,26 @@ describe("sym:eval: exact where the math kinds are exact, the node kept where th
     expect(await code('sym"sin(2[m])" { } >record sym:eval')).toBe("E_UNITS");
   });
 
+  test("math.angle grad: a right angle is 100", async () => {
+    const GRAD = { "math.angle": "grad" };
+    for (const [e, want] of [
+      ["sin(100/3)", "rat:1/2"],
+      ["cos(200)", "int:-1"],
+      ["tan(50)", "int:1"],
+      ["asin(1/2)", "rat:100/3"],
+      ["acos(0)", "int:100"],
+      ["atan(-1)", "int:-50"],
+      ["atan2(1,-1)", "int:150"],
+      ["sin(pi/6)", "rat:1/2"],
+      ["sin(30[deg])", "rat:1/2"],
+      ["sin(100.0)", "num:1"],
+      ["acos(-1.0)", "num:200"],
+    ] as const)
+      expect(await ev(e, undefined, GRAD), e).toBe(want);
+    expect(await str('sym"-pi" math:arg', GRAD)).toBe("int:200");
+    expect(await str('sym"-2" math:arg', GRAD)).toBe("int:200");
+  });
+
   test("math.angle deg makes a plain number argument degrees, as for the math kinds; math.mode approx makes a float", async () => {
     expect(await ev("sin(30)")).toBe("sym:sin(30)");
     expect(await ev("sin(30)", undefined, { "math.angle": "deg" })).toBe("rat:1/2");

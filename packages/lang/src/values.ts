@@ -570,6 +570,10 @@ export function coerceTracked(
 ): CoerceResult {
   const target = runtimeTypeOf(to);
   if (target === "any") return { value, coercion: null };
+  if (value.tag === "ext" && value.kind !== kind) {
+    const plain = getExtKind(value.kind)?.plain?.(value.v);
+    if (plain !== undefined) return coerceTracked(plain, to, param, kind);
+  }
   if (target === "number") {
     if (value.tag === "int" || value.tag === "num") return { value, coercion: null };
     throw typeError(value, to, param);

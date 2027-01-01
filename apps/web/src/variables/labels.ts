@@ -32,6 +32,8 @@ const TYPES: Readonly<Record<string, string>> = {
   bytes: "Bytes",
   list: "List",
   record: "Record",
+  null: "Blank",
+  label: "Labelled value",
 };
 
 export const typeLabel = (type: string): string => KINDS.get(type)?.label ?? TYPES[type] ?? type;

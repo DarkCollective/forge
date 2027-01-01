@@ -54,7 +54,7 @@
       "key": "math.angle",
       "label": "Angle unit",
       "type": "choice",
-      "choices": ["rad", "deg"],
+      "choices": ["rad", "deg", "grad"],
       "default": "rad"
     },
     {
@@ -67,5 +67,5 @@
   "conversions": [{ "from": "matrix", "to": "str", "op": "calc:matrix-text" }],
   "entries": { "worker": "src/worker.ts", "page": "src/page.ts" },
   "capabilities": { "effects": [] },
-  "budget": { "total": 78000, "worker": 74000, "page": 4500 }
+  "budget": { "total": 82000, "worker": 78000, "page": 4500 }
 }

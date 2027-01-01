@@ -257,7 +257,7 @@ export const WORKER_PACKS: Readonly<Record<string, WorkerPackEntry>> = {
         key: "math.angle",
         label: "Angle unit",
         type: "choice",
-        choices: ["rad", "deg"],
+        choices: ["rad", "deg", "grad"],
         default: "rad",
       },
       { key: "math.complex", label: "Complex results", type: "toggle", default: true },

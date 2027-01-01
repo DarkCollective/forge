@@ -90,7 +90,7 @@ describe("the manifest declares what the reader defaults to", () => {
     });
     expect(byKey.get(MATH_OPTION_KEYS.angle)).toMatchObject({
       type: "choice",
-      choices: ["rad", "deg"],
+      choices: ["rad", "deg", "grad"],
       default: MATH_OPTION_DEFAULTS.angle,
     });
     expect(byKey.get(MATH_OPTION_KEYS.complex)).toMatchObject({

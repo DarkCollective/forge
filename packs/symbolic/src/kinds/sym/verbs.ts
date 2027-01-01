@@ -48,7 +48,7 @@ import {
 import type { EvalServices, R } from "../../kernel/eval.js";
 import type { SymNode } from "../../kernel/types.js";
 import { finish } from "./methods.js";
-import { makeServices } from "./evalsvc.js";
+import { halfTurn, makeServices } from "./evalsvc.js";
 import { checkIntBits, envFor, payloadOf, symPayload, symValue } from "./payload.js";
 
 type VerbName = ">num" | "exact?" | "re" | "im" | "conj" | "arg";
@@ -116,7 +116,7 @@ function onValue(name: VerbName, v: Value, ctx: PrimitiveContext): Value {
     case "arg": {
       const negative = isInt ? BigInt(v.v) < 0n : (v.v as number) < 0 || Object.is(v.v, -0);
       if (!negative) return isInt ? int(0) : num(0);
-      if (!isInt) return num(ctx.option("math.angle") === "deg" ? 180 : Math.PI);
+      if (!isInt) return num(halfTurn(ctx) ?? Math.PI);
       return negativeArg(ctx);
     }
     default:
@@ -126,7 +126,8 @@ function onValue(name: VerbName, v: Value, ctx: PrimitiveContext): Value {
 
 /** The argument of a negative exact real: 180 in degrees, else the symbol pi. */
 function negativeArg(ctx: PrimitiveContext): Value {
-  if (ctx.option("math.angle") === "deg") return int(180);
+  const half = halfTurn(ctx);
+  if (half !== undefined) return int(half);
   const env = envFor(ctx);
   return symValue(payloadOf(mkConst(env, "pi")));
 }

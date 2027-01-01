@@ -98,6 +98,11 @@ export interface ExtKind<P = unknown> {
   fromText?(text: string): P;
   /** The form inside a container and in `.s`; the default is `<ext KIND TEXT>`. */
   repr?(p: P, max: number): string;
+  /**
+   * For a kind that only dresses a value (a label): the value itself. A slot of any other type takes that value in place
+   * of this one (`coerce`), so a word that wants a number need not know the kind.
+   */
+  plain?(p: P): Value;
   /** A structured-clone-safe summary for a viewer (X2); not used by the VM. */
   view?(p: P, o: { readonly maxRows: number }): unknown;
   /** Default true; false for a mutable kind (LANGUAGE-0.3.md section 10). */
@@ -123,7 +128,7 @@ export const CORE_EXT_KINDS: readonly string[] = Object.freeze(["null", "array"]
 
 /**
  * Every name that is reserved for a kind (LANGUAGE-0.3.md section 4.2, MATH.md section 4.5): the two the
- * language owns, `table` (`@forge/ops`), `relation` and `relix-expr` (the `relix` pack), `rat`, `cplx` and
+ * language owns, `table` and `label` (`@forge/ops`), `relation` and `relix-expr` (the `relix` pack), `rat`, `cplx` and
  * `matrix` (the `math` pack), `qty` and `unitlib` (the `qty` pack), `sym` and `symlib` (the `symbolic`
  * pack) and `dec` (reserved and not built, MD6; owner `math`). `registerExtKind` refuses only the two
  * `CORE_EXT_KINDS`; the rest guard the pack manifest, which refuses a pack that claims one unless the pack
@@ -133,6 +138,7 @@ export const RESERVED_EXT_KINDS: readonly string[] = Object.freeze([
   "null",
   "array",
   "table",
+  "label",
   "relation",
   "relix-expr",
   "rat",

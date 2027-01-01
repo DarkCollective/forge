@@ -371,7 +371,12 @@ function opFromTokens(
     );
   }
   // The slot parameter has no literal: its value is a lane (RECIPES-1.2.md section 6.6).
-  const specs = entry.op.params.filter((spec) => spec.name !== entry.op.slot);
+  const all = entry.op.params.filter((spec) => spec.name !== entry.op.slot);
+  // A value that a word asks for and that was left blank is not written.
+  const specs = all.filter(
+    (spec) =>
+      !("asked" in spec && "optional" in spec) || groups.some((g) => g.answers === spec.name),
+  );
   if (groups.length !== specs.length) {
     return stop(
       "bad-param",

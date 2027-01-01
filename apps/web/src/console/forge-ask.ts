@@ -182,6 +182,7 @@ export class ForgeAsk extends LitElement {
         aria-invalid=${invalid}
         aria-describedby=${`p-${f.name} h-${f.name}`}
       >
+        ${f.optional === true ? html`<option value=""></option>` : nothing}
         ${(f.options ?? []).map((o) => html`<option ?selected=${o === f.default}>${o}</option>`)}
       </select>`;
     }
@@ -227,7 +228,12 @@ export class ForgeAsk extends LitElement {
             : f.type === "number"
               ? "Number"
               : typeLabel(f.kind ?? f.type);
-    const hint = [type, f.type === "bytes" ? "In hex" : "", constraintHint(f)]
+    const hint = [
+      type,
+      f.type === "bytes" ? "In hex" : "",
+      constraintHint(f),
+      f.optional === true ? "Can be left blank" : "",
+    ]
       .filter((t) => t !== "")
       .join(". ");
     return html`<div class="field">

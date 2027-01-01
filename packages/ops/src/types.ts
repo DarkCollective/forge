@@ -137,6 +137,8 @@ export const SLOT_FAMILIES: Readonly<
  */
 export interface AskedParam extends ParamSpec {
   readonly asked: true;
+  /** The value may be left blank (`litres?:num`), which gives a null. */
+  readonly optional?: true;
 }
 
 /** One operation, a projection of its `WordMeta`. Key order here is the canonical serialisation order. */

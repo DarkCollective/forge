@@ -82,7 +82,7 @@ export const primitives: readonly PrimitiveDef[] = [
     "_angle",
     "( -- str )",
     (ctx: PrimitiveContext) => readMathOptions(ctx).angle,
-    { doc: "Private. The option math.angle: rad or deg." },
+    { doc: "Private. The option math.angle: rad, deg or grad." },
   ),
   definePrimitive(
     "math",
