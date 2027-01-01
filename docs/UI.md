@@ -521,6 +521,15 @@ A program can stop to ask for values, as `INPUT` and `INFORM` do on an HP 48.
 - **Between.** The worker posts `ask { id, seq, heading, fields, problems }` while the line runs and gets `answer { id, answers }`, the text of each field or null for Cancel, past its queue of messages (`src/fl/console-core.ts`). It reads the texts (`ask-answer.ts`), so there is one reading. The primitives ask a host that the console installs for the run (`ask-host.ts`); where there is none, `ask` is `E_PARAM_INVALID`.
 - **A link** that uses a word of the user's waits, up to 15 s, until the words of this browser are among the operations; with a word that is not there, the notice names it. A link does not carry the word itself.
 
+### 5.8 The menu of functions
+
+**Functions** in the head of the console puts a menu (`forge-functions`) in the place of the scrollback, as the menus of an HP 48 stand under its stack; the stack and the prompt stay.
+
+- **Subjects.** Those of `src/console/functions.ts`, from the stack to programs, then one for each category of the catalogue that none of them has; **My words** stands first when there are any. A subject whose pack is off says so and offers to turn it on. **Find** looks in the names and the texts of all the functions that are there, the names first.
+- **Two sources.** Words that are not operations (`sqrt`, `matrix:det`, `sto`) are written down in `functions.ts` with what they do, what they take and an example. The operations come from the catalogue with their own documentation, so a new one is in the menu by itself. A test runs every example, compares what an entry takes with the effect of the word, runs the call that the menu writes for the operations, and checks that every operation of the catalogue is in a subject.
+- **Choosing one** puts it at the cursor, apart from its neighbours and never inside a quoted text, and goes to the prompt; nothing runs until Enter. In the console an operation takes all its settings from the stack, so its defaults are written out and the cursor stands at the first one that has none. With an empty stack and an empty prompt the cursor stands in front, where the first value goes. Another choice takes the place of one that still waits for a quoted value.
+- **The reminder** above the prompt says what the function does, what it takes in order, and an example. It goes when the line is run, or with **Close**. The menu stays as it is for the next one.
+
 ## 6. Testing
 
 - **Unit tests** (Vitest): the root `vitest.config.ts` lists `apps/web` as a project (`apps/web/vitest.config.ts`: `name: "web"`, node environment, `src/**/*.test.ts`). Test pure modules only: store, actions, recipe-ops, layout/splitter logic, theme resolution (done in 3.1) and each WP's pure modules (search, entropy, encoding/EOL conversion, hex dump, issue mapping, promote, debouncer, URL helpers, console line assembly, IndexedDB wrapper against a fake). No DOM library is added; components are covered by e2e. `npm test` runs everything.

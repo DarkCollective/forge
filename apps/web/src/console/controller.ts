@@ -107,6 +107,7 @@ export const RELOAD_DEBOUNCE_MS = 300;
 export const HELP_TEXT = [
   "FL console. Type FL source at the prompt; the data stack is shown after each line.",
   "A line with an unclosed ':' continues on the next line (prompt \"...\") until its ';'. Escape drops an unfinished definition.",
+  "Functions shows what there is by subject and puts your choice at the prompt.",
   "Meta commands:",
   "  .help    show this help",
   "  .clear   clear the scrollback",

@@ -25,7 +25,9 @@ import { MAX_LEVEL_CHARS, type AskAnswers, type StackLevel } from "../fl/protoco
 import { FORMAT_COMMANDS, STYLE_LABELS, asNumberFormat, showNumbers } from "./format-setting.js";
 import { MAX_NUMBER_DIGITS, NUMBER_STYLES, type NumberFormat } from "./number-format.js";
 import { getConsoleController, getSolverModel } from "./instance.js";
+import { insertItem, subjectsOf, type MenuItem, type Subject } from "./functions.js";
 import "./forge-ask.js";
+import "./forge-functions.js";
 import "./forge-solver.js";
 import "./forge-variables.js";
 import { MAX_NAME_CHARS } from "../variables/variable.js";
@@ -75,12 +77,14 @@ export class ForgeConsole extends LitElement {
           flex: none;
         }
         .session forge-ask,
+        .session forge-functions,
         .session forge-solver,
         .session forge-variables {
           min-height: 0;
         }
       }
       forge-ask,
+      forge-functions,
       forge-solver,
       forge-variables {
         flex: 1 1 60%;
@@ -119,6 +123,36 @@ export class ForgeConsole extends LitElement {
         overflow: auto;
         font-family: var(--font-mono);
         font-size: var(--text-sm);
+      }
+      .hint {
+        flex: none;
+        max-height: 8.5em;
+        overflow: auto;
+        padding: var(--space-1) var(--space-2);
+        background: var(--surface-2);
+        border-radius: var(--radius-s);
+        font-size: var(--text-sm);
+      }
+      .hint .head {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-2);
+      }
+      .hint .head p {
+        flex: 1;
+        min-width: 0;
+      }
+      .hint .head code {
+        margin-inline-end: var(--space-1);
+        font-weight: var(--weight-bold);
+        overflow-wrap: anywhere;
+      }
+      .hint ol {
+        margin: 0;
+        padding-inline-start: 1.5em;
+      }
+      .hint p {
+        margin: 0;
       }
       .stack {
         display: flex;
@@ -302,13 +336,22 @@ export class ForgeConsole extends LitElement {
   /** The chosen level of the stack, or 0: the buttons then act on level 1. */
   @state() private level = 0;
   /** What stands in the place of the log. */
-  @state() private side: "log" | "solver" | "variables" = "log";
+  @state() private side: "log" | "functions" | "solver" | "variables" = "log";
+  /** The function that the menu last put at the prompt: what it needs stands above the line until that runs. */
+  @state() private hint: MenuItem | null = null;
+  /** The prompt before and after the menu last put something there. */
+  private put: { readonly before: string; readonly after: string } | null = null;
   /** The form of the Store button: null when it is closed, else what is wrong with the last name ("" for nothing). */
   @state() private storing: string | null = null;
 
   private readonly controller: ConsoleController = getConsoleController();
   private view: ConsoleViewState = this.controller.getState();
   private unsubscribe: (() => void) | undefined;
+  /** The menu of a session, made when it is first shown. */
+  private menu: { readonly of: readonly unknown[]; readonly subjects: readonly Subject[] } = {
+    of: [],
+    subjects: [],
+  };
   // Re-render when the catalogue changes: the inspector's word list follows it.
   private readonly catalogue = new StoreController(this, store, (s) => s.catalogue);
 
@@ -365,6 +408,7 @@ export class ForgeConsole extends LitElement {
       if (this.view.busy) return;
       const line = input.value;
       input.value = "";
+      this.hint = null;
       void this.controller.submit(line);
     } else if (e.key === "ArrowUp" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
       const previous = history.previous(input.value);
@@ -404,12 +448,90 @@ export class ForgeConsole extends LitElement {
     return c.status === "ready" ? c.catalogue.ops.map((o) => o.qname) : [];
   }
 
-  /** Show the solver form or the variables, or the log again when they are there already. */
-  private async toggle(side: "solver" | "variables"): Promise<void> {
+  /** Show the functions, the solver form or the variables, or the log again when they are there already. */
+  private async toggle(side: "functions" | "solver" | "variables"): Promise<void> {
     this.side = this.side === side ? "log" : side;
     await this.updateComplete;
     if (this.side === "log") return this.scrollToEnd();
     this.renderRoot.querySelector<HTMLElement>(`forge-${side}`)?.focus();
+  }
+
+  private subjects(): readonly Subject[] {
+    const c = this.catalogue.value;
+    const { vocabs, packs } = this.view;
+    if (c.status !== "ready" || vocabs.length === 0) return [];
+    const of = [c.catalogue, vocabs, packs];
+    if (of.some((x, i) => x !== this.menu.of[i]))
+      this.menu = { of, subjects: subjectsOf(c.catalogue, vocabs, packs) };
+    return this.menu.subjects;
+  }
+
+  /** Put a function of the menu at the prompt, where the cursor was, and go there. */
+  private choose(item: MenuItem): void {
+    const { cmd } = this;
+    if (cmd === undefined || this.view.busy) return;
+    const from = cmd.selectionStart ?? cmd.value.length;
+    const to = cmd.selectionEnd ?? from;
+    const before = cmd.value;
+    // another choice while a quoted blank waits takes the place of the first
+    const other =
+      this.put?.after === before && from === to && before.slice(from - 1, from + 1) === '""';
+    const line = other ? (this.put?.before ?? "") : before;
+    const place = other ? [line.length, line.length] : [from, to];
+    const empty = this.view.panel.depth === 0;
+    const put = insertItem(line, place[0] ?? 0, place[1] ?? 0, item, empty);
+    this.put = { before: line, after: put.line };
+    cmd.value = put.line;
+    this.hint = item;
+    cmd.focus();
+    cmd.setSelectionRange(put.cursor, put.cursor);
+  }
+
+  private renderFunctions() {
+    return html`<forge-functions
+      role="region"
+      aria-label="Functions"
+      .subjects=${this.subjects()}
+      .starting=${this.view.starting}
+      @choose=${(e: CustomEvent<MenuItem>) => this.choose(e.detail)}
+    ></forge-functions>`;
+  }
+
+  /** What the function at the prompt does and takes. */
+  private renderHint() {
+    const { hint } = this;
+    if (hint === null || this.view.asking !== null) return nothing;
+    const { needs } = hint;
+    return html`<div class="hint" role="group" aria-label="About the function">
+      <div class="head">
+        <p><code>${hint.word}</code> ${hint.says}</p>
+        <button
+          type="button"
+          aria-label="Close the reminder"
+          @click=${() => {
+            this.hint = null;
+            this.cmd?.focus();
+          }}
+        >
+          Close
+        </button>
+      </div>
+      ${
+        needs.length === 0
+          ? nothing
+          : needs.every((n) => n.note === "")
+            ? html`<p>
+                It takes${needs.length > 1 ? " in this order" : ""}:
+                ${needs.map((n) => n.name).join("; ")}.
+              </p>`
+            : html`<p>It takes${needs.length > 1 ? " in this order" : ""}:</p>
+                <ol>
+                  ${needs.map((n) => html`<li>${n.name}${n.note === "" ? nothing : html`: ${n.note}`}</li>`)}
+                </ol>`
+      }
+      ${hint.more === undefined ? nothing : html`<p>${hint.more}</p>`}
+      ${hint.example === "" ? nothing : html`<p>Example: <code>${hint.example}</code></p>`}
+    </div>`;
   }
 
   private renderVariables() {
@@ -734,6 +856,14 @@ export class ForgeConsole extends LitElement {
             }
           </select>
           <button
+            aria-pressed=${String(this.side === "functions")}
+            ?disabled=${v.asking !== null}
+            title="Find a function by subject and put it at the prompt"
+            @click=${() => void this.toggle("functions")}
+          >
+            Functions
+          </button>
+          <button
             aria-pressed=${String(this.side === "solver")}
             ?disabled=${v.asking !== null}
             title="Fill in an equation and solve it for one variable"
@@ -772,15 +902,17 @@ export class ForgeConsole extends LitElement {
                     @answer=${(e: CustomEvent<AskAnswers | null>) => this.controller.answer(e.detail)}
                   ></forge-ask>`,
                 )
-              : this.side === "solver"
-                ? this.renderSolver()
-                : this.side === "variables"
-                  ? this.renderVariables()
-                  : this.renderLog()
+              : this.side === "functions"
+                ? this.renderFunctions()
+                : this.side === "solver"
+                  ? this.renderSolver()
+                  : this.side === "variables"
+                    ? this.renderVariables()
+                    : this.renderLog()
           }
           ${this.renderStack()}
         </div>
-        ${this.renderLast()}
+        ${this.renderLast()} ${this.renderHint()}
         <div class="line" ?hidden=${v.asking !== null}>
           <label for="cmd">${prompt}</label>
           <input
