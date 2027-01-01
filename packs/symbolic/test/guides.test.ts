@@ -15,10 +15,10 @@
  */
 
 /*
- * The Guide of the symbolic pack (guides/tidy-an-expression) is kept true. The pipelines and inputs are the guide's own files; what
- * is written here is what the guide claims: the output of every stage, what the prose quotes of it, and the errors and
+ * The Guides of the symbolic pack are kept true. The pipelines and inputs are the guides' own files; what is written here is
+ * what the guides claim: the output of every stage, what the prose quotes of it, and the errors and
  * other results that the prose tells the reader to provoke. A new stage or guide fails until it is listed here.
- * The reader and runner below are the same in the math, qty and symbolic packs: a pack's `rootDir` keeps its tests from
+ * The reader and runner below are those of the math and qty packs, with the tabs of a stage added: a pack's `rootDir` keeps its tests from
  * importing another pack's files.
  */
 import { readFileSync, readdirSync } from "node:fs";
@@ -45,6 +45,12 @@ interface Recipe {
 interface Stage {
   readonly recipe: Recipe;
   readonly input: string;
+  readonly tabs: readonly Tab[];
+}
+
+interface Tab {
+  readonly name: string;
+  readonly text: string;
 }
 
 interface Guide {
@@ -73,7 +79,11 @@ function readGuide(pack: string, slug: string): Guide {
   const dir = `${packsDir}${pack}/guides/${slug}`;
   const read = (file: string): string => readFileSync(`${dir}/${file}`, "utf8");
   const meta = JSON.parse(read("guide.json")) as {
-    stages: { input: { file: string }; pipeline: string }[];
+    stages: {
+      input: { file: string };
+      tabs?: { name: string; file: string }[];
+      pipeline: string;
+    }[];
   };
   const parts = read("prose.html").split(/<!--prose:([^>]*?)-->/);
   const prose: Record<string, string> = {};
@@ -85,6 +95,7 @@ function readGuide(pack: string, slug: string): Guide {
     stages: meta.stages.map((s, i) => ({
       recipe: JSON.parse(read(s.pipeline)) as Recipe,
       input: read(`stage-${i + 1}/${s.input.file}`),
+      tabs: (s.tabs ?? []).map((t) => ({ name: t.name, text: read(`stage-${i + 1}/${t.file}`) })),
     })),
     prose,
   };
@@ -92,7 +103,7 @@ function readGuide(pack: string, slug: string): Guide {
 
 interface GuideRunner {
   /** The output text of a one-step or longer pipeline over the input, or `CODE: message`. */
-  run(recipe: Recipe, input: string): Promise<string>;
+  run(recipe: Recipe, input: string, tabs?: readonly Tab[]): Promise<string>;
   dispose(): Promise<void>;
 }
 
@@ -117,8 +128,11 @@ async function guideRunner(
   });
   await baker.init({ packs: Object.keys(packs) });
   return {
-    async run(recipe, input) {
-      const r = await baker.bake(recipe, new TextEncoder().encode(input), { trust: "trusted" });
+    async run(recipe, input, tabs = []) {
+      const r = await baker.bake(recipe, new TextEncoder().encode(input), {
+        trust: "trusted",
+        inputs: tabs.map((t) => ({ name: t.name, bytes: new TextEncoder().encode(t.text) })),
+      });
       if (!r.ok) return `${r.error.code}: ${r.error.message}`;
       return "text" in r.output ? String(r.output.text) : `unexpected ${r.output.kind}`;
     },
@@ -159,9 +173,9 @@ const STAGES: readonly (readonly [output: string, quoted: readonly string[]])[] 
   ["0.0+2.633915793849633*i", []],
 ];
 
-describe("the guide runs as written", () => {
+describe("the guide tidy-an-expression runs as written", () => {
   test("every guide and every stage of it is covered here", () => {
-    expect(guideSlugs("symbolic")).toEqual(["tidy-an-expression"]);
+    expect(guideSlugs("symbolic")).toEqual(["tidy-an-expression", "write-your-own-function"]);
     const folders = STAGES.map((_, i) => `stage-${i + 1}`);
     expect(guide.folders).toEqual(folders);
     expect(guide.stages).toHaveLength(STAGES.length);
@@ -201,5 +215,59 @@ describe("the guide runs as written", () => {
     expect(out).toBe("0.0");
     const said = guide.prose["stage-6:decide"];
     for (const words of ["x=1/2", out]) expect(said).toContain(words);
+  });
+});
+
+describe("the guide write-your-own-function runs as written", () => {
+  const own = readGuide("symbolic", "write-your-own-function");
+  const at = (n: number): Stage => own.stages[n - 1] as Stage;
+  const OWN: readonly (readonly [output: string, quoted: readonly string[]])[] = [
+    ["10", ["10"]],
+    ["1+(1+a)^2", ["1+a"]],
+    ["2.23606797749979", []],
+    ["192", ["192"]],
+    ["21+a^2", ["1+a^2", "21+a^2"]],
+  ];
+
+  test("every stage of it is covered here", () => {
+    expect(own.folders).toEqual(OWN.map((_, i) => `stage-${i + 1}`));
+    expect(own.stages).toHaveLength(OWN.length);
+  });
+
+  test.each(OWN.map(([out, quoted], i) => [i + 1, out, quoted] as const))(
+    "stage %i",
+    async (n, out, quoted) => {
+      const { recipe, input, tabs } = at(n);
+      expect(await r.run(recipe, input, tabs)).toBe(out);
+      for (const words of quoted) expect(own.prose[`stage-${n}:read`]).toContain(words);
+    },
+  );
+
+  test("the other calls and the value for a that the text offers work", async () => {
+    expect(await r.run(at(1).recipe, "F(1/2)")).toBe("5/4");
+    expect(await r.run(at(1).recipe, "F(3)+F(4)")).toBe("27");
+    expect(own.prose["stage-1:decide"]).toContain("F(1/2)");
+    expect(own.prose["stage-1:decide"]).toContain("F(3)+F(4)");
+    const bindings = "F(x)=x^2+1, a=2";
+    expect(await r.run(withParams(at(2), { bindings }), at(2).input)).toBe("10");
+    expect(own.prose["stage-2:decide"]).toContain(bindings);
+  });
+
+  test("the exact distance, and the error for a missing value, are as stage 3 says", async () => {
+    const said = own.prose["stage-3:decide"];
+    const exact: Recipe = {
+      forge: 1,
+      steps: at(3).recipe.steps.map((s) => ({ ...s, op: "algebra:eval" })),
+    };
+    expect(await r.run(exact, at(3).input)).toBe("sqrt(5)");
+    const message = "D takes 2 arguments, got 1";
+    expect(await r.run(at(3).recipe, "D(1)")).toBe(`E_COERCE: ${message}`);
+    for (const words of ["sqrt(5)", "D(1)", "E_COERCE", message]) expect(said).toContain(words);
+  });
+
+  test("a function that calls itself is an error", async () => {
+    const bindings = "F(x)=F(x-1)";
+    expect(await r.run(withParams(at(1), { bindings }), "F(3)")).toMatch(/^E_/);
+    expect(own.prose["stage-4:decide"]).toContain(bindings);
   });
 });
