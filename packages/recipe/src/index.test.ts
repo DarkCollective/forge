@@ -56,6 +56,7 @@ test("the package exports exactly what RECIPES.md section 11.5 lists", () => {
     "pinRecipe",
     "recipeNeedsHardKill",
     "compileRecipe",
+    "paramLiteral",
     "resolveStepIps",
     "attributeError",
     "parseRecipeText",

@@ -3970,6 +3970,7 @@ aliases in each `types.ts` (a WP implements a function with exactly that type). 
 | `pinRecipe` | `(recipe: Recipe, catalogue: CatalogueView) => Recipe` |
 | `recipeNeedsHardKill` | `(recipe: Recipe, catalogue: CatalogueView) => boolean` |
 | `compileRecipe` | `(recipe: unknown, catalogue: CatalogueView, options?: CompileOptions) => CompileOutcome` |
+| `paramLiteral` | `(spec: ParamSpec, value: ParamValue) => string` (the FL text of one parameter value, as `compileRecipe` writes it; the menu of the console uses it, UI.md section 5.8) |
 | `resolveStepIps` | `(word: string, lines: readonly StepLine[], positions: readonly SourcePos[]) => StepIpMap` |
 | `attributeError` | `(word: string, frames: readonly { word: string; ip: number }[], map: StepIpMap) => string \| null` |
 | `parseRecipeText` | `(text: string, catalogue: CatalogueView) => ValidationResult` |
