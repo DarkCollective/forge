@@ -41,7 +41,11 @@ export const RESERVED_PACK_IDS: readonly string[] = Object.freeze([
  * The kind names core owns and a pack may never claim (`kind-reserved`, PK3): `table` (`@forge/ops`,
  * T21) and the two the language owns, `null` and `array` (`CORE_EXT_KINDS` of `@forge/lang`).
  */
-export const CORE_KIND_NAMES: readonly string[] = Object.freeze(["table", ...CORE_EXT_KINDS]);
+export const CORE_KIND_NAMES: readonly string[] = Object.freeze([
+  "table",
+  "label",
+  ...CORE_EXT_KINDS,
+]);
 
 /**
  * The reserved pack-owned kind names and the one pack id that may claim each (MATH.md section 4.5,
