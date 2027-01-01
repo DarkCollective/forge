@@ -628,7 +628,7 @@ The owner wants each operation in the Operations pane to carry a traffic light f
 | ✅ Named variables, shared by the console, pipelines, the solver form, formulas and links (pipeline format 1.5) | UI.md §5.6, RECIPES.md Appendix F |
 | ✅ Programs that ask for values: a form in the console, fields on a pipeline step | UI.md §5.7 |
 
-Not built: stiff differential equations.
+Stiff differential equations followed on 2026-12-31, as the method `stiff` of `numeric-differential-equation`.
 
 ## 8. How the orchestration will run
 
