@@ -45,11 +45,12 @@ export function solverCall(q: SolverQuery, options?: RunOptionValues): SolverCal
   const given = options === undefined ? {} : { options };
   if (q.op === "solve-set" && q.source === "library") {
     // The equations of a ready set hold in radians; the unit chosen for angles is the one of the answers.
-    const angle = options?.[ANGLE] === "deg" ? "deg" : "rad";
+    const chosen = options?.[ANGLE];
+    const angle = chosen === "deg" || chosen === "grad" ? chosen : "rad";
     return {
       word: "eqform:known-set",
       stack: [str(q.set), pairsOf(q.known), pairsOf(q.guesses), str(angle)],
-      ...(angle === "deg" ? { options: { ...options, [ANGLE]: "rad" } } : given),
+      ...(angle !== "rad" ? { options: { ...options, [ANGLE]: "rad" } } : given),
     };
   }
   return { ...plainCall(q), ...given };

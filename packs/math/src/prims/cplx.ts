@@ -26,7 +26,7 @@
 import { ForgeError, definePrimitive, registerExtKind } from "@forge/lang";
 import type { PrimitiveContext, PrimitiveDef, Value } from "@forge/lang";
 import { readMathOptions } from "../kernel/options.js";
-import { radiansOf } from "../kinds/rat/angle.js";
+import { HALF_TURN, radiansOf } from "../kinds/rat/angle.js";
 import { cplxKind } from "../kinds/cplx/kind.js";
 import type { CplxPayload } from "../kinds/cplx/kind.js";
 import {
@@ -98,12 +98,13 @@ export const primitives: readonly PrimitiveDef[] = [
       const [a, t] = realPair("cplx:polar", r, theta, ctx);
       const angle = readMathOptions(ctx).angle;
       if (a.re.tag !== "num" && t.re.tag !== "num") {
-        // Exact modulus and exact argument: the cases that are exact are the argument 0 and, in degrees, the right angles.
+        // Exact modulus and exact argument: the cases that are exact are the argument 0 and, in degrees or gradians, the right angles.
         const f = fractionOf(t.re);
-        const quarter = angle === "deg" ? f.n % (90n * f.d) === 0n : f.n === 0n;
+        const right = angle === "rad" ? 0n : BigInt(HALF_TURN[angle] / 2) * f.d;
+        const quarter = right === 0n ? f.n === 0n : f.n % right === 0n;
         if (quarter) {
           chargeOps(ctx, 4, 64);
-          const k = angle === "deg" ? Number((((f.n / (90n * f.d)) % 4n) + 4n) % 4n) : 0;
+          const k = right === 0n ? 0 : Number((((f.n / right) % 4n) + 4n) % 4n);
           const zero = fractionValue({ n: 0n, d: 1n }, ctx);
           const minus = ctx.generic("neg", [a.re]);
           return k === 0

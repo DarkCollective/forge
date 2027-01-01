@@ -35,7 +35,11 @@ import {
   acosDegrees,
   asinDegrees,
   atanDegrees,
-  degreesToRadians,
+  ANGLE_NAMES,
+  HALF_TURN,
+  angleToRadians,
+  fromDegrees,
+  inDegrees,
   pointDegrees,
   toUnit,
 } from "./angle.js";
@@ -198,8 +202,8 @@ const atan2: Method = (args, ctx) => {
   // (below zero on the x axis it is pi) there is no exact result.
   const opts = readMathOptions(ctx);
   const k =
-    opts.angle === "deg" ? pointDegrees(y.f, x.f) : y.f.n === 0n && x.f.n >= 0n ? 0n : undefined;
-  if (k !== undefined) return intValue(k, ctx);
+    opts.angle !== "rad" ? pointDegrees(y.f, x.f) : y.f.n === 0n && x.f.n >= 0n ? 0n : undefined;
+  if (k !== undefined) return fromDegrees(k, opts.angle === "grad" ? "grad" : "deg", ctx);
   if (opts.mode === "exact") throw noExact("atan2", `${text(y.f)} and ${text(x.f)}`);
   return num(toUnit(Math.atan2(toNum(y.f, ctx), toNum(x.f, ctx)), opts.angle));
 };
@@ -401,9 +405,10 @@ function multipleOf(f: Fraction, unit: bigint): bigint | undefined {
 const mod = (a: bigint, m: bigint): number => Number(((a % m) + m) % m);
 
 function trigExact(word: "sin" | "cos" | "tan"): NonNullable<Fn["exact"]> {
-  return (f, angle, ctx) => {
-    if (isZero(f)) return intValue(word === "cos" ? 1n : 0n, ctx);
-    if (angle !== "deg") return undefined;
+  return (given, angle, ctx) => {
+    if (isZero(given)) return intValue(word === "cos" ? 1n : 0n, ctx);
+    if (angle === "rad") return undefined;
+    const f = inDegrees(given, angle);
     if (word === "tan") {
       const k = multipleOf(f, 45n);
       if (k === undefined) return undefined;
@@ -411,8 +416,8 @@ function trigExact(word: "sin" | "cos" | "tan"): NonNullable<Fn["exact"]> {
       if (r === 2) {
         throw domain(
           "tan",
-          `${text(f)} degrees`,
-          "the tangent is undefined at an odd multiple of 90 degrees",
+          `${text(given)} ${ANGLE_NAMES[angle]}`,
+          `the tangent is undefined at an odd multiple of ${HALF_TURN[angle] / 2} ${ANGLE_NAMES[angle]}`,
         );
       }
       return intValue(r === 0 ? 0n : r === 1 ? 1n : -1n, ctx);
@@ -424,14 +429,13 @@ function trigExact(word: "sin" | "cos" | "tan"): NonNullable<Fn["exact"]> {
   };
 }
 
-/** The exact result of an inverse function: `inDegrees` when set (degree mode), else `inRadians` (0 in either unit). */
-function inverseExact(
-  inRadians: bigint | undefined,
-  inDegrees: bigint | undefined,
-  ctx: PrimitiveContext,
-): Value | undefined {
-  const k = inDegrees ?? inRadians;
-  return k === undefined ? undefined : intValue(k, ctx);
+/** The exact result of an inverse function: `degrees` of the operand in degrees and gradians; in radians only 0 is exact. */
+function inverseExact(degrees: (f: Fraction) => bigint | undefined): NonNullable<Fn["exact"]> {
+  return (f, angle, ctx) => {
+    const k = degrees(f);
+    if (k === undefined || k === 0n) return k === undefined ? undefined : intValue(0n, ctx);
+    return angle === "rad" ? undefined : fromDegrees(k, angle, ctx);
+  };
 }
 
 const FNS: Readonly<Record<string, Fn>> = {
@@ -468,22 +472,19 @@ const FNS: Readonly<Record<string, Fn>> = {
     inverse: true,
     domain: unitOnly,
     complex: { applies: outsideUnit, fn: cf.asin },
-    exact: (f, a, c) =>
-      inverseExact(isZero(f) ? 0n : undefined, a === "deg" ? asinDegrees(f) : undefined, c),
+    exact: inverseExact(asinDegrees),
   },
   acos: {
     float: Math.acos,
     inverse: true,
     domain: unitOnly,
     complex: { applies: outsideUnit, fn: cf.acos },
-    exact: (f, a, c) =>
-      inverseExact(isOne(f) ? 0n : undefined, a === "deg" ? acosDegrees(f) : undefined, c),
+    exact: inverseExact(acosDegrees),
   },
   atan: {
     float: Math.atan,
     inverse: true,
-    exact: (f, a, c) =>
-      inverseExact(isZero(f) ? 0n : undefined, a === "deg" ? atanDegrees(f) : undefined, c),
+    exact: inverseExact(atanDegrees),
   },
   sinh: { float: Math.sinh, exact: (f, _a, c) => (isZero(f) ? intValue(0n, c) : undefined) },
   cosh: { float: Math.cosh, exact: (f, _a, c) => (isZero(f) ? intValue(1n, c) : undefined) },
@@ -503,9 +504,10 @@ function transcendental(word: string, fn: Fn): Method {
     }
     const exact = fn.exact?.(f, opts.angle, ctx);
     if (exact !== undefined) return exact;
-    const what = fn.trig === true && opts.angle === "deg" ? `${text(f)} degrees` : text(f);
+    const unit = fn.trig === true && opts.angle !== "rad" ? opts.angle : undefined;
+    const what = unit === undefined ? text(f) : `${text(f)} ${ANGLE_NAMES[unit]}`;
     if (opts.mode === "exact") throw noExact(word, what);
-    const x = fn.trig === true && opts.angle === "deg" ? degreesToRadians(f, ctx) : toNum(f, ctx);
+    const x = unit === undefined ? toNum(f, ctx) : angleToRadians(f, unit, ctx);
     return num(fn.inverse === true ? toUnit(fn.float(x), opts.angle) : fn.float(x));
   });
 }

@@ -17,8 +17,10 @@
  * A value as text and back: tagged JSON, for what outlives a runtime (a saved stack, a variable). Every kind of value has a
  * text but a quotation, a file, a key, and a kind with no faithful text of its own.
  */
-import { getExtKind } from "@forge/lang";
+import { getExtKind, nullValue } from "@forge/lang";
 import type { Value } from "@forge/lang";
+import { LABEL_KIND, labelProblem, labelled } from "./label.js";
+import type { Labelled } from "./label.js";
 
 const MAX_NESTING = 32;
 
@@ -28,6 +30,7 @@ type Saved =
   | readonly ["bool", boolean]
   | readonly ["list", readonly Saved[]]
   | readonly ["record", readonly (readonly [string, Saved])[]]
+  | readonly ["label", string, Saved]
   | readonly ["ext", string, string];
 
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -111,6 +114,12 @@ function save(value: Value, max: number, depth = 0): Saved | undefined {
     }
     case "ext": {
       const kind = getExtKind(value.kind);
+      if (value.kind === "null") return ["ext", "null", ""];
+      if (value.kind === LABEL_KIND) {
+        const { name, value: inner } = value.v as Labelled;
+        const part = save(inner, max, depth + 1);
+        return part === undefined ? undefined : ["label", name, part];
+      }
       if (kind?.fromText === undefined || kind.storable === false) return undefined;
       try {
         const text = kind.toText(value.v, max);
@@ -149,6 +158,11 @@ export function loadSaved(saved: unknown, depth = 0): Value | undefined {
   }
   if (typeof body !== "string") return undefined;
   switch (tag) {
+    case "label": {
+      const inner = loadSaved(text, depth + 1);
+      if (inner === undefined || labelProblem(body) !== null) return undefined;
+      return labelled(inner, body);
+    }
     case "int": {
       if (!/^-?\d+$/.test(body)) return undefined;
       const n = Number(body);
@@ -170,6 +184,7 @@ export function loadSaved(saved: unknown, depth = 0): Value | undefined {
         ? { tag, v: Uint8Array.from(body.match(/../g) ?? [], (h) => parseInt(h, 16)) }
         : undefined;
     case "ext": {
+      if (body === "null") return nullValue();
       const kind = getExtKind(body);
       if (kind?.fromText === undefined || typeof text !== "string") return undefined;
       try {

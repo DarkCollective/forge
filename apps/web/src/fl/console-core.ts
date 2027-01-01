@@ -181,7 +181,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       });
     }
     // `sto`, `rcl`, `purge`, `vars`, `ask` and `message` need no prefix at the prompt.
-    await rt.run("USING: var ask ;", { limits });
+    await rt.run("USING: var ask label ;", { limits });
     return rt;
   }
 
@@ -272,14 +272,17 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
         id,
         seq,
         heading,
-        fields: fields.map(({ name, type, kind, options: choices, constraint, default: d }) => ({
-          name,
-          type,
-          ...(kind === undefined ? {} : { kind }),
-          ...(choices === undefined ? {} : { options: choices }),
-          ...(constraint === undefined ? {} : { constraint }),
-          ...(d === undefined ? {} : { default: d }),
-        })),
+        fields: fields.map(
+          ({ name, type, kind, options: choices, constraint, default: d, optional }) => ({
+            name,
+            type,
+            ...(kind === undefined ? {} : { kind }),
+            ...(choices === undefined ? {} : { options: choices }),
+            ...(constraint === undefined ? {} : { constraint }),
+            ...(d === undefined ? {} : { default: d }),
+            ...(optional === undefined ? {} : { optional }),
+          }),
+        ),
         problems,
       });
     return new Promise((resolve, reject) => {

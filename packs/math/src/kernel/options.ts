@@ -25,7 +25,7 @@ import type { PrimitiveContext } from "@forge/lang";
 /** `exact`: a function of an exact operand with no exact result is `E_RANGE`; `approx`: it returns a `num`. */
 export type MathMode = "exact" | "approx";
 /** The unit of a plain-number argument to a trigonometric function of a math kind. */
-export type MathAngle = "rad" | "deg";
+export type MathAngle = "rad" | "deg" | "grad";
 
 export interface MathOptions {
   readonly mode: MathMode;
@@ -59,7 +59,11 @@ export function readMathOptions(ctx: Pick<PrimitiveContext, "option">): MathOpti
   const complex = ctx.option(MATH_OPTION_KEYS.complex);
   return {
     mode: choice(ctx.option(MATH_OPTION_KEYS.mode), ["exact", "approx"], MATH_OPTION_DEFAULTS.mode),
-    angle: choice(ctx.option(MATH_OPTION_KEYS.angle), ["rad", "deg"], MATH_OPTION_DEFAULTS.angle),
+    angle: choice(
+      ctx.option(MATH_OPTION_KEYS.angle),
+      ["rad", "deg", "grad"],
+      MATH_OPTION_DEFAULTS.angle,
+    ),
     complex: typeof complex === "boolean" ? complex : MATH_OPTION_DEFAULTS.complex,
   };
 }

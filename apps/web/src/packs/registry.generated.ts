@@ -520,7 +520,7 @@ export const PACKS: readonly PackInfo[] = [
         key: "math.angle",
         label: "Angle unit",
         type: "choice",
-        choices: ["rad", "deg"],
+        choices: ["rad", "deg", "grad"],
         default: "rad",
       },
       { key: "math.complex", label: "Complex results", type: "toggle", default: true },

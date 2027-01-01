@@ -73,6 +73,26 @@ test("the console shows a form, asks again for a bad answer and goes on by keybo
   await expect(pane(page).getByRole("log")).toContainText("Cancelled.");
 });
 
+test("a field can be left blank, and a label names a result", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("Alt+5");
+  await type(page, '"Trip km:num litres?:num fuel?:choice{petrol|diesel}" ask');
+  await expect(form(page).locator(".field").filter({ hasText: "Litres" })).toContainText(
+    "Can be left blank",
+  );
+  await expect(form(page).getByLabel("Fuel")).toHaveValue("");
+  await form(page).getByLabel("Km").fill("120");
+  await form(page).getByLabel("Km").press("Enter");
+  await expect(form(page)).toBeHidden();
+  await expect(top(page)).toContainText("null");
+
+  await type(page, 'drop null? drop 2 / "half the way" label');
+  await expect(top(page)).toContainText("half the way: 60.0");
+  await type(page, "dup 2 *");
+  await expect(top(page)).toContainText("120.0");
+  await expect(top(page)).not.toContainText("half");
+});
+
 test("a word that asks has fields on its pipeline step, which a link keeps", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: "Open", exact: true }).click();

@@ -88,7 +88,7 @@ export type AskAnswers = Readonly<Record<string, { readonly text: string; readon
 /** One field of the form of an `ask`: what the header syntax declared. */
 export type AskField = Pick<
   AskedParam,
-  "name" | "type" | "kind" | "options" | "constraint" | "default"
+  "name" | "type" | "kind" | "options" | "constraint" | "default" | "optional"
 >;
 
 /** What the stack panel asks of the worker, without running FL; `level` counts from 1, the top. */

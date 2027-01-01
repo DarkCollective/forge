@@ -35,8 +35,11 @@ import { ext } from "@forge/lang";
 
 type VerbName = ">num" | "exact?" | "re" | "im" | "conj" | "arg";
 
-const angleOption = (ctx: PrimitiveContext): string =>
-  ctx.option("math.angle") === "deg" ? "deg" : "rad";
+/** Half a turn in the unit of `math.angle`, 180 degrees or 200 gradians; undefined in radians. */
+export const halfTurn = (ctx: PrimitiveContext): number | undefined => {
+  const angle = ctx.option("math.angle");
+  return angle === "deg" ? 180 : angle === "grad" ? 200 : undefined;
+};
 
 /** The verb on the value: the rules of a plain number for an `int` and a `num`, the kind's own verb otherwise. */
 function onValue(name: VerbName, v: Value, ctx: PrimitiveContext): Value {
@@ -53,16 +56,16 @@ function onValue(name: VerbName, v: Value, ctx: PrimitiveContext): Value {
     case "im":
       return isInt ? int(0) : num(0);
     case "arg": {
-      const deg = angleOption(ctx) === "deg";
+      const half = halfTurn(ctx);
       if (isInt) {
         const n = BigInt(v.v);
         if (n >= 0n) return int(0);
-        if (deg) return int(180);
+        if (half !== undefined) return int(half);
         if (ctx.option("math.mode") === "approx") return num(Math.PI);
         throw noExactArg(String(v.v));
       }
       const x = v.v as number;
-      return x > 0 || Object.is(x, 0) ? num(0) : num(deg ? 180 : Math.PI);
+      return x > 0 || Object.is(x, 0) ? num(0) : num(half ?? Math.PI);
     }
   }
 }

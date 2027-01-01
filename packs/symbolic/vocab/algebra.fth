@@ -20,6 +20,10 @@
 \   algebra:eval        ( x:str bindings:str -- str )                              exact evaluation under the bindings
 \   algebra:where       ( x:str bindings:str -- str )                              substitution of the variables only
 \   algebra:fill-in     ( x:any -- str )                                           substitution of the browser's variables
+\   algebra:reveal      ( x:any names:str others:choice -- str )                  the variables that lead to some letters, put in
+\   algebra:side        ( x:str side:choice -- str )                               the left or the right side of an equation
+\   algebra:linear?     ( x:str variable:str -- bool )                             whether a variable stands only to the first power
+\   algebra:apply       ( x:str function:str -- str )                              a function written around its arguments
 \   algebra:approximate ( x:str bindings:str -- str )                              evaluation, then the decimal value
 \   algebra:rewrite     ( x:str rules:str section mode with-base -- str )          rewrite with a rule library written as text
 \   algebra:pretty      ( x:str width:int -- str )                                 the 2-D layout, the lines joined by line breaks
@@ -99,7 +103,7 @@ META: expand
 ;
 
 : eval ( x:str bindings:str="" -- str )
-  "Evaluate an expression exactly, replacing each variable of the bindings by its value, written x=1, y=1/2 (or one to a line). Where the math kinds give an exact result the function is applied: sqrt(4) is 2, sin(pi/6) is 1/2, abs(-3) is 3; where there is none the call stays (sqrt(2), ln(2)), and pi and e stay symbols. What is left unbound stays an unknown, so the result may still be an expression. When the option \"Exact or approximate\" (math.mode) is set to approx, a function of an exact number may give a decimal. With the option \"Angle unit\" (math.angle) set to deg, a number argument of sin, cos and tan is read as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees; an argument written with pi stays in radians. A text that is not an expression, or a name or value of the bindings the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE; more than 256 bindings is E_LIMIT_VALUE; the work cap is E_LIMIT_STEPS." doc
+  "Evaluate an expression exactly, replacing each variable of the bindings by its value, written x=1, y=1/2 (or one to a line). Where the math kinds give an exact result the function is applied: sqrt(4) is 2, sin(pi/6) is 1/2, abs(-3) is 3; where there is none the call stays (sqrt(2), ln(2)), and pi and e stay symbols. What is left unbound stays an unknown, so the result may still be an expression. When the option \"Exact or approximate\" (math.mode) is set to approx, a function of an exact number may give a decimal. With the option \"Angle unit\" (math.angle) set to deg, a number argument of sin, cos and tan is read as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees (and with grad, gradians); an argument written with pi stays in radians. A text that is not an expression, or a name or value of the bindings the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE; more than 256 bindings is E_LIMIT_VALUE; the work cap is E_LIMIT_STEPS." doc
   "Algebra" category
   x _in bindings _env sym:eval sym:>str ;
 
@@ -148,8 +152,88 @@ META: fill-in
   see-also where eval ;
 ;
 
+: _names-in ( names:str -- list )
+  { "," ";" "\n" } names [ :> sep :> t t sep split " " join ] reduce util:words [ sym:var sym:>str ] map ;
+
+\ The stored variables that stand in e and may be put in: not the ones asked for.
+: _open-letters ( e:any wanted:list -- list )
+  e _letters [ wanted swap contains? not ] filter ;
+
+\ Whether the stored variable name leads to one of the wanted letters, itself or through other stored variables.
+: _leads? ( name:str wanted:list path:list -- bool )
+  path name contains? [ "the variables go round in a circle: " path { name } cat " -> " join cat fail-range ] when
+  name _stored :> v
+  {
+    [ wanted [ v swap sym:free-of not ] any? ] [ true ]
+    [ v wanted _open-letters [ wanted path { name } cat recurse ] any? ]
+  } cond ;
+
+: _next-letters ( e:any wanted:list others:str -- list )
+  e wanted _open-letters others "fill-in" = [ [ :> name name wanted { } _leads? drop true ] filter ] [ [ wanted { } _leads? ] filter ] if ;
+
+: reveal ( x:any names:str others:choice{keep|fill-in}=keep -- str )
+  "Show a letter that is hidden in stored variables. With X^2 stored as B, the names X turn A+B into A+X^2. Every stored variable that leads to one of the names, by itself or through other variables, is replaced by what it holds, until the names stand in the formula; the names themselves are never replaced. others says what happens to the stored variables that do not lead there: keep leaves their letters, fill-in puts their values in too. No function is applied: follow it with eval or simplify. Variables that refer to each other in a circle are E_RANGE, and so is a value that is no number, quantity or expression." doc
+  "Algebra" category
+  names _names-in :> wanted
+  wanted len 0 = [ "give the letters to show, such as X or X, Y" fail-range ] when
+  x _as-expression :> start
+  { start 0 } [ dup 0 nth wanted others _next-letters len 0 > ] [
+    dup 1 nth :> rounds
+    rounds 100 >= [ "the variables go round in a circle" fail-range ] when
+    0 nth :> e
+    e wanted others _next-letters { } >record [ :> name name name _stored put ] reduce :> env
+    { e env sym:where rounds 1 + }
+  ] while 0 nth sym:>str ;
+
+META: reveal
+  use-when "You have a formula whose letters are stored variables, and want to see how it depends on a letter inside them." ;
+  param names "The letters to show, separated by commas or spaces." ;
+  param others "What to do with stored variables that do not lead to those letters." ;
+  expects "An expression such as A+B" ;
+  see-also fill-in ;
+;
+
+: side ( x:str side:choice{left|right}=left -- str )
+  "The left or the right side of an equation: x+1=2*y gives x+1, and 2*y for right. An expression that is not an equation is its own left side, and its right side is 0." doc
+  "Algebra" category
+  x _in sym:sides :> r :> l
+  side "left" = [ l ] [ r ] if sym:>str ;
+
+META: side
+  use-when "You have an equation and need one of its sides for the next step." ;
+  param side "Which side to take." ;
+  expects "An equation such as x+1=2*y" ;
+  see-also where ;
+;
+
+: linear? ( x:str variable:str="x" -- bool )
+  "Whether an expression or an equation is linear in a variable: after simplifying and multiplying out, the variable stands to the first power at most, and in no function, exponent or denominator. 3*(x+a)=b is linear in x, and so is x*y; x^2 and sin(x) are not. The other letters may stand in any way. One without the variable counts as linear." doc
+  "Algebra" category
+  x _in sym:sides :> r :> l
+  variable util:trim-space sym:var sym:>str :> v
+  [ l r - sym:simplify v sym:coeffs :> c 2 c len range [ :> k c k nth sym:zero? ] all? ] [ drop false ] try ;
+
+META: linear?
+  use-when "You want to know whether an equation can be solved for a variable by simple rearranging, or fits a linear method." ;
+  param variable "The variable to look at." ;
+  expects "An equation such as 3*(x+a)=b" ;
+  see-also side ;
+;
+
+: apply ( x:str function:str -- str )
+  "Write a function around its arguments: the data a, b+1 with the function f gives f(a,b+1). Each argument is read as an expression; they are separated by commas or line breaks. Nothing is evaluated: follow it with eval for the value of a known function such as sqrt." doc
+  "Algebra" category
+  function util:trim-space sym:var sym:>str "(" cat x util:trim-space "\n" split "," join cat ")" cat _in sym:>str ;
+
+META: apply
+  use-when "You have the arguments of a function as text and want the expression that calls it." ;
+  param function "The name of the function, such as f or sqrt." ;
+  expects "Arguments such as a, b+1" ;
+  see-also eval ;
+;
+
 : approximate ( x:str bindings:str="" -- str )
-  "Evaluate an expression and write its value as a decimal: sqrt(2) gives 1.4142135623730951, and with x=2, sin(x) gives the value of the sine of 2. The bindings are written x=2, y=1/2. An unknown left unbound stays, with the numbers around it made decimals (x+1 gives 1.0+x). With the option \"Angle unit\" (math.angle) set to deg, a number argument of sin, cos and tan is read as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees; an argument written with pi stays in radians, and keeps the symbol pi while it has an unknown. A text that is not an expression is E_COERCE, a binding that is not written name=value is E_RANGE." doc
+  "Evaluate an expression and write its value as a decimal: sqrt(2) gives 1.4142135623730951, and with x=2, sin(x) gives the value of the sine of 2. The bindings are written x=2, y=1/2. An unknown left unbound stays, with the numbers around it made decimals (x+1 gives 1.0+x). With the option \"Angle unit\" (math.angle) set to deg, a number argument of sin, cos and tan is read as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees (and with grad, gradians); an argument written with pi stays in radians, and keeps the symbol pi while it has an unknown. A text that is not an expression is E_COERCE, a binding that is not written name=value is E_RANGE." doc
   "Algebra" category
   x _in bindings _env sym:eval math:>num sym:>str ;
 

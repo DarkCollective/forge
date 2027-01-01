@@ -328,7 +328,7 @@ META: complex
 ;
 
 : polar ( z:str -- str )
-  "The modulus and the argument of a complex number, one on each line. The modulus is exact where it is (3+4i gives 5); the argument is in radians, or in degrees when the option \"Angle unit\" (math.angle) is deg, where a point on an axis or a diagonal has an exact argument (-1 gives 180; in radians a negative integer gives the decimal pi). Where there is no exact modulus or argument the result is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. The argument of 0 is 0." doc
+  "The modulus and the argument of a complex number, one on each line. The modulus is exact where it is (3+4i gives 5); the argument is in radians, or in degrees or gradians when the option \"Angle unit\" (math.angle) is deg or grad, where a point on an axis or a diagonal has an exact argument (-1 gives 180 degrees; in radians a negative integer gives the decimal pi). Where there is no exact modulus or argument the result is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. The argument of 0 is 0." doc
   "Math" category
   z _cplx cplx:norm :> w
   w abs math:show "\n" cat w math:arg math:show cat ;
@@ -340,7 +340,7 @@ META: polar
 ;
 
 : rect ( r:str theta:ext{cplx} -- str )
-  "The complex number of modulus r and argument theta, written as its real and imaginary parts. The argument is read in radians, or in degrees when the option \"Angle unit\" (math.angle) is deg. The result is exact only for an exact modulus and an argument of 0 or, in degrees, a multiple of 90 (r 0 gives r, 5 and 90 give 5i); any other exact pair is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. r and theta must be real; a complex one is E_TYPE." doc
+  "The complex number of modulus r and argument theta, written as its real and imaginary parts. The argument is read in radians, or in degrees or gradians when the option \"Angle unit\" (math.angle) is deg or grad. The result is exact only for an exact modulus and an argument of 0 or, in degrees, a multiple of 90, in gradians of 100 (r 0 gives r, 5 and 90 give 5i); any other exact pair is E_RANGE in exact mode and a decimal when the option \"Exact or approximate\" (math.mode) is approx. r and theta must be real; a complex one is E_TYPE." doc
   "Math" category
   r _cplx cplx:norm theta cplx:norm cplx:polar cplx:norm math:show ;
 

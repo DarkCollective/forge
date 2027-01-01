@@ -34,7 +34,7 @@ import { bool, int, num } from "@forge/lang";
 import type { ExtVerbs, PrimitiveContext, Value } from "@forge/lang";
 import { readMathOptions } from "../../kernel/options.js";
 import { RANK, declineAbove } from "@forge/packs/kernel";
-import { pointDegrees, toUnit } from "../rat/angle.js";
+import { fromDegrees, pointDegrees, toUnit } from "../rat/angle.js";
 import { noExactArg } from "../rat/verbs.js";
 import { cplxText } from "./payload.js";
 import type { CplxPayload } from "./payload.js";
@@ -69,8 +69,8 @@ export const cplxVerbs: ExtVerbs = {
     if (p.re.tag !== "num") {
       if (signOf(p.im) === 0 && signOf(p.re) >= 0) return int(0);
       const opts = readMathOptions(ctx);
-      const k = opts.angle === "deg" ? pointDegrees(fractionOf(p.im), fractionOf(p.re)) : undefined;
-      if (k !== undefined) return int(k);
+      const k = opts.angle !== "rad" ? pointDegrees(fractionOf(p.im), fractionOf(p.re)) : undefined;
+      if (k !== undefined) return fromDegrees(k, opts.angle === "grad" ? "grad" : "deg", ctx);
       if (opts.mode === "exact") throw noExactArg(cplxText(p, 64));
     }
     ctx.charge(8);

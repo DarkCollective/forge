@@ -432,8 +432,8 @@ describe("the core name sets", () => {
     expect(PACK_API).toBe(1);
   });
 
-  test("CORE_KIND_NAMES is table plus the kinds the language owns", () => {
-    expect([...CORE_KIND_NAMES].sort()).toEqual(["array", "null", "table"]);
+  test("CORE_KIND_NAMES is table and label plus the kinds the language owns", () => {
+    expect([...CORE_KIND_NAMES].sort()).toEqual(["array", "label", "null", "table"]);
     for (const k of CORE_EXT_KINDS) expect(CORE_KIND_NAMES).toContain(k);
   });
 

@@ -37,6 +37,7 @@ import { collect, expand, isZero, simplify } from "../../kernel/simplify.js";
 import { nodeCap } from "../../kernel/types.js";
 import type { RuleEntry, SymNode, SymlibPayload, SymlibSection } from "../../kernel/types.js";
 import { baseLibrary } from "../symlib/base.js";
+import { halfTurn } from "./evalsvc.js";
 import { finish } from "./methods.js";
 import { checkIntBits, envFor, liftValue, symPayload } from "./payload.js";
 
@@ -80,7 +81,7 @@ let baseRules: ReadonlySet<RuleEntry> | undefined;
 
 /** The environment of a rule operation: in `deg` mode the base library's rules are checked (`Env.degrees`). */
 export function angleEnv(env: Env, ctx: PrimitiveContext): Env {
-  if (ctx.option("math.angle") !== "deg") return env;
+  if (halfTurn(ctx) === undefined) return env;
   baseRules ??= new Set(
     baseLibrary().sections.flatMap((s) =>
       s.entries.filter((e): e is RuleEntry => e.kind === "rule"),

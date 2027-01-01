@@ -92,7 +92,7 @@ import { COMPARISON_TEXT, VALUE_FNS, applyValueFn, isValueFn } from "./valuefns.
 /** What the evaluator needs from the math and qty kinds, on top of `NumOps`. */
 export interface EvalServices {
   readonly ops: NumOps;
-  /** True when `math.angle` is `deg`: a plain number is then read as degrees by the math kinds. */
+  /** True when `math.angle` is `deg` or `grad`: a plain number is then read in that unit by the math kinds. */
   readonly angleDeg: boolean;
   /** The exact complex number i. */
   imag(): Value;

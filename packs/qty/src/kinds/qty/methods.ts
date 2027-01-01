@@ -41,6 +41,7 @@
  */
 import { ForgeError, int, num } from "@forge/lang";
 import type { ExtMethods, GenericWord, PrimitiveContext, Value } from "@forge/lang";
+import { halfTurn } from "./verbs.js";
 import { combine, scaleTerms } from "./payload.js";
 import {
   chargeBits,
@@ -301,9 +302,8 @@ const atan2 = binary("atan2", (a, b, ctx) => {
   const r = ctx.generic("atan2", [y, x]);
   // two floats reach the core word, which is always in radians; with a fraction the `rat` kind has used the option
   const core = y.tag === "num" && x.tag === "num";
-  return core && r.tag === "num" && ctx.option("math.angle") === "deg"
-    ? num((r.v * 180) / Math.PI)
-    : r;
+  const half = halfTurn(ctx);
+  return core && r.tag === "num" && half !== undefined ? num((r.v * half) / Math.PI) : r;
 });
 
 const methods: Partial<Record<GenericWord, Method>> = {

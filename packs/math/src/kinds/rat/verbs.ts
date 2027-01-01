@@ -32,6 +32,7 @@ import type { ExtVerbs, PrimitiveContext, Value } from "@forge/lang";
 import { MATH_OPTION_KEYS, readMathOptions } from "../../kernel/options.js";
 import { RANK, declineAbove } from "@forge/packs/kernel";
 import type { RatPayload } from "./payload.js";
+import { HALF_TURN } from "./angle.js";
 import { toNum } from "./value.js";
 
 /** The verb set of the platform (MATH.md sections 4.2 and 6.1); `norm` is the per-kind words `rat:norm` and `cplx:norm`. */
@@ -55,7 +56,7 @@ export function noExactArg(what: string): ForgeError {
  */
 export function negativeExactArg(what: string, ctx: PrimitiveContext): Value {
   const opts = readMathOptions(ctx);
-  if (opts.angle === "deg") return int(180);
+  if (opts.angle !== "rad") return int(HALF_TURN[opts.angle]);
   if (opts.mode === "exact") throw noExactArg(what);
   return num(Math.PI);
 }
@@ -78,10 +79,11 @@ export function scalarVerb(name: VerbName, x: Value, ctx: PrimitiveContext): Val
     case "im":
       return isInt ? int(0) : num(0);
     case "arg": {
-      const deg = readMathOptions(ctx).angle === "deg";
-      if (isInt) return n >= 0n ? int(0) : deg ? int(180) : num(Math.PI);
+      const { angle } = readMathOptions(ctx);
+      const half = angle === "rad" ? undefined : HALF_TURN[angle];
+      if (isInt) return n >= 0n ? int(0) : half === undefined ? num(Math.PI) : int(half);
       const v = x.v as number;
-      return v > 0 || Object.is(v, 0) ? num(0) : num(deg ? 180 : Math.PI);
+      return v > 0 || Object.is(v, 0) ? num(0) : num(half ?? Math.PI);
     }
   }
 }

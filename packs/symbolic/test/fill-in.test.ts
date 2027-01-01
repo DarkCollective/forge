@@ -93,3 +93,37 @@ describe("algebra:fill-in", () => {
     expect(await fill('"A*x" sym:parse algebra:fill-in')).toBe("str:2*x");
   });
 });
+
+describe("algebra:reveal", () => {
+  const show = (x: string, names: string, others = "keep") =>
+    fill(`${[x, names, others].map((t) => JSON.stringify(t)).join(" ")} algebra:reveal`);
+
+  test.each([
+    ["A+C", "x", "keep", "A+A+x"],
+    ["A+C", "x", "fill-in", "4+x"],
+    ["B*half", "x", "keep", "half*(1+A+x)"],
+    ["B*half", "x", "fill-in", "1/2*(3+x)"],
+    ["B*A", "C", "keep", "A*(1+C)"],
+    ["B*A", "C, A", "fill-in", "A*(1+C)"],
+    ["A+x", "x", "keep", "A+x"],
+    ["q+1", "x", "fill-in", "1+q"],
+  ])("%s, showing %s (others: %s), gives %s", async (x, names, others, want) => {
+    expect(await show(x, names, others)).toBe(`str:${want}`);
+  });
+
+  test("variables that go round in a circle are refused", async () => {
+    const circle = (x: string, others: string) =>
+      fill(
+        `"Q+1" "P" var:sto "P+2" "Q" var:sto ${JSON.stringify(x)} "x" "${others}" algebra:reveal`,
+      );
+    expect(await circle("P", "keep")).toMatch(/^error E_RANGE: the variables go round in a circle/);
+    expect(await circle("P", "fill-in")).toMatch(/^error E_RANGE: the variables go round/);
+    expect(await fill('"R+x" "R" var:sto "R" "x" "keep" algebra:reveal')).toMatch(
+      /^error E_RANGE: the variables go round/,
+    );
+  });
+
+  test("needs a letter to show", async () => {
+    expect(await show("A", " ")).toMatch(/^error E_RANGE: give the letters to show/);
+  });
+});

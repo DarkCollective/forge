@@ -39,7 +39,7 @@ export type { BytesOp, KindRepair, Viewer, ViewerContext, ViewerFile, ViewerPlac
  * Kinds the language owns (LANGUAGE-0.3.md section 4.2). They are drawn by the text fallback with its normal
  * look: no sentence, because a viewer for them is not expected (UI-TOOLKIT.md section 1.9).
  */
-const LANGUAGE_KINDS: ReadonlySet<string> = new Set(["null", "array"]);
+const LANGUAGE_KINDS: ReadonlySet<string> = new Set(["null", "array", "label"]);
 
 const viewers = new Map<string, Viewer>();
 const loaders = new Map<string, () => Promise<unknown>>();

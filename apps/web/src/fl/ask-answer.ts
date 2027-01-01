@@ -15,7 +15,14 @@
  */
 // What a person typed into the form of `ask` (UI.md section 5.7), read in the console worker: each text becomes the value
 // that the field declares, by the same reading as a setting of an operation (params/convert.ts).
-import { hasLoneSurrogate, isForgeError, normaliseInt, type Limits, type Value } from "@forge/lang";
+import {
+  hasLoneSurrogate,
+  isForgeError,
+  normaliseInt,
+  nullValue,
+  type Limits,
+  type Value,
+} from "@forge/lang";
 import { acceptAnswer, type AskForm } from "@forge/ops";
 import { decodeEncoded, type Encoded } from "@forge/recipe";
 import { defaultEncoding, parseIntText, parseNumberText } from "../params/convert.js";
@@ -69,6 +76,7 @@ export function readAnswers(
   const problems: Record<string, string> = {};
   const values = fields.map((field): Value | null => {
     const { text = "", enc } = answers[field.name] ?? {};
+    if (field.optional === true && text.trim() === "") return nullValue();
     try {
       return acceptAnswer(field, toValue(field, text, enc), limits);
     } catch (e) {

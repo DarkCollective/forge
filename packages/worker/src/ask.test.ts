@@ -26,6 +26,8 @@ const source = `IN: user
   drop "Tip on a bill bill:num[0..] rate:num=15" ask:ask "Ready" ask:message * 100 / people / ;
 : greet ( str -- str ) "Greets." doc "Mine" category
   "hello:choice{Hello|Bye}=Hello" ask:ask swap cat ;
+: trip ( str -- str ) "Litres or not." doc "Mine" category
+  "km:num litres?:num after?:choice{a|b}" ask:ask null? swap null? and swap drop [ " blank" ] [ " filled" ] if cat ;
 : late ( str -- str ) "Asks for what it was given." doc "Mine" category ask:ask ;
 `;
 const units = [{ name: "user", source }];
@@ -79,4 +81,18 @@ test("the text form gives the answers by name, and reads back", () => {
     ["3 60", '"x" ask:as 3 60'],
   ] as const)
     expect(parseRecipeText(compiled.text.replace(from, to), catalogue).ok).toBe(false);
+});
+
+test("a field that can be left blank is not missed, and the text form reads back without it", async () => {
+  for (const params of [{ km: 5 }, { km: 5, after: "a" }, { km: 5, litres: 2, after: "b" }]) {
+    const recipe = { forge: 1, steps: [step("trip", params)] };
+    expect(validateRecipe(recipe, catalogue).ok).toBe(true);
+    const compiled = compileRecipe(recipe, catalogue);
+    if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
+    const back = parseRecipeText(compiled.text, catalogue);
+    if (!back.ok) throw new Error(JSON.stringify(back.issues));
+    const again = compileRecipe(back.recipe, catalogue);
+    expect(again.ok && again.text).toBe(compiled.text);
+    expect(await bake(step("trip", params))).toBe("after" in params ? "Ann filled" : "Ann blank");
+  }
 });

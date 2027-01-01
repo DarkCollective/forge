@@ -405,3 +405,59 @@ describe("charge and limits as the VM sees them", () => {
     expect(await stackOf("1 3 rat:make 1000000000000 pow")).toBe("error E_LIMIT_VALUE");
   });
 });
+
+describe("gradians", () => {
+  const GRAD = { options: { "math.angle": "grad" } };
+
+  test("the known angles are exact both ways, and 100/3 is an angle of 30 degrees", async () => {
+    for (const [src, want] of [
+      ['rat"100/3" sin', "rat:1/2"],
+      ['rat"100" sin', "int:1"],
+      ['rat"-700" sin', "int:1"],
+      ['rat"50" tan', "int:1"],
+      ['rat"1/2" asin', "rat:100/3"],
+      ['rat"-1/2" acos', "rat:400/3"],
+      ['rat"1" atan', "int:50"],
+      ['rat"0" acos', "int:100"],
+      ['rat"3" rat"-3" atan2', "int:150"],
+      ["-5 math:arg", "int:200"],
+      ["-5.0 math:arg", "num:200"],
+      ['cplx"1-1i" math:arg', "int:-50"],
+      ["3 300 cplx:polar", "cplx:-3i"],
+      ["math:angle math:half-turn", "str:grad int:200"],
+    ] as const)
+      expect(await stackOf(src, GRAD), src).toBe(want);
+    expect(await stackOf("math:half-turn")).toBe("int:0");
+    expect(await stackOf('rat"100" tan', GRAD)).toBe("error E_RANGE");
+    expect(await stackOf('rat"30" sin', GRAD)).toBe("error E_RANGE");
+  });
+
+  test("the others agree with the host's functions in radians", async () => {
+    const o = { options: { ...GRAD.options, "math.mode": "approx" } };
+    const value = async (src: string) => Number((await stackOf(src, o)).replace("num:", ""));
+    for (const n of [7, 133, -41, 1234]) {
+      expect(await value(`rat"${n}/9" sin`)).toBeCloseTo(Math.sin(((n / 9) * Math.PI) / 200), 13);
+      expect(await value(`rat"${n}/9" atan`)).toBeCloseTo((Math.atan(n / 9) * 200) / Math.PI, 12);
+    }
+  });
+});
+
+describe("numbers near 1 and at the ends", () => {
+  test("log1p keeps the digits that ln of 1 + u loses", async () => {
+    for (const u of [1e-16, 1e-10, -3e-7, 0.001, 0.39, 0.41, -0.39, -0.9, 5, 1e300]) {
+      const src = `${u
+        .toExponential()
+        .replace("e+", "e")
+        .replace(/^(-?\d+)e/, "$1.0e")} math:log1p`;
+      const got = Number((await stackOf(src)).replace("num:", ""));
+      expect(Math.abs(got / Math.log1p(u) - 1), src).toBeLessThan(1e-15);
+    }
+    expect(await stackOf("-1.0 math:log1p")).toBe("error E_RANGE");
+  });
+
+  test("the largest and the smallest decimal", async () => {
+    expect(await stackOf("math:largest math:smallest")).toBe(
+      `num:${Number.MAX_VALUE} num:${Number.MIN_VALUE}`,
+    );
+  });
+});
