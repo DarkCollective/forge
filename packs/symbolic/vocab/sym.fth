@@ -76,6 +76,21 @@ IN: sym
   "Expressions" category
   env name params body sym:_define ;
 
+: expand-calls ( x:any env:record -- any )
+  "The expression x with each call of a function of env, made by define, replaced by its body with the arguments in it, also inside another such function, and nothing else done: no built-in function is applied, and a variable of env is ignored. Calls nested more than 100 deep are E_LIMIT_STEPS, and a wrong number of arguments is E_COERCE." doc
+  "Expressions" category
+  x env sym:_expand-calls ;
+
+: calls ( x:any -- list )
+  "The names of the functions that x calls and that are not built in, each once." doc
+  "Expressions" category
+  x sym:_calls ;
+
+: definition ( x:any -- list )
+  "The parts of an equation that defines a function: for F(x,y)=x+2*y the list of the name F, the list of the parameters x and y, and the body x+2*y. Anything else gives the empty list: no equation, a built-in function on the left, or arguments that are not distinct letters." doc
+  "Expressions" category
+  x sym:_definition ;
+
 : layout ( e:any width:int -- list )
   "The expression e (a number or a quantity is lifted) drawn as lines of monospace text, a list of str, none longer than width (8 to 512, else E_RANGE): a fraction has a bar, an exponent is raised one line, a square root has a radical sign. A sum or equation wider than width wraps between terms; anything still wider is cut and ends in an ellipsis. At most 2000 lines; the same expression and width always give the same lines. The word of the symlayout vocabulary, here under the name of MATH.md section 6.3." doc
   "Expressions" category

@@ -20,22 +20,23 @@ import { RECALL_OP, RECALL_PARAM, variableUses } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
 import type { PackView } from "./closure.js";
 
-/** The op that puts variables in place of the letters of the formula it gets. */
-const FILL_IN_OP = "algebra:fill-in";
+/** The ops that put variables in place of the letters of the formula they get. */
+const FORMULA_OPS: ReadonlySet<unknown> = new Set(["algebra:fill-in", "algebra:reveal"]);
 
 /** A word of the user's, or a call inside a Relix parameter, that can read a variable by any name. */
-const VAR_WORD = /\bvar:|\bUSING:[^;]*\bvar\b|\bfl\.var\.|\bfill-in\b/;
+const VAR_WORD =
+  /\bvar:|\bUSING:[^;]*\bvar\b|\bfl\.var\.|\b(?:fill-in|reveal)\b|\balgebra:define\b/;
 
 /** True when the names that the pipeline reads cannot all be told from it. */
 function readsAnyName(recipe: Recipe, userSource: string): boolean {
   const text = JSON.stringify(recipe.steps);
   if (VAR_WORD.test(userSource) && text.includes('"user:')) return true;
-  if (/\bfl\.(var\.|algebra\.fill)/.test(text)) return true;
+  if (/\bfl\.(var\.|algebra\.(?:fill|reveal))/.test(text)) return true;
   // `var:recall` with a name from a register or a variable, or a formula, whose letters come with the data
   let found = false;
   JSON.parse(text, (_key, node: unknown) => {
     const step = node as { op?: unknown; params?: Record<string, unknown> } | null;
-    if (step?.op === FILL_IN_OP) found = true;
+    if (FORMULA_OPS.has(step?.op)) found = true;
     if (step?.op === RECALL_OP && typeof step.params?.[RECALL_PARAM] === "object") found = true;
     return node;
   });

@@ -144,14 +144,18 @@
       <dl class="lines">
         <dt><code>sym"A*x^2" algebra:fill-in</code></dt>
         <dd>gives <code>"5*x^2"</code></dd>
+        <dt><code>"F(x)=x^2+1" algebra:define</code></dt>
+        <dd>stores a function of your own</dd>
+        <dt><code>"2*F(3)" algebra:fill-in</code></dt>
+        <dd>gives <code>"20"</code></dd>
         <dt><code>sym"x^3" "x" 1 calculus:deriv</code></dt>
         <dd>gives <code>3*x^2</code></dd>
       </dl>
       <p>
         <a href="/ops/algebra/fill-in/">Fill in</a> replaces the letters that name a variable and
-        leaves the others. It is an operation for pipelines too.
-        <a href="/ops/algebra/reveal/">Reveal</a> does this through variables that hold other
-        variables, until the letters you name show. The guides show how to
+        leaves the others. It also writes out the functions that you defined. It is an operation for
+        pipelines too. <a href="/ops/algebra/reveal/">Reveal</a> does this through variables that
+        hold other variables, until the letters you name show. The guides show how to
         <a href="/packs/solving/guides/solve-an-equation/">solve an equation</a> and
         <a href="/packs/calculus/guides/integrate-a-function/">integrate a function</a>.
       </p>
@@ -249,6 +253,10 @@
           <tr>
             <td>SOLVR, EQNLIB, MSOLVR</td>
             <td>the solver form</td>
+          </tr>
+          <tr>
+            <td>DEFINE</td>
+            <td><code>algebra:define</code></td>
           </tr>
           <tr>
             <td>SHOW, EQ→, LININ, APPLY</td>

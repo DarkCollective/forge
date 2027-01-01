@@ -26,6 +26,11 @@
  *  - `_define ( env:record name:str params:list body:any -- record )`: the environment with a function `name(params) = body`.
  *    A built-in function name (`sin`, ..., `atan2`, `d`, `int`, `sum`) or a constant is refused (`E_COERCE`, reason `reserved`).
  *
+ *  - `_expand-calls ( x:any env:record -- any )`: each call of a function of the environment replaced by its body, and
+ *    nothing else done: the variables of the environment are ignored.
+ *  - `_calls ( x:any -- list )`: the names of the functions that an expression calls and that are not built in.
+ *  - `_definition ( x:any -- list )`: `{ name params body }` of an equation such as `F(x) = x^2 + 1`, else `{ }`.
+ *
  * An environment holds at most `MAX_BINDINGS` entries (`E_LIMIT_VALUE`); a name must be a valid variable name; a value that
  * is not a number, quantity or expression is `E_TYPE` naming the key. Bindings are simultaneous: a value is evaluated
  * on its own, so `x = y, y = 1` gives x the value `y`.
@@ -34,7 +39,14 @@ import { ForgeError, definePrimitive } from "@forge/lang";
 import type { PrimitiveContext, PrimitiveDef, Value } from "@forge/lang";
 import { checkVarName, limitError } from "../../kernel/canon.js";
 import type { Env } from "../../kernel/canon.js";
-import { EMPTY_SCOPE, evaluate, isReservedFn, makeLambda, substitute } from "../../kernel/eval.js";
+import {
+  EMPTY_SCOPE,
+  calledFns,
+  evaluate,
+  isReservedFn,
+  makeLambda,
+  substitute,
+} from "../../kernel/eval.js";
 import type { EvalServices, R, Scope } from "../../kernel/eval.js";
 import { MAX_BINDINGS, nodeCap } from "../../kernel/types.js";
 import type { LambdaNode, SymNode } from "../../kernel/types.js";
@@ -171,7 +183,79 @@ function bindingsOf(
   return out;
 }
 
+/** The functions of an environment record. */
+function functionsOf(rec: ReadonlyMap<string, Value>): Map<string, LambdaNode> {
+  checkRecord(rec);
+  const out = new Map<string, LambdaNode>();
+  for (const [key, v] of rec) {
+    const root = symPayload(v)?.root;
+    if (root?.t === "lambda") out.set(key, root);
+  }
+  return out;
+}
+
+/** The name, parameters and body of an equation that defines a function. */
+function definitionOf(root: SymNode): readonly [string, readonly string[], SymNode] | undefined {
+  if (root.t !== "eq") return undefined;
+  const [left, body] = root.args;
+  if (left.t !== "fn" || left.args.length === 0 || isReservedFn(left.name)) return undefined;
+  const params = left.args.flatMap((a) => (a.t === "var" ? [a.name] : []));
+  const distinct = new Set(params).size === left.args.length;
+  return distinct ? [left.name, params, body] : undefined;
+}
+
+const str = (v: string): Value => ({ tag: "str", v });
+const list = (v: readonly Value[]): Value => ({ tag: "list", v });
+
 export const evalPrimitives: readonly PrimitiveDef[] = [
+  definePrimitive(
+    "sym",
+    "_expand-calls",
+    "( x:any env:record -- any )",
+    (x: Value, rec: ReadonlyMap<string, Value>, ctx: PrimitiveContext) => {
+      const env = envFor(ctx);
+      try {
+        ctx.charge(1);
+        return finish(substitute(env, rootOf(env, x, ctx), new Map(), functionsOf(rec)));
+      } finally {
+        env.meter.flush();
+      }
+    },
+    { doc: "Private. The calls of the functions of an environment replaced by their bodies." },
+  ),
+  definePrimitive(
+    "sym",
+    "_calls",
+    "( x:any -- list )",
+    (x: Value, ctx: PrimitiveContext) => {
+      const env = envFor(ctx);
+      try {
+        ctx.charge(1);
+        return calledFns(env, rootOf(env, x, ctx)).map(str);
+      } finally {
+        env.meter.flush();
+      }
+    },
+    { doc: "Private. The names of the functions that an expression calls." },
+  ),
+  definePrimitive(
+    "sym",
+    "_definition",
+    "( x:any -- list )",
+    (x: Value, ctx: PrimitiveContext) => {
+      const env = envFor(ctx);
+      try {
+        ctx.charge(1);
+        const found = definitionOf(rootOf(env, x, ctx));
+        if (found === undefined) return [];
+        const [name, params, body] = found;
+        return [str(name), list(params.map(str)), finish(body)];
+      } finally {
+        env.meter.flush();
+      }
+    },
+    { doc: "Private. The name, parameters and body of a definition of a function." },
+  ),
   definePrimitive(
     "sym",
     "_eval",

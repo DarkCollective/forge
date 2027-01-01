@@ -1709,5 +1709,149 @@
     "expect": {
       "error": "E_RANGE"
     }
+  },
+  {
+    "name": "a function of your own",
+    "ref": "3^2+1 = 10",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "F(x)=x^2+1"
+    },
+    "input": {
+      "value": "F(3)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "10",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "A function of your own",
+      "note": "The bindings can define a function, which the expression then calls."
+    }
+  },
+  {
+    "name": "two letters and another function",
+    "ref": "G(1,2) = 2*(1+2) = 6",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "F(x)=2*x, G(x,y)=F(x+y), a=1"
+    },
+    "input": {
+      "value": "G(a,2)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "6",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a definition among values",
+    "ref": "F(a) = a+b with b = 2 and a = 5",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "b=2, F(x,y)=x+y, a=5"
+    },
+    "input": {
+      "value": "F(a,b)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "7",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "where writes a function out",
+    "ref": "nothing is applied",
+    "op": "algebra:where",
+    "params": {
+      "bindings": "F(x)=sqrt(x)+b, b=1"
+    },
+    "input": {
+      "value": "F(4)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1+sqrt(4)",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a decimal from a function",
+    "ref": "sqrt(3)",
+    "op": "algebra:approximate",
+    "params": {
+      "bindings": "F(x)=sqrt(x)"
+    },
+    "input": {
+      "value": "F(3)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "1.7320508075688772",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "a built-in function",
+    "ref": "sin is not yours",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "sin(x)=x"
+    },
+    "input": {
+      "value": "sin(1)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "one letter twice",
+    "ref": "the letters differ",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "F(x,x)=x"
+    },
+    "input": {
+      "value": "F(1,2)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "an open bracket",
+    "ref": "the binding is not finished",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "F(x,y"
+    },
+    "input": {
+      "value": "1",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "too few arguments",
+    "ref": "F has two letters",
+    "op": "algebra:eval",
+    "params": {
+      "bindings": "F(x,y)=x+y"
+    },
+    "input": {
+      "value": "F(1)",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
   }
 ]

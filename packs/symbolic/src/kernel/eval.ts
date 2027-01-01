@@ -150,6 +150,43 @@ export type R = { readonly k: "v"; readonly v: Value } | { readonly k: "n"; read
 const val = (v: Value): R => ({ k: "v", v });
 const tree = (n: SymNode): R => ({ k: "n", n });
 
+/** Refuses a call of a lambda with the wrong number of arguments, and one that is nested too deep. */
+function checkCall(name: string, lambda: LambdaNode, args: number, depth: number): void {
+  const { length } = lambda.params;
+  if (length !== args) {
+    throw coerceError(
+      `${name} takes ${length} argument${length === 1 ? "" : "s"}, got ${args}`,
+      0,
+      {
+        reason: "arity",
+        name,
+      },
+    );
+  }
+  if (depth >= MAX_EXPAND_DEPTH) {
+    throw new ForgeError({
+      code: "E_LIMIT_STEPS",
+      message: `the expansion of ${name} is nested more than ${MAX_EXPAND_DEPTH} deep`,
+      detail: { where: WHERE, limit: MAX_EXPAND_DEPTH, what: "expansion depth", name },
+    });
+  }
+}
+
+/** The names of the functions that a tree calls and that are not built in, each once, in the order of the tree. */
+export function calledFns(env: Env, root: SymNode): string[] {
+  const names = new Set<string>();
+  const stack: SymNode[] = [root];
+  while (stack.length > 0) {
+    const n = stack.pop() as SymNode;
+    env.meter.add(CHARGE.nodeVisit);
+    if (n.t === "lambda") stack.push(n.body);
+    if (!("args" in n)) continue;
+    if (n.t === "fn" && !isReservedFn(n.name)) names.add(n.name);
+    for (const a of [...n.args].reverse()) stack.push(a);
+  }
+  return [...names];
+}
+
 /** What an evaluation sees: the values of variables and the lambdas by name. */
 export interface Scope {
   readonly vars: ReadonlyMap<string, R>;
@@ -529,20 +566,7 @@ class Evaluator {
     }
     const lambda = this.scope.fns.get(name) ?? (keep ? undefined : this.scope.baseFn?.(name));
     if (lambda !== undefined && !isReservedFn(name)) {
-      if (lambda.params.length !== kids.length) {
-        throw coerceError(
-          `${name} takes ${lambda.params.length} argument${lambda.params.length === 1 ? "" : "s"}, got ${kids.length}`,
-          0,
-          { reason: "arity", name },
-        );
-      }
-      if (depth >= MAX_EXPAND_DEPTH) {
-        throw new ForgeError({
-          code: "E_LIMIT_STEPS",
-          message: `the expansion of ${name} is nested more than ${MAX_EXPAND_DEPTH} deep`,
-          detail: { where: WHERE, limit: MAX_EXPAND_DEPTH, what: "expansion depth", name },
-        });
-      }
+      checkCall(name, lambda, kids.length, depth);
       env.meter.add(CHARGE.expansion);
       const frame = new Map<string, R>();
       lambda.params.forEach((p, i) => frame.set(p, kids[i] as R));
@@ -642,15 +666,18 @@ export function evaluate(
 
 /**
  * `sym:where`: the tree with each variable of `bindings` replaced by its tree, and nothing else done beyond the
- * canonical form C1' (a sum of numbers folds, a power of a number folds). No function is applied and no lambda is
- * expanded. Iterative.
+ * canonical form C1' (a sum of numbers folds, a power of a number folds). No function is applied. A call of a function in
+ * `fns` is replaced by its body with the arguments in it, at most `MAX_EXPAND_DEPTH` deep; without `fns` none is.
+ * Iterative, but for that expansion.
  */
 export function substitute(
   env: Env,
   root: SymNode,
   bindings: ReadonlyMap<string, SymNode>,
+  fns: ReadonlyMap<string, LambdaNode> = new Map(),
+  depth = 0,
 ): SymNode {
-  if (bindings.size === 0) return root;
+  if (bindings.size === 0 && fns.size === 0) return root;
   interface Frame {
     readonly node: SymNode;
     i: number;
@@ -692,9 +719,18 @@ export function substitute(
         case "pow":
           built = mkPow(env, f.out[0] as SymNode, f.out[1] as SymNode);
           break;
-        case "fn":
-          built = mkFn(env, n.name, f.out);
+        case "fn": {
+          const lambda = isReservedFn(n.name) ? undefined : fns.get(n.name);
+          if (lambda === undefined) {
+            built = mkFn(env, n.name, f.out);
+            break;
+          }
+          checkCall(n.name, lambda, f.out.length, depth);
+          env.meter.add(CHARGE.expansion);
+          const given = new Map(lambda.params.map((p, i) => [p, f.out[i] as SymNode]));
+          built = substitute(env, lambda.body, given, fns, depth + 1);
           break;
+        }
         case "eq":
           built = mkEq(env, f.out[0] as SymNode, f.out[1] as SymNode);
           break;
