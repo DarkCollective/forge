@@ -127,3 +127,64 @@ describe("algebra:reveal", () => {
     expect(await show("A", " ")).toMatch(/^error E_RANGE: give the letters to show/);
   });
 });
+
+describe("functions of your own", () => {
+  /** Runs a source that starts with the definitions given. */
+  const withDefs = (defs: readonly string[], source: string) =>
+    fill([...defs.map((d) => `${JSON.stringify(d)} algebra:define`), source].join(" "));
+  const filled = (defs: readonly string[], x: string) =>
+    withDefs(defs, `${JSON.stringify(x)} algebra:fill-in`);
+
+  test.each<[readonly string[], string, string]>([
+    [["F(t)=t^2+1"], "F(3)", "10"],
+    [["F(t)=t^2+1"], "F(a+1)", "1+(1+a)^2"],
+    [["F(t)=t^2+1"], "y=2*F(z)", "y=2*(1+z^2)"],
+    [["F(t)=t^2+1"], "F(F(1))", "5"],
+    [["F(s,t)=s-t"], "F(t,s)", "t-s"], // the arguments go in at the same time
+    [["G(t)=t+1", "F(t)=2*G(t)"], "F(3)", "8"],
+    [["F(t)=sqrt(t)"], "F(4)", "sqrt(4)"], // no built-in function is applied
+    [["F(x)=A*x"], "F(3)", "3*A"], // a letter in a definition stays, as one in a stored expression
+    [["F(x)=x+1"], "F(A)", "3"], // and one in the formula is put in
+    [["F(t)=t"], "H(3)+F(1)", "1+H(3)"],
+    [["F(t)=t+1", "F(t)=t+2"], "F(1)", "3"],
+  ])("with %j, %s gives %s", async (defs, x, want) => {
+    expect(await filled(defs, x)).toBe(`str:${want}`);
+  });
+
+  test("a text stored under the name, as by a Variable block, is a definition too", async () => {
+    expect(await fill('"F(t)=t^2" str>bytes "F" var:sto "F(3)" algebra:fill-in')).toBe("str:9");
+    expect(await fill('"F(t)=t^2" "F" var:sto "F(3)" algebra:fill-in')).toBe("str:9");
+  });
+
+  test("define with a letter on the left stores the value", async () => {
+    expect(await withDefs(["v=3+4"], '"v" var:rcl')).toBe("int:7");
+    expect(await withDefs(["v=sqrt(A+2)*w"], '"v" algebra:fill-in')).toBe("str:2*w");
+    expect(await withDefs(["F(t)=t+1", "v=F(A)"], '"v" var:rcl')).toBe("int:3");
+  });
+
+  test("a definition is stored as the equation it is", async () => {
+    expect(await withDefs(["F(t)=t+w"], '"F" var:rcl')).toBe("sym:F(t)=t+w");
+  });
+
+  test("reveal looks inside functions", async () => {
+    expect(await withDefs(["F(t)=t*q", "K=F(2)"], '"K+1" "q" "keep" algebra:reveal')).toBe(
+      "str:1+2*q",
+    );
+    expect(await withDefs(["F(t)=B*t"], '"F(5)" "C" "keep" algebra:reveal')).toBe("str:5*(1+C)");
+  });
+
+  test("what cannot be a definition is refused", async () => {
+    for (const d of ["x^2+1", "sin(x)=x", "F(x,x)=x", "F(2)=x", "2=x", "pi=3", "F(x)=F(x-1)"])
+      expect(await withDefs([d], "1"), d).toMatch(/^error E_RANGE/);
+  });
+
+  test("a circle, a wrong number of arguments and a function used as a letter are errors", async () => {
+    expect(await filled(["F(t)=G(t)", "G(t)=F(t)"], "F(1)")).toMatch(
+      /^error E_RANGE: the functions go round in a circle: F -> G -> F/,
+    );
+    expect(await filled(["F(t)=t"], "F(1,2)")).toMatch(
+      /^error E_COERCE: F takes 1 argument, got 2/,
+    );
+    expect(await filled(["F(t)=t"], "F+1")).toMatch(/^error E_RANGE: F is a function/);
+  });
+});

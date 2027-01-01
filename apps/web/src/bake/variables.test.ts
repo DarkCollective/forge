@@ -40,7 +40,9 @@ describe("the variables that go with a pipeline", () => {
     expect(names(user, ": mine ;")).toEqual([]);
     expect(names(rec(), ': mine "A" var:rcl ;')).toEqual([]);
     expect(names(rec({ kind: "op", op: "algebra:fill-in" }))).toEqual(["A", "B", "C"]);
+    expect(names(rec({ kind: "op", op: "algebra:reveal" }))).toEqual(["A", "B", "C"]);
     expect(names(user, ": mine algebra:fill-in ;")).toEqual(["A", "B", "C"]);
+    expect(names(user, ': mine "x" "keep" algebra:reveal ;')).toEqual(["A", "B", "C"]);
   });
   it("are left out by a link unless the pipeline has stored them before", () => {
     const recall = (name: string) => ({ kind: "op", op: "var:recall", params: { name } });

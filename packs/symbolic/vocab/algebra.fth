@@ -20,6 +20,7 @@
 \   algebra:eval        ( x:str bindings:str -- str )                              exact evaluation under the bindings
 \   algebra:where       ( x:str bindings:str -- str )                              substitution of the variables only
 \   algebra:fill-in     ( x:any -- str )                                           substitution of the browser's variables
+\   algebra:define      ( definition:any -- )                                      a function of your own, stored under its name
 \   algebra:reveal      ( x:any names:str others:choice -- str )                  the variables that lead to some letters, put in
 \   algebra:side        ( x:str side:choice -- str )                               the left or the right side of an equation
 \   algebra:linear?     ( x:str variable:str -- bool )                             whether a variable stands only to the first power
@@ -43,12 +44,18 @@ IN: algebra
 : _equals ( p:str -- int )
   { "==" "<=" ">=" } p [ :> op :> t t op split "  " join ] reduce "=" index-of ;
 
+\ Whether a bracket of p is still open, as in the first piece of F(x,y)=x+y.
+: _open? ( p:str -- bool )
+  p "(" split len p ")" split len > ;
+
 \ The pieces of a binding list: one binding to a line or one after a comma or a semicolon. A piece with no = continues the
 \ one before it (a comma inside a call), a blank piece is dropped, and a first piece with no = is not a binding.
 : _add-piece ( acc:list p:str -- list )
   acc len 1 - :> last
   {
+    [ acc len 0 > [ acc last nth _open? ] [ false ] if ] [ acc last acc last nth "," cat p cat set-nth ]
     [ p util:trim-space len 0 = ] [ acc ]
+    [ p _open? p _equals 0 < and ] [ acc { p } cat ]
     [ p _equals 0 < acc len 0 = and ] [ "a binding is written name=value" fail-range ]
     [ p _equals 0 < ] [ acc last acc last nth "," cat p cat set-nth ]
     [ acc { p } cat ]
@@ -57,9 +64,17 @@ IN: algebra
 : _pieces ( b:str -- list )
   b "\n" split "," join ";" split "," join "," split { } [ _add-piece ] reduce ;
 
+\ A function put into the environment, from a definition such as F(x)=x^2+1.
+: _put-function ( env:record p:str -- record )
+  p _in sym:definition :> d
+  d len 0 = [ "a function is defined as F(x)=x^2+1, with different letters between the brackets and a name of its own" fail-range ] when
+  env d 0 nth d 1 nth d 2 nth sym:define ;
+
 \ One binding put into the environment: the name must be a variable name, the value an expression that is not an equation.
 : _put-binding ( env:record p:str -- record )
   p _equals :> at
+  at 0 < [ "a binding is written name=value" fail-range ] when
+  p 0 at slice "(" index-of 0 >= [ env p _put-function exit ] when
   p 0 at slice util:trim-space sym:var sym:>str :> name
   p at 1 + p len slice util:trim-space :> text
   text _equals 0 < [ ] [ "the value of a binding cannot be an equation" fail-range ] if
@@ -103,21 +118,22 @@ META: expand
 ;
 
 : eval ( x:str bindings:str="" -- str )
-  "Evaluate an expression exactly, replacing each variable of the bindings by its value, written x=1, y=1/2 (or one to a line). Where the math kinds give an exact result the function is applied: sqrt(4) is 2, sin(pi/6) is 1/2, abs(-3) is 3; where there is none the call stays (sqrt(2), ln(2)), and pi and e stay symbols. What is left unbound stays an unknown, so the result may still be an expression. When the option \"Exact or approximate\" (math.mode) is set to approx, a function of an exact number may give a decimal. With the option \"Angle unit\" (math.angle) set to deg, a number argument of sin, cos and tan is read as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees (and with grad, gradians); an argument written with pi stays in radians. A text that is not an expression, or a name or value of the bindings the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE; more than 256 bindings is E_LIMIT_VALUE; the work cap is E_LIMIT_STEPS." doc
+  "Evaluate an expression exactly, replacing each variable of the bindings by its value, written x=1, y=1/2 (or one to a line). A binding can also define a function, F(x)=x^2+1, which the expression may call as F(3). Variables stored in the browser are not read: use fill-in first for those. Where the math kinds give an exact result the function is applied: sqrt(4) is 2, sin(pi/6) is 1/2, abs(-3) is 3; where there is none the call stays (sqrt(2), ln(2)), and pi and e stay symbols. What is left unbound stays an unknown, so the result may still be an expression. When the option \"Exact or approximate\" (math.mode) is set to approx, a function of an exact number may give a decimal. With the option \"Angle unit\" (math.angle) set to deg, a number argument of sin, cos and tan is read as degrees, exact or decimal, and asin, acos, atan and atan2 give degrees (and with grad, gradians); an argument written with pi stays in radians. A text that is not an expression, or a name or value of the bindings the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE; more than 256 bindings is E_LIMIT_VALUE; the work cap is E_LIMIT_STEPS." doc
   "Algebra" category
   x _in bindings _env sym:eval sym:>str ;
 
 META: eval
   use-when "You have a formula such as x^2+y and values for its unknowns, such as x=3, y=1/2, and want the exact value, or the formula with them put in." ;
-  param bindings "Values for the unknowns, written name=value and separated by commas or line breaks." ;
+  param bindings "Values for the unknowns, written name=value, and functions, written F(x)=x^2+1, separated by commas or line breaks." ;
   expects "An expression such as x^2+y (use * for products)" ;
   see-also where approximate ;
 ;
 
 : where ( x:str bindings:str -- str )
-  "Substitute only: each variable named in the bindings (x=1, y=a+1) is replaced by its value and the result is put in canonical form, so numbers fold, but no function is applied and nothing is simplified: where of sin(x) with x=0 is sin(0), and of x*y with x=2 is 2*y. Use eval to apply the functions. A text that is not an expression, or a name or value the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE." doc
+  "Substitute only: each variable named in the bindings (x=1, y=a+1) is replaced by its value and the result is put in canonical form, so numbers fold, but no function is applied and nothing is simplified: where of sin(x) with x=0 is sin(0), and of x*y with x=2 is 2*y. A function defined in the bindings, F(x)=x^2+1, is written out. Use eval to apply the functions. A text that is not an expression, or a name or value the reader refuses, is E_COERCE; a binding that is not written name=value is E_RANGE." doc
   "Algebra" category
-  x _in bindings _env sym:where sym:>str ;
+  bindings _env :> env
+  x _in env sym:expand-calls env sym:where sym:>str ;
 
 META: where
   use-when "You want to put an expression, such as a+1, in place of a variable of a formula, without any function being evaluated or simplified." ;
@@ -131,8 +147,26 @@ META: where
   v type "bytes" = [ v bytes>str ] [ v ] if :> w
   w type "str" = [ w _in ] [ w sym:>sym ] if ;
 
+: _function ( name:str -- list )
+  var:vars name contains? [ [ name var:rcl _as-expression sym:definition ] [ drop { } ] try ] [ { } ] if ;
+
+\ env with the stored functions that e calls, and those that they call in turn.
+: _add-functions ( env:record e:any path:list -- record )
+  e sym:calls env [
+    :> name :> acc
+    path name contains? [ "the functions go round in a circle: " path { name } cat " -> " join cat fail-range ] when
+    name _function :> d
+    d len 0 = [ acc ] [ acc name d 1 nth d 2 nth sym:define d 2 nth path { name } cat recurse ] if
+  ] reduce ;
+
+\ e with the calls of stored functions written out.
+: _with-functions ( e:any -- any )
+  { } >record e { } _add-functions :> env
+  env keys len 0 = [ e ] [ e env sym:expand-calls ] if ;
+
 : _stored ( name:str -- any )
   name var:rcl :> v
+  name _function len 0 > [ name " is a function: write it with its argument, as in " cat name cat "(2)" cat fail-range ] when
   [ v _as-expression ]
   [ drop "the variable " name cat " holds neither a number nor an expression, so it cannot go into this one" cat fail-range ] try ;
 
@@ -141,10 +175,23 @@ META: where
   var:vars [ :> name [ e name sym:free-of not ] [ drop false ] try ] filter ;
 
 : fill-in ( x:any -- str )
-  "Put the variables that you stored in this browser in place of the letters of the same name: with 2 stored as A, A*x^2 gives 2*x^2. The names are matched exactly (capitals count), and a letter that names no variable stays. Every letter is replaced once, at the same time, so a letter inside a stored expression stays too. As with where, no function is applied: follow it with eval or approximate for the value. A variable whose value is not a number, a quantity or an expression is E_RANGE when its name stands in the text. It takes a text or an expression value; a text that is not an expression is E_COERCE." doc
+  "Put the variables that you stored in this browser in place of the letters of the same name: with 2 stored as A, A*x^2 gives 2*x^2. The names are matched exactly (capitals count), and a letter that names no variable stays. Every letter is replaced once, at the same time, so a letter inside a stored expression stays too. A function that you stored, as a variable F that holds F(x)=x^2+1, is written out wherever the formula calls it, also through other such functions: F(3) gives 10. As with where, no function is applied: follow it with eval or approximate for the value. A variable whose value is not a number, a quantity or an expression is E_RANGE when its name stands in the text. It takes a text or an expression value; a text that is not an expression is E_COERCE." doc
   "Algebra" category
   x _as-expression :> e
-  e e _letters { } >record [ :> name name name _stored put ] reduce sym:where sym:>str ;
+  e e _letters { } >record [ :> name name name _stored put ] reduce sym:where _with-functions sym:>str ;
+
+: define ( definition:any -- )
+  "Store a function of your own under its name: after \"F(x)=x^2+1\" algebra:define, fill-in writes F(3) out as 10 and F(a) as a^2+1. It may have several letters, F(x,y)=x+y, and call other functions of yours, but not itself. With a letter on the left, as in A=3+4, the value of the right side is stored: letters that name a variable are put in and the result is evaluated exactly. Anything else is E_RANGE. A Variable block that stores the text F(x)=x^2+1 as F does the same in a pipeline." doc
+  "Algebra" category
+  definition _as-expression :> e
+  e sym:definition :> d
+  d len 0 > [
+    d 2 nth sym:calls d first contains? [ d first " calls itself" cat fail-range ] when
+    e d first var:sto exit
+  ] when
+  e sym:sides :> r :> l
+  [ l sym:>str sym:var sym:>str ] [ drop "a definition is written F(x)=x^2+1 or A=3+4" fail-range "" ] try :> name
+  r r _letters { } >record [ :> n n n _stored put ] reduce sym:where _with-functions { } >record sym:eval name var:sto ;
 
 META: fill-in
   use-when "You have a formula such as A*x^2 and stored values for its letters, in the console or with a Variable block, and want them put in." ;
@@ -162,7 +209,7 @@ META: fill-in
 \ Whether the stored variable name leads to one of the wanted letters, itself or through other stored variables.
 : _leads? ( name:str wanted:list path:list -- bool )
   path name contains? [ "the variables go round in a circle: " path { name } cat " -> " join cat fail-range ] when
-  name _stored :> v
+  name _stored _with-functions :> v
   {
     [ wanted [ v swap sym:free-of not ] any? ] [ true ]
     [ v wanted _open-letters [ wanted path { name } cat recurse ] any? ]
@@ -176,12 +223,12 @@ META: fill-in
   "Algebra" category
   names _names-in :> wanted
   wanted len 0 = [ "give the letters to show, such as X or X, Y" fail-range ] when
-  x _as-expression :> start
+  x _as-expression _with-functions :> start
   { start 0 } [ dup 0 nth wanted others _next-letters len 0 > ] [
     dup 1 nth :> rounds
     rounds 100 >= [ "the variables go round in a circle" fail-range ] when
     0 nth :> e
-    e wanted others _next-letters { } >record [ :> name name name _stored put ] reduce :> env
+    e wanted others _next-letters { } >record [ :> name name name _stored _with-functions put ] reduce :> env
     { e env sym:where rounds 1 + }
   ] while 0 nth sym:>str ;
 

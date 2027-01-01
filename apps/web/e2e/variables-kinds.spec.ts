@@ -15,7 +15,7 @@
  */
 import type { Page } from "@playwright/test";
 import { audit } from "./audit";
-import { addOpByKeyboard, expect, openApp, test } from "./fixtures";
+import { addOpByKeyboard, expect, expectOutput, input, openApp, test } from "./fixtures";
 
 // Variables whose values belong to packs (UI.md section 5.6).
 
@@ -99,4 +99,31 @@ test("a matrix, a fraction, a quantity and a formula are kept, edited, and wait 
   const name = page.locator("forge-param-form input#p-name");
   await name.fill("M");
   await expect(page.locator("forge-output tbody td")).toHaveText(["1", "2", "3", "5"]);
+});
+
+test("a function of one's own works in a formula, in the console and in a pipeline", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Open the calculator" }).click();
+  await expect(pane(page).locator("[role=log]")).toContainText("Console ready");
+  await pane(page).getByRole("button", { name: "Variables", exact: true }).click();
+  await run(page, '"F(t)=t^2+q" algebra:define');
+  await expect(row(page, "F")).toContainText("F(t)=q+t^2");
+  await run(page, '"F(3)" algebra:fill-in');
+  await expect(top(page)).toContainText("9+q");
+
+  await input(page).fill("F(3)+1");
+  await addOpByKeyboard(page, "fill in");
+  await expectOutput(page, "10+q");
+  await run(page, '"F(t)=t^2+5" algebra:define');
+  await expectOutput(page, "15");
+
+  // Show a letter that is inside a variable
+  await run(page, '"z^2" "B" sto');
+  await page.locator("forge-recipe").getByRole("button", { name: "Clear" }).click();
+  await input(page).fill("B+1");
+  await addOpByKeyboard(page, "reveal");
+  await page.locator("forge-param-form").locator("#p-names").fill("z");
+  await expectOutput(page, "1+z^2");
 });
