@@ -26,6 +26,7 @@ import { FORMAT_COMMANDS, STYLE_LABELS, asNumberFormat, showNumbers } from "./fo
 import { MAX_NUMBER_DIGITS, NUMBER_STYLES, type NumberFormat } from "./number-format.js";
 import { getConsoleController, getSolverModel } from "./instance.js";
 import { insertItem, subjectsOf, type MenuItem, type Subject } from "./functions.js";
+import { onLine, takeLine } from "./handoff.js";
 import "./forge-ask.js";
 import "./forge-functions.js";
 import "./forge-solver.js";
@@ -347,6 +348,7 @@ export class ForgeConsole extends LitElement {
   private readonly controller: ConsoleController = getConsoleController();
   private view: ConsoleViewState = this.controller.getState();
   private unsubscribe: (() => void) | undefined;
+  private unwatch: (() => void) | undefined;
   /** The menu of a session, made when it is first shown. */
   private menu: { readonly of: readonly unknown[]; readonly subjects: readonly Subject[] } = {
     of: [],
@@ -373,11 +375,37 @@ export class ForgeConsole extends LitElement {
       if (moved || this.view.entries.length !== before.entries.length) void this.scrollToEnd();
     });
     this.controller.start();
+    this.unwatch = onLine(() => void this.takeOffer());
+    void this.takeOffer();
+  }
+
+  /** A pipeline that was opened here: it takes the place of what stands at the prompt, which Up brings back. */
+  private async takeOffer(): Promise<void> {
+    await this.updateComplete;
+    const { cmd } = this;
+    const offer = cmd === undefined ? null : takeLine();
+    if (cmd === undefined || offer === null) return;
+    if (cmd.value.trim() !== "") this.controller.history.push(cmd.value);
+    this.side = "log";
+    cmd.value = offer.line;
+    this.put = null;
+    this.hint = {
+      word: "From the pipeline",
+      says: "Press Enter to run it, or change it first.",
+      more: offer.notes.join(" "),
+      needs: [],
+      insert: ["", ""],
+      example: "",
+    };
+    cmd.focus();
+    const at = offer.line.startsWith(" ") ? 0 : offer.line.length;
+    cmd.setSelectionRange(at, at);
   }
 
   override disconnectedCallback(): void {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
+    this.unwatch?.();
     super.disconnectedCallback();
   }
 
@@ -529,7 +557,7 @@ export class ForgeConsole extends LitElement {
                   ${needs.map((n) => html`<li>${n.name}${n.note === "" ? nothing : html`: ${n.note}`}</li>`)}
                 </ol>`
       }
-      ${hint.more === undefined ? nothing : html`<p>${hint.more}</p>`}
+      ${(hint.more ?? "") === "" ? nothing : html`<p>${hint.more}</p>`}
       ${hint.example === "" ? nothing : html`<p>Example: <code>${hint.example}</code></p>`}
     </div>`;
   }

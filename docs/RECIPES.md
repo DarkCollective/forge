@@ -88,7 +88,7 @@ compile without loading any operation code.
 | R19 | `@forge/ops` gets a third type contract (`src/types.ts`) beyond the two the brief asked for. | Four WPs need `Catalogue` and `VocabBundle` on day one. |
 | R20 | Gate 2's browser half is a Vite **harness page driven by Playwright** (added as a dev dependency by WP 2.4), plus a Node `worker_threads` run of the *same worker core*. | PLAN §6 introduces Playwright in Phase 3; Gate 2 needs a real Web Worker earlier. The harness is also usable by hand in the Browser pane. |
 | R21 | Generic words (`disabled`, `breakpoint`, `fork`, `subsection`, `note`) and the four text encodings of `toggle`/`key` (`utf8 hex latin1 base64`) are kept: they are standard vocabulary, not names or formats specific to any other tool. | Avoiding every shared English word would make Forge worse, not more original. |
-| R22 | PLAN §3.6's "words hand-written outside the canonical subset appear as a single opaque step" is **deferred to Phase 3**. In Phase 2 text outside the canonical subset is a parse error. | The parser must never run arbitrary FL (R5); an opaque step needs a UI and a trust decision. |
+| R22 | PLAN §3.6's "words hand-written outside the canonical subset appear as a single opaque step" is **done by an operation**, `fl:run` (§4.5), whose parameter is the code. There is no step kind for it, and text outside the canonical subset is still a parse error. | The parser must never run arbitrary FL (R5). As a parameter the code is saved, shared, shown and attributed like any other, and it runs inside the run of the pipeline, under its limits. |
 | R23 | Compiled pipelines are loaded into the internal vocabulary **`bake`** (word `bake:main`), never into `user`. User units cannot define into bundled or internal vocabularies (`E_READONLY`). | A user word can never collide with, shadow or replace the pipeline word or an op. |
 | R24 | `@forge/ops` exports no loader from its main entry. `createBakerCore` **requires** a `loadBundle`, so the same core runs in Node and in the browser. | No hidden `node:fs` in a browser bundle; no hidden default. |
 | R25 | **Register is a container step whose children compute a value from a copy of the data**; any op chain can produce it. | One concept covers slices, decoded fields and predicate results; no new primitive; no regex needed for slicing. |
@@ -1877,6 +1877,18 @@ Three catalogue ops, category `"Forensics"`: two that say what the data is, and 
 The report is FL (`_block`, `magic`): the candidates of the engine's `results` default (5), best first, one block per candidate, blocks separated by one blank line, and `"no candidate"` when there is none. A block is four lines: `recipe: ` and the qualified names of the operations in order, separated by a space (the pipeline as FL text: every operation runs on its defaults); `score: ` and the score with two decimals; `reasons: ` and the reasons joined with `"; "`; `output: ` and the first 80 characters of the output (UTF-8 decoded without failing, invalid bytes shown as U+FFFD, backslash as `\\`, line feed, carriage return and tab as `\n`, `\r`, `\t`, other controls as `\xNN`). The report is as deterministic as the engine (§8.9): the same data and parameters give the same text. `depth` is the most operations in a candidate (1 to 6, the engine's maximum). `crib` is the engine's crib (§8.9; it makes the search try the operations that show no evidence). `intensive` is accepted and passed on, and has no effect: the extensive mode belongs to WP 6.31, and the help of the parameter says so.
 
 A pipeline that wants to act on what the data is does not use the report: it tests with `magic:identify` or `magic:is-format` and adds the steps by hand, since the engine only suggests.
+
+### 4.5 The `fl` vocabulary (code as a step, `vocab/fl.fth`)
+
+One catalogue op, category `"Programs"`: `fl:run ( any code:str="" takes:choice<takes>="text" -- any )`. The data goes on an empty stack, the code runs, and exactly one value has to be left.
+
+- **What the code finds.** `takes: "text"` decodes `bytes` as UTF-8 and leaves every other value as it is; `"number"` reads a `str` or `bytes` as the prompt reads a number (`5` an `int`, `5.0` a `num`; anything else is `E_COERCE`); `"as-is"` changes nothing.
+- **Names** are looked up as at the prompt of the console: the vocabulary `user` is the current one, and `var`, `ask` and `label` (`CONSOLE_VOCABS`) need no prefix. So a line from the console runs here unchanged.
+- **Compilation.** A primitive cannot compile, so `fl:_quot` asks a host (`src/code-host.ts`), which the baker and the console install for a run as they do the variable host. The code becomes **one quotation**: before it is compiled its tokens are checked, and a `]` that closes nothing, a definition (`:`, `MEMO:`, `CHOICE:`, ...) or a change of scope (`IN:`, `USING:`) is `E_SYNTAX`. Hence nothing that the code says outlives the run, and nothing runs outside it.
+- **Limits and effects.** The quotation is called by the VM of the run: its steps, its time, the abort flag and the denied effects are those of the run, so a link with code can do nothing that a link with operations cannot. What the code reaches is only known when it runs, so the op declares `hardKill`, and an untrusted run on a runner without one is `E_UNSAFE_HOST` (§4.1).
+- **Errors** carry the place in the code (`line 2, column 3: ...`, `detail.line` and `detail.col`) when it does not compile, and the path of the step always. Leaving no value or more than one is `E_RANGE`.
+- **Loading** (PACKS.md §4.4). The page adds the vocabularies that the code names, as it does for the user unit. A code that names a vocabulary the catalogue does not have (an internal one such as `matrix`, or a typing error), or that comes from a register or a variable, loads everything that is on.
+- **In a container** the last step has to leave text, as every step there: `value:to-text` at the end of the code writes a number out.
 
 ## 5. Pipeline to FL compilation
 
@@ -3951,6 +3963,8 @@ aliases in each `types.ts` (a WP implements a function with exactly that type). 
 | `markRegexPrimitive`, `isRegexPrimitive` | `(def: PrimitiveDef) => PrimitiveDef`, `(qname: string) => boolean` |
 | `execAll`, `REGEX_LIMITS` | `(pattern: string, flags: string, text: string) => RegexMatch[]`, `RegexLimits` |
 | `provideMagicHost`, `magicHostFor` | `(signal: AbortSignalLike, host: MagicHost) => () => void` (installs the host of one run, returns the function that removes it), `(signal: AbortSignalLike \| undefined) => MagicHost \| undefined` (§4.4, WP 6.33) |
+| `createCodeHost`, `provideCodeHost` | `(runtime: ForgeRuntime) => CodeHost`, `(signal: AbortSignalLike, host: CodeHost) => () => void` (what compiles the code of `fl:run` with a runtime, and its installation for one run, §4.5) |
+| `CONSOLE_VOCABS` | the vocabularies that need no prefix at the prompt of the console, nor in the code of `fl:run` |
 
 `@forge/ops/node`: `createNodeProvider(root?: string): VocabSourceProvider`, `loadBundleNode: LoadBundleFn`.
 `@forge/ops/vite`: `createViteProvider(): VocabSourceProvider`, `loadBundleVite: LoadBundleFn`.
@@ -3971,6 +3985,7 @@ aliases in each `types.ts` (a WP implements a function with exactly that type). 
 | `recipeNeedsHardKill` | `(recipe: Recipe, catalogue: CatalogueView) => boolean` |
 | `compileRecipe` | `(recipe: unknown, catalogue: CatalogueView, options?: CompileOptions) => CompileOutcome` |
 | `paramLiteral` | `(spec: ParamSpec, value: ParamValue) => string` (the FL text of one parameter value, as `compileRecipe` writes it; the menu of the console uses it, UI.md section 5.8) |
+| `stringLiteral`, `bytesLiteral` | `(s: string) => string`, `(bytes: Uint8Array) => string` (a text or bytes as FL writes them; "Open in console", UI.md section 5.9) |
 | `resolveStepIps` | `(word: string, lines: readonly StepLine[], positions: readonly SourcePos[]) => StepIpMap` |
 | `attributeError` | `(word: string, frames: readonly { word: string; ip: number }[], map: StepIpMap) => string \| null` |
 | `parseRecipeText` | `(text: string, catalogue: CatalogueView) => ValidationResult` |

@@ -17,7 +17,8 @@
 import type { Recipe, Step } from "@forge/recipe";
 import { uniqueRegisterName } from "../state/recipe-ops.js";
 
-export type BlockKind = "fork" | "subsection" | "if" | "repeat" | "register" | "return" | "comment";
+export type BlockKind =
+  "code" | "fork" | "subsection" | "if" | "repeat" | "register" | "return" | "comment";
 
 export const BLOCK_KINDS: readonly BlockKind[] = [
   "fork",
@@ -26,6 +27,7 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
   "repeat",
   "register",
   "return",
+  "code",
   "comment",
 ];
 
@@ -36,6 +38,7 @@ export const BLOCK_LABELS: Readonly<Record<BlockKind, string>> = {
   repeat: "Repeat",
   register: "Variable (remember a value)",
   return: "Return (stop and output)",
+  code: "FL code (write your own step)",
   comment: "Comment",
 };
 
@@ -66,6 +69,9 @@ export function defaultBlock(kind: BlockKind, recipe?: Recipe): Step {
       };
     case "return":
       return { kind: "return" };
+    case "code":
+      // an operation, and in this menu because nobody would look for it among the others
+      return { kind: "op", op: "fl:run", params: { code: "", takes: "text" } };
     case "comment":
       return { kind: "comment", text: "Comment" };
   }

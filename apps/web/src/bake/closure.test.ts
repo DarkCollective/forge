@@ -222,3 +222,29 @@ describe("tagged literals (PACKS.md section 4.4)", () => {
     ).toEqual(["classical", "hex", "symalg"]);
   });
 });
+
+describe("code in a step", () => {
+  const recipe = (code: unknown) =>
+    ({ forge: 1, steps: [{ kind: "op", op: "fl:run", params: { code } }] }) as never;
+  const catalogue = { vocabs: ["case", "fl", "hex"], ops: [] } as never;
+  const packs = { vocabs: new Map([["calc", "math"]]), enabled: [] };
+  const needed = (code: unknown) =>
+    neededVocabs({ recipe: recipe(code), userSource: "", catalogue, packs });
+
+  it("loads the vocabularies that the code names, and those of the prompt", () => {
+    expect(needed("upper")).toEqual(["ask", "fl", "label", "var"]);
+    expect(needed('case:swap-case "hex:no" ask:ask')).toEqual([
+      "ask",
+      "case",
+      "fl",
+      "label",
+      "var",
+    ]);
+  });
+
+  it("leaves out a pack that is off, and loads everything for a name or a code it does not know", () => {
+    expect(needed("calc:det")).toEqual(["ask", "fl", "label", "var"]);
+    expect(needed("matrix:det")).toBe("all");
+    expect(needed({ $reg: "x" })).toBe("all");
+  });
+});

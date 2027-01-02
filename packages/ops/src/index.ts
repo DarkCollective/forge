@@ -78,6 +78,8 @@ export {
 export type { VariableHost } from "./variable-host.js";
 export { acceptAnswer, parseAsk } from "./ask-fields.js";
 export type { AskForm } from "./ask-fields.js";
+export { CONSOLE_VOCABS, createCodeHost, provideCodeHost } from "./code-host.js";
+export type { CodeHost } from "./code-host.js";
 export { provideAskHost } from "./ask-host.js";
 export type { AskHost } from "./ask-host.js";
 export { createVariableSession } from "./variable-session.js";

@@ -77,3 +77,22 @@ describe("the packs that their values need", () => {
     expect(vocabs('["ext","table","{}"]')).toEqual([]);
   });
 });
+
+describe("code in a step", () => {
+  const all = [{ name: "A", data: "1" }] as never;
+  const reads = (code: unknown, source = ""): boolean =>
+    variablesFor(
+      { forge: 1, steps: [{ kind: "op", op: "fl:run", params: { code } }] } as never,
+      source,
+      all,
+    ).length > 0;
+
+  it("gets the variables only when it can read one", () => {
+    expect(reads("upper")).toBe(false);
+    expect(reads('"A" rcl')).toBe(true);
+    expect(reads('"A" var:rcl')).toBe(true);
+    expect(reads("algebra:fill-in")).toBe(true);
+    expect(reads("tip", ': tip ( -- any ) "A" var:rcl ;')).toBe(true);
+    expect(reads({ $var: "A" })).toBe(true);
+  });
+});

@@ -179,7 +179,10 @@ describe("the subjects", () => {
 
   it("holds every operation", () => {
     const shown = new Set(subjects.flatMap((s) => s.items).map((i) => i.word));
-    expect(catalogue.ops.map((o) => o.qname).filter((q) => !shown.has(q))).toEqual(["var:recall"]);
+    expect(catalogue.ops.map((o) => o.qname).filter((q) => !shown.has(q))).toEqual([
+      "fl:run",
+      "var:recall",
+    ]);
   });
 
   it("says which pack a subject needs, and leaves out the words of a pack that is off", () => {
