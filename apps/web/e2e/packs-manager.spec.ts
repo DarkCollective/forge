@@ -114,9 +114,11 @@ const MATH_PACKS = [
   "constants",
   "eqlib",
   "linalg",
+  "dimensions",
+  "chemistry",
 ];
 
-test("the public build lists the twelve math packs, off, and one turned on by hand runs", async ({
+test("the public build lists the fourteen math packs, off, and one turned on by hand runs", async ({
   page,
 }) => {
   await openApp(page);

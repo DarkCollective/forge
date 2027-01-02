@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/DarkCollective/forge-packs",
-  "commit": "5ca533e603c782b224e71bdc74b7b251378619a6",
+  "commit": "8ed1be3dcc4e80a828b9fe810bb9e1dd4aa00d31",
   "packs": [
     "legacy-text",
     "identifiers",
@@ -18,6 +18,8 @@
     "constants",
     "eqlib",
     "finance",
-    "linalg"
+    "linalg",
+    "dimensions",
+    "chemistry"
   ]
 }

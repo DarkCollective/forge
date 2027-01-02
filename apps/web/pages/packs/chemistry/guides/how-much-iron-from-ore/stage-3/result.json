@@ -1,0 +1,14 @@
+{
+  "kind": "table",
+  "columns": [
+    { "name": "element", "type": "str" },
+    { "name": "name", "type": "str" },
+    { "name": "atoms", "type": "int" },
+    { "name": "mass", "type": "num" },
+    { "name": "percent", "type": "num" }
+  ],
+  "rows": [
+    ["Fe", "iron", 2, 111.69, 69.943],
+    ["O", "oxygen", 3, 47.997, 30.057]
+  ]
+}

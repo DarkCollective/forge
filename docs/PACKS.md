@@ -105,6 +105,8 @@ The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The rese
 | `constants` | `constants` | none | none | none | stable | MATH.md §8 |
 | `eqlib` | `eqlib`, `engineering`; internal `eqdata`, `eqform` | none | none | none | stable | MATH.md §8 |
 | `linalg` | `linalg`; internal `la` | none | none | none | stable | MATH.md §8 |
+| `dimensions` | `dimensions` | none | none | none | stable | MATH.md §8 |
+| `chemistry` | `chemistry`; internal `elements` | none | none | none | stable | MATH.md §8 |
 | `finance` | `finance` | none | none | none | stable | MATH.md §8 |
 | `media` | planned: `image`, `audio`, `qr`, `chart` and others | `image`, `audio` | `+async`, `+media`; CSP `media-src blob:` | none | stable | WPs M1 to M7 |
 | `code` | planned: beautify, minify, highlight | none planned | none | none | stable | WP M8 |
@@ -117,7 +119,7 @@ The kernel math packs are `math`, `qty` and `symbolic` (MATH.md §5.1). The rese
 | `stego` | `zerowidth`, `snow`, `bitplane` (PM7); all done 2026-12-13 | none | none | none | stable | WP PM7 |
 | `unicode-data` | `codepoint`, `confusable` (PM8a, PM8b), with the internal `ucd`, `ucdconf` and `ucdlib`; all done 2026-12-14 | none | none | none | stable | WP PM8 |
 
-The source of the last eight packs lives in the organisation's `DarkCollective/forge-packs` repository (PQ16, decided 2026-12-10). The eight math topic packs (calculus, statistics, solving, numtheory, fields, constants, eqlib, finance) live there too, on channel `stable` since 2026-12-25, and are described in MATH.md §8 (MD11). A ninth, `linalg`, followed on 2026-12-27. The other packs live in this repository's `packs/`.
+The source of the last eight packs lives in the organisation's `DarkCollective/forge-packs` repository (PQ16, decided 2026-12-10). The eight math topic packs (calculus, statistics, solving, numtheory, fields, constants, eqlib, finance) live there too, on channel `stable` since 2026-12-25, and are described in MATH.md §8 (MD11). A ninth, `linalg`, followed on 2026-12-27, and `dimensions` and `chemistry` on 2027-01-02. The other packs live in this repository's `packs/`.
 
 The last eight rows are the pack map decided on 2026-12-09 (PK25). Their vocabulary names are settled in each work package, except the moved vocabularies, which keep their names. The full op lists are in [OPS-CANDIDATES.md](OPS-CANDIDATES.md) ("Pack candidates"). The vocabulary names of `media` and `code` are the owners' to settle. This table shows the shape, not the names. `channel` is explained in section 2.3. The demo pack exists to prove the mechanism (Gate T3). It is not shipped to users. (Note 2026-12-07: the `relix` pack is now `stable` and is shipped, off by default. Since 2026-12-25 the eleven math packs of MATH.md are `stable` too: the public site carries them, all off by default.)
 
@@ -634,7 +636,7 @@ apps/web/src/bake/worker-packs.generated.ts    worker registry (generated, commi
 
 The root `package.json` workspaces gain `packs/*`. A pack is built like `@forge/ops`: `tsc` compiles `src` to `dist`, and the package exports the built files. Calls to `import.meta.glob` stay in the output for Vite to transform, with the same trap that RECIPES §2.4 records: the export must not point at `src`, or a primitive module would be evaluated twice and its registries would diverge.
 
-The seventeen packs whose source lives in `DarkCollective/forge-packs` (`machines`, `national-crypto`, `binfmt`, `identifiers`, `legacy-text`, `cryptanalysis`, `stego`, `unicode-data`, PQ16, 2026-12-10; and the eight math topic packs `calculus`, `statistics`, `solving`, `numtheory`, `fields`, `constants`, `eqlib`, `finance`, MATH.md MD11, pinned 2026-12-23; and `linalg`, pinned 2026-12-27) are not committed here. The file `forge-packs.lock.json` pins the repository URL, the commit SHA and the list of pack ids. The script `scripts/fetch-packs.mjs` (`npm run packs:fetch`) copies each listed `packs/<id>` from forge-packs into this repository's `packs/<id>` before `npm ci`. The copies are git-ignored. For development, `--local <path>` copies from a local forge-packs working copy instead. The packs are then discovered, built, linted, tested, sized and deployed exactly like in-repo packs, so nothing else in this section changes.
+The nineteen packs whose source lives in `DarkCollective/forge-packs` (`machines`, `national-crypto`, `binfmt`, `identifiers`, `legacy-text`, `cryptanalysis`, `stego`, `unicode-data`, PQ16, 2026-12-10; and the eight math topic packs `calculus`, `statistics`, `solving`, `numtheory`, `fields`, `constants`, `eqlib`, `finance`, MATH.md MD11, pinned 2026-12-23; `linalg`, pinned 2026-12-27; and `dimensions` and `chemistry`, pinned 2027-01-02) are not committed here. The file `forge-packs.lock.json` pins the repository URL, the commit SHA and the list of pack ids. The script `scripts/fetch-packs.mjs` (`npm run packs:fetch`) copies each listed `packs/<id>` from forge-packs into this repository's `packs/<id>` before `npm ci`. The copies are git-ignored. For development, `--local <path>` copies from a local forge-packs working copy instead. The packs are then discovered, built, linted, tested, sized and deployed exactly like in-repo packs, so nothing else in this section changes.
 
 ### 3.2 What `packs:gen` does
 
@@ -704,7 +706,7 @@ A Vite plugin, `forgePacks()` in `apps/web/vite.config.ts` (WP P1b), reads the o
 | Gate T3 e2e | `npm run e2e` | the demo pack test of section 10.4 fails |
 | Guides and examples | `npm test` (`apps/web`) | a result, page or share link is stale, or a rule of UI.md section 8.4 fails (section 3.7) |
 
-CI builds twice: once as production (stable packs only: since 2026-12-07 `relix`, later the other packs of the table of §1.4, and since 2026-12-25 the eleven math packs, with `linalg` since 2026-12-27; no internal pack, so not `demo`) for `size` and the deploy job's check, and once with `FORGE_PACKS_INTERNAL=1` into a second output directory for the pack end-to-end test (WP P8b). The deploy workflow keeps running `npm run build`, which excludes internal packs by default.
+CI builds twice: once as production (stable packs only: since 2026-12-07 `relix`, later the other packs of the table of §1.4, and since 2026-12-25 the eleven math packs, with `linalg` since 2026-12-27 and `dimensions` and `chemistry` since 2027-01-02; no internal pack, so not `demo`) for `size` and the deploy job's check, and once with `FORGE_PACKS_INTERNAL=1` into a second output directory for the pack end-to-end test (WP P8b). The deploy workflow keeps running `npm run build`, which excludes internal packs by default.
 
 ### 3.7 Guides and examples in a pack
 

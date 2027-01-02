@@ -234,6 +234,8 @@ const MATHS_PACKS = [
   "constants",
   "eqlib",
   "linalg",
+  "dimensions",
+  "chemistry",
 ];
 
 test.describe("Gate M6: maths together", () => {
@@ -493,6 +495,14 @@ test.describe("Gate M6: maths together", () => {
       [op("eqlib:solve", { var: "a" }), "kin-velocity", /a = t\^-1\*\(v-v0\)\s+if t != 0/],
       // linalg: the second row is twice the first
       [op("linalg:rank"), "[[1, 2], [2, 4]]", "1"],
+      // dimensions: an energy is a force times a length
+      [
+        op("dimensions:check", { letters: "E [J], F [N], d [m]" }),
+        "E = F*d",
+        "consistent: both sides are kg*m^2/s^2",
+      ],
+      // chemistry: 3 C, 8 H and 10 O on each side
+      [op("chemistry:balance"), "C3H8 + O2 -> CO2 + H2O", "C3H8 + 5 O2 -> 3 CO2 + 4 H2O"],
     ];
     expect(runs).toHaveLength(MATHS_PACKS.length);
     for (const [step, data, expected] of runs) {

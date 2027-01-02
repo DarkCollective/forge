@@ -350,6 +350,16 @@ export const SUBJECTS: readonly WrittenSubject[] = [
     vocabs: ["eqlib", "engineering"],
   },
   {
+    name: "Dimensional analysis",
+    pack: { id: "dimensions", title: "Dimensional analysis" },
+    vocabs: ["dimensions"],
+  },
+  {
+    name: "Chemistry",
+    pack: { id: "chemistry", title: "Chemistry" },
+    vocabs: ["chemistry"],
+  },
+  {
     name: "Calculus",
     pack: { id: "calculus", title: "Calculus" },
     words: [

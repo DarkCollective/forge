@@ -1,6 +1,6 @@
 # Math platform: kinds, kernel packs and topic packs (v2 of SYMBOLIC.md)
 
-Status: **normative**. This document specifies the math platform as built. All phases, M0 to M7, are done and their gates passed (M0 to M2 on 2026-12-21, M3 and M4 on 2026-12-22, M5 and M6 on 2026-12-23, M7 on 2026-12-24). Since 2026-12-25 the eleven math packs are on channel `stable`: the public site carries them, all off by default (PLAN.md §9 item 32). A twelfth, `linalg`, joined them on 2026-12-27; it has the eigenvalues that M2.8 left out. Not built: M6.5 (the plot viewer, optional). The owner's decisions are in §14. This document was work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
+Status: **normative**. This document specifies the math platform as built. All phases, M0 to M7, are done and their gates passed (M0 to M2 on 2026-12-21, M3 and M4 on 2026-12-22, M5 and M6 on 2026-12-23, M7 on 2026-12-24). Since 2026-12-25 the eleven math packs are on channel `stable`: the public site carries them, all off by default (PLAN.md §9 item 32). A twelfth, `linalg`, joined them on 2026-12-27; it has the eigenvalues that M2.8 left out. `dimensions` and `chemistry` followed on 2027-01-02. Not built: M6.5 (the plot viewer, optional). The owner's decisions are in §14. This document was work package M0, the "SYMBOLIC.md v2" that [TOOLKIT.md](TOOLKIT.md) §9.3 calls work package SP5. It supersedes [SYMBOLIC.md](SYMBOLIC.md) (v1, 2026-11-11) and T56 for the math work only (MD1); the media and code packs stay deferred.
 
 It builds on [PLAN.md](PLAN.md) (§1 principles, §3.5 primitives, §5 security, §7 to §9 work packages, orchestration and decisions), [LANGUAGE-0.3.md](LANGUAGE-0.3.md) (FL v0.3: §4 the `ext` value, §5 generic words, §6 tagged literals, §11 `charge`), [PACKS.md](PACKS.md) (manifest, kinds, dependency-closure loading, capabilities), [TOOLKIT.md](TOOLKIT.md) (§5.3.1 third-party vocabularies, §6 extension values, §9 the symbolic pack, T56), [RECIPES.md](RECIPES.md) (pipeline JSON, currently v1.3), [UI-TOOLKIT.md](UI-TOOLKIT.md) (viewers, ext parameters) and [UI.md](UI.md) (§4 CSP). Section references to code are to files in this repository as of the date above.
 
@@ -49,6 +49,8 @@ What "HP 48-level" means here, by capability group. The right-hand columns say w
 | Complex numbers, principal branches | `math` pack, kind `cplx`, option `math.complex` | M2 |
 | Vectors and matrices, determinant, inverse, linear systems | `math` pack, kind `matrix` | M2 |
 | Rank, eigenvalues, LU, QR, LQ, Schur, singular values, least squares, the Fourier transform | topic pack `linalg` | done |
+| Dimensional analysis | topic pack `dimensions` | done |
+| Chemical formulas and equations | topic pack `chemistry` | done |
 | Rounding, parts of a number, remainder, roots, percentages, number styles | `math` pack (`calc`, `math`), the console (UI.md §5.5) | done |
 | Unit objects, conversion, unit arithmetic | `qty` pack, kind `qty`, `unitlib` tables | M3 |
 | Algebraic objects, unbound names, evaluate, substitute, user functions | `symbolic` pack, kind `sym` | M4 |
@@ -134,7 +136,7 @@ Layer 2  kernel packs (first party: TypeScript kinds + FL words)
               |
 Layer 3  topic packs (FL only; third parties too)        M5
            calculus  solving  statistics  finance  numtheory  fields
-           constants  eqlib  linalg
+           constants  eqlib  linalg  dimensions  chemistry
 ```
 
 The arrows are `requires.packs` (PACKS.md §2.3, decision PK4: ids only, no ranges, acyclic). The dependencies, as the manifests declare them:
@@ -153,6 +155,8 @@ The arrows are `requires.packs` (PACKS.md §2.3, decision PK4: ids only, no rang
 | `constants` | 3 | `math`, `qty` | none | `constants` |
 | `eqlib` | 3 | `math`, `qty`, `symbolic`, `solving`, `constants` | none | `eqlib`, `engineering` (and the internal helpers `eqdata` and `eqform`) |
 | `linalg` | 3 | `math`, `symbolic`, `solving` | none | `linalg` (and the internal helper `la`) |
+| `dimensions` | 3 | `math`, `qty`, `symbolic` | none | `dimensions` |
+| `chemistry` | 3 | `math`, `qty` | none | `chemistry` (and the internal table `elements`) |
 
 Notes:
 
@@ -418,6 +422,7 @@ Kinds `rat`, `cplx`, `matrix` (§5.1). Written in TypeScript for the kinds and t
 | `matrix:det` `matrix:inv` | `( any -- any )` | fraction-free (Bareiss) elimination over generic arithmetic, so exact for `rat`, `cplx` and `sym` cells; `det` of a singular matrix is 0; `inv` of one is `E_RANGE` with `detail.reason = "singular"` |
 | `matrix:solve` | `( a:any b:any -- any )` | solve `a x = b`; `a` is `m x n` with `m >= n`, `b` a vector of length `m` (result a vector of length `n`) or an `m x p` matrix (result `n x p`); an overdetermined system (`m > n`) is solved when the extra rows agree; `E_RANGE` if singular, fewer equations than unknowns, or inconsistent |
 | `matrix:dot` `matrix:cross` `matrix:vnorm` | vectors | `vnorm` is the Euclidean norm |
+| `matrix:null-space` | `( m:any -- list )` | an FL word: a basis of the `x` with `m x = 0`, as lists of whole numbers with no common factor, from cells that are whole numbers or fractions (`E_RANGE` for others); `dimensions` and `chemistry` stand on it, and `linalg:null-space` takes decimals and complex cells too |
 | `matrix:map` | `( m:any f:quot -- any )` | an FL word over `matrix:from-list` |
 | `math:trunc` `math:sign` `math:exponent` | `( any -- int )` | the whole part towards zero; -1, 0 or 1; the power of ten in scientific notation |
 | `math:frac` | `( any -- any )` | what stands after the point, with the sign of the number |
@@ -827,7 +832,7 @@ Each topic pack is FL only, has a manifest with `requires.packs`, a vocabulary o
 
 ### 8.1 As built (M5)
 
-The eight packs, and `linalg` since 2026-12-27, live in `DarkCollective/forge-packs`, each FL only, channel `stable` (the eight were `internal` until 2026-12-25), with a vocabulary of its name, vectors, one Guide and a budget. The table above gives the requirements as built; `finance`, `solving`, `constants` and `eqlib` require more than the first design did, and `statistics` computes its special functions in FL (no `fn` entries).
+The eight packs, `linalg` since 2026-12-27, and `dimensions` and `chemistry` since 2027-01-02, live in `DarkCollective/forge-packs`, each FL only, channel `stable` (the eight were `internal` until 2026-12-25), with a vocabulary of its name, vectors, one Guide and a budget. The table above gives the requirements as built; `finance`, `solving`, `constants` and `eqlib` require more than the first design did, and `statistics` computes its special functions in FL (no `fn` entries).
 
 | Pack | Ops | What it refuses, and its limits |
 |---|---|---|
@@ -840,6 +845,8 @@ The eight packs, and `linalg` since 2026-12-27, live in `DarkCollective/forge-pa
 | `constants` | `describe`, `value`, `group`, `search`; the unit library `constants:lib` (110 constants in 9 groups) | an unknown or empty name or group; a value that is not whole is printed as the nearest decimal |
 | `eqlib` | `list`, `search`, `show`, `solve`, `evaluate` (417 equations in 21 topics), `sets` and `solve-set` (linked equations); the internal vocabularies `eqdata`, the table and its numbers, and `eqform`, the engine of these ops and of the console's solver form (UI.md §5.4), with a search from a guess where no formula is found, and 30 ready sets of linked equations. The vocabulary `engineering` has functions with no one-line formula, always as decimals: `pipe-friction` (64/Re, then Colebrook's equation; Darcy or Fanning), `gas-compressibility` (Dranchuk and Abou-Kassem, reduced temperature 1.05 to 3 and pressure 0 to 30), `black-body-fraction` (Planck's law, no fit) and `silicon-density` (Misiakos and Tsamakis, 78 to 340 K); a value outside the range of a fit is `E_RANGE` | `solve` refuses what `solving:isolate` cannot invert; `evaluate` needs units on values, prints decimals and gives principal angles only; a result is a line `name = value[unit]`, which is input for the next equation, and remarks (a value found by a search, a letter that is not fixed) are lines that start with `#`, which `evaluate` and `solve-set` leave out |
 | `linalg` | `rank`, `row-reduce`, `null-space`, `eigenvalues`, `eigenvectors`, `lu`, `qr`, `lq`, `schur`, `singular-values`, `matrix-norm`, `condition-number`, `least-squares`, `fourier` | at most 64 rows and columns, 12 for eigenvalues and `schur`, 32 for `qr`, `lq` and `condition-number`, 16 by 256 (either way round) for singular values and least squares; LU factors, the column and row norms and condition numbers of real cells, least squares, and transforms with sides of 1, 2 or 4 are exact for exact cells, the rest have square roots and need `approx` or a decimal cell; exact for exact cells, where eigenvalues are the roots that `solve:polynomial` finds of the characteristic polynomial (else `E_RANGE` in exact mode); an eigenvalue with radicals has no exact eigenvector; decimals (a decimal cell, or `approx`) come from the shifted QR method, and each decimal eigenvector is checked against `a x = k x`; a repeated decimal eigenvalue can come out as several close ones; the Schur form of a real matrix is real, with a block of two rows for a complex pair, by the double-shift QR method |
+| `dimensions` | `groups` (the pure numbers of the Buckingham pi theorem), `law` (the form of the law for one letter), `combine` (a product of powers with a wanted unit), `check` (whether the units of a formula agree) | at most 20 letters; exponents are exact, from `matrix:null-space`; values are decimals to 6 digits; the name beside a group says that its units are those of a well-known number, not that it is that number; `check` walks sums, products, powers with a number as exponent, `sqrt`, `abs` and the functions of a plain number, with at most 8 terms in a sum and 8 factors in a product, and cannot see a wrong plain number |
+| `chemistry` | `balance`, `yield`, `molar-mass`, `composition`, `empirical`, `element`; the internal vocabulary `elements`, the 118 elements with the abridged standard atomic weights of IUPAC | at most 60 substances; an equation with no answer, with an element on one side only, with a substance on the wrong side, or with two reactions in one is `E_RANGE` with the reason; an element with no standard weight has no mass; no isotopes, no structural formulas; a charge after two or more digits needs `^` (`SO4^2-`); `empirical` takes ratios up to 12 within half a percent |
 
 ### 8.2 What the proof pack showed (M5.4)
 

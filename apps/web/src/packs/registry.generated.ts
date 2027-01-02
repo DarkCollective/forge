@@ -155,6 +155,38 @@ export const PACKS: readonly PackInfo[] = [
     loadPage: undefined,
   },
   {
+    id: "chemistry",
+    name: "Chemistry",
+    summary: "Balance reactions, find molar masses, and see what runs out first.",
+    description:
+      "Type a reaction without its numbers and get it balanced, charges included. Say how much you have of each substance to see which runs out first, how much is made and what is left. Find the mass of a mole, the share of each element in a compound, or the formula that fits measured percentages. Atomic weights are the standard ones of IUPAC.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math", "qty"],
+    vocabularies: [
+      { name: "chemistry", internal: false },
+      { name: "elements", internal: true },
+    ],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-chemistry/catalogue.json?url"),
+        import("@forge/pack-chemistry/help.json?url"),
+        import("@forge/pack-chemistry/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
+  },
+  {
     id: "constants",
     name: "Physical constants",
     summary: "Look up physical constants with their units, uncertainties and sources.",
@@ -223,6 +255,36 @@ export const PACKS: readonly PackInfo[] = [
         checks: checks.default,
       })),
     loadPage: () => import("@forge/pack-cryptanalysis/page"),
+  },
+  {
+    id: "dimensions",
+    name: "Dimensional analysis",
+    summary:
+      "What units alone say about a law: pure numbers, scaling, and whether a formula can be right.",
+    description:
+      "List the quantities in a problem with their units and find the pure numbers that can link them, such as the Reynolds number. See the shape a law must have: the time of a swing goes as the square root of length over gravity, and the mass plays no part. Build a length or a time out of other quantities, such as the Planck length, or check whether the units of a formula agree before you trust it.",
+    homepage: undefined,
+    logo: undefined,
+    version: "0.1.0",
+    channel: "stable",
+    licence: "Apache-2.0",
+    requires: ["math", "qty", "symbolic"],
+    vocabularies: [{ name: "dimensions", internal: false }],
+    kinds: [],
+    options: [],
+    conversions: [],
+    capabilities: { effects: [], csp: {} },
+    fragments: () =>
+      Promise.all([
+        import("@forge/pack-dimensions/catalogue.json?url"),
+        import("@forge/pack-dimensions/help.json?url"),
+        import("@forge/pack-dimensions/checks.json?url"),
+      ]).then(([catalogue, help, checks]) => ({
+        catalogue: catalogue.default,
+        help: help.default,
+        checks: checks.default,
+      })),
+    loadPage: undefined,
   },
   {
     id: "eqlib",

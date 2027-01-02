@@ -1,0 +1,171 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>How do you balance a reaction between ions? | Forge examples</title>
+    <meta name="description" content="Balance permanganate and iron in acid, charges included." />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/chemistry/examples/balance-ions-in-acid/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="How do you balance a reaction between ions? | Forge examples"
+    />
+    <meta
+      property="og:description"
+      content="Balance permanganate and iron in acid, charges included."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/chemistry/examples/balance-ions-in-acid/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="How do you balance a reaction between ions? | Forge examples"
+    />
+    <meta
+      name="twitter:description"
+      content="Balance permanganate and iron in acid, charges included."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/" aria-current="true">Examples</a></li>
+            <li><a href="/packs/">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples">
+      <p class="crumbs"><a href="/examples/">All examples</a></p>
+      <h1>How do you balance a reaction between ions?</h1>
+      <p class="lead">Balance permanganate and iron in acid, charges included.</p>
+      <p class="tags"><span class="tag">Forge + Chemistry</span></p>
+      <p>
+        Purple permanganate loses its colour when it meets iron in acid, and chemists use that to
+        measure how much iron there is. To do so they need the numbers of the reaction, and these
+        must balance the charges as well as the atoms.
+      </p>
+      <p>
+        The pipeline uses the Chemistry pack, which Forge asks to turn on when you open it.
+        Everything runs in your browser.
+      </p>
+      <p class="action">
+        <a
+          class="button"
+          href="/#v=1&amp;r=1FcQ5DoMwEAXQu_yagvGCl6tEKcb2OEZJAGEahLh7lFe8C3XdX4JIA_ohW0d8XHjPS0HEumH4F5GbfOd-7GdM_OElCwY07g0RfvSlKqu5Ju8K55p1MEqV4ri6TEl0mMiIULAyWpOVnYLRmkmST4Ys7uf9Aw&amp;i=1883zN4nTVdBWcEuNM9JW0FbwiNNW0LVT8M2DcN1S44zBwkb-XAA&amp;ie=utf8"
+          >Open in Forge</a
+        >
+      </p>
+      <p class="notice">
+        The link carries the sample data in the clear: the input below is written into the address,
+        compressed but not encrypted. It is made up. Read the
+        <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+      </p>
+      <h2 id="inputs">The input</h2>
+      <p>
+        A charge is written after <code>^</code>, as in <code>Fe^2+</code>. Raised digits and signs,
+        as in <code>Fe²⁺</code>, work too.
+      </p>
+      <figure class="sample">
+        <figcaption>The ions, with their charges</figcaption>
+        <pre class="code">MnO4^- + Fe^2+ + H^+ -&gt; Mn^2+ + Fe^3+ + H2O</pre>
+      </figure>
+      <h2 id="steps">The steps</h2>
+      <ol class="steps">
+        <li>Balance the equation: every element, and the charge, must come out equal.</li>
+      </ol>
+      <h2 id="ops">Operations used</h2>
+      <p>Each operation links to its reference page in Forge.</p>
+      <ul class="ops-used">
+        <li>
+          <a href="/ops/chemistry/balance/"><code>chemistry:balance</code></a>
+        </li>
+      </ul>
+      <h2 id="result">The result</h2>
+      <p>
+        One permanganate ion deals with 5 iron ions, and uses up 8 hydrogen ions of the acid. The
+        charge is the same on both sides.
+      </p>
+      <figure class="sample">
+        <figcaption>The balanced equation</figcaption>
+        <pre class="code">MnO4^- + 5 Fe^2+ + 8 H^+ -&gt; Mn^2+ + 5 Fe^3+ + 4 H2O</pre>
+      </figure>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>
