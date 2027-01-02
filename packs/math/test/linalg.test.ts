@@ -376,6 +376,75 @@ describe("solve", () => {
 });
 
 // ---------------------------------------------------------------------------------------------
+// the null space
+// ---------------------------------------------------------------------------------------------
+
+describe("null-space", () => {
+  /** The printed list of vectors of a matrix text. */
+  const nullSpace = async (m: string): Promise<number[][]> => {
+    const r = await rt.run(`matrix"${m}" matrix:null-space value:to-text .`, {});
+    if (!r.ok) throw new Error(r.error.code);
+    return JSON.parse(r.output) as number[][];
+  };
+
+  /** The rank of a matrix of small whole numbers, by elimination in floats. */
+  const rankOf = (m: number[][]): number => {
+    const a = m.map((r) => [...r]);
+    let rank = 0;
+    for (let c = 0; c < (a[0]?.length ?? 0); c++) {
+      const at = a.findIndex((r, i) => i >= rank && Math.abs(r[c] ?? 0) > 1e-9);
+      if (at < 0) continue;
+      const pivot = a.splice(at, 1)[0] ?? [];
+      a.splice(rank++, 0, pivot);
+      for (let i = rank; i < a.length; i++) {
+        const k = (a[i]?.[c] ?? 0) / (pivot[c] ?? 1);
+        a[i] = (a[i] ?? []).map((x, j) => x - k * (pivot[j] ?? 0));
+      }
+    }
+    return rank;
+  };
+
+  test("known bases, in whole numbers with no common factor", async () => {
+    expect(await nullSpace("[[1, 2], [2, 4]]")).toEqual([[-2, 1]]);
+    expect(await nullSpace("[[1, 2], [3, 4]]")).toEqual([]);
+    expect(await nullSpace("[1, 1/2]")).toEqual([[-1, 2]]);
+    expect(await nullSpace("[0, 0]")).toEqual([
+      [1, 0],
+      [0, 1],
+    ]);
+  });
+
+  test("200 random matrices: every vector solves m x = 0, and there are as many as columns less rank", async () => {
+    const rng = createRng(11);
+    for (let turn = 0; turn < 200; turn++) {
+      const rows = rng.int(1, 4);
+      const cols = rng.int(1, 6);
+      const m = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => rng.int(-3, 3)),
+      );
+      const text = `[${m.map((r) => `[${r.join(", ")}]`).join(", ")}]`;
+      const found = await nullSpace(text);
+      for (const v of found) {
+        expect(v, text).toHaveLength(cols);
+        expect(v.some((x) => x !== 0)).toBe(true);
+        for (const r of m)
+          expect(
+            r.reduce((sum, x, j) => sum + x * (v[j] ?? 0), 0),
+            text,
+          ).toBe(0);
+      }
+      expect(found, text).toHaveLength(cols - rankOf(m));
+      if (found.length > 0) expect(rankOf(found), text).toBe(found.length);
+    }
+  });
+
+  test("a decimal or complex cell is refused", async () => {
+    await expect(nullSpace("[1.5, 2]")).rejects.toThrow("E_RANGE");
+    await expect(nullSpace("[1+i, 2]")).rejects.toThrow("E_RANGE");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
 // transpose, trace, dot, cross, vnorm, map
 // ---------------------------------------------------------------------------------------------
 

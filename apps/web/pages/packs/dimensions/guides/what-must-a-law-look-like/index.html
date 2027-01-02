@@ -1,0 +1,321 @@
+<!doctype html>
+<!--
+ Copyright 2026 Darkcollective, LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>What must a law look like before you know it? | Forge guides</title>
+    <meta
+      name="description"
+      content="Find the shape of a formula from the units of its letters alone, and what a small model must share with the real thing."
+    />
+    <link
+      rel="canonical"
+      href="https://forge.darkcollective.com/packs/dimensions/guides/what-must-a-law-look-like/"
+    />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Forge" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="What must a law look like before you know it? | Forge guides"
+    />
+    <meta
+      property="og:description"
+      content="Find the shape of a formula from the units of its letters alone, and what a small model must share with the real thing."
+    />
+    <meta
+      property="og:url"
+      content="https://forge.darkcollective.com/packs/dimensions/guides/what-must-a-law-look-like/"
+    />
+    <meta property="og:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="What must a law look like before you know it? | Forge guides"
+    />
+    <meta
+      name="twitter:description"
+      content="Find the shape of a formula from the units of its letters alone, and what a small model must share with the real thing."
+    />
+    <meta name="twitter:image" content="https://forge.darkcollective.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Forge: codes, ciphers and data encodings in your browser"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <link rel="stylesheet" href="/src/styles/pages.css" />
+    <link rel="stylesheet" href="/pages/examples/examples.css" />
+    <link rel="stylesheet" href="/pages/packs/_template/guide.css" />
+    <script type="module" src="/pages/shared/theme.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/">Forge</a>
+        <nav class="site-nav" aria-label="Site">
+          <ul>
+            <li><a href="/ops/">Operations</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/packs/" aria-current="true">Guides</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/security/">Security</a></li>
+            <li><a href="/accessibility/">Accessibility</a></li>
+          </ul>
+        </nav>
+        <a class="button" href="/">Open Forge</a>
+      </div>
+    </header>
+
+    <main id="main" class="page examples guide">
+      <p class="crumbs">
+        <a href="/packs/">All packs</a> / <a href="/packs/dimensions/">Dimensional analysis</a>
+      </p>
+      <h1>What must a law look like before you know it?</h1>
+      <p class="lead">
+        Find the shape of a formula from the units of its letters alone, and what a small model must
+        share with the real thing.
+      </p>
+      <p class="tags"><span class="tag">Dimensional analysis pack</span></p>
+      <p>
+        Uses the Dimensional analysis pack, which Forge asks to turn on when you open a link.
+        Everything runs in your browser.
+      </p>
+      <p>
+        A formula must have the same units on both sides. That sounds like a small thing, but it is
+        often enough to find the formula. This guide does it for a pendulum and for the wind on a
+        ball, and then uses the result to let a small model stand in for the real thing.
+      </p>
+      <h2 id="outline">The stages</h2>
+      <ol class="outline">
+        <li><a href="#stage-1">What can the time of a swing depend on?</a></li>
+        <li><a href="#stage-2">What can the wind on a ball depend on?</a></li>
+        <li><a href="#stage-3">Does the model match the real thing?</a></li>
+      </ol>
+      <section id="stage-1" aria-labelledby="stage-1-h">
+        <h2 id="stage-1-h">Stage 1: What can the time of a swing depend on?</h2>
+        <p>
+          The input lists the time of one swing of a pendulum, its length, the pull of gravity and
+          the mass of the bob. Nothing else is given: no formula, and no measurement.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>dimensions:law</code> with <code>of</code> = <code>T</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/dimensions/law/"><code>dimensions:law</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcRBDsIgEAXQu_w1C7AgnTmHO-OCDoxttKUpJi5I7258i9eh9XgWsDNon7I38L3jtWwZjLrD_GPkZS1bW-rW-J2-MNjTkdYG7qgKxg2nwZzaDIaXcRpC0KBUyA85yVUjySikwebolMLgYraiSnoRm8nbKVCJQl7IZZyP8wc&amp;i=0VCBbc10KTCBbbV0KZyBbbS9zXjJdCm0gW2tnXQo&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>The quantities that might matter, with their units</figcaption>
+          <pre class="code">
+T [s]
+L [m]
+g [m/s^2]
+m [kg]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the only formula the units allow</figcaption>
+          <pre class="code">
+T = C*sqrt(L/g)
+C is a number that units cannot give
+m plays no part</pre>
+        </figure>
+        <p>
+          The units leave one shape: the time goes as the square root of the length over gravity. A
+          pendulum four times as long takes twice as long to swing. The mass cannot be in the
+          formula at all, because nothing else in the list has a kilogram to cancel it.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          The units cannot give <code>C</code>. One careful measurement can, and then the formula
+          holds for every pendulum, here or on the Moon. For small swings it is two pi.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-2">More quantities matter than one formula can settle</a> (stage 2: What
+            can the wind on a ball depend on?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-2" aria-labelledby="stage-2-h">
+        <h2 id="stage-2-h">Stage 2: What can the wind on a ball depend on?</h2>
+        <p>
+          Five quantities matter here: the force, the density and viscosity of the air, the speed,
+          and the width of the ball. Measuring each against each would take a shelf of graphs.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>dimensions:groups</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/dimensions/groups/"><code>dimensions:groups</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcQ7DsMgEAXAu7yawvw2wFWiFMCCjaKAZZzK8t2jTDEX6jjWgiAF5ln2ifC88G6dETB2iH8B3D6lzzb6DOsxvvuEwBbnhoAYJddiKdJCmVKhlKWiRZloHLNxtXIiK7VPiqwsRruc3IO1zTV67Rn36_4B&amp;i=0RiBbTl0sIHJobyBba2cvbV4zXSwgdiBbbS9zXSwgRCBbbV0sIG11IFtQYSpzXQo&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>Force, density, speed, width and viscosity</figcaption>
+          <pre class="code">F [N], rho [kg/m^3], v [m/s], D [m], mu [Pa*s]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the pure numbers that can be linked</figcaption>
+          <pre class="code">
+F/(rho*v^2*D^2)  (force coefficient, such as drag or lift)
+rho*v*D/mu  (Reynolds number)</pre>
+        </figure>
+        <p>
+          Only two pure numbers can be made of the five, so the law can only say how the first
+          depends on the second. One graph holds it all. The second is the Reynolds number, which
+          compares the push of the moving air with its stickiness.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Any two flows with the same Reynolds number have the same force coefficient, whatever
+          their size. That is why a model in a wind tunnel can stand in for an aircraft.
+        </p>
+        <ul class="decide">
+          <li>
+            <a href="#stage-3">You want to test a model in place of the real thing</a> (stage 3:
+            Does the model match the real thing?)
+          </li>
+        </ul>
+      </section>
+      <section id="stage-3" aria-labelledby="stage-3-h">
+        <h2 id="stage-3-h">Stage 3: Does the model match the real thing?</h2>
+        <p>
+          Now the letters have values: a small ball is towed through water, and the force is
+          measured.
+        </p>
+        <h3>Look</h3>
+        <ol class="steps">
+          <li><code>dimensions:groups</code></li>
+        </ol>
+        <p>The operations of this stage, each linked to its reference page in Forge:</p>
+        <ul class="ops-used">
+          <li>
+            <a href="/ops/dimensions/groups/"><code>dimensions:groups</code></a>
+          </li>
+        </ul>
+        <p class="action">
+          <a
+            class="button"
+            href="/#v=1&amp;r=1FcQ7DsMgEAXAu7yawvw2wFWiFMCCjaKAZZzK8t2jTDEX6jjWgiAF5ln2ifC88G6dETB2iH8B3D6lzzb6DOsxvvuEwBbnhoAYJddiKdJCmVKhlKWiRZloHLNxtXIiK7VPiqwsRruc3IO1zTV67Rn36_4B&amp;i=1c1OwVTDUM432i-UqysgHcQwMDKKz0_Vz44xjucoUbBUM9Eyjc_WLY7lcwLLRybmxXLmlYAkDA8PogESt4lguAA&amp;ie=utf8"
+            >Open in Forge</a
+          >
+        </p>
+        <p class="notice">
+          The link carries the sample data in the clear: the input below is written into the
+          address, compressed but not encrypted. It is made up. Read the
+          <a href="/privacy/">privacy page</a> before you send a link that holds real data.
+        </p>
+        <h3>The input</h3>
+        <figure class="sample">
+          <figcaption>A small ball towed through water, with its values</figcaption>
+          <pre class="code">
+F = 1.5[N]
+rho = 1000[kg/m^3]
+v = 0.5[m/s]
+D = 10[cm]
+mu = 0.001[Pa*s]</pre>
+        </figure>
+        <h3>Read</h3>
+        <figure class="sample">
+          <figcaption>The result: the two numbers, with values</figcaption>
+          <pre class="code">
+F/(rho*v^2*D^2) = 0.6  (force coefficient, such as drag or lift)
+rho*v*D/mu = 50000  (Reynolds number)</pre>
+        </figure>
+        <p>
+          The Reynolds number is 50000. A ball in the air with the same number has the same force
+          coefficient, 0.6, so this one measurement gives its force as well.
+        </p>
+        <h3>Decide</h3>
+        <p>
+          Before you trust a formula you have derived yourself, give it to
+          <code>dimensions:check</code> with the units of its letters. It finds the term that does
+          not fit.
+        </p>
+        <p class="continue">That is the end of the guide.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://github.com/DarkCollective/forge">GitHub repository</a></li>
+            <li>
+              <a href="https://github.com/DarkCollective/forge/blob/main/LICENSE.txt"
+                >Apache License 2.0</a
+              >
+            </li>
+            <li><a href="/support/#supporting-forge">Sponsor</a></li>
+          </ul>
+        </nav>
+        <p>© 2026 Darkcollective, LLC. Forge is licensed under Apache-2.0.</p>
+      </div>
+    </footer>
+  </body>
+</html>

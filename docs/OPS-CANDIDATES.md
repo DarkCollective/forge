@@ -168,6 +168,8 @@ The maths platform of [MATH.md](MATH.md) is built. Its topic packs are FL only, 
 | `constants` | Physical constants: describe, value, group and search | 4 |
 | `eqlib` | A library of textbook equations: list, search, show, solve and evaluate, and sets of linked equations | 7 |
 | `finance` | Time value of money, cash flows, amortisation and break-even | 15 |
+| `dimensions` | Dimensional analysis: pure numbers, the form of a law, combinations with a wanted unit, and a check of the units of a formula | 4 |
+| `chemistry` | Balanced equations, amounts, molar mass, composition, a formula from shares of mass, and the elements | 6 |
 
 ## Already planned or excluded elsewhere
 

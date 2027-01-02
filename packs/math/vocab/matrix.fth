@@ -18,6 +18,7 @@
 \   matrix:dot       ( a:any b:any -- any )    the dot product of two vectors
 \   matrix:cross     ( a:any b:any -- any )    the cross product of two 3-vectors
 \   matrix:vnorm     ( m:any -- any )          the Euclidean norm
+\   matrix:null-space ( m:any -- list )        the whole-number vectors x with m x = 0, a basis of them
 \   matrix:map       ( m:any f:quot -- any )   apply f to every cell
 IN: matrix
 
@@ -92,6 +93,61 @@ IN: matrix
   "The Euclidean norm of a vector: the square root of the sum of the squared moduli of its cells (a matrix gives the Frobenius norm). An int sum that is a perfect square gives an int; a fraction sum follows the fraction square root and math.mode; float cells give a float." doc
   "Matrices" category
   m matrix:_vnorm ;
+
+\ ---- the null space, in whole numbers (before map, which would hide the core word) ----
+
+\ A row divided by the greatest common divisor of its cells.
+: _reduced ( row:list -- list )
+  row 0 [ gcd ] reduce :> g
+  g 1 > [ row [ g div ] map ] [ row ] if ;
+
+\ A row of whole numbers and fractions scaled to whole numbers.
+: _whole-row ( row:list -- list )
+  row [ rat:number? not ] any? [ "the null space needs whole numbers or fractions" fail-range ] when
+  row 1 [ rat:den :> d :> m m d * m d gcd div ] reduce :> m
+  row [ m * ] map matrix:_reduced ;
+
+\ The row with the cell of column c cleared by the pivot row p.
+: _cleared ( row:list p:list c:int -- list )
+  row c nth :> a
+  a 0 = [ row exit ] when
+  p c nth :> b
+  row p zip [ :> x x first b * x second a * - ] map matrix:_reduced ;
+
+\ One column of the elimination: { rows pivots }, the rows that hold a pivot first.
+: _eliminate ( st:list c:int -- list )
+  st first :> rows
+  st second :> pivots
+  pivots len :> r
+  rows r rows len slice [ c nth 0 <> ] find :> at
+  at 0 < [ st exit ] when
+  rows r at + nth :> p
+  rows r at + rows r nth set-nth r p set-nth
+  [ :> i :> row i r = [ row ] [ row p c matrix:_cleared ] if ] mapi
+  :> done
+  { done pivots c append } ;
+
+: null-space ( m:any -- list )
+  "Every x with m x = 0, as a basis: a list of vectors (lists), each of whole numbers with no common factor, so { { -2 1 } } for [[1, 2], [2, 4]] and the empty list when only x = 0 solves it. There is one vector for each column without a pivot, in column order; its cell there is positive, and it is 0 at the other such columns. The cells of m are whole numbers and fractions; a decimal or complex cell is E_RANGE. linalg:null-space reads those too." doc
+  "Matrices" category
+  m matrix:to-list :> cells
+  cells first type "list" = [ cells ] [ { cells } ] if [ matrix:_whole-row ] map :> rows
+  rows first len :> n
+  0 n range { rows { } } [ matrix:_eliminate ] reduce :> st
+  st first :> done
+  st second :> pivots
+  0 n range [ pivots swap contains? not ] filter [
+    :> free
+    0 n range [
+      :> j
+      pivots [ j = ] find :> r
+      {
+        [ j free = ] [ 1 ]
+        [ r 0 < ] [ 0 ]
+        [ done r nth free nth neg done r nth j nth rat:ratio ]
+      } cond
+    ] map matrix:_whole-row
+  ] map ;
 
 : map ( m:any f:quot -- any )
   "Apply the quotation f to every cell, keeping the shape and the vector flag. f takes one scalar and must give a scalar (int, float, fraction or complex number)." doc
