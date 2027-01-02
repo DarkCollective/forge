@@ -1,0 +1,129 @@
+[
+  {
+    "name": "run: two words on a text",
+    "ref": "docs/LANGUAGE.md: the words used, worked out by hand",
+    "op": "fl:run",
+    "params": {
+      "code": "upper rev",
+      "takes": "text"
+    },
+    "input": {
+      "value": "stressed",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "DESSERTS",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Two words, one after the other",
+      "note": "The text is on the stack when the code starts: upper writes it in capitals and rev turns it around."
+    }
+  },
+  {
+    "name": "run: a calculation on a number",
+    "ref": "docs/LANGUAGE.md: the words used, worked out by hand",
+    "op": "fl:run",
+    "params": {
+      "code": "9 * 5 / 32 +  \\ Celsius to Fahrenheit",
+      "takes": "number"
+    },
+    "input": {
+      "value": "100",
+      "enc": "utf8"
+    },
+    "expect": {
+      "json": 212.0
+    },
+    "example": {
+      "title": "Calculate with the input",
+      "note": "With takes at number the input 100 is a number, as if you had typed it in the console. What follows a backslash is a comment."
+    }
+  },
+  {
+    "name": "run: a choice",
+    "ref": "docs/LANGUAGE.md: the words used, worked out by hand",
+    "op": "fl:run",
+    "params": {
+      "code": "dup len 8 < [ drop \"too short\" ] [ drop \"long enough\" ] if",
+      "takes": "text"
+    },
+    "input": {
+      "value": "secret",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "too short",
+      "enc": "utf8"
+    },
+    "example": {
+      "title": "Decide between two answers",
+      "note": "The code compares the length of the text with 8 and leaves one of two texts."
+    }
+  },
+  {
+    "name": "run: no code leaves the text",
+    "ref": "docs/LANGUAGE.md: the words used, worked out by hand",
+    "op": "fl:run",
+    "params": {
+      "code": "",
+      "takes": "text"
+    },
+    "input": {
+      "value": "as it was",
+      "enc": "utf8"
+    },
+    "expect": {
+      "value": "as it was",
+      "enc": "utf8"
+    }
+  },
+  {
+    "name": "run: an unknown word",
+    "ref": "docs/LANGUAGE.md: the words used, worked out by hand",
+    "op": "fl:run",
+    "params": {
+      "code": "nonsense",
+      "takes": "text"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_UNDEFINED"
+    }
+  },
+  {
+    "name": "run: two values are left",
+    "ref": "docs/LANGUAGE.md: the words used, worked out by hand",
+    "op": "fl:run",
+    "params": {
+      "code": "1",
+      "takes": "text"
+    },
+    "input": {
+      "value": "x",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_RANGE"
+    }
+  },
+  {
+    "name": "run: the data is no number",
+    "ref": "docs/LANGUAGE.md: the words used, worked out by hand",
+    "op": "fl:run",
+    "params": {
+      "code": "2 *",
+      "takes": "number"
+    },
+    "input": {
+      "value": "five",
+      "enc": "utf8"
+    },
+    "expect": {
+      "error": "E_COERCE"
+    }
+  }
+]

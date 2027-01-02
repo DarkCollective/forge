@@ -18,12 +18,24 @@
  * Closure loading (PACKS.md section 4.4): which vocabularies the baker must have loaded for a recipe. The page sends the
  * set `S`; the loader adds the transitive dependencies of `S` and the vocabulary `recipe`. Pure: no baker, no store.
  */
-import { CATALOGUE_WIDE_VOCABS, sourceTags, sourceVocabs } from "@forge/ops";
+import {
+  CATALOGUE_WIDE_VOCABS,
+  CONSOLE_VOCABS,
+  INTERNAL_VOCABS,
+  sourceTags,
+  sourceVocabs,
+} from "@forge/ops";
 import type { Catalogue } from "@forge/ops";
 import { opVocabs } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
 import type { VariableData } from "@forge/ops/variables";
 import { kindVocabs } from "./variables.js";
+
+/** The operation that runs code of the user's (RECIPES.md section 4.5). */
+export const CODE_OP = "fl:run";
+
+/** Vocabularies of core that are always there and may have no operation. */
+const BESIDE_CATALOGUE: ReadonlySet<string> = new Set([...CONSOLE_VOCABS, ...INTERNAL_VOCABS]);
 
 /** What the page knows about the enabled packs: the vocabulary-to-pack map of `PackIndex` (PACKS.md section 5.3). */
 export interface PackView {
@@ -142,6 +154,23 @@ export function flCallVocabs(recipe: Recipe, catalogue: Catalogue | null): Reado
   return out;
 }
 
+/** The FL code of the `fl:run` steps, one a step: null when it is not written out (a register, a variable). */
+export function stepCodes(recipe: Recipe): readonly (string | null)[] {
+  const out: (string | null)[] = [];
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) return void node.forEach(walk);
+    if (typeof node !== "object" || node === null) return;
+    const rec = node as Record<string, unknown>;
+    if (rec["op"] === CODE_OP) {
+      const code = (rec["params"] as Record<string, unknown> | undefined)?.["code"];
+      out.push(code === undefined ? "" : typeof code === "string" ? code : null);
+    }
+    for (const v of Object.values(rec)) walk(v);
+  };
+  walk(recipe.steps);
+  return out;
+}
+
 /** True when the set holds a vocabulary that searches the catalogue (`CATALOGUE_WIDE_VOCABS`, decision PK8). */
 export function needsAllOfCore(vocabs: ReadonlySet<string>): boolean {
   return CATALOGUE_WIDE_VOCABS.some((v) => vocabs.has(v));
@@ -164,6 +193,18 @@ export function neededVocabs(input: ClosureInput): readonly string[] | "all" {
     const tags = input.packs?.tags === undefined ? undefined : new Set(input.packs.tags.keys());
     for (const v of sourceVocabs(input.userSource, tags)) s0.add(v);
     for (const v of tagVocabs(input.userSource, input.packs)) s0.add(v);
+  }
+  for (const code of stepCodes(input.recipe)) {
+    if (code === null) return "all";
+    const tags = input.packs?.tags === undefined ? undefined : new Set(input.packs.tags.keys());
+    for (const v of sourceVocabs(code, tags)) {
+      if (known?.has(v) === true || BESIDE_CATALOGUE.has(v)) s0.add(v);
+      // A vocabulary without operations (`matrix`) is not in the catalogue, and asking for one that does not exist (a typing
+      // error) would fail the init. With everything loaded the step itself says whether there is such a word.
+      else if (input.packs?.vocabs.has(v) !== true) return "all";
+    }
+    for (const v of tagVocabs(code, input.packs)) s0.add(v);
+    for (const v of CONSOLE_VOCABS) s0.add(v);
   }
   for (const v of conversionVocabs(input.catalogue, s0, input.packs)) s0.add(v);
   for (const v of flCallVocabs(input.recipe, input.catalogue)) s0.add(v);

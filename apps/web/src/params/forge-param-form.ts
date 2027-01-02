@@ -202,6 +202,9 @@ export class ForgeParamForm extends LitElement {
         min-height: 4.5rem;
         resize: vertical;
       }
+      textarea.code {
+        font-family: var(--font-mono);
+      }
       textarea.ext {
         min-height: 0;
         max-height: 9rem;
@@ -1042,8 +1045,10 @@ export class ForgeParamForm extends LitElement {
       return html`<div class="control">
         <textarea
           id=${id}
+          class=${spec.name === "code" ? "code" : ""}
           rows="2"
           spellcheck="false"
+          autocapitalize="off"
           placeholder=${placeholder}
           .value=${live(text)}
           aria-invalid=${invalidAttr}

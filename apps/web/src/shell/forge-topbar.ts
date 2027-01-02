@@ -16,6 +16,7 @@
 import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { actions, store } from "../state/app.js";
+import { openInConsole } from "../recipe/open-in-console.js";
 import { PACKS } from "../packs/registry.generated.js";
 import type { MenuSelectDetail } from "../state/events.js";
 import { StoreController } from "../state/store-controller.js";
@@ -148,6 +149,7 @@ export class ForgeTopbar extends LitElement {
     if (e.detail.id === "shortcuts") actions.openDialog("shortcuts");
     else if (e.detail.id === "packs") actions.openDialog("packs");
     else if (e.detail.id === "fl") actions.openDialog("fl");
+    else if (e.detail.id === "fl-console") openInConsole(this);
     else if (e.detail.id === "console") actions.setConsoleOpen(!store.get().ui.consoleOpen);
   };
 
@@ -182,6 +184,7 @@ export class ForgeTopbar extends LitElement {
     }));
     const moreItems: MenuItem[] = [
       { id: "fl", label: "View pipeline as FL" },
+      { id: "fl-console", label: "Open pipeline in console" },
       { id: "console", label: this.consoleOpen.value ? "Hide console" : "Show console" },
       { id: "packs", label: "Packs..." },
       { id: "shortcuts", label: "Keyboard shortcuts" },

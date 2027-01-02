@@ -531,6 +531,13 @@ A program can stop to ask for values, as `INPUT` and `INFORM` do on an HP 48.
 - **Choosing one** puts it at the cursor, apart from its neighbours and never inside a quoted text, and goes to the prompt; nothing runs until Enter. In the console an operation takes all its settings from the stack, so its defaults are written out and the cursor stands at the first one that has none. With an empty stack and an empty prompt the cursor stands in front, where the first value goes. Another choice takes the place of one that still waits for a quoted value.
 - **The reminder** above the prompt says what the function does, what it takes in order, and an example. It goes when the line is run, or with **Close**. The menu stays as it is for the next one.
 
+### 5.9 Code in both directions
+
+- **FL code as a step.** **Add block** has **FL code (write your own step)**, which adds the operation `fl:run` (RECIPES.md §4.5) with empty code. Its parameter `code` is a text area in the font of the prompt. What is wrong is shown at the step, with the line and the column.
+- **Open in console** in **View as FL**, and **Open pipeline in console** in the **More** menu (`src/recipe/open-in-console.ts`), put the pipeline at the prompt as one line with its input in front. Nothing runs until Enter. `promptLine` (`src/console/from-pipeline.ts`) makes the line from the compiled text: comments and steps that are off go; a pipeline with a Variable block of the run or a Return becomes a word, `pipeline`, and a call of it, since the prompt has no local names. Text longer than 2000 characters and other data longer than 500 bytes is left out. The reminder above the prompt says so, and also when the pipeline reads another input tab, which the console does not have, or stores a variable.
+- The line waits in `src/console/handoff.ts` until the console is there. A line that stood at the prompt goes into the history, so that Up brings it back. A pipeline with problems opens **View as FL**, which lists them.
+- A test bakes pipelines and types their lines, and compares the results.
+
 ## 6. Testing
 
 - **Unit tests** (Vitest): the root `vitest.config.ts` lists `apps/web` as a project (`apps/web/vitest.config.ts`: `name: "web"`, node environment, `src/**/*.test.ts`). Test pure modules only: store, actions, recipe-ops, layout/splitter logic, theme resolution (done in 3.1) and each WP's pure modules (search, entropy, encoding/EOL conversion, hex dump, issue mapping, promote, debouncer, URL helpers, console line assembly, IndexedDB wrapper against a fake). No DOM library is added; components are covered by e2e. `npm test` runs everything.

@@ -32,6 +32,7 @@ import type { DialogId } from "../state/types.js";
 import { icons } from "../styles/icons.js";
 import { customElement, state } from "lit/decorators.js";
 import { bakeController } from "../bake/service.js";
+import { openInConsole } from "./open-in-console.js";
 import { describeIssue } from "../params/issues.js";
 import { loadTextViews, textViewPacks } from "../packs/text-views.js";
 import { recipeCatalogue } from "../packs/view.js";
@@ -468,6 +469,7 @@ ${lines.map((t) => html`<span class="line">${t}</span>`)}</pre>
         <button type="button" class="primary" @click=${() => void this.copy(outcome.text)}>
           ${icons.copy} Copy
         </button>
+        <button type="button" @click=${() => openInConsole(this)}>Open in console</button>
         <span class="status" role="status">${this.copied}</span>
       </div>
       <pre class="code" tabindex="0" aria-label="FL text of the pipeline">

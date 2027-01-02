@@ -32,7 +32,10 @@ import {
   assembleRuntime,
   buildCatalogue,
   createVariableSession,
+  CONSOLE_VOCABS,
+  createCodeHost,
   provideAskHost,
+  provideCodeHost,
   provideVariableHost,
   type AskForm,
   type Catalogue,
@@ -181,7 +184,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
       });
     }
     // `sto`, `rcl`, `purge`, `vars`, `ask` and `message` need no prefix at the prompt.
-    await rt.run("USING: var ask label ;", { limits });
+    await rt.run(`USING: ${CONSOLE_VOCABS.join(" ")} ;`, { limits });
     return rt;
   }
 
@@ -324,6 +327,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     variables.begin();
     const { signal } = new AbortController();
     const withdraw = provideVariableHost(signal, variables);
+    const withdrawCode = provideCodeHost(signal, createCodeHost(rt));
     const withdrawAsk = provideAskHost(signal, { ask: (form) => ask(id, form, post) });
     const result = await rt.run(source, {
       signal,
@@ -334,6 +338,7 @@ export function createConsoleCore(options: ConsoleCoreOptions): ConsoleCore {
     });
     withdraw();
     withdrawAsk();
+    withdrawCode();
     if (result.ok) {
       const next = [...result.stack];
       const args = taken(stack, next);

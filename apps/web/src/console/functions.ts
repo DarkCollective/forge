@@ -76,7 +76,7 @@ const TWO = ["a number", "a number"];
 const WHOLES = ["a whole number", "a whole number"];
 const MATHS: PackRef = { id: "math", title: "Maths" };
 /** Operations that only a pipeline needs: the console has a word for the same. */
-const LEFT_OUT: ReadonlySet<string> = new Set(["var:recall"]);
+const LEFT_OUT: ReadonlySet<string> = new Set(["var:recall", "fl:run"]);
 const ANGLE = ["an angle in radians"];
 
 export const SUBJECTS: readonly WrittenSubject[] = [

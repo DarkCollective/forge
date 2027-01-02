@@ -18,6 +18,7 @@
 import type { VariableData } from "@forge/ops/variables";
 import { RECALL_OP, RECALL_PARAM, variableUses } from "@forge/recipe";
 import type { Recipe } from "@forge/recipe";
+import { stepCodes } from "./closure.js";
 import type { PackView } from "./closure.js";
 
 /** The ops that put variables in place of the letters of the formula they get. */
@@ -27,8 +28,21 @@ const FORMULA_OPS: ReadonlySet<unknown> = new Set(["algebra:fill-in", "algebra:r
 const VAR_WORD =
   /\bvar:|\bUSING:[^;]*\bvar\b|\bfl\.var\.|\b(?:fill-in|reveal)\b|\balgebra:define\b/;
 
+/** A word in the code of a `fl:run` step that reads a variable, by any name. */
+const CODE_WORD = /(?:^|\s)(?:var:)?(?:rcl|vars|purge|recall)(?=\s|$)|\b(?:fill-in|reveal)\b/;
+
+/** True when a step runs code that can read a variable: in the code itself, or in a word of the user's that it can call. */
+function codeReads(recipe: Recipe, userSource: string): boolean {
+  const codes = stepCodes(recipe);
+  return (
+    codes.length > 0 &&
+    (VAR_WORD.test(userSource) || codes.some((c) => c === null || CODE_WORD.test(c)))
+  );
+}
+
 /** True when the names that the pipeline reads cannot all be told from it. */
 function readsAnyName(recipe: Recipe, userSource: string): boolean {
+  if (codeReads(recipe, userSource)) return true;
   const text = JSON.stringify(recipe.steps);
   if (VAR_WORD.test(userSource) && text.includes('"user:')) return true;
   if (/\bfl\.(var\.|algebra\.(?:fill|reveal))/.test(text)) return true;

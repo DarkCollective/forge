@@ -46,6 +46,8 @@ import {
   noSuchVariableMessage,
   provideInputHost,
   provideMagicHost,
+  createCodeHost,
+  provideCodeHost,
   provideVariableHost,
 } from "@forge/ops";
 import { PackInitError } from "@forge/ops";
@@ -935,6 +937,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
     const variables = createVariableSession();
     variables.sync(opts.variables ?? [], [], true);
     const withdrawVariables = provideVariableHost(signal, variables);
+    const withdrawCode = provideCodeHost(signal, createCodeHost(runtime));
     try {
       res = await runtime.call(word, [bytesValue(input)], {
         limits,
@@ -951,6 +954,7 @@ export function createBakerCore(options: BakerCoreOptions): Baker {
       withdrawMagic();
       withdrawInputs();
       withdrawVariables();
+      withdrawCode();
     }
 
     const end = performance.now();
