@@ -1,16 +1,16 @@
 {
-  "catalogueVersion": "eacfd85867f6efa7",
+  "catalogueVersion": "708e020dce04684a",
   "symbolic": false,
   "counts": {
-    "ops": 536,
+    "ops": 537,
     "exposed": 384,
-    "excluded": 152,
+    "excluded": 153,
     "byReason": {
       "effect-random": 15,
       "effect-time": 6,
-      "input-type": 79,
+      "input-type": 80,
       "name": 1,
-      "output-type": 63,
+      "output-type": 64,
       "param-key": 90,
       "param-type": 49
     }
@@ -360,6 +360,19 @@
         {
           "code": "effect-time",
           "detail": "+time: a call is not deterministic"
+        }
+      ]
+    },
+    {
+      "qname": "fl:run",
+      "reasons": [
+        {
+          "code": "input-type",
+          "detail": "the data input is any"
+        },
+        {
+          "code": "output-type",
+          "detail": "the output is any"
         }
       ]
     },

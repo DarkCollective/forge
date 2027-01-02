@@ -3963,6 +3963,8 @@ aliases in each `types.ts` (a WP implements a function with exactly that type). 
 | `markRegexPrimitive`, `isRegexPrimitive` | `(def: PrimitiveDef) => PrimitiveDef`, `(qname: string) => boolean` |
 | `execAll`, `REGEX_LIMITS` | `(pattern: string, flags: string, text: string) => RegexMatch[]`, `RegexLimits` |
 | `provideMagicHost`, `magicHostFor` | `(signal: AbortSignalLike, host: MagicHost) => () => void` (installs the host of one run, returns the function that removes it), `(signal: AbortSignalLike \| undefined) => MagicHost \| undefined` (§4.4, WP 6.33) |
+| `createCodeHost`, `provideCodeHost` | `(runtime: ForgeRuntime) => CodeHost`, `(signal: AbortSignalLike, host: CodeHost) => () => void` (what compiles the code of `fl:run` with a runtime, and its installation for one run, §4.5) |
+| `CONSOLE_VOCABS` | the vocabularies that need no prefix at the prompt of the console, nor in the code of `fl:run` |
 
 `@forge/ops/node`: `createNodeProvider(root?: string): VocabSourceProvider`, `loadBundleNode: LoadBundleFn`.
 `@forge/ops/vite`: `createViteProvider(): VocabSourceProvider`, `loadBundleVite: LoadBundleFn`.
